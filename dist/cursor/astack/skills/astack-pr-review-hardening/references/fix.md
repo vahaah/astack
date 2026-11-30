@@ -16,7 +16,7 @@ A runtime change the fix needs is a bug fix. List it separately in the final rep
 
 When the finding is a false sentence in a doc or a comment, cut it back. Keep only what the code or a test proves. Do not add a new precise claim unless a test in the PR holds it. Examples of precise claims are a number, a tool behaviour and a platform fact. Each new unchecked claim is a new finding for the next reviewer.
 
-When the finding is a missing test for one clause, look at the sibling clauses of the same function too. Do it in the same commit, so the next review does not find them one at a time.
+When the finding is a missing test for one clause, test its sibling clauses in the same commit. When a fix adds a refusal, test in that commit that inputs the code accepted before still pass.
 
 Before you fix a finding, search the lines that the PR adds for other instances of the same defect. Name each file that holds one in the finding. Fix each instance in the same commit.
 
