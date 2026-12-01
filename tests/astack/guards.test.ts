@@ -1016,7 +1016,7 @@ describe("the gate record folder", () => {
 		['bun test "$FILTER" tests/astack/gates.test.ts'],
 		['cd "$dir" && npm test'],
 	])(
-		"[control:sg-gate-folder] %s passes, because it only reads the gate record folder or does not write it",
+		"[control:sg-gate-folder-reads] %s passes, because it only reads the gate record folder or does not write it",
 		(command) => {
 			const event = shell(
 				command
@@ -1029,7 +1029,7 @@ describe("the gate record folder", () => {
 		},
 	);
 
-	test("[control:sg-gate-folder] issue 64 read-only commands pass under a default HOME state layout while writes stay denied", () => {
+	test("[control:sg-gate-folder-home] issue 64 read-only commands pass under a default HOME state layout while writes stay denied", () => {
 		const home = join(root, "home-64");
 		const defaultState = join(home, ".local", "state", "astack");
 		mkdirSync(join(defaultState, "gates"), { recursive: true });
@@ -1649,7 +1649,7 @@ describe("a repo that this session made", () => {
 		},
 	);
 
-	test("[control:sg-session-repo-copied] reads without output keep a bound record while an outside read redirected into the repo drops it", () => {
+	test("[control:sg-session-repo-read] reads without output keep a bound record while an outside read redirected into the repo drops it", () => {
 		const { dir, state } = fresh("bound-read");
 		const parent = join(dir, "..");
 		const owner = join(parent, "owner-read");

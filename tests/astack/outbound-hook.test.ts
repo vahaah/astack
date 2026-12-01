@@ -324,7 +324,7 @@ describe("the outbound guard", () => {
 		}).toEqual({ unread: stagedDeny, missing: stagedDeny, private: ALLOW });
 	});
 
-	test("[control:outbound-api-get] a variable endpoint passes a read and denies a write with an unknown target", () => {
+	test("[control:outbound-api-get-hook] a variable endpoint passes a read and denies a write with an unknown target", () => {
 		const UNKNOWN_REPO = "an unknown repo (unknown)";
 		expect({
 			read: guard.run(

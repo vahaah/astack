@@ -430,7 +430,7 @@ describe("the merge guard", () => {
 		);
 	});
 
-	test("[control:sg-case-arm] a case arm pattern is no gh step, and a merge in an arm body still needs a grant", () => {
+	test("[control:sg-case-arm-merge] a case arm pattern is no gh step, and a merge in an arm body still needs a grant", () => {
 		const command = `case "$raw" in\n prefix:*) tok="\${raw#prefix:}";; esac; curl -sS "$url"`;
 		expect(bash(guard(GREEN), command)).toEqual({ exit: 0, stderr: "" });
 		expect(

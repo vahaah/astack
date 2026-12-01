@@ -42,6 +42,7 @@
 		"tests/astack/hook.test.ts",
 		"tests/astack/ste-hook.test.ts",
 		"tests/astack/guards.test.ts",
+		"tests/astack/shell.test.ts",
 		"tests/astack/git-command.test.ts",
 		"tests/astack/session-repos.test.ts",
 		"tests/property/shell-wrapper-law.test.ts",
@@ -417,6 +418,7 @@
 				"sg-session-repo-match",
 				"sg-session-repo-archive",
 				"sg-session-repo-copied",
+				"sg-session-repo-read",
 				"sg-session-repo-record",
 				"sg-session-repo-made"
 			]
@@ -451,7 +453,7 @@
 		},
 		{
 			"criterion": "SG-api-merge",
-			"controls": ["sg-api-merge"]
+			"controls": ["sg-api-merge", "sg-case-arm", "sg-case-arm-merge"]
 		},
 		{
 			"criterion": "SG-hook-skip",
@@ -467,7 +469,13 @@
 		},
 		{
 			"criterion": "SG-gate-folder",
-			"controls": ["sg-gate-folder"]
+			"controls": [
+				"sg-gate-folder",
+				"sg-gate-folder-reads",
+				"sg-gate-folder-home",
+				"sg-output-redirects",
+				"sg-step-writes"
+			]
 		},
 		{
 			"criterion": "SG-generated",
@@ -1137,6 +1145,10 @@
 		{
 			"criterion": "OB-sync",
 			"controls": ["deny-sync", "deny-list-roundtrip"]
+		},
+		{
+			"criterion": "OB-api-get",
+			"controls": ["outbound-api-get", "outbound-api-get-hook"]
 		},
 		{
 			"criterion": "SP-second-pr",
