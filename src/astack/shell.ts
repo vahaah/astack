@@ -65,7 +65,13 @@ const UNQUOTED_EXPANSION = /[*?]|\[[^\]]*\]|\{[^{}]*(?:,|\.\.)[^{}]*\}/;
 const STDIN_FD = 0;
 const STDOUT_FD = 1;
 
-type CasePhase = "subject" | "in" | "pattern" | "body";
+type CaseFrame =
+	| { readonly phase: "subject" | "in" | "body" }
+	| { phase: "pattern"; parens: number; started: boolean };
+
+function patternFrame(): CaseFrame {
+	return { phase: "pattern", parens: 0, started: false };
+}
 
 const ARM_END = /^(?:;;&|;;|;&)/;
 
@@ -149,34 +155,37 @@ const HEREDOC_SUBSTITUTION =
 function matchingParen(src: string, from: number): number {
 	let depth = 1;
 	let i = from;
-	const cases: CasePhase[] = [];
+	const cases: CaseFrame[] = [];
 	let cmdStart = true;
 	let token = "";
 	let tokenQuoted = false;
 	const flush = (): void => {
 		if (token === "") return;
-		const phase = cases.at(-1);
+		const frame = cases.at(-1);
 		if (
-			(phase === "pattern" || phase === "body") &&
+			frame !== undefined &&
 			!tokenQuoted &&
 			token === "esac" &&
-			(phase === "pattern" || cmdStart)
+			((frame.phase === "pattern" && frame.parens === 0) ||
+				(frame.phase === "body" && cmdStart))
 		) {
 			cases.pop();
 			cmdStart = true;
-		} else if (phase === "subject") {
-			cases[cases.length - 1] = "in";
-		} else if (phase === "in") {
+		} else if (frame?.phase === "subject") {
+			cases[cases.length - 1] = { phase: "in" };
+		} else if (frame?.phase === "in") {
 			if (!tokenQuoted && token === "in") {
-				cases[cases.length - 1] = "pattern";
+				cases[cases.length - 1] = patternFrame();
 				cmdStart = true;
 			} else {
 				cases.pop();
 				cmdStart = false;
 			}
-		} else if (phase !== "pattern") {
+		} else if (frame?.phase === "pattern") {
+			frame.started = true;
+		} else {
 			if (!tokenQuoted && cmdStart && token === "case") {
-				cases.push("subject");
+				cases.push({ phase: "subject" });
 			} else if (!tokenQuoted && cmdStart && RESERVED.has(token)) {
 				cmdStart = true;
 			} else {
@@ -240,26 +249,37 @@ function matchingParen(src: string, from: number): number {
 			i = matchingParen(src, i + 2);
 			continue;
 		}
+		const opened = cases.at(-1);
+		if (opened?.phase === "pattern" && c === "(") {
+			if (opened.started || token !== "") opened.parens++;
+			opened.started = true;
+			flush();
+			i++;
+			continue;
+		}
 		if (c === ";" || c === "|" || c === "&" || c === "(" || c === ")") flush();
-		const phase = cases.at(-1);
-		if (c === ";" && phase === "body") {
+		const frame = cases.at(-1);
+		if (frame?.phase === "pattern" && c === "|") {
+			i++;
+			continue;
+		}
+		if (frame?.phase === "pattern" && c === ")") {
+			if (frame.parens > 0) frame.parens--;
+			else {
+				cases[cases.length - 1] = { phase: "body" };
+				cmdStart = true;
+			}
+			i++;
+			continue;
+		}
+		if (c === ";" && frame?.phase === "body") {
 			const armEnd = ARM_END.exec(src.slice(i));
 			if (armEnd) {
-				cases[cases.length - 1] = "pattern";
+				cases[cases.length - 1] = patternFrame();
 				cmdStart = true;
 				i += armEnd[0].length;
 				continue;
 			}
-		}
-		if (phase === "pattern" && (c === "|" || c === "(")) {
-			i++;
-			continue;
-		}
-		if (phase === "pattern" && c === ")") {
-			cases[cases.length - 1] = "body";
-			cmdStart = true;
-			i++;
-			continue;
 		}
 		if (c === ";" || c === "|" || c === "&") {
 			cmdStart = true;
@@ -315,7 +335,7 @@ export function parseShell(src: string): SimpleCommand[] {
 	let parens = 0;
 	let pendingEnters = 0;
 	let pendingExits = 0;
-	const caseFrames: CasePhase[] = [];
+	const caseFrames: CaseFrame[] = [];
 
 	const append = (text: string, dynamic = false): void => {
 		word ??= { value: "", dynamic: false };
@@ -330,23 +350,24 @@ export function parseShell(src: string): SimpleCommand[] {
 		word.quoted = true;
 	};
 	const closesCase = (closing: Word): boolean => {
-		const phase = caseFrames.at(-1);
+		const frame = caseFrames.at(-1);
 		return (
-			(phase === "pattern" || phase === "body") &&
+			frame !== undefined &&
 			isKeyword(closing, "esac") &&
-			(phase === "pattern" || commandPosition(words))
+			((frame.phase === "pattern" && frame.parens === 0) ||
+				(frame.phase === "body" && commandPosition(words)))
 		);
 	};
-	const enterPhase = (phase: CasePhase): void => {
+	const enterPhase = (frame: CaseFrame): void => {
 		caseFrames.pop();
-		caseFrames.push(phase);
+		caseFrames.push(frame);
 	};
 	const endWord = (): void => {
 		if (!word) return;
 		if (UNQUOTED_EXPANSION.test(unquoted)) word.expands = true;
 		if (hasUnquotedTilde(word.value, unquoted)) word.tilde = true;
 		unquoted = "";
-		const phase = caseFrames.at(-1);
+		const frame = caseFrames.at(-1);
 		if (hereStringNext) {
 			hereStringNext.stdin = word.value;
 			hereStringNext.stdinFrom = "here-string";
@@ -365,25 +386,27 @@ export function parseShell(src: string): SimpleCommand[] {
 			depth = Math.max(0, depth - 1);
 			current.nested = true;
 			words.push(word);
-		} else if (phase === "subject") {
+		} else if (frame?.phase === "subject") {
 			words.push(word);
-			enterPhase("in");
-		} else if (phase === "in") {
+			enterPhase({ phase: "in" });
+		} else if (frame?.phase === "in") {
 			if (isKeyword(word, "in")) {
-				enterPhase("pattern");
+				enterPhase(patternFrame());
 				if (words.length > 0) words.push(word);
 			} else {
 				caseFrames.pop();
 				depth = Math.max(0, depth - 1);
 				words.push(word);
 			}
-		} else if (phase !== "pattern") {
+		} else if (frame?.phase === "pattern") {
+			frame.started = true;
+		} else {
 			if (!word.dynamic && word.quoted !== true && commandPosition(words)) {
 				if (OPENS.has(word.value)) depth++;
 				if (CLOSES.has(word.value)) depth = Math.max(0, depth - 1);
 				if (OPENS.has(word.value) || CLOSES.has(word.value))
 					current.nested = true;
-				if (word.value === "case") caseFrames.push("subject");
+				if (word.value === "case") caseFrames.push({ phase: "subject" });
 			}
 			words.push(word);
 		}
@@ -588,23 +611,37 @@ export function parseShell(src: string): SimpleCommand[] {
 			splits();
 			continue;
 		}
-		if (c === ";" || c === "|" || c === "(" || c === ")") endWord();
-		if (caseFrames.at(-1) === "pattern" && (c === "|" || c === "(")) {
+		const opened = caseFrames.at(-1);
+		if (opened?.phase === "pattern" && c === "(") {
+			if (opened.started || word !== undefined) opened.parens++;
+			opened.started = true;
+			endWord();
 			i++;
 			continue;
 		}
-		if (caseFrames.at(-1) === "pattern" && c === ")") {
-			endCommand();
-			enterPhase("body");
+		if (c === ";" || c === "|" || c === "(" || c === ")") endWord();
+		const pattern = caseFrames.at(-1);
+		if (pattern?.phase === "pattern" && c === "|") {
+			i++;
+			continue;
+		}
+		if (pattern?.phase === "pattern" && c === ")") {
+			if (pattern.parens > 0) pattern.parens--;
+			else {
+				endCommand();
+				enterPhase({ phase: "body" });
+			}
 			i++;
 			continue;
 		}
 		const armEnd =
-			c === ";" && caseFrames.at(-1) === "body" && ARM_END.exec(src.slice(i));
+			c === ";" &&
+			caseFrames.at(-1)?.phase === "body" &&
+			ARM_END.exec(src.slice(i));
 		if (armEnd) {
 			endCommand();
 			link = undefined;
-			enterPhase("pattern");
+			enterPhase(patternFrame());
 			i += armEnd[0].length;
 			continue;
 		}

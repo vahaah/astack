@@ -150,6 +150,12 @@ describe("[control:sg-case-arm] case arms and quoted expansions", () => {
 			'echo "$(case "$a" in (foo|bar) echo arm;; esac)"',
 			["echo arm", "echo $"],
 		],
+		[
+			"bash -O extglob -c '(cd /state; case x in @(x|y)) rm gates/a;; esac)'",
+			["rm gates/a"],
+		],
+		["case x in (@(a|!(b|c))) echo deep;; esac", ["echo deep"]],
+		['echo "$(case x in @(x|y)) echo arm;; esac)"', ["echo arm", "echo $"]],
 	])("%s runs only the arm bodies %p", (command, steps) => {
 		expect(plain(command)).toEqual(steps);
 	});
@@ -248,6 +254,10 @@ describe("[control:sg-output-redirects] output redirects keep their step", () =>
 			],
 		],
 		["(cd /); (pwd)", [["pwd", "/work/repo", [], "any"]]],
+		[
+			"bash -O extglob -c '(cd /state; case x in @(x|y)) rm gates/a;; esac)'",
+			[["rm gates/a", "/state", [], "any"]],
+		],
 		[
 			"sh -c 'echo hi' > /g/x",
 			[

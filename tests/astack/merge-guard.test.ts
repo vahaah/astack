@@ -443,6 +443,13 @@ describe("the merge guard", () => {
 			stderr:
 				"astack blocked gh pr merge:\n- Run gh pr merge as its own Bash call. Do not chain it with other commands, and never with the checks before it.",
 		});
+		expect(
+			bash(guard(GREEN), 'echo "$(case x in @(x|y)) gh pr merge 12;; esac)"'),
+		).toEqual({
+			exit: 2,
+			stderr:
+				"astack blocked gh pr merge:\n- Run gh pr merge as its own Bash call. Do not chain it with other commands, and never with the checks before it.",
+		});
 	});
 
 	test("denies a merge chained with other commands", () => {

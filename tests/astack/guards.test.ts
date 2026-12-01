@@ -1002,6 +1002,14 @@ describe("the gate record folder", () => {
 			"a digit-prefixed >& redirect into gates",
 			() => shell(`cd ${gates} && echo x >&123.json`, records),
 		],
+		[
+			"an extglob case arm inside a subshell cd into state",
+			() =>
+				shell(
+					`bash -O extglob -c '(cd ${state}; case x in @(x|y)) rm gates/a.json;; esac)'`,
+					records,
+				),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {
