@@ -62,7 +62,10 @@ type Arg =
 			readonly value: Word | undefined;
 	  }
 	| { readonly kind: "positional"; readonly word: Word }
+	| { readonly kind: "dynamic"; readonly word: Word }
 	| { readonly kind: "unparsed" };
+
+type Endpoint = Extract<Arg, { kind: "positional" | "dynamic" }>;
 
 type Read = { readonly args: readonly Arg[]; readonly width: number };
 
@@ -262,6 +265,7 @@ const API_FLAGS: FlagSpec = {
 const API_REPO_PATH =
 	/^(?:https:\/\/api\.github\.com)?\/?repos\/([^/]+)\/([^/]+)(?:[/?]|$)/;
 const PLACEHOLDER = /^(?:\{[a-z]+\}|:[a-z]+)$/;
+const UNPROVEN_METHOD = "$";
 
 const WRITE_VERBS = new Set([
 	"add",
@@ -339,9 +343,14 @@ function shortArgs(word: Word, next: Word | undefined, spec: FlagSpec): Read {
 	return { args, width: 1 };
 }
 
+const LONG_WITH_VALUE = /^--[^=]+=/;
+
 function readArg(word: Word, next: Word | undefined, spec: FlagSpec): Read {
-	if (word.dynamic && (word.splits === true || !word.value.startsWith("-")))
+	if (word.dynamic && (word.splits === true || word.expands === true))
 		return UNPARSED;
+	if (word.dynamic && !word.value.startsWith("-"))
+		return { args: [{ kind: "dynamic", word }], width: 1 };
+	if (word.dynamic && !LONG_WITH_VALUE.test(word.value)) return UNPARSED;
 	if (!word.value.startsWith("-") || word.value === "-")
 		return { args: [{ kind: "positional", word }], width: 1 };
 	return word.value.startsWith("--")
@@ -466,7 +475,7 @@ function ghWrite(located: StepAt, call: ShellCall): OutboundWrite | undefined {
 	let operands = 0;
 	let parsed = true;
 	for (const arg of parseArgs(words.slice(at + 1), spec)) {
-		if (arg.kind === "unparsed") parsed = false;
+		if (arg.kind === "unparsed" || arg.kind === "dynamic") parsed = false;
 		else if (arg.kind === "positional") {
 			const role =
 				spec.operands[Math.min(operands++, spec.operands.length - 1)];
@@ -510,16 +519,19 @@ function addField(
 function apiWrite(located: StepAt, call: ShellCall): OutboundWrite | undefined {
 	const { step } = located;
 	const body = emptyBody();
-	let endpoint: string | undefined;
+	const endpoints: Endpoint[] = [];
 	let method: string | undefined;
 	let sends = false;
 	for (const arg of parseArgs(step.words.slice(2), API_FLAGS)) {
 		if (arg.kind === "unparsed") return unparsedWrite("gh api", step, body);
-		if (arg.kind === "positional") endpoint ??= arg.word.value;
+		if (arg.kind === "positional" || arg.kind === "dynamic")
+			endpoints.push(arg);
 		else if (arg.value === undefined || API_FLAGS.switches.has(arg.name))
 			continue;
 		else if (arg.name === "-X" || arg.name === "--method")
-			method = arg.value.value.toUpperCase();
+			method = arg.value.dynamic
+				? UNPROVEN_METHOD
+				: arg.value.value.toUpperCase();
 		else if (arg.name === "-f" || arg.name === "--raw-field")
 			sends = addField(arg.value, true, located, body);
 		else if (arg.name === "-F" || arg.name === "--field")
@@ -529,7 +541,11 @@ function apiWrite(located: StepAt, call: ShellCall): OutboundWrite | undefined {
 			sends = true;
 		}
 	}
+	if (endpoints.length > 1 && endpoints.some((one) => one.kind === "dynamic"))
+		return unparsedWrite("gh api", step, body);
 	if ((method ?? (sends ? "POST" : "GET")) === "GET") return undefined;
+	const [first] = endpoints;
+	const endpoint = first?.kind === "positional" ? first.word.value : undefined;
 	const [, owner, name] = API_REPO_PATH.exec(endpoint ?? "") ?? [];
 	const target =
 		body.unread || owner === undefined || name === undefined

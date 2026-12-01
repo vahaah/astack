@@ -324,6 +324,36 @@ describe("the outbound guard", () => {
 		}).toEqual({ unread: stagedDeny, missing: stagedDeny, private: ALLOW });
 	});
 
+	test("[control:outbound-api-get] a variable endpoint passes a read and denies a write with an unknown target", () => {
+		const UNKNOWN_REPO = "an unknown repo (unknown)";
+		expect({
+			read: guard.run(
+				shell(`gh api "$path" --jq '.[] | select(.user.login == "${NAME}")'`),
+				context(listed),
+			),
+			field: guard.run(
+				shell(`gh api "$path" -f body='${NAME}'`),
+				context(listed),
+			),
+			input: guard.run(
+				shell('gh api -X PATCH "$path" --input "$F"'),
+				context(listed),
+			),
+			spread: guard.run(shell(`gh api "$@" --jq '${NAME}'`), context(listed)),
+		}).toEqual({
+			read: ALLOW,
+			field: listedDeny("gh api", NAME_HASH, UNKNOWN_REPO),
+			input: deny(
+				[
+					"astack blocked gh api, because astack cannot read its body from piped stdin or a variable file.",
+					`- Public or unknown targets: ${UNKNOWN_REPO}`,
+					"Write the body in the command or in a file, or let the owner post it.",
+				].join("\n"),
+			),
+			spread: listedDeny("gh api", NAME_HASH, UNKNOWN_REPO),
+		});
+	});
+
 	test("[control:outbound-fault] a throw of the guard denies each GitHub text write and passes other calls", () => {
 		const failing = outbound(() => {
 			throw new Error("gh exploded");

@@ -438,3 +438,74 @@ describe("the GitHub text writes of a shell step or an MCP call", () => {
 		expect(outboundWrites(call)).toEqual(writes);
 	});
 });
+
+describe("a gh api call whose endpoint only a variable gives", () => {
+	test.each<[string, string, readonly OutboundWrite[]]>([
+		["a read with no flag", 'gh api "$path"', []],
+		["a read with a braced expansion", `gh api "\${path#/}"`, []],
+		["a read with a positional parameter", 'gh api "$1"', []],
+		["a read with a flag before it", 'gh api --jq .title "$path"', []],
+		["a read with a switch after it", 'gh api "$path" --paginate', []],
+		["a GET with a field", 'gh api -X GET "$path" -f state=open', []],
+		["a POST method", 'gh api -X POST "$path"', [write("gh api", UNKNOWN, [])]],
+		[
+			"a PUT method after it",
+			'gh api "$path" --method PUT',
+			[write("gh api", UNKNOWN, [])],
+		],
+		[
+			"a method in a switch cluster",
+			'gh api -iXPOST "$path"',
+			[write("gh api", UNKNOWN, [])],
+		],
+		[
+			"a raw field",
+			'gh api "$path" -f body=x',
+			[write("gh api", UNKNOWN, ["x"])],
+		],
+		[
+			"a long raw field",
+			'gh api "$path" --raw-field body=x',
+			[write("gh api", UNKNOWN, ["x"])],
+		],
+		[
+			"a typed field from a file",
+			'gh api "$path" -F body=@f',
+			[write("gh api", UNKNOWN, [], [{ path: `${DIR}/f`, step: 0 }])],
+		],
+		[
+			"an input file",
+			'gh api "$path" --input f',
+			[write("gh api", UNKNOWN, [], [{ path: `${DIR}/f`, step: 0 }])],
+		],
+		[
+			"a field to a repo path with a variable part",
+			'gh api "repos/o/r/$rest" -f body=x',
+			[write("gh api", UNKNOWN, ["x"])],
+		],
+		[
+			"a method that only a variable gives",
+			'gh api -X "$GET" repos/o/r/issues',
+			[write("gh api repos/o/r/issues", NAMED, [])],
+		],
+		[
+			"an unquoted variable",
+			"gh api $path",
+			[write("gh api", UNKNOWN, ["api"])],
+		],
+		['"$@"', 'gh api "$@"', [write("gh api", UNKNOWN, ["api"])]],
+		["two variables", 'gh api "$a" "$b"', [write("gh api", UNKNOWN, ["api"])]],
+		[
+			"a variable after a fixed endpoint",
+			'gh api repos/o/r/issues "$x"',
+			[write("gh api", UNKNOWN, ["api", "repos/o/r/issues"])],
+		],
+		[
+			"a flag that only a variable gives",
+			'gh api repos/o/r/issues "-$i"',
+			[write("gh api", UNKNOWN, ["api", "repos/o/r/issues"])],
+		],
+	])("[control:outbound-api-get] %s", (_, command, writes) => {
+		expect(outboundWrites(shell(command))).toEqual(writes);
+	});
+});
