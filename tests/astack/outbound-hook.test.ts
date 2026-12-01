@@ -339,11 +339,33 @@ describe("the outbound guard", () => {
 				shell('gh api -X PATCH "$path" --input "$F"'),
 				context(listed),
 			),
+			attachedShortFile: guard.run(
+				shell('gh issue create --repo acme/public -t hi -F"$F"'),
+				context(listed),
+			),
+			attachedApiFile: guard.run(
+				shell('gh api repos/acme/public/issues -F"body=@$F"'),
+				context(listed),
+			),
 			spread: guard.run(shell(`gh api "$@" --jq '${NAME}'`), context(listed)),
 		}).toEqual({
 			read: ALLOW,
 			field: listedDeny("gh api", NAME_HASH, UNKNOWN_REPO),
 			input: deny(
+				[
+					"astack blocked gh api, because astack cannot read its body from piped stdin or a variable file.",
+					`- Public or unknown targets: ${UNKNOWN_REPO}`,
+					"Write the body in the command or in a file, or let the owner post it.",
+				].join("\n"),
+			),
+			attachedShortFile: deny(
+				[
+					"astack blocked gh issue create, because astack cannot read its body from piped stdin or a variable file.",
+					`- Public or unknown targets: ${UNKNOWN_REPO}`,
+					"Write the body in the command or in a file, or let the owner post it.",
+				].join("\n"),
+			),
+			attachedApiFile: deny(
 				[
 					"astack blocked gh api, because astack cannot read its body from piped stdin or a variable file.",
 					`- Public or unknown targets: ${UNKNOWN_REPO}`,

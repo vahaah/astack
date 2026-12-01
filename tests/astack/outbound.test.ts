@@ -503,7 +503,38 @@ describe("a gh api call whose endpoint only a variable gives", () => {
 		[
 			"a flag that only a variable gives",
 			'gh api repos/o/r/issues "-$i"',
-			[write("gh api", UNKNOWN, ["api", "repos/o/r/issues"])],
+			[write("gh api", UNKNOWN, ["api", "repos/o/r/issues"], [], true)],
+		],
+		[
+			"an attached short body file that only a variable gives on issue create",
+			'gh issue create --repo acme/public -t hi -F"$F"',
+			[
+				write(
+					"gh issue create",
+					UNKNOWN,
+					["hi", "issue", "create", "--repo", "acme/public", "-t", "hi"],
+					[],
+					true,
+				),
+			],
+		],
+		[
+			"an attached short equals body file that only a variable gives",
+			'gh issue create --repo acme/public -t hi -F="$F"',
+			[
+				write(
+					"gh issue create",
+					UNKNOWN,
+					["hi", "issue", "create", "--repo", "acme/public", "-t", "hi"],
+					[],
+					true,
+				),
+			],
+		],
+		[
+			"an attached short field with a variable file on gh api",
+			'gh api repos/acme/public/issues -F"body=@$F"',
+			[write("gh api", UNKNOWN, ["api", "repos/acme/public/issues"], [], true)],
 		],
 	])("[control:outbound-api-get] %s", (_, command, writes) => {
 		expect(outboundWrites(shell(command))).toEqual(writes);

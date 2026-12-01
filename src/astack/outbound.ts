@@ -63,7 +63,7 @@ type Arg =
 	  }
 	| { readonly kind: "positional"; readonly word: Word }
 	| { readonly kind: "dynamic"; readonly word: Word }
-	| { readonly kind: "unparsed" };
+	| { readonly kind: "unparsed"; readonly unread: boolean };
 
 type Endpoint = Extract<Arg, { kind: "positional" | "dynamic" }>;
 
@@ -301,7 +301,14 @@ function remotes(dir: string): OutboundTarget {
 	return { kind: "remotes", dir };
 }
 
-const UNPARSED: Read = { args: [{ kind: "unparsed" }], width: 1 };
+const UNPARSED: Read = {
+	args: [{ kind: "unparsed", unread: false }],
+	width: 1,
+};
+const UNREAD_UNPARSED: Read = {
+	args: [{ kind: "unparsed", unread: true }],
+	width: 1,
+};
 
 function flag(name: string, value: Word | undefined): Arg {
 	return { kind: "flag", name, value };
@@ -350,7 +357,7 @@ function readArg(word: Word, next: Word | undefined, spec: FlagSpec): Read {
 		return UNPARSED;
 	if (word.dynamic && !word.value.startsWith("-"))
 		return { args: [{ kind: "dynamic", word }], width: 1 };
-	if (word.dynamic && !LONG_WITH_VALUE.test(word.value)) return UNPARSED;
+	if (word.dynamic && !LONG_WITH_VALUE.test(word.value)) return UNREAD_UNPARSED;
 	if (!word.value.startsWith("-") || word.value === "-")
 		return { args: [{ kind: "positional", word }], width: 1 };
 	return word.value.startsWith("--")
@@ -475,7 +482,10 @@ function ghWrite(located: StepAt, call: ShellCall): OutboundWrite | undefined {
 	let operands = 0;
 	let parsed = true;
 	for (const arg of parseArgs(words.slice(at + 1), spec)) {
-		if (arg.kind === "unparsed" || arg.kind === "dynamic") parsed = false;
+		if (arg.kind === "unparsed") {
+			parsed = false;
+			if (arg.unread) body.unread = true;
+		} else if (arg.kind === "dynamic") parsed = false;
 		else if (arg.kind === "positional") {
 			const role =
 				spec.operands[Math.min(operands++, spec.operands.length - 1)];
@@ -523,7 +533,10 @@ function apiWrite(located: StepAt, call: ShellCall): OutboundWrite | undefined {
 	let method: string | undefined;
 	let sends = false;
 	for (const arg of parseArgs(step.words.slice(2), API_FLAGS)) {
-		if (arg.kind === "unparsed") return unparsedWrite("gh api", step, body);
+		if (arg.kind === "unparsed") {
+			if (arg.unread) body.unread = true;
+			return unparsedWrite("gh api", step, body);
+		}
 		if (arg.kind === "positional" || arg.kind === "dynamic")
 			endpoints.push(arg);
 		else if (arg.value === undefined || API_FLAGS.switches.has(arg.name))
