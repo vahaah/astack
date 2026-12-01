@@ -59,6 +59,82 @@ const UNQUOTED_EXPANSION = /[*?]|\[[^\]]*\]|\{[^{}]*(?:,|\.\.)[^{}]*\}/;
 const STDIN_FD = 0;
 const STDOUT_FD = 1;
 
+type CaseFrame = { readonly phase: "pattern" | "body" };
+
+const PATTERN: CaseFrame = { phase: "pattern" };
+const BODY: CaseFrame = { phase: "body" };
+const ARM_END = /^(?:;;&|;;|;&)/;
+
+function isWord(word: Word | undefined, value: string): boolean {
+	return word !== undefined && !word.dynamic && word.value === value;
+}
+
+function caseHead(words: readonly Word[]): boolean {
+	const at = words.findIndex(
+		(word) => word.dynamic || !RESERVED.has(word.value),
+	);
+	return (
+		at >= 0 &&
+		words.length === at + 3 &&
+		isWord(words[at], "case") &&
+		isWord(words[at + 2], "in")
+	);
+}
+
+type Expansion = {
+	readonly end: number;
+	readonly text: string;
+	readonly splits: boolean;
+};
+
+const SPECIAL_PARAMETER = /^[?#$!*@0-9-]/;
+const NAME = /^[A-Za-z_]\w*/;
+const UNSAFE_IN_BRACES = /["'`\\]|\$\(/;
+const SPLITS_IN_QUOTES = /[@()=~^]/;
+
+function bracedLength(rest: string): number | undefined {
+	let depth = 0;
+	for (let at = 0; at < rest.length; at++) {
+		if (rest[at] === "{") depth++;
+		if (rest[at] === "}") depth--;
+		if (depth === 0) return at + 1;
+	}
+	return undefined;
+}
+
+function expansionAt(
+	src: string,
+	dollar: number,
+	inQuotes: boolean,
+): Expansion | undefined {
+	const rest = src.slice(dollar + 1);
+	const length = rest.startsWith("{")
+		? bracedLength(rest)
+		: (SPECIAL_PARAMETER.exec(rest) ?? NAME.exec(rest))?.[0].length;
+	if (length === undefined) return undefined;
+	const text = rest.slice(0, length);
+	if (UNSAFE_IN_BRACES.test(text)) return undefined;
+	return {
+		end: dollar + 1 + length,
+		text,
+		splits: !inQuotes || rest[length] === "[" || SPLITS_IN_QUOTES.test(text),
+	};
+}
+
+const OPENS_FILE = /^(?:>|>>|>\||&>|&>>|<>)$/;
+
+function opensFile(redirect: Redirect): boolean {
+	return (
+		(OPENS_FILE.test(redirect.op) ||
+			(redirect.op === ">&" && !isWord(redirect.target, "-"))) &&
+		!isWord(redirect.target, "/dev/null")
+	);
+}
+
+function opensOutput(simple: SimpleCommand): boolean {
+	return simple.redirects.some(opensFile);
+}
+
 const HEREDOC_SUBSTITUTION =
 	/^\$\(\s*cat\s*<<(-?)\s*(['"]?)([A-Za-z_][\w.-]*)\2[ \t]*\n([\s\S]*?)\n[ \t]*\3[ \t]*\n?\s*\)/;
 
@@ -112,6 +188,7 @@ export function parseShell(src: string): SimpleCommand[] {
 	let chain = 0;
 	let depth = 0;
 	let parens = 0;
+	const caseFrames: CaseFrame[] = [];
 
 	const append = (text: string, dynamic = false): void => {
 		word ??= { value: "", dynamic: false };
@@ -137,7 +214,12 @@ export function parseShell(src: string): SimpleCommand[] {
 		} else if (redirectNext) {
 			current.redirects.push({ ...redirectNext, target: word });
 			redirectNext = undefined;
-		} else {
+		} else if (closesCase(word)) {
+			caseFrames.pop();
+			depth = Math.max(0, depth - 1);
+			current.nested = true;
+			words.push(word);
+		} else if (caseFrames.at(-1) !== PATTERN) {
 			if (!word.dynamic && commandPosition(words)) {
 				if (OPENS.has(word.value)) depth++;
 				if (CLOSES.has(word.value)) depth = Math.max(0, depth - 1);
@@ -145,8 +227,22 @@ export function parseShell(src: string): SimpleCommand[] {
 					current.nested = true;
 			}
 			words.push(word);
+			if (caseHead(words)) caseFrames.push(PATTERN);
 		}
 		word = undefined;
+	};
+	const closesCase = (closing: Word): boolean => {
+		const frame = caseFrames.at(-1);
+		return (
+			frame !== undefined &&
+			closing.quoted !== true &&
+			isWord(closing, "esac") &&
+			(frame === PATTERN || commandPosition(words))
+		);
+	};
+	const enterPhase = (frame: CaseFrame): void => {
+		caseFrames.pop();
+		caseFrames.push(frame);
 	};
 	let groupStdin = false;
 	const readsStdin = (command: SimpleCommand, readable: boolean): void => {
@@ -190,7 +286,7 @@ export function parseShell(src: string): SimpleCommand[] {
 				))
 		)
 			groupStdin = true;
-		if (words.length > 0 || substitutions.length > 0) {
+		if (words.length > 0 || substitutions.length > 0 || opensOutput(current)) {
 			if (current.piped !== true) {
 				if (link !== "&&") chain++;
 				if (link !== undefined) current.andOr = link;
@@ -290,9 +386,10 @@ export function parseShell(src: string): SimpleCommand[] {
 				} else if (d === "$" && src[i + 1] === "(") {
 					substitution();
 				} else if (d === "$" && dollarExpands(src[i + 1])) {
-					append("", true);
-					if (!ONE_WORD.test(src.slice(i + 1))) splits();
-					i++;
+					const expansion = expansionAt(src, i, true);
+					append(expansion?.text ?? "", true);
+					if (expansion?.splits ?? !ONE_WORD.test(src.slice(i + 1))) splits();
+					i = expansion?.end ?? i + 1;
 				} else if (d === "`") {
 					backtickBody();
 				} else {
@@ -326,14 +423,36 @@ export function parseShell(src: string): SimpleCommand[] {
 			continue;
 		}
 		if (c === "$" && dollarExpands(src[i + 1])) {
-			append("", true);
+			const expansion = expansionAt(src, i, false);
+			append(expansion?.text ?? "", true);
 			splits();
-			i++;
+			if (expansion?.text.startsWith("{")) unquoted += expansion.text;
+			i = expansion?.end ?? i + 1;
 			continue;
 		}
 		if (c === "`") {
 			backtickBody();
 			splits();
+			continue;
+		}
+		if (c === ";" || c === "|" || c === "(" || c === ")") endWord();
+		if (caseFrames.at(-1) === PATTERN && (c === "|" || c === "(")) {
+			i++;
+			continue;
+		}
+		if (caseFrames.at(-1) === PATTERN && c === ")") {
+			endCommand();
+			enterPhase(BODY);
+			i++;
+			continue;
+		}
+		const armEnd =
+			c === ";" && caseFrames.at(-1) === BODY && ARM_END.exec(src.slice(i));
+		if (armEnd) {
+			endCommand();
+			link = undefined;
+			enterPhase(PATTERN);
+			i += armEnd[0].length;
 			continue;
 		}
 		if (c === "|") {
@@ -938,7 +1057,23 @@ function scriptSteps(
 		const move: Move = plain.unreadable
 			? { kind: "none" }
 			: folderMove(folder.dir, plain.words);
+		const step = (body: Body | undefined): ShellStep => ({
+			simple: {
+				...simple,
+				words: [...env, ...plain.words],
+				...(depth > 0 ? { nested: true } : {}),
+			},
+			env,
+			unsetsEnv,
+			words: plain.words,
+			values: plain.words.map((word) => word.value),
+			dir: folder.dir,
+			unreadable: folder.known
+				? bodyMark(plain, body, !nested && bodies.length > 0)
+				: "folder",
+		});
 		if (move.kind === "to") {
+			if (opensOutput(simple)) steps.push(step(undefined));
 			folder = { dir: move.dir, known: folder.known };
 			continue;
 		}
@@ -957,22 +1092,8 @@ function scriptSteps(
 			);
 			continue;
 		}
-		if (plain.env.length > 0 || plain.words.length > 0)
-			steps.push({
-				simple: {
-					...simple,
-					words: [...env, ...plain.words],
-					...(depth > 0 ? { nested: true } : {}),
-				},
-				env,
-				unsetsEnv,
-				words: plain.words,
-				values: plain.words.map((word) => word.value),
-				dir: folder.dir,
-				unreadable: folder.known
-					? bodyMark(plain, body, !nested && bodies.length > 0)
-					: "folder",
-			});
+		if (plain.env.length > 0 || plain.words.length > 0 || opensOutput(simple))
+			steps.push(step(body));
 		if (move.kind === "unknown") folder = { dir: folder.dir, known: false };
 	}
 	return steps;
@@ -985,6 +1106,125 @@ export function shellSteps(command: string, cwd: string): ShellStep[] {
 		defines: DEFINES_COMMAND.test(command),
 		rebound: false,
 	});
+}
+
+export type OperandWrites =
+	| { readonly kind: "none" }
+	| { readonly kind: "any"; readonly script: boolean };
+
+export type StepWrites = {
+	readonly redirects: readonly Word[];
+	readonly operands: OperandWrites;
+};
+
+type ReadRule =
+	| { readonly kind: "always" }
+	| {
+			readonly kind: "static";
+			readonly writes: RegExp;
+			readonly dashesEndFlags: boolean;
+	  };
+
+const ALWAYS: ReadRule = { kind: "always" };
+
+const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
+	...[
+		"[",
+		"cat",
+		"cd",
+		"cmp",
+		"df",
+		"diff",
+		"du",
+		"echo",
+		"export",
+		"grep",
+		"head",
+		"jq",
+		"ls",
+		"md5",
+		"md5sum",
+		"realpath",
+		"sha1sum",
+		"sha256sum",
+		"shasum",
+		"stat",
+		"tail",
+		"test",
+		"wc",
+	].map((name): [string, ReadRule] => [name, ALWAYS]),
+	[
+		"find",
+		{
+			kind: "static",
+			writes: /^-(?:delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/,
+			dashesEndFlags: false,
+		},
+	],
+	[
+		"file",
+		{ kind: "static", writes: /^(?:-[A-Za-z]*C|--co)/, dashesEndFlags: true },
+	],
+]);
+
+const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
+const NO_OPERANDS: OperandWrites = { kind: "none" };
+
+function isStatic(word: Word): boolean {
+	return (
+		!word.dynamic &&
+		word.expands !== true &&
+		word.splits !== true &&
+		!word.value.includes("\\")
+	);
+}
+
+function flagWords(
+	args: readonly Word[],
+	dashesEndFlags: boolean,
+): readonly Word[] {
+	const dashes = args.findIndex((arg) => arg.value === "--");
+	return dashesEndFlags && dashes >= 0 ? args.slice(0, dashes) : args;
+}
+
+function writesNoOperand(words: readonly Word[]): boolean {
+	const [program, ...args] = words;
+	if (program === undefined) return true;
+	if (!isStatic(program) || program.value.includes("/")) return false;
+	const rule = READ_PROGRAMS.get(program.value);
+	switch (rule?.kind) {
+		case undefined:
+			return false;
+		case "always":
+			return true;
+		case "static":
+			return (
+				args.every(isStatic) &&
+				!flagWords(args, rule.dashesEndFlags).some((arg) =>
+					rule.writes.test(arg.value),
+				)
+			);
+		default: {
+			const unknown: never = rule;
+			return unknown;
+		}
+	}
+}
+
+export function stepWrites(step: ShellStep): StepWrites {
+	return {
+		redirects: step.simple.redirects
+			.filter(opensFile)
+			.map((redirect) => redirect.target),
+		operands: writesNoOperand(step.words)
+			? NO_OPERANDS
+			: {
+					kind: "any",
+					script: step.words
+						.slice(1)
+						.some((arg) => SCRIPT_FLAG.test(arg.value)),
+				},
+	};
 }
 
 export interface ShellWrite {

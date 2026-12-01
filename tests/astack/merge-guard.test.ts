@@ -430,6 +430,14 @@ describe("the merge guard", () => {
 		);
 	});
 
+	test("[control:sg-case-arm] a case arm pattern is no gh step, and a merge in an arm body still needs a grant", () => {
+		const command = `case "$raw" in\n prefix:*) tok="\${raw#prefix:}";; esac; curl -sS "$url"`;
+		expect(bash(guard(GREEN), command)).toEqual({ exit: 0, stderr: "" });
+		expect(
+			bash(guard(GREEN), 'case "$raw" in\n a*|b) gh pr merge 12;; esac').stderr,
+		).toContain("The owner did not say to merge in this turn.");
+	});
+
 	test("denies a merge chained with other commands", () => {
 		const handler = guard(GREEN);
 		prompt(handler, "merge when green");
@@ -1013,7 +1021,6 @@ describe("the merge guard", () => {
 
 	test.each([
 		'gh api "$@"',
-		'gh api "$*"',
 		`gh api "\${a[@]}"`,
 		`gh api "\${@:2}"`,
 		`gh api "\${!name@}"`,
@@ -1022,7 +1029,7 @@ describe("the merge guard", () => {
 		'gh api "$=x"',
 		`gh api "\${a[(i)x]}"`,
 		`gh api "\${=x}"`,
-		`gh api "repos/o/r/\${x:-pulls}"`,
+		`gh api "\${~x}"`,
 		"echo x | xargs gh api",
 		"xargs -I{} gh api {}",
 	])(
@@ -1081,6 +1088,10 @@ describe("the merge guard", () => {
 		'gh api -X GET "repos/$R/pulls/$N/merge"',
 		'gh api -H "$H" "repos/o/r/$TAIL" --method GET',
 		`gh api "repos/\${R}/pulls/\${n[0]}"`,
+		'gh api "$*"',
+		'gh api "$1"',
+		`gh api "\${path#/}"`,
+		`gh api "repos/o/r/\${x:-pulls}"`,
 	])("a GET with static words or quoted variables passes: %s", (command) => {
 		expect(bash(guard(GREEN), command).exit).toBe(0);
 	});
