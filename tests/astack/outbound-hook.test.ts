@@ -347,6 +347,10 @@ describe("the outbound guard", () => {
 				shell('gh api repos/acme/public/issues -F"body=@$F"'),
 				context(listed),
 			),
+			unquotedJq: guard.run(
+				shell('gh api "$path" --jq $filter'),
+				context(listed),
+			),
 			spread: guard.run(shell(`gh api "$@" --jq '${NAME}'`), context(listed)),
 		}).toEqual({
 			read: ALLOW,
@@ -366,6 +370,13 @@ describe("the outbound guard", () => {
 				].join("\n"),
 			),
 			attachedApiFile: deny(
+				[
+					"astack blocked gh api, because astack cannot read its body from piped stdin or a variable file.",
+					`- Public or unknown targets: ${UNKNOWN_REPO}`,
+					"Write the body in the command or in a file, or let the owner post it.",
+				].join("\n"),
+			),
+			unquotedJq: deny(
 				[
 					"astack blocked gh api, because astack cannot read its body from piped stdin or a variable file.",
 					`- Public or unknown targets: ${UNKNOWN_REPO}`,

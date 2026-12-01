@@ -536,6 +536,16 @@ describe("a gh api call whose endpoint only a variable gives", () => {
 			'gh api repos/acme/public/issues -F"body=@$F"',
 			[write("gh api", UNKNOWN, ["api", "repos/acme/public/issues"], [], true)],
 		],
+		[
+			"an unquoted variable value on a long flag",
+			'gh api "$path" --jq $filter',
+			[write("gh api", UNKNOWN, ["api", "--jq"], [], true)],
+		],
+		[
+			"an unquoted variable value on a short flag",
+			'gh api "$path" -H $hdr',
+			[write("gh api", UNKNOWN, ["api", "-H"], [], true)],
+		],
 	])("[control:outbound-api-get] %s", (_, command, writes) => {
 		expect(outboundWrites(shell(command))).toEqual(writes);
 	});

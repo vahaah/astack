@@ -326,9 +326,10 @@ function longArg(word: Word, next: Word | undefined, spec: FlagSpec): Read {
 			: UNPARSED;
 	if (spec.switches.has(name))
 		return { args: [flag(name, undefined)], width: 1 };
-	return spec.values.has(name) && next !== undefined
-		? { args: [flag(name, next)], width: 2 }
-		: UNPARSED;
+	if (!spec.values.has(name) || next === undefined) return UNPARSED;
+	if (next.splits === true || next.expands === true)
+		return { args: [{ kind: "unparsed", unread: true }], width: 2 };
+	return { args: [flag(name, next)], width: 2 };
 }
 
 function shortArgs(word: Word, next: Word | undefined, spec: FlagSpec): Read {
@@ -343,9 +344,10 @@ function shortArgs(word: Word, next: Word | undefined, spec: FlagSpec): Read {
 		}
 		if (!spec.switches.has(name) && !spec.values.has(name)) return UNPARSED;
 		if (rest !== "") return { args: [...args, flag(name, attached)], width: 1 };
-		return next === undefined
-			? UNPARSED
-			: { args: [...args, flag(name, next)], width: 2 };
+		if (next === undefined) return UNPARSED;
+		if (next.splits === true || next.expands === true)
+			return { args: [{ kind: "unparsed", unread: true }], width: 2 };
+		return { args: [...args, flag(name, next)], width: 2 };
 	}
 	return { args, width: 1 };
 }
