@@ -23,7 +23,7 @@ M1 unblocks daily guard friction first, and M2 hardens proof, ADR, plan, session
 - Issue `#21` was fixed on `main` in PR #42 (ADR 0016 D5 and D6) and is now closed. Thirteen issues remain open.
 - Issues `#6`, `#24`, and `#61` are partially fixed by PR #37, PR #47, and PR #51.
 - `docs/plans/review-roadmap/index.md` holds 5 unmerged stubs (`B11`, `B17`, `B32`, `B34`, `B36`).
-- `scripts/lib/budget.json` has 0 word headroom in `code-review` (1,709), `pr-review-hardening` (21,600), `plan` (7,509), and total (104,899).
+- `scripts/lib/budget.json` has 0 word headroom in `code-review`, `pr-review-hardening`, `plan`, and total.
 
 ## Goal
 
