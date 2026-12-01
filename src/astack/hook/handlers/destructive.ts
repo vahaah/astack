@@ -1454,17 +1454,30 @@ function touchesRepo(
 		)
 			return true;
 		if (isGit(program)) return false;
+		const writeWords = [
+			...writes.redirects,
+			...(writes.operands.kind === "none" ? [] : args),
+		];
 		const words = [
 			...args,
 			...step.simple.redirects.map((redirect) => redirect.target),
 		];
-		const paths = words.flatMap((word) =>
-			located(step, word, env).paths.filter(
-				(path) => !basename(path).startsWith("-"),
-			),
-		);
+		const pathsOf = (list: readonly Word[]) =>
+			list.flatMap((word) =>
+				located(step, word, env).paths.filter(
+					(path) => !basename(path).startsWith("-"),
+				),
+			);
+		const writePaths = pathsOf(writeWords);
+		const paths = pathsOf(words);
+		const writesInside =
+			writes.operands.kind === "none"
+				? writePaths.some(inside) ||
+					(here &&
+						writes.redirects.some((word) => located(step, word, env).unknown))
+				: here || writePaths.some(inside);
 		return (
-			(here || paths.some(inside)) &&
+			writesInside &&
 			(unknown
 				? words.length > 0
 				: words.some((word) => word.dynamic) ||

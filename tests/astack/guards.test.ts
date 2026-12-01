@@ -1694,6 +1694,13 @@ describe("a repo that this session made", () => {
 			sessionRun(`grep -c a ${dir}/a.txt && cat ${owner}/a.txt`, parent, state)
 				.kind,
 		).toBe("allow");
+		expect(
+			sessionRun(`cat < ${dir}/a.txt > ${parent}/outside.txt`, parent, state)
+				.kind,
+		).toBe("allow");
+		expect(
+			sessionRun(`cat < a.txt > ${parent}/outside2.txt`, dir, state).kind,
+		).toBe("allow");
 		expect(sessionRun("git reset --hard", dir, state).kind).toBe("allow");
 		expect(
 			sessionRun(`cat ${owner}/a.txt > ${dir}/copied.txt`, dir, state).kind,
