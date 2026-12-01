@@ -6,6 +6,7 @@ export interface Word {
 	expands?: boolean;
 	splits?: boolean;
 	quoted?: boolean;
+	tilde?: boolean;
 }
 
 export interface Redirect {
@@ -28,6 +29,8 @@ export interface SimpleCommand {
 	andOr?: AndOr;
 	chain?: number;
 	nested?: boolean;
+	enters?: number;
+	exits?: number;
 }
 
 export type AndOr = "&&" | "||";
@@ -112,6 +115,18 @@ function expansionAt(
 		text,
 		splits: !inQuotes || rest[length] === "[" || SPLITS_IN_QUOTES.test(text),
 	};
+}
+
+function hasUnquotedTilde(text: string, unquoted: string): boolean {
+	const leading = (full: string, plain: string) =>
+		(full === "~" && plain === "~") ||
+		(full.startsWith("~/") && plain.startsWith("~/"));
+	if (leading(text, unquoted)) return true;
+	const eq = text.indexOf("=");
+	const ueq = unquoted.indexOf("=");
+	return (
+		eq >= 0 && ueq >= 0 && leading(text.slice(eq + 1), unquoted.slice(ueq + 1))
+	);
 }
 
 const OPENS_FILE = /^(?:>|>>|>\||&>|&>>|<>)$/;
@@ -298,6 +313,8 @@ export function parseShell(src: string): SimpleCommand[] {
 	let chain = 0;
 	let depth = 0;
 	let parens = 0;
+	let pendingEnters = 0;
+	let pendingExits = 0;
 	const caseFrames: CasePhase[] = [];
 
 	const append = (text: string, dynamic = false): void => {
@@ -327,6 +344,7 @@ export function parseShell(src: string): SimpleCommand[] {
 	const endWord = (): void => {
 		if (!word) return;
 		if (UNQUOTED_EXPANSION.test(unquoted)) word.expands = true;
+		if (hasUnquotedTilde(word.value, unquoted)) word.tilde = true;
 		unquoted = "";
 		const phase = caseFrames.at(-1);
 		if (hereStringNext) {
@@ -335,7 +353,12 @@ export function parseShell(src: string): SimpleCommand[] {
 			if (word.dynamic) hereStringNext.stdinDynamic = true;
 			hereStringNext = undefined;
 		} else if (redirectNext) {
-			current.redirects.push({ ...redirectNext, target: word });
+			const fdDup =
+				(redirectNext.op === ">&" || redirectNext.op === "<&") &&
+				!word.dynamic &&
+				word.quoted !== true &&
+				/^\d+$/.test(word.value);
+			if (!fdDup) current.redirects.push({ ...redirectNext, target: word });
 			redirectNext = undefined;
 		} else if (closesCase(word)) {
 			caseFrames.pop();
@@ -415,6 +438,14 @@ export function parseShell(src: string): SimpleCommand[] {
 			}
 			current.chain = chain;
 			if (depth > 0) current.nested = true;
+			if (pendingExits > 0) {
+				current.exits = pendingExits;
+				pendingExits = 0;
+			}
+			if (pendingEnters > 0) {
+				current.enters = pendingEnters;
+				pendingEnters = 0;
+			}
 			commands.push(current);
 			link = undefined;
 		}
@@ -622,6 +653,7 @@ export function parseShell(src: string): SimpleCommand[] {
 			endCommand();
 			parens++;
 			depth++;
+			pendingEnters++;
 			i++;
 			continue;
 		}
@@ -630,6 +662,8 @@ export function parseShell(src: string): SimpleCommand[] {
 			if (parens > 0) {
 				parens--;
 				depth = Math.max(0, depth - 1);
+				if (pendingEnters > 0) pendingEnters--;
+				else pendingExits++;
 			}
 			i++;
 			continue;
@@ -672,10 +706,6 @@ export function parseShell(src: string): SimpleCommand[] {
 			while (src[i] === "<" || src[i] === ">" || src[i] === "&") i++;
 			if (src[i] === "|" && src[i - 1] === ">") i++;
 			if (fd === STDIN_FD) readsStdin(current, false);
-			if (/\d/.test(src[i] ?? "") && src[i - 1] === "&") {
-				while (/\d/.test(src[i] ?? "")) i++;
-				continue;
-			}
 			redirectNext = { op: src.slice(opStart, i), fd };
 			continue;
 		}
@@ -1157,12 +1187,16 @@ function scriptSteps(
 	depth: number,
 	inherited: Inherited,
 ): ShellStep[] {
-	let folder = start;
+	const stack: Folder[] = [start];
 	let pipeline = 0;
 	let rebound = inherited.rebound;
 	const steps: ShellStep[] = [];
 	const nested = depth < MAX_DEPTH;
 	for (const simple of parseShell(src)) {
+		for (let n = simple.exits ?? 0; n > 0 && stack.length > 1; n--) stack.pop();
+		for (let n = simple.enters ?? 0; n > 0; n--)
+			stack.push(stack.at(-1) ?? start);
+		let folder = stack.at(-1) ?? start;
 		if (simple.piped !== true) pipeline = steps.length;
 		const bodies = simple.substitutions ?? [];
 		if (nested)
@@ -1197,6 +1231,7 @@ function scriptSteps(
 		if (move.kind === "to") {
 			if (opensOutput(simple)) steps.push(step(undefined));
 			folder = { dir: move.dir, known: folder.known };
+			stack[stack.length - 1] = folder;
 			continue;
 		}
 		const state = { defines: inherited.defines, rebound };
@@ -1205,6 +1240,15 @@ function scriptSteps(
 			: scriptBody(plain.words, simple, steps, state);
 		rebound ||= rebindsStdin(simple, plain);
 		if (body !== undefined && !body.dynamic && nested) {
+			if (opensOutput(simple)) {
+				const outer = step(undefined);
+				steps.push({
+					...outer,
+					simple: { ...outer.simple, words: [] },
+					words: [],
+					values: [],
+				});
+			}
 			steps.push(
 				...scriptSteps(body.text, folder, depth + 1, {
 					env,
@@ -1216,7 +1260,10 @@ function scriptSteps(
 		}
 		if (plain.env.length > 0 || plain.words.length > 0 || opensOutput(simple))
 			steps.push(step(body));
-		if (move.kind === "unknown") folder = { dir: folder.dir, known: false };
+		if (move.kind === "unknown") {
+			folder = { dir: folder.dir, known: false };
+			stack[stack.length - 1] = folder;
+		}
 	}
 	return steps;
 }

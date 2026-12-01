@@ -238,6 +238,23 @@ describe("[control:sg-output-redirects] output redirects keep their step", () =>
 			],
 		],
 		["cat < /g/f 2>&1 >&-", [["cat", "/work/repo", [], "none"]]],
+		["cat 2>& 1", [["cat", "/work/repo", [], "none"]]],
+		["echo x >&123.txt", [["echo x", "/work/repo", ["123.txt"], "none"]]],
+		[
+			"(cd /; printf x) > example.txt",
+			[
+				["printf x", "/", [], "any"],
+				["", "/work/repo", ["example.txt"], "none"],
+			],
+		],
+		["(cd /); (pwd)", [["pwd", "/work/repo", [], "any"]]],
+		[
+			"sh -c 'echo hi' > /g/x",
+			[
+				["", "/work/repo", ["/g/x"], "none"],
+				["echo hi", "/work/repo", [], "none"],
+			],
+		],
 		["(cat) < /g/f", [["cat", "/work/repo", [], "none"]]],
 		[
 			"cd / > /dev/null; > /dev/null; echo x >/dev/null",

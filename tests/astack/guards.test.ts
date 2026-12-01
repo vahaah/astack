@@ -988,6 +988,19 @@ describe("the gate record folder", () => {
 			"a cp through a relative path",
 			() => shell("cp a.json ../gate-folder-state/gates/b.json", records),
 		],
+		[
+			"a subshell redirect after cd inside the subshell",
+			() =>
+				shell("(cd /; printf x) > ../gate-folder-state/gates/b.json", records),
+		],
+		[
+			"an outer redirect on static sh -c",
+			() => shell(`sh -c 'echo hi' > ${gates}/b.json`, records),
+		],
+		[
+			"a digit-prefixed >& redirect into gates",
+			() => shell(`cd ${gates} && echo x >&123.json`, records),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {
@@ -1001,6 +1014,7 @@ describe("the gate record folder", () => {
 		["cat GATES/a.json"],
 		["cat GATES/*.json"],
 		["cat GATES/a.json $X"],
+		["cat GATES/a.json 2>& 1"],
 		["head -1 GATES/a.json"],
 		['grep -c 1.4.4 "$dir/gates/a.json"'],
 		["find GATES -name '*.json'"],
@@ -1058,6 +1072,7 @@ describe("the gate record folder", () => {
 			"du -sh /tmp",
 			"stat /",
 			"find ~/.local/state -name '*.png' -mmin -2000",
+			'touch "~/.local/state/astack/gates/a.json"',
 		];
 		const denied = [
 			"rm -rf ~",
@@ -1066,6 +1081,7 @@ describe("the gate record folder", () => {
 			"mv ~/.local/state/astack /tmp/x",
 			"cp x.json ~/.local/state/astack/gates/",
 			"touch ~/.local/state/astack/gates/a.json",
+			'touch ~/".local/state/astack/gates/a.json"',
 			"echo '{}' > ~/.local/state/astack/gates/a.json",
 		];
 		expect(allowed.map((cmd) => [cmd, runHome(cmd).kind])).toEqual(
@@ -1074,6 +1090,17 @@ describe("the gate record folder", () => {
 		expect(denied.map((cmd) => [cmd, runHome(cmd).kind])).toEqual(
 			denied.map((cmd) => [cmd, "deny"]),
 		);
+		const customState = join(home, "custom-state");
+		mkdirSync(join(customState, "gates"), { recursive: true });
+		expect(
+			destructive.run(
+				shell("cd ~ && rm -rf custom-state/gates/a.json", records),
+				{
+					...context(records),
+					env: { HOME: home, ASTACK_STATE_DIR: customState },
+				},
+			).kind,
+		).toBe("deny");
 	});
 });
 

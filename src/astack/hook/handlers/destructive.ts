@@ -1293,7 +1293,7 @@ type Location = {
 function located(step: ShellStep, word: Word, env: Env): Location {
 	if (word.dynamic) return { paths: [], unknown: true };
 	const home = (text: string) =>
-		env.HOME && (text === "~" || text.startsWith("~/"))
+		word.tilde === true && env.HOME && (text === "~" || text.startsWith("~/"))
 			? join(env.HOME, text.slice(1))
 			: text;
 	const texts = [word.value, word.value.slice(word.value.indexOf("=") + 1)]
