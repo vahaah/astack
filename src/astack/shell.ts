@@ -1332,7 +1332,7 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	],
 	[
 		"file",
-		{ kind: "static", writes: /^(?:-[A-Za-z]*C|--co)/, dashesEndFlags: true },
+		{ kind: "static", writes: /^(?:-[^-]*C|--co)/, dashesEndFlags: true },
 	],
 ]);
 

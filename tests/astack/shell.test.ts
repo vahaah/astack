@@ -278,6 +278,7 @@ describe("[control:sg-step-writes] the operand writes of a step", () => {
 		['find . -path "$x"', ["any"]],
 		["file / && file -- -C", ["none", "none"]],
 		["file -C -m x", ["any"]],
+		["file -0C -m x", ["any"]],
 		["file -iC x && file -CL x && file --compile x", ["any", "any", "any"]],
 		['file "$x"', ["any"]],
 		["less -o out f", ["any"]],

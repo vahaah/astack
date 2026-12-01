@@ -951,6 +951,7 @@ describe("the gate record folder", () => {
 			() => shell(`find ${gates} "$FLAG"`, records),
 		],
 		["a file with -C", () => shell(`file -C ${gates}`, records)],
+		["a file with -0C", () => shell(`file -0C -m magic`, gates)],
 		["a file with --compile", () => shell(`file --compile ${gates}`, records)],
 		["a file with -iC", () => shell(`file -iC ${gates}`, records)],
 		[
