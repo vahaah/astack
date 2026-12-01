@@ -42,8 +42,6 @@ function commandPosition(words: readonly Word[]): boolean {
 	);
 }
 
-const ONE_WORD =
-	/^(?:[A-Za-z_]\w*(?![\w[])|\{[A-Za-z_]\w*(?:\[[^\]@*()]*\])?\})/;
 const LITERAL_AFTER_DOLLAR = /[ \t\n;&|<>)"]/;
 
 function dollarExpands(next: string | undefined): boolean {
@@ -202,6 +200,19 @@ export function parseShell(src: string): SimpleCommand[] {
 		word ??= { value: "", dynamic: false };
 		word.quoted = true;
 	};
+	const closesCase = (closing: Word): boolean => {
+		const frame = caseFrames.at(-1);
+		return (
+			frame !== undefined &&
+			closing.quoted !== true &&
+			isWord(closing, "esac") &&
+			(frame === PATTERN || commandPosition(words))
+		);
+	};
+	const enterPhase = (frame: CaseFrame): void => {
+		caseFrames.pop();
+		caseFrames.push(frame);
+	};
 	const endWord = (): void => {
 		if (!word) return;
 		if (UNQUOTED_EXPANSION.test(unquoted)) word.expands = true;
@@ -230,19 +241,6 @@ export function parseShell(src: string): SimpleCommand[] {
 			if (caseHead(words)) caseFrames.push(PATTERN);
 		}
 		word = undefined;
-	};
-	const closesCase = (closing: Word): boolean => {
-		const frame = caseFrames.at(-1);
-		return (
-			frame !== undefined &&
-			closing.quoted !== true &&
-			isWord(closing, "esac") &&
-			(frame === PATTERN || commandPosition(words))
-		);
-	};
-	const enterPhase = (frame: CaseFrame): void => {
-		caseFrames.pop();
-		caseFrames.push(frame);
 	};
 	let groupStdin = false;
 	const readsStdin = (command: SimpleCommand, readable: boolean): void => {
@@ -388,7 +386,7 @@ export function parseShell(src: string): SimpleCommand[] {
 				} else if (d === "$" && dollarExpands(src[i + 1])) {
 					const expansion = expansionAt(src, i, true);
 					append(expansion?.text ?? "", true);
-					if (expansion?.splits ?? !ONE_WORD.test(src.slice(i + 1))) splits();
+					if (expansion === undefined || expansion.splits) splits();
 					i = expansion?.end ?? i + 1;
 				} else if (d === "`") {
 					backtickBody();
