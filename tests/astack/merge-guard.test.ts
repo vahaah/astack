@@ -436,6 +436,13 @@ describe("the merge guard", () => {
 		expect(
 			bash(guard(GREEN), 'case "$raw" in\n a*|b) gh pr merge 12;; esac').stderr,
 		).toContain("The owner did not say to merge in this turn.");
+		expect(
+			bash(guard(GREEN), 'echo "$(case "$a" in foo) gh pr merge 12;; esac)"'),
+		).toEqual({
+			exit: 2,
+			stderr:
+				"astack blocked gh pr merge:\n- Run gh pr merge as its own Bash call. Do not chain it with other commands, and never with the checks before it.",
+		});
 	});
 
 	test("denies a merge chained with other commands", () => {

@@ -37,8 +37,13 @@ const CLOSES = new Set(["fi", "done", "esac", "}"]);
 
 function commandPosition(words: readonly Word[]): boolean {
 	return (
-		words.every((word) => !word.dynamic && RESERVED.has(word.value)) ||
-		(words.length === 2 && words[0]?.value === "function")
+		words.every(
+			(word) =>
+				!word.dynamic && word.quoted !== true && RESERVED.has(word.value),
+		) ||
+		(words.length === 2 &&
+			words[0]?.quoted !== true &&
+			words[0]?.value === "function")
 	);
 }
 
@@ -57,26 +62,16 @@ const UNQUOTED_EXPANSION = /[*?]|\[[^\]]*\]|\{[^{}]*(?:,|\.\.)[^{}]*\}/;
 const STDIN_FD = 0;
 const STDOUT_FD = 1;
 
-type CaseFrame = { readonly phase: "pattern" | "body" };
+type CasePhase = "subject" | "in" | "pattern" | "body";
 
-const PATTERN: CaseFrame = { phase: "pattern" };
-const BODY: CaseFrame = { phase: "body" };
 const ARM_END = /^(?:;;&|;;|;&)/;
 
 function isWord(word: Word | undefined, value: string): boolean {
 	return word !== undefined && !word.dynamic && word.value === value;
 }
 
-function caseHead(words: readonly Word[]): boolean {
-	const at = words.findIndex(
-		(word) => word.dynamic || !RESERVED.has(word.value),
-	);
-	return (
-		at >= 0 &&
-		words.length === at + 3 &&
-		isWord(words[at], "case") &&
-		isWord(words[at + 2], "in")
-	);
+function isKeyword(word: Word | undefined, value: string): boolean {
+	return isWord(word, value) && word?.quoted !== true;
 }
 
 type Expansion = {
@@ -139,19 +134,136 @@ const HEREDOC_SUBSTITUTION =
 function matchingParen(src: string, from: number): number {
 	let depth = 1;
 	let i = from;
+	const cases: CasePhase[] = [];
+	let cmdStart = true;
+	let token = "";
+	let tokenQuoted = false;
+	const flush = (): void => {
+		if (token === "") return;
+		const phase = cases.at(-1);
+		if (
+			(phase === "pattern" || phase === "body") &&
+			!tokenQuoted &&
+			token === "esac" &&
+			(phase === "pattern" || cmdStart)
+		) {
+			cases.pop();
+			cmdStart = true;
+		} else if (phase === "subject") {
+			cases[cases.length - 1] = "in";
+		} else if (phase === "in") {
+			if (!tokenQuoted && token === "in") {
+				cases[cases.length - 1] = "pattern";
+				cmdStart = true;
+			} else {
+				cases.pop();
+				cmdStart = false;
+			}
+		} else if (phase !== "pattern") {
+			if (!tokenQuoted && cmdStart && token === "case") {
+				cases.push("subject");
+			} else if (!tokenQuoted && cmdStart && RESERVED.has(token)) {
+				cmdStart = true;
+			} else {
+				cmdStart = false;
+			}
+		}
+		token = "";
+		tokenQuoted = false;
+	};
 	while (i < src.length && depth > 0) {
-		const c = src[i];
+		const c = src[i] ?? "";
 		if (c === "\\") {
+			token += src[i + 1] ?? "";
+			tokenQuoted = true;
 			i += 2;
 			continue;
 		}
-		if (c === "'" || c === '"') {
-			const close = src.indexOf(c, i + 1);
+		if (c === "'") {
+			const close = src.indexOf("'", i + 1);
+			token += src.slice(i + 1, close < 0 ? src.length : close);
+			tokenQuoted = true;
 			i = close < 0 ? src.length : close + 1;
 			continue;
 		}
-		if (c === "(") depth++;
-		else if (c === ")") depth--;
+		if (c === '"') {
+			tokenQuoted = true;
+			i++;
+			while (i < src.length && src[i] !== '"') {
+				if (src[i] === "\\" && i + 1 < src.length) {
+					i += 2;
+					continue;
+				}
+				if (src[i] === "$" && src[i + 1] === "(") {
+					i = matchingParen(src, i + 2);
+					continue;
+				}
+				i++;
+			}
+			if (i < src.length) i++;
+			token += '"';
+			continue;
+		}
+		if (c === "#" && token === "") {
+			const eol = src.indexOf("\n", i);
+			i = eol < 0 ? src.length : eol;
+			continue;
+		}
+		if (c === " " || c === "\t") {
+			flush();
+			i++;
+			continue;
+		}
+		if (c === "\n") {
+			flush();
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === "$" && src[i + 1] === "(") {
+			token += "$";
+			i = matchingParen(src, i + 2);
+			continue;
+		}
+		if (c === ";" || c === "|" || c === "&" || c === "(" || c === ")") flush();
+		const phase = cases.at(-1);
+		if (c === ";" && phase === "body") {
+			const armEnd = ARM_END.exec(src.slice(i));
+			if (armEnd) {
+				cases[cases.length - 1] = "pattern";
+				cmdStart = true;
+				i += armEnd[0].length;
+				continue;
+			}
+		}
+		if (phase === "pattern" && (c === "|" || c === "(")) {
+			i++;
+			continue;
+		}
+		if (phase === "pattern" && c === ")") {
+			cases[cases.length - 1] = "body";
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === ";" || c === "|" || c === "&") {
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === "(") {
+			depth++;
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === ")") {
+			depth--;
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		token += c;
 		i++;
 	}
 	return i;
@@ -186,7 +298,7 @@ export function parseShell(src: string): SimpleCommand[] {
 	let chain = 0;
 	let depth = 0;
 	let parens = 0;
-	const caseFrames: CaseFrame[] = [];
+	const caseFrames: CasePhase[] = [];
 
 	const append = (text: string, dynamic = false): void => {
 		word ??= { value: "", dynamic: false };
@@ -201,22 +313,22 @@ export function parseShell(src: string): SimpleCommand[] {
 		word.quoted = true;
 	};
 	const closesCase = (closing: Word): boolean => {
-		const frame = caseFrames.at(-1);
+		const phase = caseFrames.at(-1);
 		return (
-			frame !== undefined &&
-			closing.quoted !== true &&
-			isWord(closing, "esac") &&
-			(frame === PATTERN || commandPosition(words))
+			(phase === "pattern" || phase === "body") &&
+			isKeyword(closing, "esac") &&
+			(phase === "pattern" || commandPosition(words))
 		);
 	};
-	const enterPhase = (frame: CaseFrame): void => {
+	const enterPhase = (phase: CasePhase): void => {
 		caseFrames.pop();
-		caseFrames.push(frame);
+		caseFrames.push(phase);
 	};
 	const endWord = (): void => {
 		if (!word) return;
 		if (UNQUOTED_EXPANSION.test(unquoted)) word.expands = true;
 		unquoted = "";
+		const phase = caseFrames.at(-1);
 		if (hereStringNext) {
 			hereStringNext.stdin = word.value;
 			hereStringNext.stdinFrom = "here-string";
@@ -230,15 +342,27 @@ export function parseShell(src: string): SimpleCommand[] {
 			depth = Math.max(0, depth - 1);
 			current.nested = true;
 			words.push(word);
-		} else if (caseFrames.at(-1) !== PATTERN) {
-			if (!word.dynamic && commandPosition(words)) {
+		} else if (phase === "subject") {
+			words.push(word);
+			enterPhase("in");
+		} else if (phase === "in") {
+			if (isKeyword(word, "in")) {
+				enterPhase("pattern");
+				if (words.length > 0) words.push(word);
+			} else {
+				caseFrames.pop();
+				depth = Math.max(0, depth - 1);
+				words.push(word);
+			}
+		} else if (phase !== "pattern") {
+			if (!word.dynamic && word.quoted !== true && commandPosition(words)) {
 				if (OPENS.has(word.value)) depth++;
 				if (CLOSES.has(word.value)) depth = Math.max(0, depth - 1);
 				if (OPENS.has(word.value) || CLOSES.has(word.value))
 					current.nested = true;
+				if (word.value === "case") caseFrames.push("subject");
 			}
 			words.push(word);
-			if (caseHead(words)) caseFrames.push(PATTERN);
 		}
 		word = undefined;
 	};
@@ -434,22 +558,22 @@ export function parseShell(src: string): SimpleCommand[] {
 			continue;
 		}
 		if (c === ";" || c === "|" || c === "(" || c === ")") endWord();
-		if (caseFrames.at(-1) === PATTERN && (c === "|" || c === "(")) {
+		if (caseFrames.at(-1) === "pattern" && (c === "|" || c === "(")) {
 			i++;
 			continue;
 		}
-		if (caseFrames.at(-1) === PATTERN && c === ")") {
+		if (caseFrames.at(-1) === "pattern" && c === ")") {
 			endCommand();
-			enterPhase(BODY);
+			enterPhase("body");
 			i++;
 			continue;
 		}
 		const armEnd =
-			c === ";" && caseFrames.at(-1) === BODY && ARM_END.exec(src.slice(i));
+			c === ";" && caseFrames.at(-1) === "body" && ARM_END.exec(src.slice(i));
 		if (armEnd) {
 			endCommand();
 			link = undefined;
-			enterPhase(PATTERN);
+			enterPhase("pattern");
 			i += armEnd[0].length;
 			continue;
 		}
@@ -806,7 +930,7 @@ function plainForm(raw: readonly Word[]): Plain {
 		const word = raw[at];
 		if (word === undefined) break;
 		const name = word.dynamic ? "" : word.value;
-		if (HEADERS.has(name))
+		if (word.quoted !== true && HEADERS.has(name))
 			return {
 				env,
 				unsetsEnv: unsets,
@@ -814,7 +938,7 @@ function plainForm(raw: readonly Word[]): Plain {
 				unreadable: undefined,
 				execs,
 			};
-		if (RESERVED.has(name) || name === "function") {
+		if (word.quoted !== true && (RESERVED.has(name) || name === "function")) {
 			at += name === "function" ? 2 : 1;
 			continue;
 		}

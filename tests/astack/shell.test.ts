@@ -143,6 +143,13 @@ describe("[control:sg-case-arm] case arms and quoted expansions", () => {
 			["echo in", "echo out"],
 		],
 		["case $x in\n  a) echo last\nesac\necho esac", ["echo last", "echo esac"]],
+		['case "$x"\nin\n  a*) echo multi;;\nesac', ["echo multi"]],
+		['"case" x in; echo hi; echo bye', ["case x in", "echo hi", "echo bye"]],
+		['echo "$(case "$a" in foo) echo arm;; esac)"', ["echo arm", "echo $"]],
+		[
+			'echo "$(case "$a" in (foo|bar) echo arm;; esac)"',
+			["echo arm", "echo $"],
+		],
 	])("%s runs only the arm bodies %p", (command, steps) => {
 		expect(plain(command)).toEqual(steps);
 	});
