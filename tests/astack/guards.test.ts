@@ -889,14 +889,74 @@ describe("the gate record folder", () => {
 		["an echo redirect", () => shell(`echo '{}' > ${gates}/x.json`, records)],
 		["an &> redirect", () => shell(`echo '{}' &> ${gates}/x.json`, records)],
 		["an &>> redirect", () => shell(`echo '{}' &>> ${gates}/x.json`, records)],
+		["a redirect-only step", () => shell(`> ${gates}/x.json`, records)],
+		[
+			"a subshell redirect",
+			() => shell(`(echo '{}') > ${gates}/x.json`, records),
+		],
+		[
+			"a brace-group append redirect",
+			() => shell(`{ echo '{}'; } >> ${gates}/x.json`, records),
+		],
+		[
+			"a case stderr redirect",
+			() => shell(`case a in a) echo;; esac 2> ${gates}/x.json`, records),
+		],
+		[
+			"a read-write <> redirect",
+			() => shell(`{ cat; } <> ${gates}/x.json`, records),
+		],
+		[
+			"a cd with an output redirect",
+			() => shell(`cd / > ${gates}/x.json`, records),
+		],
+		[
+			"a cd with a relative output redirect from state dir",
+			() => shell("cd / > gates/x.json", state),
+		],
+		[
+			"a cat redirected into gates",
+			() => shell(`cat ${gates}/a.json > ${gates}/b.json`, records),
+		],
 		["a cp with no git word", () => shell(`cp a.json ${gates}/`, records)],
 		["a find with -delete", () => shell(`find ${gates} -delete`, records)],
 		[
-			"a find that names no action",
-			() => shell(`find ${gates} -name '*.json'`, records),
+			"a find with -exec",
+			() => shell(`find ${gates} -exec rm {} \\;`, records),
 		],
-		["a cat with a glob", () => shell(`cat ${gates}/*.json`, records)],
-		["a cat with a variable", () => shell(`cat ${gates}/a.json $X`, records)],
+		[
+			"a find with -execdir",
+			() => shell(`find ${gates} -execdir rm {} \\;`, records),
+		],
+		["a find with -ok", () => shell(`find ${gates} -ok rm {} \\;`, records)],
+		[
+			"a find with -okdir",
+			() => shell(`find ${gates} -okdir rm {} \\;`, records),
+		],
+		[
+			"a find with -fprint",
+			() => shell(`find ${gates} -fprint ${gates}/x`, records),
+		],
+		[
+			"a find with -fprint0",
+			() => shell(`find ${gates} -fprint0 ${gates}/x`, records),
+		],
+		[
+			"a find with -fprintf",
+			() => shell(`find ${gates} -fprintf ${gates}/x '%p'`, records),
+		],
+		["a find with -fls", () => shell(`find ${gates} -fls ${gates}/x`, records)],
+		[
+			"a find with a dynamic flag",
+			() => shell(`find ${gates} "$FLAG"`, records),
+		],
+		["a file with -C", () => shell(`file -C ${gates}`, records)],
+		["a file with --compile", () => shell(`file --compile ${gates}`, records)],
+		["a file with -iC", () => shell(`file -iC ${gates}`, records)],
+		[
+			"a file with a dynamic arg",
+			() => shell(`file "$FLAG" ${gates}`, records),
+		],
 		["an rm of a parent folder", () => shell(`rm -rf ${state}`, records)],
 		[
 			"a cp through ASTACK_STATE_DIR",
@@ -905,6 +965,19 @@ describe("the gate record folder", () => {
 		[
 			"a cp to a variable in a line that names gates",
 			() => shell('cp a.json "$D"/gates/b.json', records),
+		],
+		[
+			"an export followed by a write into gates",
+			() =>
+				shell(`export PATH=/tmp/bin:$PATH && touch ${gates}/b.json`, records),
+		],
+		[
+			"an unknown cd followed by an absolute write into state",
+			() => shell(`cd "$dir" && rm -rf ${state}`, records),
+		],
+		[
+			"an unknown cd followed by a relative write naming gates",
+			() => shell('cd "$dir" && rm -rf gates', records),
 		],
 		["a cat with a path", () => shell(`./cat ${gates}/a.json`, records)],
 		[
@@ -926,20 +999,82 @@ describe("the gate record folder", () => {
 
 	test.each([
 		["cat GATES/a.json"],
+		["cat GATES/*.json"],
+		["cat GATES/a.json $X"],
+		["head -1 GATES/a.json"],
+		['grep -c 1.4.4 "$dir/gates/a.json"'],
+		["find GATES -name '*.json'"],
+		["find STATE -name '*.png' -mmin -2000"],
+		["cat < GATES/a.json"],
+		["file -- -C"],
 		["diff GATES/a.json GATES/a.json"],
 		["shasum -a 256 GATES/a.json"],
 		["astack gates run --base main"],
 		["echo '{}' > RECORDS/b.json"],
+		["git push; echo push=$?; ls tests/astack/gates.test.ts"],
+		["export PATH=/tmp/bin:$PATH && bun test tests/astack/gates.test.ts"],
+		['bun test "$FILTER" tests/astack/gates.test.ts'],
+		['cd "$dir" && npm test'],
 	])(
-		"%s passes, because it only reads the gate record folder or does not name it",
+		"[control:sg-gate-folder] %s passes, because it only reads the gate record folder or does not write it",
 		(command) => {
 			const event = shell(
-				command.replaceAll("GATES", gates).replaceAll("RECORDS", records),
+				command
+					.replaceAll("GATES", gates)
+					.replaceAll("STATE", state)
+					.replaceAll("RECORDS", records),
 				records,
 			);
 			expect(run(event).kind).toBe("allow");
 		},
 	);
+
+	test("[control:sg-gate-folder] issue 64 read-only commands pass under a default HOME state layout while writes stay denied", () => {
+		const home = join(root, "home-64");
+		const defaultState = join(home, ".local", "state", "astack");
+		mkdirSync(join(defaultState, "gates"), { recursive: true });
+		mkdirSync(join(defaultState, "session-repos"), { recursive: true });
+		const runHome = (command: string) =>
+			destructive.run(shell(command, records), {
+				...context(records),
+				env: { HOME: home },
+			});
+		const allowed = [
+			"df -h /",
+			"df -h ~",
+			'df -h "$HOME"',
+			'df -h "$HOME" | tail -1',
+			"du -sh ~",
+			"du -sh /",
+			"du -sh ~/.local/state",
+			"file /",
+			"test -d ~",
+			"[ -d ~/.local ]",
+			"realpath ~",
+			"echo ~",
+			"echo $HOME",
+			"cd ~ && ls",
+			"df -h /tmp",
+			"du -sh /tmp",
+			"stat /",
+			"find ~/.local/state -name '*.png' -mmin -2000",
+		];
+		const denied = [
+			"rm -rf ~",
+			"rm -rf ~/.local/state/astack",
+			"cd ~ && rm -rf .local/state/astack",
+			"mv ~/.local/state/astack /tmp/x",
+			"cp x.json ~/.local/state/astack/gates/",
+			"touch ~/.local/state/astack/gates/a.json",
+			"echo '{}' > ~/.local/state/astack/gates/a.json",
+		];
+		expect(allowed.map((cmd) => [cmd, runHome(cmd).kind])).toEqual(
+			allowed.map((cmd) => [cmd, "allow"]),
+		);
+		expect(denied.map((cmd) => [cmd, runHome(cmd).kind])).toEqual(
+			denied.map((cmd) => [cmd, "deny"]),
+		);
+	});
 });
 
 describe("a core.hooksPath that names a folder", () => {
@@ -1491,11 +1626,17 @@ describe("a repo that this session made", () => {
 	});
 
 	test.each([
-		"git init NEW && cp -R OWNER/. NEW",
-		"git init NEW && rm -rf NEW/.git && mv OWNER/.git NEW/.git",
+		["git init NEW && cp -R OWNER/. NEW", "git reset --hard", "a.txt"],
+		[
+			"git init NEW && rm -rf NEW/.git && mv OWNER/.git NEW/.git",
+			"git reset --hard",
+			"a.txt",
+		],
+		["git init NEW && cat OWNER/a.txt > NEW/a.txt", "git clean -fd", "a.txt"],
+		["git init NEW && cat < OWNER/a.txt > NEW/a.txt", "git clean -fd", "a.txt"],
 	])(
-		"[control:sg-session-repo-copied] after %s a reset in the new repo is denied, because the line writes into the target",
-		(command) => {
+		"[control:sg-session-repo-copied] after %s a discard in the new repo is denied, because the line writes into the target",
+		(command, discard, file) => {
 			const { dir, state } = fresh("new");
 			const parent = join(dir, "..");
 			const owner = join(parent, "owner");
@@ -1504,11 +1645,36 @@ describe("a repo that this session made", () => {
 			expect(sessionRun(made, parent, state).kind).toBe("allow");
 			expect(spawnSync("sh", ["-c", made], { cwd: parent }).status).toBe(0);
 			expect(sessionRun("ls", parent, state).kind).toBe("allow");
-			expect(reason(sessionRun("git reset --hard", dir, state))).toContain(
-				"discards the uncommitted changes in a.txt",
-			);
+			expect(reason(sessionRun(discard, dir, state))).toContain(file);
 		},
 	);
+
+	test("[control:sg-session-repo-copied] reads without output keep a bound record while an outside read redirected into the repo drops it", () => {
+		const { dir, state } = fresh("bound-read");
+		const parent = join(dir, "..");
+		const owner = join(parent, "owner-read");
+		dirtyRepoAt(owner);
+		initedRepo(state, dir);
+		expect(sessionRun("git status", dir, state).kind).toBe("allow");
+		expect(
+			sessionRun(
+				`cat ${owner}/a.txt && df -h / && find ${dir} -name '*.txt'`,
+				dir,
+				state,
+			).kind,
+		).toBe("allow");
+		expect(
+			sessionRun(`grep -c a ${dir}/a.txt && cat ${owner}/a.txt`, parent, state)
+				.kind,
+		).toBe("allow");
+		expect(sessionRun("git reset --hard", dir, state).kind).toBe("allow");
+		expect(
+			sessionRun(`cat ${owner}/a.txt > ${dir}/copied.txt`, dir, state).kind,
+		).toBe("allow");
+		expect(reason(sessionRun("git reset --hard", dir, state))).toContain(
+			"discards the uncommitted changes in a.txt",
+		);
+	});
 
 	test("after git init NEW && cd NEW && cp a.txt b.txt a reset in the new repo passes, because the copy brings no work from outside", () => {
 		const { dir, state } = fresh("new");
