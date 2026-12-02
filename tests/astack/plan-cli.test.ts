@@ -13,14 +13,18 @@ import { join } from "node:path";
 import { command as checkPlan } from "../../src/astack/cli/commands/check/plan.ts";
 import { command as plan } from "../../src/astack/cli/commands/plan.ts";
 import { command as planTicket } from "../../src/astack/cli/commands/plan-ticket.ts";
-import { runHook } from "../../src/astack/hook/dispatch.ts";
+import {
+	type HookDeps,
+	processHookDeps,
+	runHook,
+} from "../../src/astack/hook/dispatch.ts";
 import { ALLOW, type Context, note } from "../../src/astack/hook/events.ts";
 import { handler as planFile } from "../../src/astack/hook/handlers/plan-file.ts";
 import { TEMPLATES } from "../../src/astack/plan/template.ts";
 import { trailCell } from "../../src/astack/plan/trail.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 import { loadProfile } from "../../src/astack/profile.ts";
-import { fixture, freshRepo, git, run } from "./plan-helpers.ts";
+import { FIXTURE_TODAY, fixture, freshRepo, git, run } from "./plan-helpers.ts";
 
 const EXPORT = "docs/plans/member-export.md";
 const INDEX = "docs/plans/data-platform/index.md";
@@ -471,6 +475,10 @@ describe("astack plan attended, trail, draft and delegate", () => {
 describe("plan hooks", () => {
 	type HookResult = { deny?: string; context?: string } | undefined;
 
+	function hookDeps(): HookDeps {
+		return { ...processHookDeps(), today: FIXTURE_TODAY };
+	}
+
 	function write(path: string, content: string): HookResult {
 		const output = runHook(
 			"claude-code",
@@ -482,6 +490,7 @@ describe("plan hooks", () => {
 				tool_input: { file_path: join(repo, path), content },
 			}),
 			{ CLAUDE_PROJECT_DIR: repo },
+			hookDeps(),
 		);
 		if (output.exit === 2) return { deny: output.stderr.trim() };
 		return output.stdout === ""
@@ -511,6 +520,7 @@ describe("plan hooks", () => {
 				},
 			}),
 			{ CLAUDE_PROJECT_DIR: repo },
+			hookDeps(),
 		);
 		if (output.exit === 2) return { deny: output.stderr.trim() };
 		return output.stdout === ""
@@ -528,7 +538,7 @@ describe("plan hooks", () => {
 			cwd: repo,
 			projectDir: repo,
 			env: {},
-			today: "2026-10-16",
+			today: FIXTURE_TODAY,
 			ports: processPorts(),
 		};
 	}
@@ -666,6 +676,7 @@ describe("plan hooks", () => {
 			"SessionStart",
 			JSON.stringify({ cwd: repo }),
 			{},
+			hookDeps(),
 		);
 		const context = JSON.parse(output.stdout).hookSpecificOutput
 			.additionalContext;
@@ -687,6 +698,7 @@ describe("plan hooks", () => {
 			"SessionStart",
 			JSON.stringify({ cwd: empty }),
 			{},
+			hookDeps(),
 		);
 		expect(
 			JSON.parse(draft.stdout).hookSpecificOutput.additionalContext,
@@ -695,14 +707,20 @@ describe("plan hooks", () => {
 		);
 		const none = tempDir("astack-none-");
 		expect(
-			runHook("claude-code", "SessionStart", JSON.stringify({ cwd: none }), {})
-				.stdout,
+			runHook(
+				"claude-code",
+				"SessionStart",
+				JSON.stringify({ cwd: none }),
+				{},
+				hookDeps(),
+			).stdout,
 		).toBe("");
 		const afk = runHook(
 			"claude-code",
 			"SessionStart",
 			JSON.stringify({ cwd: none }),
 			{ CLAUDE_CODE_SESSION_ATTENDED: "0" },
+			hookDeps(),
 		);
 		expect(JSON.parse(afk.stdout).hookSpecificOutput.additionalContext).toBe(
 			"Unattended session, because CLAUDE_CODE_SESSION_ATTENDED=0. Nobody answers questions here, so /astack:plan follows references/unattended.md and never asks a round.",
