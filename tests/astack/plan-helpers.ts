@@ -21,6 +21,7 @@ import { DEFAULT_PLAN_PROFILE } from "../../src/astack/profile.ts";
 
 export const FIXTURES = resolve(import.meta.dir, "../fixtures/plans");
 export const REPO = join(FIXTURES, "repo");
+export const FIXTURE_TODAY = "2026-10-16";
 export const PRINCIPLES_REFS = resolve(
 	import.meta.dir,
 	"../../marketplace/plugins/astack/skills/principles/references",
@@ -43,7 +44,7 @@ export function fixtureEnv(root: string = REPO): CheckEnv {
 		root,
 		config: DEFAULT_PLAN_PROFILE,
 		slug: "fixture",
-		today: "2026-10-16",
+		today: FIXTURE_TODAY,
 		trail: false,
 		principles: principles(),
 	});
@@ -100,8 +101,8 @@ export function run(
 		},
 		cwd,
 		env: options.env ?? {},
-		today: "2026-10-16",
-		now: new Date("2026-10-16T12:00:00Z"),
+		today: FIXTURE_TODAY,
+		now: new Date(`${FIXTURE_TODAY}T12:00:00Z`),
 		scriptPath: undefined,
 		input: () => options.input ?? "",
 	};
