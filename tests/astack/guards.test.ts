@@ -952,6 +952,12 @@ describe("the gate record folder", () => {
 		],
 		["a file with -C", () => shell(`file -C ${gates}`, records)],
 		["a file with -0C", () => shell(`file -0C -m magic`, gates)],
+		["a file with -F -- -C", () => shell("file -F -- -C -m /tmp/magic", gates)],
+		[
+			"a file with --separator -- -C",
+			() => shell("file --separator -- -C -m /tmp/magic", gates),
+		],
+		["a file with --ext -C", () => shell("file --ext -C -m /tmp/magic", gates)],
 		["a file with --compile", () => shell(`file --compile ${gates}`, records)],
 		["a file with -iC", () => shell(`file -iC ${gates}`, records)],
 		[

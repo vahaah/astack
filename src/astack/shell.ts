@@ -1326,12 +1326,115 @@ export type StepWrites = {
 type ReadRule =
 	| { readonly kind: "always" }
 	| {
-			readonly kind: "static";
-			readonly writes: RegExp;
-			readonly dashesEndFlags: boolean;
+			readonly kind: "check";
+			readonly allows: (args: readonly Word[]) => boolean;
 	  };
 
 const ALWAYS: ReadRule = { kind: "always" };
+const FIND_WRITE_FLAG =
+	/^-(?:delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/;
+const FILE_VALUE_SHORT = new Set(["e", "f", "F", "m", "M", "P"]);
+const FILE_NO_ARG_SHORT = new Set([
+	"0",
+	"b",
+	"c",
+	"d",
+	"D",
+	"h",
+	"i",
+	"I",
+	"k",
+	"l",
+	"L",
+	"n",
+	"N",
+	"p",
+	"r",
+	"s",
+	"S",
+	"v",
+	"z",
+	"Z",
+]);
+const FILE_VALUE_LONG = [
+	"--exclude",
+	"--exclude-quiet",
+	"--files-from",
+	"--magic-file",
+	"--parameter",
+	"--separator",
+] as const;
+const FILE_NO_ARG_LONG = [
+	"--apple",
+	"--brief",
+	"--checking-printout",
+	"--dereference",
+	"--extension",
+	"--help",
+	"--keep-going",
+	"--list",
+	"--mime",
+	"--mime-encoding",
+	"--mime-type",
+	"--no-buffer",
+	"--no-dereference",
+	"--no-pad",
+	"--no-sandbox",
+	"--preserve-date",
+	"--print0",
+	"--raw",
+	"--special-files",
+	"--uncompress",
+	"--uncompress-noreport",
+	"--version",
+] as const;
+const FILE_NO_ARG_LONG_SET: ReadonlySet<string> = new Set(FILE_NO_ARG_LONG);
+
+function isFileValueLong(flag: string): boolean {
+	return (
+		flag.length >= 3 &&
+		FILE_VALUE_LONG.some((name) => name.startsWith(flag)) &&
+		!FILE_NO_ARG_LONG.some((name) => name.startsWith(flag))
+	);
+}
+
+function findReadsOnly(args: readonly Word[]): boolean {
+	return (
+		args.every(isStatic) && !args.some((arg) => FIND_WRITE_FLAG.test(arg.value))
+	);
+}
+
+function fileReadsOnly(args: readonly Word[]): boolean {
+	if (!args.every(isStatic)) return false;
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === undefined) break;
+		const value = arg.value;
+		if (value === "--") break;
+		if (value.startsWith("--")) {
+			if (/^--co/.test(value)) return false;
+			if (value.includes("=")) continue;
+			if (FILE_NO_ARG_LONG_SET.has(value)) continue;
+			if (isFileValueLong(value)) {
+				i++;
+				continue;
+			}
+			return false;
+		}
+		if (value.startsWith("-") && value.length > 1) {
+			for (let j = 1; j < value.length; j++) {
+				const ch = value[j] ?? "";
+				if (ch === "C") return false;
+				if (FILE_VALUE_SHORT.has(ch)) {
+					if (j === value.length - 1) i++;
+					break;
+				}
+				if (!FILE_NO_ARG_SHORT.has(ch)) return false;
+			}
+		}
+	}
+	return true;
+}
 
 const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	...[
@@ -1359,18 +1462,8 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 		"test",
 		"wc",
 	].map((name): [string, ReadRule] => [name, ALWAYS]),
-	[
-		"find",
-		{
-			kind: "static",
-			writes: /^-(?:delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/,
-			dashesEndFlags: false,
-		},
-	],
-	[
-		"file",
-		{ kind: "static", writes: /^(?:-[^-]*C|--co)/, dashesEndFlags: true },
-	],
+	["find", { kind: "check", allows: findReadsOnly }],
+	["file", { kind: "check", allows: fileReadsOnly }],
 ]);
 
 const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
@@ -1385,14 +1478,6 @@ function isStatic(word: Word): boolean {
 	);
 }
 
-function flagWords(
-	args: readonly Word[],
-	dashesEndFlags: boolean,
-): readonly Word[] {
-	const dashes = args.findIndex((arg) => arg.value === "--");
-	return dashesEndFlags && dashes >= 0 ? args.slice(0, dashes) : args;
-}
-
 function writesNoOperand(words: readonly Word[]): boolean {
 	const [program, ...args] = words;
 	if (program === undefined) return true;
@@ -1403,13 +1488,8 @@ function writesNoOperand(words: readonly Word[]): boolean {
 			return false;
 		case "always":
 			return true;
-		case "static":
-			return (
-				args.every(isStatic) &&
-				!flagWords(args, rule.dashesEndFlags).some((arg) =>
-					rule.writes.test(arg.value),
-				)
-			);
+		case "check":
+			return rule.allows(args);
 		default: {
 			const unknown: never = rule;
 			return unknown;
