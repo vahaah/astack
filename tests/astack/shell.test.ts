@@ -292,13 +292,15 @@ describe("[control:sg-step-writes] the operand writes of a step", () => {
 			Array(3).fill("any"),
 		],
 		[
-			'export PATH="/usr/bin:$PATH" && export \'a[$(touch x)]=1\' && export "$x"',
-			["none", "any", "any"],
+			"export && export -p && export FOO && export 'a[$(touch x)]=1' && export \"$x\"",
+			["none", "none", "none", "any", "any"],
 		],
 		[
 			'export "A$n=1" && export A"$n"=1 && export "A$n"=1 && export "$a=1$b" && export A{x,y}=1',
 			Array(5).fill("any"),
 		],
+		["export $(cat <<'EOF'\nA=1 b[$(id>x)1]=1\nEOF\n)", ["any"]],
+		["export -i A='a[$(touch x)]' && export A=B", ["any", "any"]],
 		["grep -r x ~ && cat a b && head -1 c && stat d", Array(4).fill("none")],
 		["find . -name '*.md' -type f", ["none"]],
 		["find . -delete", ["any script"]],

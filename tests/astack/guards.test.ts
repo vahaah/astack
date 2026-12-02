@@ -1035,6 +1035,22 @@ describe("the gate record folder", () => {
 			"an export with a mixed dynamic name",
 			() => shell('export A"$n"=1', gates),
 		],
+		[
+			"an export with a quoted heredoc substitution",
+			() => shell("export $(cat <<'EOF'\nA=1 b[$(id>x)1]=1\nEOF\n)", gates),
+		],
+		[
+			"an export -i integer assignment",
+			() => shell("export -i A='a[$(touch x)]'", gates),
+		],
+		[
+			"an export assigning an integer variable indirectly",
+			() =>
+				shell(
+					`declare -a a; declare -i A; B='a[$(touch x)]'; cd ${gates}; export A=B`,
+					records,
+				),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {
@@ -1101,6 +1117,9 @@ describe("the gate record folder", () => {
 			"realpath ~",
 			"echo ~",
 			"echo $HOME",
+			"export",
+			'export PATH="/usr/bin:$PATH"',
+			'export PATH="$HOME/bin:$PATH"',
 			"cd ~ && ls",
 			"df -h /tmp",
 			"du -sh /tmp",
