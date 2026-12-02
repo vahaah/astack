@@ -156,6 +156,9 @@ describe("[control:sg-case-arm] case arms and quoted expansions", () => {
 		],
 		["case x in (@(a|!(b|c))) echo deep;; esac", ["echo deep"]],
 		['echo "$(case x in @(x|y)) echo arm;; esac)"', ["echo arm", "echo $"]],
+		["echo \"$(case '' in '') touch a;; esac)\"", ["touch a", "echo $"]],
+		["echo \"$(case ''# in ''#) touch a;; esac)\"", ["touch a", "echo $"]],
+		["echo \"$(case x in ''@(x|y)) touch a;; esac)\"", ["touch a", "echo $"]],
 	])("%s runs only the arm bodies %p", (command, steps) => {
 		expect(plain(command)).toEqual(steps);
 	});

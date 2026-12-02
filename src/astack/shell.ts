@@ -159,8 +159,9 @@ function matchingParen(src: string, from: number): number {
 	let cmdStart = true;
 	let token = "";
 	let tokenQuoted = false;
+	const hasToken = (): boolean => token !== "" || tokenQuoted;
 	const flush = (): void => {
-		if (token === "") return;
+		if (!hasToken()) return;
 		const frame = cases.at(-1);
 		if (
 			frame !== undefined &&
@@ -198,8 +199,10 @@ function matchingParen(src: string, from: number): number {
 	while (i < src.length && depth > 0) {
 		const c = src[i] ?? "";
 		if (c === "\\") {
-			token += src[i + 1] ?? "";
-			tokenQuoted = true;
+			if (src[i + 1] !== "\n") {
+				token += src[i + 1] ?? "";
+				tokenQuoted = true;
+			}
 			i += 2;
 			continue;
 		}
@@ -228,7 +231,7 @@ function matchingParen(src: string, from: number): number {
 			token += '"';
 			continue;
 		}
-		if (c === "#" && token === "") {
+		if (c === "#" && !hasToken()) {
 			const eol = src.indexOf("\n", i);
 			i = eol < 0 ? src.length : eol;
 			continue;
@@ -251,7 +254,7 @@ function matchingParen(src: string, from: number): number {
 		}
 		const opened = cases.at(-1);
 		if (opened?.phase === "pattern" && c === "(") {
-			if (opened.started || token !== "") opened.parens++;
+			if (opened.started || hasToken()) opened.parens++;
 			opened.started = true;
 			flush();
 			i++;

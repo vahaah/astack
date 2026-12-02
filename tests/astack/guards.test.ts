@@ -1051,6 +1051,11 @@ describe("the gate record folder", () => {
 					records,
 				),
 		],
+		[
+			"an empty single-quoted case subject in a substitution",
+			() =>
+				shell(`echo "$(case '' in '') touch ${gates}/a.json;; esac)"`, records),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {
