@@ -1016,6 +1016,17 @@ describe("the gate record folder", () => {
 					records,
 				),
 		],
+		[
+			"a test -v array subscript",
+			() =>
+				shell(`declare -a a; cd ${gates}; test -v 'a[$(touch x)]'`, records),
+		],
+		["a [ -v array subscript", () => shell("[ -v 'a[$(touch x)]' ]", gates)],
+		["a test -v dynamic target", () => shell('test -v "$x"', gates)],
+		[
+			"an export array subscript",
+			() => shell("export 'a[$(touch x)]=1'", gates),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {

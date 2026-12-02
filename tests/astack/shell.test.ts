@@ -279,6 +279,22 @@ describe("[control:sg-step-writes] the operand writes of a step", () => {
 	test.each([
 		["df -h / | tail -1", ["none", "none"]],
 		["cd ~ && export A=1 && echo ~ && [ -d ~/.local ]", Array(4).fill("none")],
+		[
+			'test -d ~ && test -d "$HOME" && [ "$a" = "$b" ]',
+			["none", "none", "none"],
+		],
+		[
+			"test -v 'a[$(touch x)]' && [ -v 'a[$(touch x)]' ] && test -v \"$x\" && test -R 'a[$(touch x)]'",
+			Array(4).fill("any"),
+		],
+		[
+			'test "$op" \'a[$(touch x)]\' && test "$op" "$val" && test $x',
+			Array(3).fill("any"),
+		],
+		[
+			'export PATH="/usr/bin:$PATH" && export \'a[$(touch x)]=1\' && export "$x"',
+			["none", "any", "any"],
+		],
 		["grep -r x ~ && cat a b && head -1 c && stat d", Array(4).fill("none")],
 		["find . -name '*.md' -type f", ["none"]],
 		["find . -delete", ["any script"]],

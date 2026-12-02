@@ -1436,9 +1436,56 @@ function fileReadsOnly(args: readonly Word[]): boolean {
 	return true;
 }
 
+const TEST_AFTER_VALUE = new Set([
+	"]",
+	")",
+	"-a",
+	"-o",
+	"=",
+	"==",
+	"!=",
+	"<",
+	">",
+	"-eq",
+	"-ne",
+	"-lt",
+	"-le",
+	"-gt",
+	"-ge",
+	"-nt",
+	"-ot",
+	"-ef",
+]);
+const EXPORT_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+function testReadsOnly(args: readonly Word[]): boolean {
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === undefined) break;
+		if (arg.splits === true || arg.expands === true) return false;
+		if (arg.value === "-v" || arg.value === "-R") return false;
+		if (!isStatic(arg)) {
+			const next = args[i + 1];
+			if (
+				next !== undefined &&
+				(!isStatic(next) || !TEST_AFTER_VALUE.has(next.value))
+			)
+				return false;
+		}
+	}
+	return true;
+}
+
+function exportReadsOnly(args: readonly Word[]): boolean {
+	return args.every(
+		(arg) =>
+			EXPORT_ASSIGNMENT.test(arg.value) ||
+			(isStatic(arg) && !arg.value.includes("[")),
+	);
+}
+
 const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	...[
-		"[",
 		"cat",
 		"cd",
 		"cmp",
@@ -1446,7 +1493,6 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 		"diff",
 		"du",
 		"echo",
-		"export",
 		"grep",
 		"head",
 		"jq",
@@ -1459,9 +1505,11 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 		"shasum",
 		"stat",
 		"tail",
-		"test",
 		"wc",
 	].map((name): [string, ReadRule] => [name, ALWAYS]),
+	["[", { kind: "check", allows: testReadsOnly }],
+	["test", { kind: "check", allows: testReadsOnly }],
+	["export", { kind: "check", allows: exportReadsOnly }],
 	["find", { kind: "check", allows: findReadsOnly }],
 	["file", { kind: "check", allows: fileReadsOnly }],
 ]);
