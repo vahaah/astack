@@ -6,6 +6,7 @@ export interface Word {
 	expands?: boolean;
 	splits?: boolean;
 	quoted?: boolean;
+	tilde?: boolean;
 }
 
 export interface Redirect {
@@ -28,6 +29,8 @@ export interface SimpleCommand {
 	andOr?: AndOr;
 	chain?: number;
 	nested?: boolean;
+	enters?: number;
+	exits?: number;
 }
 
 export type AndOr = "&&" | "||";
@@ -37,13 +40,16 @@ const CLOSES = new Set(["fi", "done", "esac", "}"]);
 
 function commandPosition(words: readonly Word[]): boolean {
 	return (
-		words.every((word) => !word.dynamic && RESERVED.has(word.value)) ||
-		(words.length === 2 && words[0]?.value === "function")
+		words.every(
+			(word) =>
+				!word.dynamic && word.quoted !== true && RESERVED.has(word.value),
+		) ||
+		(words.length === 2 &&
+			words[0]?.quoted !== true &&
+			words[0]?.value === "function")
 	);
 }
 
-const ONE_WORD =
-	/^(?:[A-Za-z_]\w*(?![\w[])|\{[A-Za-z_]\w*(?:\[[^\]@*()]*\])?\})/;
 const LITERAL_AFTER_DOLLAR = /[ \t\n;&|<>)"]/;
 
 function dollarExpands(next: string | undefined): boolean {
@@ -59,25 +65,243 @@ const UNQUOTED_EXPANSION = /[*?]|\[[^\]]*\]|\{[^{}]*(?:,|\.\.)[^{}]*\}/;
 const STDIN_FD = 0;
 const STDOUT_FD = 1;
 
+type CaseFrame =
+	| { readonly phase: "subject" | "in" | "body" }
+	| { phase: "pattern"; parens: number; started: boolean };
+
+function patternFrame(): CaseFrame {
+	return { phase: "pattern", parens: 0, started: false };
+}
+
+const ARM_END = /^(?:;;&|;;|;&)/;
+
+function isWord(word: Word | undefined, value: string): boolean {
+	return word !== undefined && !word.dynamic && word.value === value;
+}
+
+function isKeyword(word: Word | undefined, value: string): boolean {
+	return isWord(word, value) && word?.quoted !== true;
+}
+
+type Expansion = {
+	readonly end: number;
+	readonly text: string;
+	readonly splits: boolean;
+};
+
+const SPECIAL_PARAMETER = /^[?#$!*@0-9-]/;
+const NAME = /^[A-Za-z_]\w*/;
+const UNSAFE_IN_BRACES = /["'`\\]|\$\(/;
+const SPLITS_IN_QUOTES = /[@()=~^]/;
+
+function bracedLength(rest: string): number | undefined {
+	let depth = 0;
+	for (let at = 0; at < rest.length; at++) {
+		if (rest[at] === "{") depth++;
+		if (rest[at] === "}") depth--;
+		if (depth === 0) return at + 1;
+	}
+	return undefined;
+}
+
+function expansionAt(
+	src: string,
+	dollar: number,
+	inQuotes: boolean,
+): Expansion | undefined {
+	const rest = src.slice(dollar + 1);
+	const length = rest.startsWith("{")
+		? bracedLength(rest)
+		: (SPECIAL_PARAMETER.exec(rest) ?? NAME.exec(rest))?.[0].length;
+	if (length === undefined) return undefined;
+	const text = rest.slice(0, length);
+	if (UNSAFE_IN_BRACES.test(text)) return undefined;
+	return {
+		end: dollar + 1 + length,
+		text,
+		splits: !inQuotes || rest[length] === "[" || SPLITS_IN_QUOTES.test(text),
+	};
+}
+
+function hasUnquotedTilde(text: string, unquoted: string): boolean {
+	const leading = (full: string, plain: string) =>
+		(full === "~" && plain === "~") ||
+		(full.startsWith("~/") && plain.startsWith("~/"));
+	if (leading(text, unquoted)) return true;
+	const eq = text.indexOf("=");
+	const ueq = unquoted.indexOf("=");
+	return (
+		eq >= 0 && ueq >= 0 && leading(text.slice(eq + 1), unquoted.slice(ueq + 1))
+	);
+}
+
+const OPENS_FILE = /^(?:>|>>|>\||&>|&>>|<>)$/;
+
+function opensFile(redirect: Redirect): boolean {
+	return (
+		(OPENS_FILE.test(redirect.op) ||
+			(redirect.op === ">&" && !isWord(redirect.target, "-"))) &&
+		!isWord(redirect.target, "/dev/null")
+	);
+}
+
+function opensOutput(simple: SimpleCommand): boolean {
+	return simple.redirects.some(opensFile);
+}
+
 const HEREDOC_SUBSTITUTION =
 	/^\$\(\s*cat\s*<<(-?)\s*(['"]?)([A-Za-z_][\w.-]*)\2[ \t]*\n([\s\S]*?)\n[ \t]*\3[ \t]*\n?\s*\)/;
 
 function matchingParen(src: string, from: number): number {
 	let depth = 1;
 	let i = from;
+	const cases: CaseFrame[] = [];
+	let cmdStart = true;
+	let token = "";
+	let tokenQuoted = false;
+	const hasToken = (): boolean => token !== "" || tokenQuoted;
+	const flush = (): void => {
+		if (!hasToken()) return;
+		const frame = cases.at(-1);
+		if (
+			frame !== undefined &&
+			!tokenQuoted &&
+			token === "esac" &&
+			((frame.phase === "pattern" && frame.parens === 0) ||
+				(frame.phase === "body" && cmdStart))
+		) {
+			cases.pop();
+			cmdStart = true;
+		} else if (frame?.phase === "subject") {
+			cases[cases.length - 1] = { phase: "in" };
+		} else if (frame?.phase === "in") {
+			if (!tokenQuoted && token === "in") {
+				cases[cases.length - 1] = patternFrame();
+				cmdStart = true;
+			} else {
+				cases.pop();
+				cmdStart = false;
+			}
+		} else if (frame?.phase === "pattern") {
+			frame.started = true;
+		} else {
+			if (!tokenQuoted && cmdStart && token === "case") {
+				cases.push({ phase: "subject" });
+			} else if (!tokenQuoted && cmdStart && RESERVED.has(token)) {
+				cmdStart = true;
+			} else {
+				cmdStart = false;
+			}
+		}
+		token = "";
+		tokenQuoted = false;
+	};
 	while (i < src.length && depth > 0) {
-		const c = src[i];
+		const c = src[i] ?? "";
 		if (c === "\\") {
+			if (src[i + 1] !== "\n") {
+				token += src[i + 1] ?? "";
+				tokenQuoted = true;
+			}
 			i += 2;
 			continue;
 		}
-		if (c === "'" || c === '"') {
-			const close = src.indexOf(c, i + 1);
+		if (c === "'") {
+			const close = src.indexOf("'", i + 1);
+			token += src.slice(i + 1, close < 0 ? src.length : close);
+			tokenQuoted = true;
 			i = close < 0 ? src.length : close + 1;
 			continue;
 		}
-		if (c === "(") depth++;
-		else if (c === ")") depth--;
+		if (c === '"') {
+			tokenQuoted = true;
+			i++;
+			while (i < src.length && src[i] !== '"') {
+				if (src[i] === "\\" && i + 1 < src.length) {
+					i += 2;
+					continue;
+				}
+				if (src[i] === "$" && src[i + 1] === "(") {
+					i = matchingParen(src, i + 2);
+					continue;
+				}
+				i++;
+			}
+			if (i < src.length) i++;
+			token += '"';
+			continue;
+		}
+		if (c === "#" && !hasToken()) {
+			const eol = src.indexOf("\n", i);
+			i = eol < 0 ? src.length : eol;
+			continue;
+		}
+		if (c === " " || c === "\t") {
+			flush();
+			i++;
+			continue;
+		}
+		if (c === "\n") {
+			flush();
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === "$" && src[i + 1] === "(") {
+			token += "$";
+			i = matchingParen(src, i + 2);
+			continue;
+		}
+		const opened = cases.at(-1);
+		if (opened?.phase === "pattern" && c === "(") {
+			if (opened.started || hasToken()) opened.parens++;
+			opened.started = true;
+			flush();
+			i++;
+			continue;
+		}
+		if (c === ";" || c === "|" || c === "&" || c === "(" || c === ")") flush();
+		const frame = cases.at(-1);
+		if (frame?.phase === "pattern" && c === "|") {
+			i++;
+			continue;
+		}
+		if (frame?.phase === "pattern" && c === ")") {
+			if (frame.parens > 0) frame.parens--;
+			else {
+				cases[cases.length - 1] = { phase: "body" };
+				cmdStart = true;
+			}
+			i++;
+			continue;
+		}
+		if (c === ";" && frame?.phase === "body") {
+			const armEnd = ARM_END.exec(src.slice(i));
+			if (armEnd) {
+				cases[cases.length - 1] = patternFrame();
+				cmdStart = true;
+				i += armEnd[0].length;
+				continue;
+			}
+		}
+		if (c === ";" || c === "|" || c === "&") {
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === "(") {
+			depth++;
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		if (c === ")") {
+			depth--;
+			cmdStart = true;
+			i++;
+			continue;
+		}
+		token += c;
 		i++;
 	}
 	return i;
@@ -112,6 +336,9 @@ export function parseShell(src: string): SimpleCommand[] {
 	let chain = 0;
 	let depth = 0;
 	let parens = 0;
+	let pendingEnters = 0;
+	let pendingExits = 0;
+	const caseFrames: CaseFrame[] = [];
 
 	const append = (text: string, dynamic = false): void => {
 		word ??= { value: "", dynamic: false };
@@ -125,24 +352,64 @@ export function parseShell(src: string): SimpleCommand[] {
 		word ??= { value: "", dynamic: false };
 		word.quoted = true;
 	};
+	const closesCase = (closing: Word): boolean => {
+		const frame = caseFrames.at(-1);
+		return (
+			frame !== undefined &&
+			isKeyword(closing, "esac") &&
+			((frame.phase === "pattern" && frame.parens === 0) ||
+				(frame.phase === "body" && commandPosition(words)))
+		);
+	};
+	const enterPhase = (frame: CaseFrame): void => {
+		caseFrames.pop();
+		caseFrames.push(frame);
+	};
 	const endWord = (): void => {
 		if (!word) return;
 		if (UNQUOTED_EXPANSION.test(unquoted)) word.expands = true;
+		if (hasUnquotedTilde(word.value, unquoted)) word.tilde = true;
 		unquoted = "";
+		const frame = caseFrames.at(-1);
 		if (hereStringNext) {
 			hereStringNext.stdin = word.value;
 			hereStringNext.stdinFrom = "here-string";
 			if (word.dynamic) hereStringNext.stdinDynamic = true;
 			hereStringNext = undefined;
 		} else if (redirectNext) {
-			current.redirects.push({ ...redirectNext, target: word });
+			const fdDup =
+				(redirectNext.op === ">&" || redirectNext.op === "<&") &&
+				!word.dynamic &&
+				word.quoted !== true &&
+				/^\d+$/.test(word.value);
+			if (!fdDup) current.redirects.push({ ...redirectNext, target: word });
 			redirectNext = undefined;
+		} else if (closesCase(word)) {
+			caseFrames.pop();
+			depth = Math.max(0, depth - 1);
+			current.nested = true;
+			words.push(word);
+		} else if (frame?.phase === "subject") {
+			words.push(word);
+			enterPhase({ phase: "in" });
+		} else if (frame?.phase === "in") {
+			if (isKeyword(word, "in")) {
+				enterPhase(patternFrame());
+				if (words.length > 0) words.push(word);
+			} else {
+				caseFrames.pop();
+				depth = Math.max(0, depth - 1);
+				words.push(word);
+			}
+		} else if (frame?.phase === "pattern") {
+			frame.started = true;
 		} else {
-			if (!word.dynamic && commandPosition(words)) {
+			if (!word.dynamic && word.quoted !== true && commandPosition(words)) {
 				if (OPENS.has(word.value)) depth++;
 				if (CLOSES.has(word.value)) depth = Math.max(0, depth - 1);
 				if (OPENS.has(word.value) || CLOSES.has(word.value))
 					current.nested = true;
+				if (word.value === "case") caseFrames.push({ phase: "subject" });
 			}
 			words.push(word);
 		}
@@ -190,13 +457,21 @@ export function parseShell(src: string): SimpleCommand[] {
 				))
 		)
 			groupStdin = true;
-		if (words.length > 0 || substitutions.length > 0) {
+		if (words.length > 0 || substitutions.length > 0 || opensOutput(current)) {
 			if (current.piped !== true) {
 				if (link !== "&&") chain++;
 				if (link !== undefined) current.andOr = link;
 			}
 			current.chain = chain;
 			if (depth > 0) current.nested = true;
+			if (pendingExits > 0) {
+				current.exits = pendingExits;
+				pendingExits = 0;
+			}
+			if (pendingEnters > 0) {
+				current.enters = pendingEnters;
+				pendingEnters = 0;
+			}
 			commands.push(current);
 			link = undefined;
 		}
@@ -290,9 +565,10 @@ export function parseShell(src: string): SimpleCommand[] {
 				} else if (d === "$" && src[i + 1] === "(") {
 					substitution();
 				} else if (d === "$" && dollarExpands(src[i + 1])) {
-					append("", true);
-					if (!ONE_WORD.test(src.slice(i + 1))) splits();
-					i++;
+					const expansion = expansionAt(src, i, true);
+					append(expansion?.text ?? "", true);
+					if (expansion === undefined || expansion.splits) splits();
+					i = expansion?.end ?? i + 1;
 				} else if (d === "`") {
 					backtickBody();
 				} else {
@@ -326,14 +602,50 @@ export function parseShell(src: string): SimpleCommand[] {
 			continue;
 		}
 		if (c === "$" && dollarExpands(src[i + 1])) {
-			append("", true);
+			const expansion = expansionAt(src, i, false);
+			append(expansion?.text ?? "", true);
 			splits();
-			i++;
+			if (expansion?.text.startsWith("{")) unquoted += expansion.text;
+			i = expansion?.end ?? i + 1;
 			continue;
 		}
 		if (c === "`") {
 			backtickBody();
 			splits();
+			continue;
+		}
+		const opened = caseFrames.at(-1);
+		if (opened?.phase === "pattern" && c === "(") {
+			if (opened.started || word !== undefined) opened.parens++;
+			opened.started = true;
+			endWord();
+			i++;
+			continue;
+		}
+		if (c === ";" || c === "|" || c === "(" || c === ")") endWord();
+		const pattern = caseFrames.at(-1);
+		if (pattern?.phase === "pattern" && c === "|") {
+			i++;
+			continue;
+		}
+		if (pattern?.phase === "pattern" && c === ")") {
+			if (pattern.parens > 0) pattern.parens--;
+			else {
+				endCommand();
+				enterPhase({ phase: "body" });
+			}
+			i++;
+			continue;
+		}
+		const armEnd =
+			c === ";" &&
+			caseFrames.at(-1)?.phase === "body" &&
+			ARM_END.exec(src.slice(i));
+		if (armEnd) {
+			endCommand();
+			link = undefined;
+			enterPhase(patternFrame());
+			i += armEnd[0].length;
 			continue;
 		}
 		if (c === "|") {
@@ -381,6 +693,7 @@ export function parseShell(src: string): SimpleCommand[] {
 			endCommand();
 			parens++;
 			depth++;
+			pendingEnters++;
 			i++;
 			continue;
 		}
@@ -389,6 +702,8 @@ export function parseShell(src: string): SimpleCommand[] {
 			if (parens > 0) {
 				parens--;
 				depth = Math.max(0, depth - 1);
+				if (pendingEnters > 0) pendingEnters--;
+				else pendingExits++;
 			}
 			i++;
 			continue;
@@ -431,10 +746,6 @@ export function parseShell(src: string): SimpleCommand[] {
 			while (src[i] === "<" || src[i] === ">" || src[i] === "&") i++;
 			if (src[i] === "|" && src[i - 1] === ">") i++;
 			if (fd === STDIN_FD) readsStdin(current, false);
-			if (/\d/.test(src[i] ?? "") && src[i - 1] === "&") {
-				while (/\d/.test(src[i] ?? "")) i++;
-				continue;
-			}
 			redirectNext = { op: src.slice(opStart, i), fd };
 			continue;
 		}
@@ -689,7 +1000,7 @@ function plainForm(raw: readonly Word[]): Plain {
 		const word = raw[at];
 		if (word === undefined) break;
 		const name = word.dynamic ? "" : word.value;
-		if (HEADERS.has(name))
+		if (word.quoted !== true && HEADERS.has(name))
 			return {
 				env,
 				unsetsEnv: unsets,
@@ -697,7 +1008,7 @@ function plainForm(raw: readonly Word[]): Plain {
 				unreadable: undefined,
 				execs,
 			};
-		if (RESERVED.has(name) || name === "function") {
+		if (word.quoted !== true && (RESERVED.has(name) || name === "function")) {
 			at += name === "function" ? 2 : 1;
 			continue;
 		}
@@ -916,12 +1227,16 @@ function scriptSteps(
 	depth: number,
 	inherited: Inherited,
 ): ShellStep[] {
-	let folder = start;
+	const stack: Folder[] = [start];
 	let pipeline = 0;
 	let rebound = inherited.rebound;
 	const steps: ShellStep[] = [];
 	const nested = depth < MAX_DEPTH;
 	for (const simple of parseShell(src)) {
+		for (let n = simple.exits ?? 0; n > 0 && stack.length > 1; n--) stack.pop();
+		for (let n = simple.enters ?? 0; n > 0; n--)
+			stack.push(stack.at(-1) ?? start);
+		let folder = stack.at(-1) ?? start;
 		if (simple.piped !== true) pipeline = steps.length;
 		const bodies = simple.substitutions ?? [];
 		if (nested)
@@ -938,8 +1253,25 @@ function scriptSteps(
 		const move: Move = plain.unreadable
 			? { kind: "none" }
 			: folderMove(folder.dir, plain.words);
+		const step = (body: Body | undefined): ShellStep => ({
+			simple: {
+				...simple,
+				words: [...env, ...plain.words],
+				...(depth > 0 ? { nested: true } : {}),
+			},
+			env,
+			unsetsEnv,
+			words: plain.words,
+			values: plain.words.map((word) => word.value),
+			dir: folder.dir,
+			unreadable: folder.known
+				? bodyMark(plain, body, !nested && bodies.length > 0)
+				: "folder",
+		});
 		if (move.kind === "to") {
+			if (opensOutput(simple)) steps.push(step(undefined));
 			folder = { dir: move.dir, known: folder.known };
+			stack[stack.length - 1] = folder;
 			continue;
 		}
 		const state = { defines: inherited.defines, rebound };
@@ -948,6 +1280,15 @@ function scriptSteps(
 			: scriptBody(plain.words, simple, steps, state);
 		rebound ||= rebindsStdin(simple, plain);
 		if (body !== undefined && !body.dynamic && nested) {
+			if (opensOutput(simple)) {
+				const outer = step(undefined);
+				steps.push({
+					...outer,
+					simple: { ...outer.simple, words: [] },
+					words: [],
+					values: [],
+				});
+			}
 			steps.push(
 				...scriptSteps(body.text, folder, depth + 1, {
 					env,
@@ -957,23 +1298,12 @@ function scriptSteps(
 			);
 			continue;
 		}
-		if (plain.env.length > 0 || plain.words.length > 0)
-			steps.push({
-				simple: {
-					...simple,
-					words: [...env, ...plain.words],
-					...(depth > 0 ? { nested: true } : {}),
-				},
-				env,
-				unsetsEnv,
-				words: plain.words,
-				values: plain.words.map((word) => word.value),
-				dir: folder.dir,
-				unreadable: folder.known
-					? bodyMark(plain, body, !nested && bodies.length > 0)
-					: "folder",
-			});
-		if (move.kind === "unknown") folder = { dir: folder.dir, known: false };
+		if (plain.env.length > 0 || plain.words.length > 0 || opensOutput(simple))
+			steps.push(step(body));
+		if (move.kind === "unknown") {
+			folder = { dir: folder.dir, known: false };
+			stack[stack.length - 1] = folder;
+		}
 	}
 	return steps;
 }
@@ -985,6 +1315,249 @@ export function shellSteps(command: string, cwd: string): ShellStep[] {
 		defines: DEFINES_COMMAND.test(command),
 		rebound: false,
 	});
+}
+
+export type OperandWrites =
+	| { readonly kind: "none" }
+	| { readonly kind: "any"; readonly script: boolean };
+
+export type StepWrites = {
+	readonly redirects: readonly Word[];
+	readonly operands: OperandWrites;
+};
+
+type ReadRule =
+	| { readonly kind: "always" }
+	| {
+			readonly kind: "check";
+			readonly allows: (args: readonly Word[]) => boolean;
+	  };
+
+const ALWAYS: ReadRule = { kind: "always" };
+const FIND_WRITE_FLAG =
+	/^-(?:delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/;
+const FILE_VALUE_SHORT = new Set(["e", "f", "F", "m", "M", "P"]);
+const FILE_NO_ARG_SHORT = new Set([
+	"0",
+	"b",
+	"c",
+	"d",
+	"D",
+	"h",
+	"i",
+	"I",
+	"k",
+	"l",
+	"L",
+	"n",
+	"N",
+	"p",
+	"r",
+	"s",
+	"S",
+	"v",
+	"z",
+	"Z",
+]);
+const FILE_VALUE_LONG = [
+	"--exclude",
+	"--exclude-quiet",
+	"--files-from",
+	"--magic-file",
+	"--parameter",
+	"--separator",
+] as const;
+const FILE_NO_ARG_LONG = [
+	"--apple",
+	"--brief",
+	"--checking-printout",
+	"--dereference",
+	"--extension",
+	"--help",
+	"--keep-going",
+	"--list",
+	"--mime",
+	"--mime-encoding",
+	"--mime-type",
+	"--no-buffer",
+	"--no-dereference",
+	"--no-pad",
+	"--no-sandbox",
+	"--preserve-date",
+	"--print0",
+	"--raw",
+	"--special-files",
+	"--uncompress",
+	"--uncompress-noreport",
+	"--version",
+] as const;
+const FILE_NO_ARG_LONG_SET: ReadonlySet<string> = new Set(FILE_NO_ARG_LONG);
+
+function isFileValueLong(flag: string): boolean {
+	return (
+		flag.length >= 3 &&
+		FILE_VALUE_LONG.some((name) => name.startsWith(flag)) &&
+		!FILE_NO_ARG_LONG.some((name) => name.startsWith(flag))
+	);
+}
+
+function findReadsOnly(args: readonly Word[]): boolean {
+	return (
+		args.every(isStatic) && !args.some((arg) => FIND_WRITE_FLAG.test(arg.value))
+	);
+}
+
+function fileReadsOnly(args: readonly Word[]): boolean {
+	if (!args.every(isStatic)) return false;
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === undefined) break;
+		const value = arg.value;
+		if (value === "--") break;
+		if (value.startsWith("--")) {
+			if (/^--co/.test(value)) return false;
+			if (value.includes("=")) continue;
+			if (FILE_NO_ARG_LONG_SET.has(value)) continue;
+			if (isFileValueLong(value)) {
+				i++;
+				continue;
+			}
+			return false;
+		}
+		if (value.startsWith("-") && value.length > 1) {
+			for (let j = 1; j < value.length; j++) {
+				const ch = value[j] ?? "";
+				if (ch === "C") return false;
+				if (FILE_VALUE_SHORT.has(ch)) {
+					if (j === value.length - 1) i++;
+					break;
+				}
+				if (!FILE_NO_ARG_SHORT.has(ch)) return false;
+			}
+		}
+	}
+	return true;
+}
+
+const TEST_AFTER_VALUE = new Set([
+	"]",
+	")",
+	"-a",
+	"-o",
+	"=",
+	"==",
+	"!=",
+	"<",
+	">",
+	"-eq",
+	"-ne",
+	"-lt",
+	"-le",
+	"-gt",
+	"-ge",
+	"-nt",
+	"-ot",
+	"-ef",
+]);
+const EXPORT_READ_ARG = /^(?:-p|--|[A-Za-z_][A-Za-z0-9_]*(?:=-?\d+)?)$/;
+
+function testReadsOnly(args: readonly Word[]): boolean {
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === undefined) break;
+		if (arg.splits === true || arg.expands === true) return false;
+		if (arg.value === "-v" || arg.value === "-R") return false;
+		if (!isStatic(arg)) {
+			const next = args[i + 1];
+			if (
+				next !== undefined &&
+				(!isStatic(next) || !TEST_AFTER_VALUE.has(next.value))
+			)
+				return false;
+		}
+	}
+	return true;
+}
+
+function exportReadsOnly(args: readonly Word[]): boolean {
+	return args.every((arg) => isStatic(arg) && EXPORT_READ_ARG.test(arg.value));
+}
+
+const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
+	...[
+		"cat",
+		"cd",
+		"cmp",
+		"df",
+		"diff",
+		"du",
+		"echo",
+		"grep",
+		"head",
+		"jq",
+		"ls",
+		"md5",
+		"md5sum",
+		"realpath",
+		"sha1sum",
+		"sha256sum",
+		"shasum",
+		"stat",
+		"tail",
+		"wc",
+	].map((name): [string, ReadRule] => [name, ALWAYS]),
+	["[", { kind: "check", allows: testReadsOnly }],
+	["test", { kind: "check", allows: testReadsOnly }],
+	["export", { kind: "check", allows: exportReadsOnly }],
+	["find", { kind: "check", allows: findReadsOnly }],
+	["file", { kind: "check", allows: fileReadsOnly }],
+]);
+
+const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
+const NO_OPERANDS: OperandWrites = { kind: "none" };
+
+function isStatic(word: Word): boolean {
+	return (
+		!word.dynamic &&
+		word.expands !== true &&
+		word.splits !== true &&
+		!word.value.includes("\\")
+	);
+}
+
+function writesNoOperand(words: readonly Word[]): boolean {
+	const [program, ...args] = words;
+	if (program === undefined) return true;
+	if (!isStatic(program) || program.value.includes("/")) return false;
+	const rule = READ_PROGRAMS.get(program.value);
+	switch (rule?.kind) {
+		case undefined:
+			return false;
+		case "always":
+			return true;
+		case "check":
+			return rule.allows(args);
+		default: {
+			const unknown: never = rule;
+			return unknown;
+		}
+	}
+}
+
+export function stepWrites(step: ShellStep): StepWrites {
+	return {
+		redirects: step.simple.redirects
+			.filter(opensFile)
+			.map((redirect) => redirect.target),
+		operands: writesNoOperand(step.words)
+			? NO_OPERANDS
+			: {
+					kind: "any",
+					script: step.words
+						.slice(1)
+						.some((arg) => SCRIPT_FLAG.test(arg.value)),
+				},
+	};
 }
 
 export interface ShellWrite {

@@ -139,6 +139,8 @@ A git step and a read with no output redirect do not touch it.
 The same rule decides which new target a line records, so the hook has no list of copy programs.
 The record stays a mistake guard, as the gate record of ADR 0029 D8.
 
+> Note 2026-12-01: "A read with no output redirect" in D8 now follows `stepWrites` from ADR 0029 D6. A read with no output redirect keeps a bound record from inside or outside the repo. An outside-source read that redirects into the repo prevents binding or drops the record.
+
 ## Consequences
 
 - Easier: an agent can reset, clean and restore a repo that it made for a probe or a fixture.

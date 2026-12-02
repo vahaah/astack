@@ -92,6 +92,8 @@ This check runs before the keyword filter of the hook, so `rm -rf ~/.local/state
 A glob word also names the folder of its fixed part, so `cp x ~/.local/state/astack/sess*/` gets the deny.
 A step with `-c`, `-e`, `--eval` or `--command` gets the deny when the command names a record folder, because the hook does not read its script.
 
+> Amended 2026-12-01: `stepWrites` in `src/astack/shell.ts` now owns the read-program table and file-opening redirects for record-folder checks and session-repo provenance. `[`, `cd`, `df`, `du`, `echo`, `export`, `realpath`, `test`, and the earlier readers pass with any argument when they carry no output redirect. `find` passes with static words and no write action (`-delete`, `-exec`, `-execdir`, `-ok`, `-okdir`, `-fprint`, `-fprint0`, `-fprintf`, `-fls`). `file` passes with static words and no `-C` or `--compile`. Unquoted tildes expand with `HOME`, and record-folder name matches require segment boundaries past `gates.test.ts`. Script-flag checks run only on write steps, and relative paths after an unknown `cd` deny only when the line names a record folder. File-opening redirects (`>`, `>>`, `>|`, `&>`, `&>>`, `<>`, and `>&` except `>&-` and `/dev/null`) keep their step on `cd`, subshells, compound commands, and redirect-only lines. `case` arm patterns emit no step, quoted expansions split only in `@` or zsh split forms, and `$?` adds no glob. Three old deny controls (non-writing `find`, variable `cat`, and glob `cat`) now pass.
+
 ### D7. A `core.hooksPath` target must hold the active hooks
 
 A target passes when git uses it now.

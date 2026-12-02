@@ -21,7 +21,12 @@ import {
 	saveSessionRepos,
 	settledRepos,
 } from "../../session-repos.ts";
-import { type ShellStep, shellSteps, type Word } from "../../shell.ts";
+import {
+	type ShellStep,
+	shellSteps,
+	stepWrites,
+	type Word,
+} from "../../shell.ts";
 import { stateDir } from "../../state.ts";
 import {
 	ALLOW,
@@ -1240,38 +1245,6 @@ function sessionRepoTest(
 	return placed ? NO_SESSION_REPO : (root) => isSessionRepo(repos, root, ports);
 }
 
-const GATE_READERS = new Set([
-	"cat",
-	"cmp",
-	"diff",
-	"grep",
-	"head",
-	"jq",
-	"ls",
-	"md5",
-	"md5sum",
-	"sha1sum",
-	"sha256sum",
-	"shasum",
-	"stat",
-	"tail",
-	"wc",
-]);
-function readsOnly(step: ShellStep): boolean {
-	const [program, ...args] = step.words;
-	if (program === undefined || program.dynamic) return false;
-	return (
-		GATE_READERS.has(program.value) &&
-		args.every(
-			(arg) =>
-				!arg.dynamic &&
-				arg.expands !== true &&
-				arg.splits !== true &&
-				!arg.value.includes("\\"),
-		)
-	);
-}
-
 type RecordFolder = {
 	readonly path: string;
 	readonly name: string;
@@ -1312,26 +1285,35 @@ function globFolder(text: string): string {
 	return head.slice(0, head.lastIndexOf("/") + 1) || ".";
 }
 
-function wordPaths(step: ShellStep, word: Word, env: Env): readonly string[] {
-	if (word.dynamic) return [];
+type Location = {
+	readonly paths: readonly string[];
+	readonly unknown: boolean;
+};
+
+function located(step: ShellStep, word: Word, env: Env): Location {
+	if (word.dynamic) return { paths: [], unknown: true };
 	const home = (text: string) =>
-		env.HOME && (text === "~" || text.startsWith("~/"))
+		word.tilde === true && env.HOME && (text === "~" || text.startsWith("~/"))
 			? join(env.HOME, text.slice(1))
 			: text;
-	const texts = [
-		word.value,
-		word.value.slice(word.value.indexOf("=") + 1),
-	].filter((text) => text !== "");
-	return [
+	const texts = [word.value, word.value.slice(word.value.indexOf("=") + 1)]
+		.filter((text) => text !== "")
+		.map(home);
+	const expanded = [
 		...texts,
 		...(word.expands === true ? texts.map(globFolder) : []),
-	].map((text) => resolve(step.dir, home(text)));
-}
-
-function outputTargets(step: ShellStep): readonly Word[] {
-	return step.simple.redirects
-		.filter((redirect) => redirect.op.includes(">"))
-		.map((redirect) => redirect.target);
+	];
+	if (step.unreadable === "folder") {
+		const absolute = expanded.filter((text) => isAbsolute(text));
+		return {
+			paths: absolute.map((text) => resolve(text)),
+			unknown: absolute.length < expanded.length,
+		};
+	}
+	return {
+		paths: expanded.map((text) => resolve(step.dir, text)),
+		unknown: false,
+	};
 }
 
 function isGit(word: Word | undefined): boolean {
@@ -1348,16 +1330,59 @@ function reaches(files: FilePorts, folder: string, path: string): boolean {
 const STATE_VARIABLE =
 	/\$(?:\{(HOME|XDG_STATE_HOME|ASTACK_STATE_DIR)\}|(HOME|XDG_STATE_HOME|ASTACK_STATE_DIR)(?!\w))/g;
 const PLAIN_PATH = /^[\w./@+-]+$/;
+const TILDE_BEFORE = /[\s;|&(=:<>]/;
+const TILDE_AFTER = /[\s;|&)/]/;
 
-function expandStateVariables(command: string, env: Env): string {
-	return command.replace(
+function expandTildes(command: string, home: string): string {
+	let out = "";
+	let single = false;
+	let double = false;
+	for (let i = 0; i < command.length; i++) {
+		const ch = command[i] ?? "";
+		if (!single && ch === "\\" && i + 1 < command.length) {
+			out += command.slice(i, i + 2);
+			i++;
+			continue;
+		}
+		if (!double && ch === "'") {
+			single = !single;
+			out += ch;
+			continue;
+		}
+		if (!single && ch === '"') {
+			double = !double;
+			out += ch;
+			continue;
+		}
+		if (
+			!single &&
+			!double &&
+			ch === "~" &&
+			(i === 0 || TILDE_BEFORE.test(command[i - 1] ?? "")) &&
+			(i + 1 === command.length || TILDE_AFTER.test(command[i + 1] ?? ""))
+		) {
+			out += home;
+			continue;
+		}
+		out += ch;
+	}
+	return out;
+}
+
+function expandStatePaths(command: string, env: Env): string {
+	const withVars = command.replace(
 		STATE_VARIABLE,
 		(match, braced: string | undefined, bare: string | undefined) => {
 			const value = env[braced ?? bare ?? ""];
 			return value !== undefined && PLAIN_PATH.test(value) ? value : match;
 		},
 	);
+	return env.HOME !== undefined && PLAIN_PATH.test(env.HOME)
+		? expandTildes(withVars, env.HOME)
+		: withVars;
 }
+
+const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/i;
 
 function namesRecordFolder(
 	command: string,
@@ -1366,14 +1391,12 @@ function namesRecordFolder(
 ): boolean {
 	const state = stateDir(env);
 	return (
-		/gates|session-repos/i.test(command) ||
+		RECORD_NAME.test(command) ||
 		(state !== undefined &&
 			(command.includes(state) ||
 				command.includes(files.realPath(state) ?? state)))
 	);
 }
-
-const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
 
 function recordFolderReasons(
 	command: string,
@@ -1383,26 +1406,28 @@ function recordFolderReasons(
 	files: FilePorts,
 ): readonly string[] {
 	if (folders.length === 0) return [];
-	const expanded = expandStateVariables(command, env);
+	const expanded = expandStatePaths(command, env);
 	const names = namesRecordFolder(expanded, env, files);
 	return shellSteps(expanded, cwd).flatMap((step) => {
-		const reads = readsOnly(step);
-		const words = [...outputTargets(step), ...(reads ? [] : step.words)];
+		const writes = stepWrites(step);
+		const words = [
+			...writes.redirects,
+			...(writes.operands.kind === "none" ? [] : step.words),
+		];
 		const runsScript =
-			!reads &&
-			!isGit(step.words[0]) &&
-			step.words.slice(1).some((word) => SCRIPT_FLAG.test(word.value));
-		if (names && (runsScript || words.some((word) => word.dynamic)))
+			writes.operands.kind === "any" &&
+			writes.operands.script &&
+			!isGit(step.words[0]);
+		const locations = words.map((word) => located(step, word, env));
+		const label = shown(step.words) || "A redirect";
+		if (names && (runsScript || locations.some((location) => location.unknown)))
 			return [
-				`astack cannot read where ${shown(step.words)} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${OWNER_GATE}`,
+				`astack cannot read where ${label} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${OWNER_GATE}`,
 			];
+		const paths = locations.flatMap((location) => location.paths);
 		return folders.flatMap((folder) =>
-			words.some((word) =>
-				wordPaths(step, word, env).some((path) =>
-					reaches(files, folder.path, path),
-				),
-			)
-				? [folderReason(shown(step.words), folder)]
+			paths.some((path) => reaches(files, folder.path, path))
+				? [folderReason(label, folder)]
 				: [],
 		);
 	});
@@ -1418,25 +1443,41 @@ function touchesRepo(
 	const inside = (path: string) => inFolder(files, folder, path);
 	return steps.some((step) => {
 		const [program, ...args] = step.words;
-		const targets = outputTargets(step);
-		if (program === undefined || (readsOnly(step) && targets.length === 0))
+		const writes = stepWrites(step);
+		if (writes.operands.kind === "none" && writes.redirects.length === 0)
 			return false;
 		const unknown = step.unreadable === "folder";
 		const here = unknown || inside(step.dir);
 		if (
 			here &&
-			(program.dynamic || (step.unreadable !== undefined && !unknown))
+			(program?.dynamic === true || (step.unreadable !== undefined && !unknown))
 		)
 			return true;
 		if (isGit(program)) return false;
-		const words = [...args, ...targets];
-		const paths = words.flatMap((word) =>
-			wordPaths(step, word, env).filter(
-				(path) => !basename(path).startsWith("-"),
-			),
-		);
+		const writeWords = [
+			...writes.redirects,
+			...(writes.operands.kind === "none" ? [] : args),
+		];
+		const words = [
+			...args,
+			...step.simple.redirects.map((redirect) => redirect.target),
+		];
+		const pathsOf = (list: readonly Word[]) =>
+			list.flatMap((word) =>
+				located(step, word, env).paths.filter(
+					(path) => !basename(path).startsWith("-"),
+				),
+			);
+		const writePaths = pathsOf(writeWords);
+		const paths = pathsOf(words);
+		const writesInside =
+			writes.operands.kind === "none"
+				? writePaths.some(inside) ||
+					(here &&
+						writes.redirects.some((word) => located(step, word, env).unknown))
+				: here || writePaths.some(inside);
 		return (
-			(here || paths.some(inside)) &&
+			writesInside &&
 			(unknown
 				? words.length > 0
 				: words.some((word) => word.dynamic) ||
