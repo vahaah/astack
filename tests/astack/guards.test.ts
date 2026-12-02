@@ -1027,6 +1027,14 @@ describe("the gate record folder", () => {
 			"an export array subscript",
 			() => shell("export 'a[$(touch x)]=1'", gates),
 		],
+		[
+			"an export with a dynamic name prefix",
+			() => shell(`n='[$(touch x)]'; cd ${gates}; export "A$n=1"`, records),
+		],
+		[
+			"an export with a mixed dynamic name",
+			() => shell('export A"$n"=1', gates),
+		],
 	])(
 		"[control:sg-gate-folder] %s into the gate record folder is denied",
 		(_, event) => {

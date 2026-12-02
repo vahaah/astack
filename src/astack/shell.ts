@@ -3,6 +3,7 @@ import { basename, resolve } from "node:path";
 export interface Word {
 	value: string;
 	dynamic: boolean;
+	firstDynamic?: number;
 	expands?: boolean;
 	splits?: boolean;
 	quoted?: boolean;
@@ -339,6 +340,8 @@ export function parseShell(src: string): SimpleCommand[] {
 
 	const append = (text: string, dynamic = false): void => {
 		word ??= { value: "", dynamic: false };
+		if (dynamic && !word.dynamic && word.value.length > 0)
+			word.firstDynamic = word.value.length;
 		word.value += text;
 		if (dynamic) word.dynamic = true;
 	};
@@ -978,11 +981,11 @@ function namesFlag(flags: readonly string[], name: string): boolean {
 function fedWords(words: Word[], replace: string | undefined): Word[] {
 	if (words.length === 0) return words;
 	if (replace === undefined) return [...words, FED];
-	return words.map((word) =>
-		word.value.includes(replace)
-			? { ...word, dynamic: true, splits: true }
-			: word,
-	);
+	return words.map((word) => {
+		if (!word.value.includes(replace)) return word;
+		const { firstDynamic: _, ...rest } = word;
+		return { ...rest, dynamic: true, splits: true };
+	});
 }
 
 function plainForm(raw: readonly Word[]): Plain {
@@ -1476,10 +1479,17 @@ function testReadsOnly(args: readonly Word[]): boolean {
 	return true;
 }
 
+function staticPrefix(word: Word): string {
+	if (!word.dynamic) return word.value;
+	return word.firstDynamic === undefined
+		? ""
+		: word.value.slice(0, word.firstDynamic);
+}
+
 function exportReadsOnly(args: readonly Word[]): boolean {
 	return args.every(
 		(arg) =>
-			EXPORT_ASSIGNMENT.test(arg.value) ||
+			(arg.expands !== true && EXPORT_ASSIGNMENT.test(staticPrefix(arg))) ||
 			(isStatic(arg) && !arg.value.includes("[")),
 	);
 }
