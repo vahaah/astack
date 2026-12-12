@@ -324,6 +324,34 @@ describe("[control:sg-package-script] the destructive command guard", () => {
 		);
 	});
 
+	test.each([
+		"env -u GIT_DIR -u GIT_WORK_TREE git reset --hard",
+		"env --unset=GIT_DIR --unset=GIT_WORK_TREE git reset --hard",
+		"env -i sh -c 'git reset --hard'",
+		"env -u GIT_WORK_TREE git reset --hard",
+		"unset GIT_DIR GIT_WORK_TREE; git reset --hard",
+	])(
+		"a removed Git setting cannot select a clean worktree for %s",
+		(command) => {
+			const verdict = destructive.run(shell(command, dirty), {
+				...context(dirty),
+				env: { GIT_DIR: "../repo/.git", GIT_WORK_TREE: "../repo" },
+			});
+			expect(reason(verdict)).toContain("cannot read git reset --hard");
+		},
+	);
+
+	test("removing an unrelated setting preserves the selected worktree", () => {
+		const verdict = destructive.run(
+			shell("env -u EDITOR git reset --hard", dirty),
+			{
+				...context(dirty),
+				env: { GIT_DIR: "../repo/.git", GIT_WORK_TREE: "../repo" },
+			},
+		);
+		expect(verdict.kind).toBe("allow");
+	});
+
 	test("a named file stays explicit when git runs outside the selected tree", () => {
 		const command =
 			"git --git-dir=../dirty/.git --work-tree=../dirty restore notes.txt";

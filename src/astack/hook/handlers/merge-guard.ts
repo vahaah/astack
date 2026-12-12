@@ -289,7 +289,7 @@ function mergeCommand(step: ShellStep, readFile: ReadFile): MergeCommand {
 	if (api.kind !== "none") return api;
 	return expandsUpToSubcommand(args)
 		? GLOB
-		: prMerge(args, step.env.length > 0 || step.unsetsEnv);
+		: prMerge(args, step.env.length > 0 || step.unsetsEnv.length > 0);
 }
 
 function mergeVerdict(

@@ -414,7 +414,8 @@ export function readGit(
 			? NONE
 			: unreadable(verb, CAUSES[step.unreadable], undefined);
 	}
-	const git = gitWords(step.words, step.dir, [...exported, ...step.env]);
+	const env = [...exported, ...step.env];
+	const git = gitWords(step.words, step.dir, env);
 	if (git === undefined) return NONE;
 	if (git.sub.dynamic)
 		return unreadable(
@@ -427,6 +428,20 @@ export function readGit(
 		return { kind: "plain", git: invocationOf(git) };
 	if (step.unreadable === "folder")
 		return unreadable(verb, CAUSES.folder, undefined);
+	if (
+		step.unsetsEnv.some((removed) =>
+			env.some(
+				(word) =>
+					isPlaceVariable(word) &&
+					(removed.kind === "all" || word.value.startsWith(`${removed.name}=`)),
+			),
+		)
+	)
+		return unreadable(
+			verb,
+			"the command can remove a setting that selects the Git worktree",
+			undefined,
+		);
 	if (git.dynamicPlace)
 		return unreadable(
 			verb,
