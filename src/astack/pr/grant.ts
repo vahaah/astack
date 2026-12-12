@@ -23,7 +23,14 @@ export const NEGATIONS: ReadonlySet<string> = new Set([
 	"wont",
 ]);
 
-const OWNER_MERGES = new Set([...NEGATIONS, "i", "i'll", "leave"]);
+const OWNER_MERGES = new Set([
+	...NEGATIONS,
+	"i",
+	"i'll",
+	"leave",
+	"me",
+	"myself",
+]);
 
 const BLOCKERS = new Set([
 	...OWNER_MERGES,
@@ -93,17 +100,30 @@ function words(text: string): string[] {
 		.filter((word) => word !== "");
 }
 
-function prNumber(token: string, next: string | undefined): number[] {
-	const url = /\/pull\/(\d{1,7})$/.exec(token);
-	if (url?.[1]) return [Number(url[1])];
-	const hashed = /^#(\d{1,7})$/.exec(token);
-	if (hashed?.[1]) return [Number(hashed[1])];
-	const bare = /^(\d{2,7})$/.exec(token);
-	return bare?.[1] && !next?.endsWith("s") ? [Number(bare[1])] : [];
+const COUNT_UNITS =
+	/^(?:checks?|tests?|jobs?|issues?|comments?|reviews?|minutes?|hours?|days?|times?|files?|commits?|approvals?|failures?|passes)$/;
+
+function prNumber(token: string, next?: string): number | undefined {
+	const explicit = /(?:^#|\/pull\/)([1-9]\d{0,6})$/.exec(token);
+	if (explicit?.[1]) return Number(explicit[1]);
+	if (!/^[1-9]\d{0,6}$/.test(token) || COUNT_UNITS.test(next ?? ""))
+		return undefined;
+	return Number(token);
 }
 
 function prNumbers(tokens: readonly string[]): number[] {
-	return tokens.flatMap((token, index) => prNumber(token, tokens[index + 1]));
+	const numbers: number[] = [];
+	let index = tokens[0] === "the" ? 1 : 0;
+	while (index < tokens.length) {
+		const label = tokens[index];
+		if (label === "pr" || label === "prs") index++;
+		const number = prNumber(tokens[index] ?? "", tokens[index + 1]);
+		if (number === undefined) break;
+		numbers.push(number);
+		if (tokens[index + 1] !== "and") break;
+		index += 2;
+	}
+	return numbers;
 }
 
 const FULL_SEND_COMMAND = /^[/$](?:astack[:-])?full-send$/;
@@ -123,7 +143,7 @@ const RUN_FILLER = new Set([
 ]);
 
 function isRunFiller(word: string): boolean {
-	return RUN_FILLER.has(word) || prNumber(word, undefined).length > 0;
+	return RUN_FILLER.has(word) || prNumber(word) !== undefined;
 }
 
 const FULL_STOP_COMMAND = /^[/$]?(?:astack[:-])?full-stop$/;
@@ -161,7 +181,7 @@ function clauseGrant(
 			(FULL_SEND_COMMAND.test(token) ||
 				(token === "full" && tokens[index + 1] === "send"));
 		if (!fullSend && token !== "merge" && token !== "squash-merge") continue;
-		const before = tokens.slice(Math.max(0, index - 3), index);
+		const before = tokens.slice(0, index);
 		if (fullSend) {
 			const command = FULL_SEND_COMMAND.test(token);
 			const invoked = opensPrompt && index === 0 && command;
@@ -173,7 +193,14 @@ function clauseGrant(
 			if (invoked || bare) return { kind: "any" };
 			continue;
 		}
-		if (before.some((word) => BLOCKERS.has(word))) continue;
+		if (before.some((word) => OWNER_MERGES.has(word))) continue;
+		if (before.slice(-3).some((word) => BLOCKERS.has(word))) continue;
+		if (
+			tokens
+				.slice(index + 1)
+				.some((word) => NEGATIONS.has(word) || word === "myself")
+		)
+			continue;
 		const after = tokens
 			.slice(index + 1)
 			.filter((word) => !FILLER.has(word))
@@ -194,6 +221,10 @@ export function joinGrants(a: MergeGrant, b: MergeGrant): MergeGrant {
 
 export function clausesOf(prompt: string): readonly Clause[] {
 	return prose(prompt)
+		.replace(
+			/(\d),\s*(?:and\s+)?(?=(?:prs?\s+)?(?:#?\d|https?:\/\/))/g,
+			"$1 and ",
+		)
 		.split(/(?<=[!?\n])|(?<=[.:])(?=\s|$)/)
 		.flatMap((sentence) =>
 			sentence
@@ -210,6 +241,16 @@ export function clausesOf(prompt: string): readonly Clause[] {
 export function mergeGrantIn(prompt: string): MergeGrant {
 	const clauses = clausesOf(prompt);
 	const fullSendAllowed = !clauses.some(withholdsFullSend);
+	if (
+		clauses.some(
+			({ tokens }, index) =>
+				index > 0 &&
+				NEGATIONS.has(tokens[0] ?? "") &&
+				(tokens.length === 1 ||
+					["yet", "now", "until", "before"].includes(tokens[1] ?? "")),
+		)
+	)
+		return NO_GRANT;
 	return clauses
 		.map((clause) => clauseGrant(clause, fullSendAllowed))
 		.reduce(joinGrants, NO_GRANT);

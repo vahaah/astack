@@ -3,7 +3,7 @@ name: "astack-figure-it-out"
 description: "Design a reviewable workflow when no narrower playbook fits. Use for /astack-figure-it-out, large migrations, or unattended work."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.5.0"
+  astack-version: "0.5.1"
 ---
 
 # Figure it out

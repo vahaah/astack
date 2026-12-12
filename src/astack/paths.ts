@@ -7,15 +7,8 @@ import {
 	realpathSync,
 	statSync,
 } from "node:fs";
-import {
-	basename,
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-	sep,
-} from "node:path";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { absoluteIn } from "./absolute-path.ts";
 import { PROFILE_PATH } from "./profile.ts";
 
 export function readOptional(path: string): string | undefined {
@@ -32,7 +25,7 @@ export function toPosix(path: string): string {
 
 export function realPath(path: string): string | undefined {
 	try {
-		return realpathSync(path);
+		return realpathSync.native(path);
 	} catch {
 		return undefined;
 	}
@@ -115,7 +108,7 @@ function isWithin(dir: string, path: string): boolean {
 }
 
 export function workTreeRoot(start: string): string | undefined {
-	let dir = resolve(start);
+	let dir = realPath(start) ?? canonicalFile(start);
 	for (;;) {
 		if (existsSync(join(dir, PROFILE_PATH)) || existsSync(join(dir, ".git")))
 			return dir;
@@ -127,16 +120,16 @@ export function workTreeRoot(start: string): string | undefined {
 
 const MAX_LINK_HOPS = 40;
 
-function linkTarget(path: string, hops = 0): string {
-	const stat = lstatSync(path, { throwIfNoEntry: false });
-	if (!stat?.isSymbolicLink() || hops >= MAX_LINK_HOPS) return path;
-	const dir = dirname(canonicalFile(path));
-	return linkTarget(resolve(dir, readlinkSync(path)), hops + 1);
-}
-
-function resolvedFile(path: string): string | undefined {
+function resolvedFile(path: string, hops = 0): string | undefined {
 	try {
-		return canonicalFile(linkTarget(resolve(path)));
+		const stat = lstatSync(path, { throwIfNoEntry: false });
+		const file = canonicalFile(path);
+		if (!stat?.isSymbolicLink()) return file;
+		if (hops >= MAX_LINK_HOPS) return undefined;
+		return resolvedFile(
+			absoluteIn(dirname(file), readlinkSync(path)),
+			hops + 1,
+		);
 	} catch {
 		return undefined;
 	}

@@ -346,7 +346,8 @@
 				"sg-unattended-channel",
 				"sg-machine-prompt",
 				"sg-doctor-unattended",
-				"sg-attended-note"
+				"sg-attended-note",
+				"sg-cocode-owner"
 			]
 		},
 		{
@@ -439,7 +440,7 @@
 		},
 		{
 			"criterion": "SG-plain-form",
-			"controls": ["sg-plain-form", "sg-wrapper-law"]
+			"controls": ["sg-plain-form", "sg-wrapper-law", "sg-package-script"]
 		},
 		{
 			"criterion": "SG-stdin-source",

@@ -1,3 +1,4 @@
+import { absoluteIn } from "../absolute-path.ts";
 import type { Region } from "../comments/added.ts";
 import type { HookGroup, HookPolicy } from "../hook-profile.ts";
 import type { Ports } from "../ports.ts";
@@ -41,6 +42,7 @@ export type HookEvent =
 			readonly kind: "prompt";
 			readonly text: string;
 			readonly human: boolean;
+			readonly ownerInput?: string;
 			readonly session: string;
 	  }
 	| {
@@ -187,6 +189,21 @@ export function defineHandler<K extends EventKind>(spec: {
 
 export function projectDirOf(context: Context): string {
 	return context.projectDir ?? context.cwd;
+}
+
+export function scratchWrite(context: Context, path: string): boolean {
+	const { cwd, env, ports } = context;
+	if (!ports.files.isScratch(projectDirOf(context), path)) return false;
+	const tree = env.GIT_WORK_TREE
+		? absoluteIn(cwd, env.GIT_WORK_TREE)
+		: env.GIT_DIR
+			? ports.git.gitText(cwd, [
+					`--git-dir=${env.GIT_DIR}`,
+					"rev-parse",
+					"--show-toplevel",
+				])
+			: undefined;
+	return !tree || ports.files.isScratch(tree, path);
 }
 
 export function parseTool(value: string | undefined): Tool | undefined {

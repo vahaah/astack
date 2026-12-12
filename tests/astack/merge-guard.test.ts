@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { mcpParts } from "../../src/astack/hook/decode/claude-code.ts";
 import { runHook } from "../../src/astack/hook/dispatch.ts";
 import {
@@ -19,6 +20,7 @@ import {
 	type Verdict,
 } from "../../src/astack/hook/events.ts";
 import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
+import { handler as turn } from "../../src/astack/hook/handlers/turn.ts";
 import { readOptional } from "../../src/astack/paths.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 import {
@@ -166,6 +168,19 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["If CI is green, merge it", { kind: "any" }],
 	["Let's merge all open PRs before we open new", { kind: "any" }],
 	["merge 1672 when green", { kind: "prs", numbers: [1672] }],
+	[
+		"merge PRs 2, 7, and 19 after 42 checks",
+		{ kind: "prs", numbers: [2, 7, 19] },
+	],
+	["merge #12,#13, #14 and review #15", { kind: "prs", numbers: [12, 13, 14] }],
+	["merge #12 after issue #13", { kind: "prs", numbers: [12] }],
+	["merge it after 12 checks", { kind: "any" }],
+	["merge 7", { kind: "prs", numbers: [7] }],
+	["merge 12 thanks", { kind: "prs", numbers: [12] }],
+	["merge the PR #12", { kind: "prs", numbers: [12] }],
+	["merge #12, 3 checks passed", { kind: "prs", numbers: [12] }],
+	["merge #12, 3 tests remain", { kind: "prs", numbers: [12] }],
+	["merge 7, 8 and 12", { kind: "prs", numbers: [7, 8, 12] }],
 	["merge #12 and #13", { kind: "prs", numbers: [12, 13] }],
 	["merge https://github.com/o/r/pull/41 now", { kind: "prs", numbers: [41] }],
 	["push and merge into main when green", { kind: "any" }],
@@ -177,6 +192,14 @@ describe("the merge grant in a human prompt", () => {
 	});
 
 	test.each([
+		"do not under any circumstances merge #12",
+		"let me merge it",
+		"leave this final release for me to merge",
+		"merge #12 is not allowed",
+		"merge it, but not yet",
+		"merge #12, but not until I approve",
+		"merge #12, not before the checks pass",
+		"merge #12? no",
 		"don't merge",
 		"Do not merge yet, I want to look",
 		"push, but don't merge",
@@ -1635,5 +1658,137 @@ describe("the GitHub read", () => {
 		expect(log).toContain(
 			"owner=o -f name=r -F number=12 -f profile=refs/heads/v2:.astack/profile.json",
 		);
+	});
+});
+
+describe("[control:sg-cocode-owner] CoCode owner input", () => {
+	function fixture() {
+		const home = mkdtempSync(join(root, "home-"));
+		const folder = join(home, ".cocode/userdata");
+		mkdirSync(folder, { recursive: true });
+		const db = new DatabaseSync(join(folder, "statev2.sqlite"));
+		const prefix = "orchestration_v2_projection_";
+		db.exec(`
+			CREATE TABLE ${prefix}threads (thread_id, payload_json);
+			CREATE TABLE ${prefix}runs (thread_id, run_id, status, payload_json);
+			CREATE TABLE ${prefix}run_attempts (thread_id, run_id, attempt_id, status, payload_json);
+			CREATE TABLE ${prefix}turn_items (thread_id, run_id, ordinal, type, payload_json);
+			CREATE TABLE ${prefix}messages (thread_id, run_id, message_id, role, payload_json);
+			INSERT INTO ${prefix}threads VALUES ('parent', '{"lineage":{"parentThreadId":null,"relationshipToParent":null}}');
+			INSERT INTO ${prefix}runs VALUES ('parent','r','running','{"activeAttemptId":"a"}');
+			INSERT INTO ${prefix}run_attempts VALUES ('parent','r','a','running','{"nativeThreadId":"owner"}');
+			INSERT INTO ${prefix}turn_items VALUES ('parent','r',1,'user_message','{"messageId":"m"}');
+			INSERT INTO ${prefix}messages VALUES ('parent','r','m','user','{"createdBy":"user","creationSource":"mobile","text":"merge #12"}');
+		`);
+		const env = {
+			HOME: home,
+			COCODE_THREAD_ID: "parent",
+			CLAUDE_CODE_ENTRYPOINT: "sdk-ts",
+			CLAUDE_CODE_SESSION_ATTENDED: "0",
+		};
+		const deps = {
+			cwd: project,
+			today: "2026-12-12",
+			ports: processPorts,
+			handlers: [turn, guard(GREEN)],
+		};
+		function send(event: "UserPromptSubmit" | "PreToolUse", fields: object) {
+			return runHook(
+				"claude-code",
+				event,
+				JSON.stringify({ session_id: "owner", cwd: project, ...fields }),
+				env,
+				deps,
+			);
+		}
+		const submit = (fields: object = {}) =>
+			send("UserPromptSubmit", { prompt: "merge #12", ...fields });
+		const merge = () =>
+			send("PreToolUse", {
+				tool_name: "Bash",
+				tool_input: {
+					command: `gh pr merge 12 --squash --match-head-commit ${HEAD}`,
+				},
+			});
+		return { submit, merge, send, db, prefix };
+	}
+
+	test("a second owner message needs its own grant even when the text matches", () => {
+		const { db, prefix, submit, merge } = fixture();
+		try {
+			submit();
+			expect(merge().exit).toBe(0);
+			db.exec(`INSERT INTO ${prefix}turn_items VALUES ('parent','r',2,'user_message','{"messageId":"new"}');
+			INSERT INTO ${prefix}messages VALUES ('parent','r','new','user','{"createdBy":"user","creationSource":"web","text":"merge #12"}');`);
+			expect(merge().exit).toBe(2);
+			submit();
+			expect(merge().exit).toBe(0);
+		} finally {
+			db.close();
+		}
+	});
+	test("a person can merge only on the active input", () => {
+		const { db, prefix, submit, merge, send } = fixture();
+		try {
+			expect(submit().stdout).toContain("this turn is attended");
+			expect(merge().exit).toBe(0);
+			expect(
+				send("PreToolUse", {
+					tool_name: "mcp__cocode__pull_request_merge",
+					tool_input: { number: 12 },
+				}).exit,
+			).toBe(2);
+			db.exec(
+				`INSERT INTO ${prefix}turn_items VALUES ('parent','r',2,'notification','{}')`,
+			);
+			expect(merge().exit).toBe(2);
+			expect(submit().stdout).toBe("");
+			expect(merge().exit).toBe(2);
+		} finally {
+			db.close();
+		}
+	});
+
+	test.each([
+		["messages", "creationSource", "server"],
+		["messages", "createdBy", "agent"],
+		["messages", "scheduledTaskId", "scheduled"],
+		["messages", "text", "review"],
+		["threads", "lineage.relationshipToParent", "subagent"],
+		["threads", "workflowRun", "child"],
+		["runs", "delegatedTaskId", "job"],
+		["run_attempts", "nativeThreadId", "another"],
+	])("rejects %s with %s set to %s", (table, key, value) => {
+		const { db, prefix, submit, merge } = fixture();
+		try {
+			db.prepare(
+				`UPDATE ${prefix}${table} SET payload_json=json_set(payload_json,?,?)`,
+			).run(`$.${key}`, value);
+			expect(submit().stdout).toBe("");
+			expect(merge().exit).toBe(2);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("a child, an explicit machine source and a stale attempt cannot use the parent grant", () => {
+		const { db, prefix, submit, merge } = fixture();
+		try {
+			for (const input of [{ agent_id: "child" }, { source: "agent" }]) {
+				submit();
+				expect(merge().exit).toBe(0);
+				submit(input);
+				expect(merge().exit).toBe(2);
+			}
+			submit();
+			db.exec(`UPDATE ${prefix}run_attempts SET status='completed'`);
+			expect(merge().exit).toBe(2);
+			db.exec(`DROP TABLE ${prefix}messages`);
+			expect(merge().stderr).toContain("active CoCode input");
+			expect(submit().stdout).toBe("");
+			expect(merge().exit).toBe(2);
+		} finally {
+			db.close();
+		}
 	});
 });

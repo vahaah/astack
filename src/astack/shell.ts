@@ -1,4 +1,5 @@
 import { basename, resolve } from "node:path";
+import { absoluteIn } from "./absolute-path.ts";
 
 export interface Word {
 	value: string;
@@ -1194,12 +1195,18 @@ function folderMove(dir: string, words: readonly Word[]): Move {
 		(arg) => arg.dynamic || !/^(?:--|-[LPe@]+)$/.test(arg.value),
 	);
 	const [target] = operands;
+	const physical = args.some((arg) => /^-[LPe@]*P/.test(arg.value));
 	return name.value !== "popd" &&
 		operands.length === 1 &&
 		target !== undefined &&
 		!target.dynamic &&
 		!/^[-+~]/.test(target.value)
-		? { kind: "to", dir: resolve(dir, target.value) }
+		? {
+				kind: "to",
+				dir: physical
+					? absoluteIn(dir, target.value)
+					: resolve(dir, target.value),
+			}
 		: { kind: "unknown" };
 }
 
@@ -1215,11 +1222,23 @@ function bodyMark(
 }
 
 type Inherited = {
+	readonly home: string | undefined;
 	readonly env: readonly Word[];
 	readonly unsetsEnv: boolean;
 	readonly defines: boolean;
 	readonly rebound: boolean;
 };
+
+function expandHome(word: Word, home: string | undefined): Word {
+	if (!word.tilde || home === undefined) return word;
+	return {
+		...word,
+		value: word.value.replace(
+			/(^|=)~(?=\/|$)/,
+			(_, prefix: string) => prefix + home,
+		),
+	};
+}
 
 function scriptSteps(
 	src: string,
@@ -1247,7 +1266,8 @@ function scriptSteps(
 					scriptSteps(body, folder, depth + 1, { ...inherited, rebound }),
 				),
 			);
-		const plain = plainForm(simple.words);
+		const home = inherited.home;
+		const plain = plainForm(simple.words.map((word) => expandHome(word, home)));
 		const env = [...inherited.env, ...plain.env];
 		const unsetsEnv = inherited.unsetsEnv || plain.unsetsEnv;
 		const move: Move = plain.unreadable
@@ -1291,6 +1311,7 @@ function scriptSteps(
 			}
 			steps.push(
 				...scriptSteps(body.text, folder, depth + 1, {
+					home,
 					env,
 					unsetsEnv,
 					...state,
@@ -1308,8 +1329,13 @@ function scriptSteps(
 	return steps;
 }
 
-export function shellSteps(command: string, cwd: string): ShellStep[] {
+export function shellSteps(
+	command: string,
+	cwd: string,
+	home?: string,
+): ShellStep[] {
 	return scriptSteps(command, { dir: cwd, known: true }, 0, {
+		home,
 		env: [],
 		unsetsEnv: false,
 		defines: DEFINES_COMMAND.test(command),

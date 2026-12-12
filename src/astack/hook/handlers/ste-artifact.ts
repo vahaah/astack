@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import type { BodyReader } from "../../gh.ts";
 import { commitFlags, gitInvocation } from "../../git-command.ts";
 import {
@@ -40,6 +40,7 @@ import {
 	type EventOf,
 	note,
 	projectDirOf,
+	scratchWrite,
 } from "../events.ts";
 
 type Checked = { readonly target: Target; readonly settings: SteSettings };
@@ -73,7 +74,7 @@ function docTarget(
 	if (!PROSE_FILE.test(path)) return undefined;
 	const projectDir = projectDirOf(context);
 	const { files } = context.ports;
-	if (files.isScratch(projectDir, path)) return undefined;
+	if (scratchWrite(context, path)) return undefined;
 	const root = settingsRoot(files, path, projectDir);
 	const settings = portSettings(context.ports, root);
 	const relPath = files.relativePath(root, path);
@@ -95,7 +96,7 @@ function docTarget(
 
 function writeTarget(write: FileWrite, context: Context): readonly Checked[] {
 	if (write.target.dynamic) return [];
-	const absolute = resolve(write.step.dir, write.target.value);
+	const absolute = absoluteIn(write.step.dir, write.target.value);
 	const before = context.ports.files.readText(absolute);
 	const after = write.append ? `${before ?? ""}${write.body}` : write.body;
 	const checked = docTarget(absolute, before, after, context);

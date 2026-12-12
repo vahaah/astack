@@ -19,9 +19,9 @@ The `astack-sync` skill installs and refreshes the skills from the public reposi
 The skills run the `astack` CLI. The bot can run it from the published package:
 
 ```sh
-bunx github:vahaah/astack#v0.5.0 --help
+bunx github:vahaah/astack#v0.5.1 --help
 ```
 
-Version: 0.5.0.
+Version: 0.5.1.
 
 Source: https://docs.x.ai/grok-bot/skills-routines-and-automations

@@ -452,7 +452,7 @@
 				"config": "formal/SessionGuards.cfg",
 				"dependencies": [],
 				"bounds": [
-					"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, two channels, a guard error or none, and prompts of one or two of seven clause classes from four sources.",
+					"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, two channels, a guard error or none, and prompts of one or two of seven clause classes from six sources.",
 					"Each combination of four path facts for one write and an optional commit.",
 					"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
 					"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
@@ -499,6 +499,9 @@
 				"src/astack/hook/decode/**",
 				"src/astack/pr/**",
 				"src/astack/attended.ts",
+				"src/astack/cocode.ts",
+				"src/astack/absolute-path.ts",
+				"src/astack/hook/events.ts",
 				"src/astack/ste/session.ts",
 				"src/astack/shell.ts",
 				"src/astack/git-command.ts",

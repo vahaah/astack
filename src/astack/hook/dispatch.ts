@@ -111,6 +111,7 @@ function verdictFor(
 		env,
 		cwd: deps.cwd,
 		readText: ports.files.readText,
+		ownerInput: ports.files.ownerInput,
 	});
 	if (!decoded || decoded.events.length === 0) return ALLOW;
 	return judge(deps.handlers, decoded.events, {

@@ -7,7 +7,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { hookPolicy } from "../hook-profile.ts";
 import type { FilePorts, Ports } from "../ports.ts";
 import type { Env } from "../process.ts";
@@ -270,10 +270,7 @@ function contextFor(
 	session: string | undefined,
 	ports: Ports,
 ): Context {
-	const workspace = resolved(
-		ports.files,
-		resolve(decoded.projectDir ?? decoded.cwd),
-	);
+	const workspace = resolved(ports.files, decoded.projectDir ?? decoded.cwd);
 	return {
 		tool: "cursor",
 		event: canonicalEvent(event),
@@ -317,11 +314,7 @@ function verdictFor(
 }
 
 function canonicalFile(files: FilePorts, path: string): string {
-	const absolute = resolve(path);
-	return resolved(
-		files,
-		join(resolved(files, dirname(absolute)), basename(absolute)),
-	);
+	return resolved(files, join(resolved(files, dirname(path)), basename(path)));
 }
 
 function canResolveProblem(handler: Handler, context: Context): boolean {

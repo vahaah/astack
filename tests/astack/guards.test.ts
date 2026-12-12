@@ -56,11 +56,29 @@ beforeAll(() => {
 		JSON.stringify({
 			scripts: {
 				reset: "supabase db reset",
+				"db:reset": "bun run --cwd apps/base reset",
+				"supabase:reset": "bun run db:reset",
+				"db:print": 'echo "supabase db reset"',
+				"nested:push": "npm --prefix apps/base run publish",
+				cycle: "bun cycle",
+				jswipe: "node ./supabase.js db reset",
+				bunwipe: "bun run ./tooling/supabase.ts db reset",
+				tswipe: "tsx ../../tooling/supabase.ts db reset",
+				pinnedwipe: "npx --yes supabase db reset",
 				"db:wipe": "bun ../../tooling/stack/supabase.ts db reset",
 				test: "vitest",
 			},
 		}),
 	);
+	mkdirSync(join(repo, "apps/base"), { recursive: true });
+	write(repo, {
+		"apps/base/package.json": JSON.stringify({
+			scripts: {
+				reset: "env supabase db reset",
+				publish: "time git push --force origin main",
+			},
+		}),
+	});
 	git(repo, "add", ".");
 	git(repo, "commit", "-q", "-m", "base");
 	git(repo, "checkout", "-q", "-b", "dev/abc-1/export");
@@ -108,8 +126,36 @@ function reason(verdict: Verdict): string {
 	return verdict.kind === "deny" ? verdict.reason : "";
 }
 
-describe("the destructive command guard", () => {
+describe("[control:sg-package-script] the destructive command guard", () => {
 	test.each([
+		...[
+			"time supabase db reset --no-seed",
+			"cd apps/base && time supabase db reset --no-seed",
+			"env supabase db reset",
+			"nice supabase db reset",
+			"nohup supabase db reset",
+			"command supabase db reset",
+			"timeout 600 supabase db reset",
+			"/opt/homebrew/bin/supabase db reset",
+			"bunx supabase@2.106.0 db reset",
+			"npx supabase@latest db reset",
+			'bash -c "supabase db reset"',
+			"sh -c 'cd apps/base && supabase db reset'",
+			"bun run db:reset",
+			"bun run jswipe",
+			"bun run bunwipe",
+			"bun run tswipe",
+			"bun run pinnedwipe",
+			"bun supabase:reset",
+			"cd apps/base && bun run reset",
+			"FOO=1 supabase db reset",
+			"(cd apps/base && supabase db reset)",
+			"bunx supabase db reset",
+		].map((command) => [command, "deletes the database data"]),
+		["time git push --force origin main", "shared branch main"],
+		["env git push --force origin main", "shared branch main"],
+		["bun nested:push", "shared branch main"],
+		["bun cycle", "cycle"],
 		["supabase db reset", "deletes the database data"],
 		["npx supabase db reset --linked", "deletes the database data"],
 		["bun run reset", "The script reset runs supabase db reset"],
@@ -138,6 +184,9 @@ describe("the destructive command guard", () => {
 		"git push origin main",
 		"bun run test",
 		"supabase db diff",
+		'echo "supabase db reset"',
+		"grep -n 'db reset' notes.md",
+		"bun db:print",
 		'git commit -m "Add the parser"',
 		"git commit --amend --no-edit",
 	])("%s passes", (command) => {
@@ -147,6 +196,16 @@ describe("the destructive command guard", () => {
 	const tracked = "notes.txt, src/app.ts, staged.txt";
 	test.each([
 		["git reset --hard", `discards the uncommitted changes in ${tracked}.`],
+		["git reset --merge", "discards the uncommitted changes in staged.txt."],
+		["git rm -rf .", `discards the uncommitted changes in ${tracked}.`],
+		[
+			"git rm -f --pathspec-from-file=-",
+			`discards the uncommitted changes in ${tracked}.`,
+		],
+		[
+			"git checkout-index -f --stdin",
+			`discards the uncommitted changes in ${tracked}.`,
+		],
 		["git checkout -f main", `discards the uncommitted changes in ${tracked}.`],
 		[
 			"git switch --discard-changes main",
@@ -195,6 +254,10 @@ describe("the destructive command guard", () => {
 
 	test.each([
 		"git checkout HEAD -- notes.txt",
+		"git rm -rf --cached .",
+		"git rm -rfn .",
+		"git rm -f notes.txt",
+		"git reset -- --hard",
 		"git restore docs",
 		"git restore --staged .",
 		"git checkout main",
@@ -217,6 +280,75 @@ describe("the destructive command guard", () => {
 			expect(destructive.run(shell(command), context(repo)).kind).toBe("allow");
 		},
 	);
+
+	test.each([
+		"git --git-dir=../dirty/.git --work-tree=../dirty reset --hard",
+		"git --git-dir ../dirty/.git --work-tree ../dirty reset --hard",
+		"GIT_DIR=../dirty/.git GIT_WORK_TREE=../dirty git reset --hard",
+		"export GIT_DIR=../dirty/.git GIT_WORK_TREE=../dirty; git reset --hard",
+		"env GIT_DIR=../dirty/.git git --work-tree=../dirty reset --hard",
+		"pushd ../dirty && git reset --hard",
+		"cd -- ../dirty && git reset --hard",
+		"cd -P ../dirty && git reset --hard",
+		"cd ~/dirty && git reset --hard",
+		"git -C ~/dirty reset --hard",
+	])("the selected tree has work to protect for %s", (command) => {
+		const verdict = destructive.run(shell(command), {
+			...context(repo),
+			env: { HOME: root },
+		});
+		expect(reason(verdict)).toContain(
+			`discards the uncommitted changes in ${tracked}.`,
+		);
+	});
+
+	test.each([
+		"git --git-dir=../repo/.git --work-tree=../repo reset --hard",
+		"GIT_DIR=../repo/.git GIT_WORK_TREE=../repo git reset --hard",
+		"cd ~/repo && git reset --hard",
+	])("the selected tree is clean for %s", (command) => {
+		const verdict = destructive.run(shell(command, dirty), {
+			...context(dirty),
+			env: { HOME: root },
+		});
+		expect(verdict.kind).toBe("allow");
+	});
+
+	test("the selected tree comes from the environment of the hook", () => {
+		const verdict = destructive.run(shell("git reset --hard"), {
+			...context(repo),
+			env: { GIT_DIR: "../dirty/.git", GIT_WORK_TREE: "../dirty" },
+		});
+		expect(reason(verdict)).toContain(
+			`discards the uncommitted changes in ${tracked}.`,
+		);
+	});
+
+	test("a named file stays explicit when git runs outside the selected tree", () => {
+		const command =
+			"git --git-dir=../dirty/.git --work-tree=../dirty restore notes.txt";
+		expect(destructive.run(shell(command), context(repo)).kind).toBe("allow");
+	});
+
+	test("a physical folder change traverses a symlink before its parent", () => {
+		symlinkSync(join(dirty, "src"), join(root, "bridge"));
+		const run = (command: string) =>
+			destructive.run(shell(command, root), context(root));
+		expect(run("cd bridge/.. && git reset --hard").kind).toBe("allow");
+		expect(reason(run("cd -P bridge/.. && git reset --hard"))).toContain(
+			tracked,
+		);
+		expect(reason(run("git -C bridge/.. reset --hard"))).toContain(tracked);
+	});
+
+	test("a dynamic work tree cannot use the clean current folder", () => {
+		expect(
+			destructive.run(
+				shell('GIT_WORK_TREE="$dir" git reset --hard'),
+				context(repo),
+			).kind,
+		).toBe("deny");
+	});
 });
 
 describe("the plain form of a git step", () => {
@@ -1314,6 +1446,86 @@ describe("the clean selection of the work-loss guard", () => {
 		write(dir, { "keep.txt": "keep\n", "junk/a.txt": "a\n" });
 		return dir;
 	}
+
+	test.each([
+		["git add -A && git reset --hard", "junk/a.txt, keep.txt"],
+		["git add -- keep.txt && git reset --hard", "keep.txt"],
+		["git add -A junk && git reset --merge", "junk/a.txt"],
+		[
+			"git add --pathspec-from-file=list && git reset --hard",
+			"junk/a.txt, keep.txt",
+		],
+		["git -C junk add . && git restore --staged --worktree .", "junk/a.txt"],
+	])("the guard carries the index through %s", (command, paths) => {
+		const dir = untrackedRepo();
+		const verdict = destructive.run(shell(command, dir), context(dir));
+		expect(reason(verdict)).toContain(
+			`discards the uncommitted changes in ${paths}.`,
+		);
+	});
+
+	test("unstaging a new file exposes it to clean and keeps it through hard reset", () => {
+		const dir = untrackedRepo();
+		git(dir, "add", "keep.txt");
+		const run = (command: string) =>
+			destructive.run(shell(command, dir), context(dir));
+		expect(reason(run("git reset HEAD && git clean -f"))).toContain(
+			"deletes the untracked files keep.txt.",
+		);
+		expect(
+			reason(run("git reset --pathspec-from-file=- && git clean -f")),
+		).toContain("deletes the untracked files keep.txt.");
+		expect(run("git restore --staged . && git reset --hard").kind).toBe(
+			"allow",
+		);
+	});
+
+	test("a shell glob on add does not protect a nested path from clean", () => {
+		const dir = untrackedRepo();
+		const command = "git add *.txt && git clean -fd";
+		expect(
+			reason(destructive.run(shell(command, dir), context(dir))),
+		).toContain("junk/a.txt");
+	});
+
+	test("unstaging a modified file exposes it to a worktree restore", () => {
+		const dir = untrackedRepo();
+		write(dir, { "kept.md": "changed\n" });
+		git(dir, "add", "kept.md");
+		const command = "git restore --staged . && git restore .";
+		expect(
+			reason(destructive.run(shell(command, dir), context(dir))),
+		).toContain("discards the uncommitted changes in kept.md.");
+	});
+
+	test.each([
+		"git add -n -A && git reset --hard",
+		"git add -u && git reset --hard",
+		"git -C ../repo add -A && git reset --hard",
+		"git add -A && git clean -fd",
+		"git reset --hard && git add -A",
+	])("no path is lost after the index changes in %s", (command) => {
+		const dir = untrackedRepo();
+		expect(destructive.run(shell(command, dir), context(dir)).kind).toBe(
+			"allow",
+		);
+	});
+
+	test("the guard reads clean.requireForce and respects the last override and dry run", () => {
+		const dir = untrackedRepo();
+		const run = (command: string) =>
+			destructive.run(shell(command, dir), context(dir));
+		expect(run("git clean").kind).toBe("allow");
+		expect(reason(run("git -c clean.requireForce=false clean"))).toContain(
+			"deletes the untracked files keep.txt.",
+		);
+		git(dir, "config", "clean.requireForce", "false");
+		expect(reason(run("git clean"))).toContain(
+			"deletes the untracked files keep.txt.",
+		);
+		expect(run("git -c clean.requireForce=true clean").kind).toBe("allow");
+		expect(run("git clean --dry-run").kind).toBe("allow");
+	});
 
 	test.each([
 		["git clean -fq", "deletes the untracked files keep.txt."],

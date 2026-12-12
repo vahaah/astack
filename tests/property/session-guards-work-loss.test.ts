@@ -74,13 +74,15 @@ function startRepo(tree: readonly Change[], id: number): string {
 	cpSync(untrackedNotes ? TEMPLATES.plain : TEMPLATES.notes, dir, {
 		recursive: true,
 	});
-	for (const change of tree) {
-		const path = pathOf(change);
-		writeFileSync(join(dir, path), "staged\n");
-		if (change.kind === "staged" || change.kind === "both")
-			git(dir, "add", path);
-		if (change.kind === "both") writeFileSync(join(dir, path), "work\n");
-	}
+	const staged = tree
+		.filter(({ kind }) => kind === "staged" || kind === "both")
+		.map(pathOf);
+	for (const change of tree)
+		writeFileSync(join(dir, pathOf(change)), "staged\n");
+	if (staged.length) git(dir, "add", "--", ...staged);
+	for (const change of tree)
+		if (change.kind === "both")
+			writeFileSync(join(dir, pathOf(change)), "work\n");
 	return dir;
 }
 
@@ -128,52 +130,60 @@ class GitRun implements fc.Command<Model, Real> {
 	}
 }
 
-const startTree: fc.Arbitrary<readonly Change[]> = fc
-	.record({
-		named: fc.option(fc.constantFrom(...MODEL.kinds), { nil: undefined }),
-		folder: fc.subarray([...MODEL.kinds]),
-		other: fc.subarray([...MODEL.kinds]),
-	})
-	.map(({ named, folder, other }) => [
-		...(named === undefined ? [] : [{ kind: named, place: "named" }]),
-		...folder.map((kind) => ({ kind, place: "folder" })),
-		...other.map((kind) => ({ kind, place: "other" })),
-	]);
+function startTree(named: string | undefined): fc.Arbitrary<readonly Change[]> {
+	return fc
+		.record({
+			folder: fc.subarray([...MODEL.kinds]),
+			other: fc.subarray([...MODEL.kinds]),
+		})
+		.map(({ folder, other }) => [
+			...(named === undefined ? [] : [{ kind: named, place: "named" }]),
+			...folder.map((kind) => ({ kind, place: "folder" })),
+			...other.map((kind) => ({ kind, place: "other" })),
+		]);
+}
 
+const namedStates = [undefined, ...MODEL.kinds];
+const perState = 10;
 let runs = 0;
 
 describe("the destructive guard and real git beside the SessionGuards model", () => {
-	test("[control:sg-model-work-loss] each verdict equals CodeLost, and each tree after an allowed command equals After", () => {
-		expect([...MODEL.places].sort()).toEqual(["folder", "named", "other"]);
-		fc.assert(
-			fc.property(
-				startTree,
-				fc.commands(
-					[fc.constantFrom(...MODEL.commands).map((cmd) => new GitRun(cmd))],
-					{ maxCommands: 4 },
+	test.each(namedStates)(
+		"[control:sg-model-work-loss] with named change %p each verdict equals CodeLost and each allowed command gives After",
+		(named) => {
+			const before = runs;
+			expect([...MODEL.places].sort()).toEqual(["folder", "named", "other"]);
+			fc.assert(
+				fc.property(
+					startTree(named),
+					fc.commands(
+						[fc.constantFrom(...MODEL.commands).map((cmd) => new GitRun(cmd))],
+						{ maxCommands: 4 },
+					),
+					(tree, steps) => {
+						const id = runs++;
+						const dir = startRepo(tree, id);
+						expect(sorted(statusTree(dir))).toEqual(sorted(tree));
+						const context: Context = {
+							tool: "claude-code",
+							event: "PreToolUse",
+							cwd: dir,
+							projectDir: dir,
+							env: { ASTACK_STATE_DIR: join(TEMP, "state") },
+							today: "2026-11-22",
+							ports: processPorts(),
+							session: `model-work-loss-${id}`,
+						};
+						fc.modelRun(
+							() => ({ model: { tree }, real: { dir, context } }),
+							steps,
+						);
+					},
 				),
-				(tree, steps) => {
-					const id = runs++;
-					const dir = startRepo(tree, id);
-					expect(sorted(statusTree(dir))).toEqual(sorted(tree));
-					const context: Context = {
-						tool: "claude-code",
-						event: "PreToolUse",
-						cwd: dir,
-						projectDir: dir,
-						env: { ASTACK_STATE_DIR: join(TEMP, "state") },
-						today: "2026-11-22",
-						ports: processPorts(),
-						session: `model-work-loss-${id}`,
-					};
-					fc.modelRun(
-						() => ({ model: { tree }, real: { dir, context } }),
-						steps,
-					);
-				},
-			),
-			{ numRuns: 40 },
-		);
-		expect(runs).toBeGreaterThanOrEqual(40);
-	});
+				{ numRuns: perState },
+			);
+			expect(runs - before).toBeGreaterThanOrEqual(perState);
+			expect(perState * namedStates.length).toBeGreaterThanOrEqual(40);
+		},
+	);
 });

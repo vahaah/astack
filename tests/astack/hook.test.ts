@@ -11,7 +11,10 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { runCursorHook } from "../../src/astack/hook/cursor.ts";
+import { runHook as runSourceHook } from "../../src/astack/hook/dispatch.ts";
+import type { Env } from "../../src/astack/process.ts";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const LAUNCHER = join(ROOT, "marketplace/plugins/astack/bin/astack");
@@ -723,7 +726,7 @@ describe("files written by cat and tee", () => {
 	});
 });
 
-describe("scratch files outside the project", () => {
+describe("[control:sg-scratch-write] scratch files outside the project", () => {
 	const PROBE =
 		'// Usage: bun probe.ts <file>\n// Reads the file and prints the value.\n// Exits 1 when the parse fails.\nconst value: any = JSON.parse("1");\nexport { value };\n';
 	let base = "";
@@ -734,8 +737,17 @@ describe("scratch files outside the project", () => {
 		mkdirSync(join(temp(), "clone/.git"), { recursive: true });
 		mkdirSync(join(base, "notes"));
 		mkdirSync(join(base, "repo/.git"), { recursive: true });
+		mkdirSync(join(base, "repo/src"));
+		git(base, "init", "-q", "--separate-git-dir", "outside-meta", "separate");
+		symlinkSync("../repo/src", join(base, "notes/into"));
+		symlinkSync("into/../new.ts", join(base, "notes/link.ts"));
+		symlinkSync("../notes", join(base, "repo/out"));
 		mkdirSync(join(base, "opted/.astack"), { recursive: true });
-		writeFileSync(join(base, "opted/.astack/profile.json"), "{}\n");
+		symlinkSync("../opted/.astack", join(base, "notes/profile"));
+		writeFileSync(
+			join(base, "opted/.astack/profile.json"),
+			'{"ste":{"mode":"deny"}}',
+		);
 		writeFileSync(join(base, "repo/probe.ts"), "export {};\n");
 		mkdirSync(join(base, "linked"));
 		symlinkSync(join(project, "probe.ts"), join(base, "linked/probe.ts"));
@@ -747,10 +759,95 @@ describe("scratch files outside the project", () => {
 	});
 	afterAll(() => rmSync(base, { recursive: true, force: true }));
 
+	const check = (payload: unknown, env: Env = {}) =>
+		runSourceHook("claude-code", "PreToolUse", JSON.stringify(payload), {
+			ASTACK_STATE_DIR: stateRoot,
+			CLAUDE_PROJECT_DIR: project,
+			...env,
+		});
+
+	test("writes follow links before parent steps, also for a new file", () => {
+		const notes = relative(project, join(base, "notes"));
+		const target = `${notes}/into/../new.ts`;
+		const write = tool("Write", { file_path: target, content: PROBE });
+		const payloads = [
+			write,
+			tool("Write", { file_path: join(base, "notes/link.ts"), content: PROBE }),
+			tool("Edit", {
+				file_path: `${notes}/into/../probe.ts`,
+				old_string: "export {};\n",
+				new_string: PROBE,
+			}),
+			tool("Bash", { command: `cat > ${target} <<'EOF'\n${PROBE}EOF` }),
+			tool("apply_patch", {
+				patch: `*** Begin Patch\n*** Add File: ${target}\n+const value: any = 1;\n*** End Patch`,
+			}),
+		];
+		const cursor = runCursorHook("preToolUse", JSON.stringify(write), {
+			ASTACK_STATE_DIR: stateRoot,
+		});
+		expect({
+			writes: payloads.map((payload) => check(payload).exit),
+			cursor: JSON.parse(cursor.stdout).permission,
+		}).toEqual({ writes: [2, 2, 2, 2, 2], cursor: "deny" });
+		expect(
+			check(
+				tool("Write", {
+					file_path: `${base}/repo/out/../new.ts`,
+					content: PROBE,
+				}),
+			).exit,
+		).toBe(0);
+	});
+
+	test("a shell write uses the profile at the physical target", () => {
+		const result = check(
+			tool("Bash", {
+				command: `echo "It doesn't work." > ${base}/notes/profile/../guide.md`,
+			}),
+		);
+		expect(result.exit).toBe(2);
+		expect(result.stderr).toContain(
+			"astack STE blocked this write to guide.md",
+		);
+	});
+
+	test("an external Git directory protects only its work tree", () => {
+		const tree = join(base, "external");
+		const meta = join(base, "metadata");
+		mkdirSync(tree);
+		mkdirSync(join(base, "override"));
+		git(base, "init", "-q", "--bare", meta);
+		git(base, "--git-dir", meta, "config", "core.bare", "false");
+		git(base, "--git-dir", meta, "config", "core.worktree", tree);
+		const probe = (dir: string, env: Env) =>
+			check(
+				tool("Write", {
+					file_path: join(base, dir, "probe.ts"),
+					content: PROBE,
+				}),
+				env,
+			).exit;
+		const config = { GIT_DIR: meta };
+		const override = {
+			...config,
+			GIT_WORK_TREE: relative(project, join(base, "override")),
+		};
+		expect(probe("external", config)).toBe(2);
+		expect(probe("notes", config)).toBe(0);
+		expect(probe("override", override)).toBe(2);
+		expect(probe("external", override)).toBe(0);
+	});
+
 	const cases: readonly [string, "allow" | "deny", () => string][] = [
 		["a git clone in the OS temp dir", "deny", () => join(temp(), "clone")],
 		["a folder with no work tree above it", "allow", () => join(base, "notes")],
 		["a sibling git work tree", "deny", () => join(base, "repo")],
+		[
+			"a work tree with a separate Git directory",
+			"deny",
+			() => join(base, "separate"),
+		],
 		["a folder with an astack profile", "deny", () => join(base, "opted")],
 		["the project", "deny", () => project],
 		[
@@ -766,7 +863,7 @@ describe("scratch files outside the project", () => {
 	];
 
 	test.each(cases)(
-		"[control:sg-scratch-write] a probe with `any` and a long header in %s: %s",
+		"a probe with `any` and a long header in %s: %s",
 		(_, expected, dir) => {
 			const file = join(dir(), "probe.ts");
 			for (const payload of [

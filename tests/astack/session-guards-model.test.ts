@@ -82,7 +82,7 @@ describe("the SessionGuards model reader", () => {
 			prs: [1, 2],
 			clauses: 7,
 			prompts: 28,
-			sources: ["frame", "machine", "none", "user"],
+			sources: ["automatic", "frame", "machine", "none", "user", "verified"],
 			baseAuthorities: ["base", "standing", "turn", "unread"],
 			channels: ["gh", "mcp"],
 			kinds: ["both", "staged", "unstaged", "untracked"],
@@ -191,11 +191,12 @@ describe("[control:sg-conformance-work-loss] the work-loss guard answers each ro
 		);
 	});
 
-	test("the destructive handler denies a command on a repo with one change exactly when CodeLost holds", () => {
-		const env = { ASTACK_STATE_DIR: join(TEMP, "work-loss-state") };
-		const verdicts = MODEL.changes.flatMap((change) => {
+	test.each(MODEL.changes)(
+		"the destructive handler denies each command on %p exactly when CodeLost holds",
+		(change) => {
+			const env = { ASTACK_STATE_DIR: join(TEMP, "work-loss-state") };
 			const dir = changedRepo(change);
-			return MODEL.commands.map((command) => ({
+			const verdicts = MODEL.commands.map((command) => ({
 				command: command.name,
 				change,
 				code:
@@ -205,11 +206,11 @@ describe("[control:sg-conformance-work-loss] the work-loss guard answers each ro
 					).kind === "deny",
 				model: codeLost(command, [change]).length > 0,
 			}));
-		});
-		expect(verdicts.length).toBe(MODEL.changes.length * MODEL.commands.length);
-		expect(verdicts.filter(({ code, model }) => code !== model)).toEqual([]);
-		expect(verdicts.some(({ model }) => model)).toBe(true);
-	});
+			expect(verdicts.length).toBe(MODEL.commands.length);
+			expect(verdicts.filter(({ code, model }) => code !== model)).toEqual([]);
+			expect(verdicts.some(({ model }) => model)).toBe(true);
+		},
+	);
 });
 
 const PUSH_FORMS: Readonly<Record<string, readonly [string, string]>> = {
@@ -279,13 +280,14 @@ describe("[control:sg-conformance-push] the push guard answers each target of th
 });
 
 describe("[control:sg-conformance-merge] the merge guard answers each merge of the model", () => {
-	test("each prompt, source, attended state, base authority and PR gives the merge verdict of the model, and an MCP merge, a failed PR read and a session with no state folder give a deny", () => {
-		const project = join(TEMP, "merge-project");
-		mkdirSync(project, { recursive: true });
-		const stateDir = join(TEMP, "merge-state");
-		let id = 0;
-		const verdicts = orderedPrompts(MODEL).flatMap((clauses) =>
-			MODEL.sources.flatMap((source) =>
+	test.each(MODEL.sources)(
+		"each %s prompt gives the model verdict for each authority, attendance and PR, including MCP, failed reads and missing state",
+		(source) => {
+			const project = join(TEMP, "merge-project");
+			mkdirSync(project, { recursive: true });
+			const stateDir = join(TEMP, "merge-state", source);
+			let id = 0;
+			const verdicts = orderedPrompts(MODEL).flatMap((clauses) =>
 				[true, false].flatMap((attended) =>
 					MODEL.baseAuthorities.flatMap((authority) =>
 						MODEL.prs.map((n) => {
@@ -293,13 +295,34 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 							const stateless = attended
 								? {}
 								: { CLAUDE_CODE_SESSION_ATTENDED: "0" };
-							const env = { ...stateless, ASTACK_STATE_DIR: stateDir };
+							const hosted =
+								source === "verified" || source === "automatic"
+									? {
+											COCODE_THREAD_ID: "active",
+											CLAUDE_CODE_ENTRYPOINT: "cocode",
+										}
+									: {};
+							const env = {
+								...stateless,
+								...hosted,
+								ASTACK_STATE_DIR: stateDir,
+							};
 							const pr = pullRequest(n, oneOf(AUTHORITY, authority));
 							const read: ReadPullRequest = () => pr;
 							const deps = (handler: Handler) => ({
 								cwd: project,
 								today: "2026-11-22",
-								ports: processPorts,
+								ports: () => {
+									const ports = processPorts();
+									return {
+										...ports,
+										files: {
+											...ports.files,
+											ownerInput: () =>
+												source === "verified" ? "input" : undefined,
+										},
+									};
+								},
 								handlers: [handler],
 							});
 							const guard = mergeGuard(read);
@@ -364,20 +387,21 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 						}),
 					),
 				),
-			),
-		);
-		expect(verdicts.length).toBe(
-			orderedPrompts(MODEL).length *
-				MODEL.sources.length *
-				2 *
-				MODEL.baseAuthorities.length *
-				MODEL.prs.length,
-		);
-		expect(
-			verdicts.filter(({ code, model }) => code.join() !== model.join()),
-		).toEqual([]);
-		expect(verdicts.filter(({ model }) => model[0]).length).toBeGreaterThan(0);
-	});
+			);
+			expect(verdicts.length).toBe(
+				orderedPrompts(MODEL).length *
+					2 *
+					MODEL.baseAuthorities.length *
+					MODEL.prs.length,
+			);
+			expect(
+				verdicts.filter(({ code, model }) => code.join() !== model.join()),
+			).toEqual([]);
+			expect(verdicts.filter(({ model }) => model[0]).length).toBeGreaterThan(
+				0,
+			);
+		},
+	);
 });
 
 describe("[control:sg-conformance-scratch] isScratchPath answers each file fact of the model", () => {

@@ -135,30 +135,30 @@ const GUARDS: readonly (readonly [string, Handler, readonly string[]])[] = [
 function chains(list: readonly string[]) {
 	return fc.array(fc.constantFrom(...list), { minLength: 1, maxLength: 3 });
 }
-const command = fc.constantFrom(...COMMANDS);
 
 describe("the wrapper law of the guards", () => {
-	test("[control:sg-wrapper-law] a wrapper keeps the verdict and the reason of its plain form in both guards", () => {
-		for (const [, guard, list] of GUARDS)
-			fc.assert(
-				fc.property(chains(list), command, (chain, plain) => {
-					expect(verdict(guard, `${chain.join(" ")} ${plain}`)).toEqual(
-						verdict(guard, plain),
-					);
-				}),
-				{ numRuns: 150 },
-			);
-	});
-
-	test("xargs adds words, so it keeps only the deny or allow of its plain form", () => {
-		for (const [, guard, list] of GUARDS)
-			fc.assert(
-				fc.property(chains(list), command, (chain, plain) => {
-					expect(verdict(guard, `xargs ${chain.join(" ")} ${plain}`).kind).toBe(
-						verdict(guard, plain).kind,
-					);
-				}),
-				{ numRuns: 100 },
-			);
-	});
+	for (const [name, guard, list] of GUARDS) {
+		test.each(COMMANDS)(
+			`[control:sg-wrapper-law] ${name} keeps the verdict and reason of %s under wrappers and its decision under xargs`,
+			(plain) => {
+				const expected = verdict(guard, plain);
+				fc.assert(
+					fc.property(chains(list), (chain) => {
+						expect(verdict(guard, `${chain.join(" ")} ${plain}`)).toEqual(
+							expected,
+						);
+					}),
+					{ numRuns: 15 },
+				);
+				fc.assert(
+					fc.property(chains(list), (chain) => {
+						expect(
+							verdict(guard, `xargs ${chain.join(" ")} ${plain}`).kind,
+						).toBe(expected.kind);
+					}),
+					{ numRuns: 10 },
+				);
+			},
+		);
+	}
 });

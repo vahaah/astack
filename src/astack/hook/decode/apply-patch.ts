@@ -1,4 +1,4 @@
-import { isAbsolute, resolve } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import type { HookEvent } from "../events.ts";
 
 export type PatchOp =
@@ -154,7 +154,6 @@ export function applyPatchEvents(
 ): HookEvent[] {
 	const ops = parsePatch(patch);
 	if (ops === undefined) return [];
-	const absolute = (path: string) =>
-		isAbsolute(path) ? path : resolve(projectDir, path);
+	const absolute = (path: string) => absoluteIn(projectDir, path);
 	return ops.flatMap((op) => opEvents(op, absolute, readText));
 }

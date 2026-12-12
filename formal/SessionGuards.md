@@ -10,10 +10,11 @@ The proof sections of both ADRs moved here on 2026-11-22.
 
 ### Formal claim
 
-`formal/SessionGuards.tla` examines three groups of finite behaviors under one specification.
+`formal/SessionGuards.tla` examines four groups of finite behaviors under one specification.
 The merge group covers attended and unattended sessions, the three merge authorities of the profile and prompts of one or two clauses.
 The clauses are a merge word, a merge word with one PR number, a negated merge, "full send", a negated "full send", "full stop" and other text.
-The prompt source is `user`, absent, a harness frame or a machine source.
+The six source classes are user, absent, frame, machine, verified CoCode input and automatic CoCode input.
+An automatic input clears the earlier turn grant. A machine handoff outside CoCode leaves it alone.
 
 A merge grant names PRs that a merge word or an un-negated "full send" clause of a person's prompt covers.
 A "full stop" clause, a negated clause and a machine prompt add no PR to the grant.
@@ -79,6 +80,7 @@ Each guard maps one decoded hook call `HookCall` to one `Verdict`, and the dispa
 A guard returns a plain value and reads files, git and the environment at the hook edge, so no Result or Promise carrier fits.
 
 ```data
+ownerInput   : (Env, SessionId, PromptText?) -> Digest | undefined      effects: env, fs-read
 mergeGrantIn : PromptText -> MergeGrant   effects: none
 startsFullStop : PromptText -> boolean    effects: none
 saveGrant    : (MergeGrant, GrantStore) -> Result<void, GrantSaveStop>   effects: fs-write
@@ -88,7 +90,7 @@ loadFullStop : GrantStore -> FullStopRecord                              effects
 mergeGuard   : HookCall -> Verdict        effects: fs-read, fs-write, spawn, network
 handler      : HookCall -> Verdict        comments: fs-read, fs-write, spawn, env
 handler      : HookCall -> Verdict        types: fs-read, spawn, env
-handler      : HookCall -> Verdict        ste-artifact: fs-read, fs-write, env
+handler      : HookCall -> Verdict        ste-artifact: fs-read, fs-write, spawn, env
 handler      : HookCall -> Verdict        destructive: fs-read, fs-write, spawn, env
 shellSteps   : HookCall -> ShellStep      effects: none
 readGit      : ShellStep -> GitRead       effects: none
@@ -108,6 +110,11 @@ sameProfile  : (GateRecord, string, string) -> boolean   effects: none
 `mergeGrantIn` is pure. It joins the grants of the clauses of one prompt with `joinGrants`.
 `startsFullStop` is pure. It is true for the full-stop command at the start of a prompt, or for a prompt whose only instruction is "full stop".
 Filler words, such as "ok", "please" and "now", can stand beside it.
+
+The CoCode reader uses a read-only query before the grant write. A second read must give the same digest before the PR read.
+A changed attempt or message makes the old grant unusable, even if a write failed.
+The Git guard reads the selected worktree, clean settings and index before it predicts the effect of the next step.
+The model takes each resulting change set as input. Tests cover index transitions, shell paths, script expansion and CoCode data.
 
 `mergeGuard` saves that grant for a person's prompt with `saveGrant`. It saves the full-stop record with `saveFullStop` for each prompt that starts the run, and removes it for a person's prompt that does not. It reads both back with `loadGrant` and `loadFullStop` when a `gh pr merge` call arrives.
 `src/astack/pr/grant-store.ts` holds the four store functions. `src/astack/pr/grant.ts` holds only the pure grant rules.
@@ -133,11 +140,11 @@ The wrapper law is not one of the eight category laws, so the proof matrix lists
 |---|---|
 | `Prompt` and `ClauseGrant` | `mergeGrantIn` and `FULL_SEND_COMMAND` read the clauses, and `mergeGuard` saves the grant of a person's prompt with `saveGrant` in `src/astack/pr/grant-store.ts` |
 | `Withholds` and `PromptGrant` | `withholdsFullSend`, which drops the full-send grant of each clause when one clause of the prompt withholds it |
-| `HumanPrompt` | `humanPrompt` with `replyInteractive`, and `unattendedReason` in `src/astack/attended.ts` |
+| `HumanPrompt` | `humanPrompt` with `replyInteractive` or `ownerInput` in `src/astack/cocode.ts`, and `unattendedReason` in `src/astack/attended.ts` |
 | `Merge` | `preflightReasons`, `stateReasons` and `grantCovers` in `src/astack/pr/merge.ts` and `src/astack/pr/grant.ts`, and `loadGrant` in `src/astack/pr/grant-store.ts` |
 | `ModeOf`, `StartsFullStop` and the `mode` of `Merge` | `startsFullStop` and `saveFullStop`, which write the full-stop record for each prompt that starts the run. `preflightReasons` denies each merge while `loadFullStop` gives `present`. `--disable-auto` passes |
 | The `fault` of `Merge` | A guard error, and a session with no path for the full-stop record. Then `loadFullStop` gives `unknown`, and `grantReasons` denies a merge that rests only on a standing grant. With no path, no grant record exists either, so each merge gets a deny |
-| `Scratch` and `Write` | `isScratchPath` in the comment, type and doc STE hooks |
+| `Scratch` and `Write` | `scratchWrite` and `isScratchPath` in the comment, type and doc STE hooks |
 | `Commit` | `commitScopes` and the commit checks of the comment and type hooks, with no scratch test |
 | `CodeLost` and `RunGit` | `workLoss`, which gives the kind and the pathspecs that one git call loses, and `workLossReasons` with its status reader in `src/astack/hook/handlers/destructive.ts` |
 | `MakeRepo` | `madeRepoTarget` in `src/astack/git-command.ts`, and `rememberRepos` in `src/astack/session-repos.ts`, which records a free target as pending |
@@ -158,6 +165,9 @@ They change no guard code, so they map to the preservation relation.
 
 ### Verification
 
+The input mutation accepts an automatic prompt as a person. TLC must violate `GrantFromPerson`.
+The SQLite tests use synthetic rows. They check a valid merge first, then a notification and a stale attempt.
+
 [The proof matrix](../.astack/proof-coverage.json) links each criterion of the [session guard requirements](../docs/reference/session-guards.md) to its controls.
 The merge guard, hook, STE hook, guard and doctor suites run each control through the normal test gate.
 The normal test gate also runs the tests of the notice, the upstream snapshot and the skill shape for ADR 0009 D1, D2, D5 and D6.
@@ -177,7 +187,7 @@ The audit of 2026-11-22 reads `formal/SessionGuards.cfg`. Each row names an inva
 | Invariant | Class | Action | Controls |
 |---|---|---|---|
 | `GrantFromWords` | restates | `Prompt` | `sg-grant-words`, `sg-conformance-merge` |
-| `GrantFromPerson` | restates | `Prompt` | `sg-unattended-denial`, `sg-machine-prompt` |
+| `GrantFromPerson` | restates | `Prompt` | `sg-unattended-denial`, `sg-machine-prompt`, `sg-cocode-owner` |
 | `MergeNeedsAuthority` | independent | It joins the grant that `Prompt` saves with the guard of `Merge` |  |
 | `McpMergeDenied` | restates | `Merge` | `sg-mcp-merge`, `sg-conformance-merge` |
 | `GuardErrorDenies` | restates | `Merge` | `sg-guard-error`, `sg-conformance-merge` |

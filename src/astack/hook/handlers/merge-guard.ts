@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { unattendedReason } from "../../attended.ts";
+import { coCodeSession } from "../../cocode.ts";
 import type { FilePorts } from "../../ports.ts";
 import {
 	type ReadPullRequest,
@@ -306,13 +307,18 @@ function mergeVerdict(
 	);
 	if (call.disableAuto) return ALLOW;
 	const store = grantStore(context.env, context.session);
-	const loaded = loadGrant(store);
+	const coCode = coCodeSession(context.env);
+	const ownerInput = coCode
+		? context.ports.files.ownerInput?.(context.env, context.session ?? "")
+		: undefined;
+	const loaded = loadGrant(store, ownerInput);
 	const inputs = {
 		call,
 		chained,
 		setsEnv: merge.setsEnv,
-		grant: loaded.ok ? loaded.value : NO_GRANT,
+		grant: loaded.ok && (!coCode || ownerInput) ? loaded.value : NO_GRANT,
 		fullStop: loadFullStop(store),
+		coCode,
 		unattendedReason: unattendedReason(context.env),
 	};
 	const preflight = preflightReasons(inputs);
@@ -404,7 +410,7 @@ function shellVerdict(
 	read: ReadPullRequest,
 ): Verdict {
 	if (!MAY_MERGE.test(event.command)) return ALLOW;
-	const steps = shellSteps(event.command, event.cwd);
+	const steps = shellSteps(event.command, event.cwd, context.env.HOME);
 	const chained = steps.length > 1;
 	return combineAll(
 		steps.map((step) =>
@@ -624,7 +630,9 @@ export function mergeGuard(read: ReadPullRequest): Handler {
 						const marked = saveFullStop(fullStop, store);
 						if (!marked.ok) return ALLOW;
 					}
-					if (event.human) saveGrant(mergeGrantIn(event.text), store);
+					if (event.human)
+						saveGrant(mergeGrantIn(event.text), store, event.ownerInput);
+					else if (coCodeSession(context.env)) saveGrant(NO_GRANT, store);
 					return ALLOW;
 				}
 				case "shell":

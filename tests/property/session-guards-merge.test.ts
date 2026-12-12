@@ -44,17 +44,36 @@ type Real = {
 	readonly project: string;
 	readonly env: Env;
 	readonly guard: Handler;
+	source?: string;
 };
 
 function hook(
 	real: Real,
 	event: "UserPromptSubmit" | "PreToolUse",
 	payload: string,
+	source = real.source,
 ) {
-	return runHook("claude-code", event, payload, real.env, {
+	const env =
+		source === "verified" || source === "automatic"
+			? {
+					...real.env,
+					CLAUDE_CODE_ENTRYPOINT: "cocode",
+					COCODE_THREAD_ID: "active",
+				}
+			: real.env;
+	return runHook("claude-code", event, payload, env, {
 		cwd: real.project,
 		today: "2026-11-22",
-		ports: processPorts,
+		ports: () => {
+			const ports = processPorts();
+			return {
+				...ports,
+				files: {
+					...ports.files,
+					ownerInput: () => (source === "verified" ? "input" : undefined),
+				},
+			};
+		},
 		handlers: [real.guard],
 	});
 }
@@ -72,7 +91,15 @@ class Prompt implements fc.Command<Model, Real> {
 			real,
 			"UserPromptSubmit",
 			promptPayload(real.session, real.project, this.clauses, this.source),
+			this.source,
 		);
+		if (
+			this.source === "verified" ||
+			this.source === "automatic" ||
+			this.source === "user" ||
+			(this.source === "none" && model.attended)
+		)
+			real.source = this.source;
 		model.state = prompt(
 			MODEL,
 			model.state,
