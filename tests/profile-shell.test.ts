@@ -20,7 +20,6 @@ import {
 } from "../src/astack/pr-review-profile.ts";
 import {
 	companionTestTexts,
-	profileOf,
 	profilePaths,
 	projectOf,
 	type StackRow,
@@ -789,7 +788,7 @@ describe("a check never trusts a server that already runs", () => {
 						(port) =>
 							!sharedServices.some(
 								(service) =>
-									service.profile === projectOf(path) && service.port === port,
+									service.paths.includes(path) && service.port === port,
 							),
 					)
 					.map((port) => `${gate.name}: port ${port}: ${check}`),
@@ -852,11 +851,13 @@ describe("a check never trusts a server that already runs", () => {
 		expect(
 			sharedServices.filter(
 				(service) =>
-					!gatesOf(profileOf(service.profile)).some((gate) =>
-						gate.checks.some((check) =>
-							probedPorts(check).includes(service.port),
+					!service.paths
+						.flatMap(gatesOf)
+						.some((gate) =>
+							gate.checks.some((check) =>
+								probedPorts(check).includes(service.port),
+							),
 						),
-					),
 			),
 		).toEqual([]);
 	});
@@ -1032,7 +1033,7 @@ exit 1
 const { stacks } = scanRows;
 
 const rowsOf = (path: string): readonly StackRow[] =>
-	stacks.filter((row) => row.profile === projectOf(path));
+	stacks.filter((row) => row.paths.includes(path));
 
 const stackOf = (gate: ProfileGate): string | undefined =>
 	gate.checks
@@ -1125,11 +1126,13 @@ describe("the config of a long-lived local stack", () => {
 				row.ports
 					.filter(
 						(port) =>
-							!gatesOf(profileOf(row.profile)).some((gate) =>
-								[gate.command, ...gate.preparation].some((entry) =>
-									namesStackPort(entry, port),
+							!row.paths
+								.flatMap(gatesOf)
+								.some((gate) =>
+									[gate.command, ...gate.preparation].some((entry) =>
+										namesStackPort(entry, port),
+									),
 								),
-							),
 					)
 					.map((port) => `${row.profile}: ${port}`),
 			),
@@ -1163,8 +1166,7 @@ describe("the config of a long-lived local stack", () => {
 									entry,
 								)?.[1];
 							const row = stacks.find(
-								(item) =>
-									item.profile === projectOf(path) && item.stack === stack,
+								(item) => item.paths.includes(path) && item.stack === stack,
 							);
 							const watched = watchOf(entry);
 							return row !== undefined && watched === row.watch.join(" ")
@@ -1271,8 +1273,7 @@ describe("the migrations of each gate on a long-lived stack", () => {
 		const last = entries.findLastIndex((entry) => migrates.test(entry));
 		if (entries.slice(last + 1).some(checksAll)) return true;
 		const row = stacks.find(
-			(item) =>
-				item.profile === projectOf(path) && item.stack === stackOf(gate),
+			(item) => item.paths.includes(path) && item.stack === stackOf(gate),
 		);
 		if (row === undefined) return false;
 		return (
@@ -1318,7 +1319,7 @@ describe("a gate that resets a stack or a database", () => {
 	const tiedByTest = (path: string, gate: ProfileGate): boolean =>
 		tiedResets.some(
 			(row) =>
-				row.profile === projectOf(path) &&
+				row.paths.includes(path) &&
 				row.gate === gate.name &&
 				gate.checks.some((check) => check.startsWith(row.check)),
 		);
@@ -1338,11 +1339,13 @@ describe("a gate that resets a stack or a database", () => {
 			tiedResets
 				.filter(
 					(row) =>
-						!gatesOf(profileOf(row.profile)).some(
-							(gate) =>
-								gate.name === row.gate &&
-								gate.checks.some((check) => check.startsWith(row.check)),
-						) ||
+						!row.paths
+							.flatMap(gatesOf)
+							.some(
+								(gate) =>
+									gate.name === row.gate &&
+									gate.checks.some((check) => check.startsWith(row.check)),
+							) ||
 						!proofs.some((text) => text.includes(`describe("${row.proof}"`)),
 				)
 				.map((row) => `${row.profile}: ${row.gate}`),
@@ -1372,7 +1375,7 @@ describe("a gate that resets a stack or a database", () => {
 		(path) => {
 			const shared = sharedTargets.filter(
 				(row) =>
-					row.profile === projectOf(path) &&
+					row.paths.includes(path) &&
 					openDecisions(path).includes(row.decision),
 			);
 			expect(
@@ -1386,7 +1389,12 @@ describe("a gate that resets a stack or a database", () => {
 		expect(
 			sharedTargets
 				.filter(
-					(row) => !untiedResets(profileOf(row.profile)).includes(row.gate),
+					(row) =>
+						!row.paths.some(
+							(path) =>
+								untiedResets(path).includes(row.gate) &&
+								openDecisions(path).includes(row.decision),
+						),
 				)
 				.map((row) => `${row.profile}: ${row.gate}`),
 		).toEqual([]);
@@ -1622,14 +1630,15 @@ describe("a gate on a stack that an earlier gate seeded", () => {
 	test("the first gate of each job of the table resets the stack, and each row names a stack of its profile", () => {
 		expect(
 			stacks.flatMap((row) => {
-				const gates = stackGatesOf(profileOf(row.profile)).filter(
-					(gate) => gate.stack === row.stack,
-				);
-				const first = gates.find((gate) => gate.name === row.oneJob[0]);
+				const gates = row.paths
+					.flatMap(stackGatesOf)
+					.filter((gate) => gate.stack === row.stack);
+				const first = gates.filter((gate) => gate.name === row.oneJob[0]);
 				if (gates.length === 0) return [`${row.profile}: ${row.stack}`];
 				if (row.oneJob.length === 0) return [];
-				return first !== undefined &&
-					(first.command === row.reset || first.setup[0] === row.reset)
+				return first.some(
+					(gate) => gate.command === row.reset || gate.setup[0] === row.reset,
+				)
 					? []
 					: [`${row.profile}: ${row.oneJob[0]}`];
 			}),

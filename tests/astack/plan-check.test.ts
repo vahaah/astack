@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { denyReasons } from "../../src/astack/hook/handlers/plan-file.ts";
 import {
 	checkAgainstBase,
 	checkPlan,
 	PLAN_CAPS,
+	planBytes,
 	planSlug,
 	readyToDelete,
 } from "../../src/astack/plan/check.ts";
@@ -36,6 +38,23 @@ const index = fixture(`repo/${INDEX}`);
 const brief = fixture(`repo/${BRIEF}`);
 
 describe("the fixture repo plans", () => {
+	test("[control:plan-size] table padding has no size cost in the plan check and the hook", () => {
+		const padded = memberExport.replace(
+			/^\| D1 \|/m,
+			`| D1${" ".repeat(33000)}|`,
+		);
+		expect(check(padded)).toEqual(check(memberExport));
+		expect(denyReasons(parsePlan(EXPORT, padded), new Set())).toEqual([]);
+		for (const large of [
+			memberExport.replace("| D1 |", `| D1 | ${"é".repeat(17000)}`),
+			`${memberExport}\n\`\`\`\n| a ${" ".repeat(33000)}|\n\`\`\`\n`,
+		]) {
+			expect(errors(check(large)).join(" ")).toContain("32768");
+			expect(
+				denyReasons(parsePlan(EXPORT, large), new Set()).join(" "),
+			).toContain("32768");
+		}
+	});
 	test.each([
 		[EXPORT, memberExport],
 		[INDEX, index],
@@ -142,7 +161,7 @@ describe("the caps fit the owner's real plans", () => {
 		const grow = (bytes: number) =>
 			index.replace(
 				"## Not yet specified\n",
-				`## Not yet specified\n\n${line.repeat(Math.ceil((bytes - Buffer.byteLength(index)) / line.length))}`,
+				`## Not yet specified\n\n${line.repeat(Math.ceil((bytes - planBytes(parsePlan(INDEX, index))) / line.length))}`,
 			);
 		const largest =
 			/The largest sections are ## Not yet specified \(\d+ bytes\), ## \w[\w ]* \(\d+ bytes\) and ## \w[\w ]* \(\d+ bytes\)\./;

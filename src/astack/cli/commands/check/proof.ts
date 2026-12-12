@@ -22,11 +22,13 @@ import {
 import {
 	changedPaths,
 	type DiffTarget,
+	historyGit,
 	mergeBase,
 	proofBase,
 	readCommittedFile,
 	readIntegrationHistory,
 	readRepoFile,
+	resolveCommit,
 	snapshot,
 } from "../../../change-proof/candidate.ts";
 import {
@@ -79,7 +81,11 @@ import {
 	type RunLabel,
 	type Violation,
 } from "../../../change-proof/tlc.ts";
-import { type CardFile, parseCard } from "../../../domain/notation.ts";
+import {
+	type CardFile,
+	capRefText,
+	parseCard,
+} from "../../../domain/notation.ts";
 import { effectReport, findingLine } from "../../../domain/report.ts";
 import { allCaps, lawClaims } from "../../../domain/rules.ts";
 import {
@@ -164,18 +170,62 @@ function categoryLine(composition: Composition): string {
 				];
 			})
 			.join(", ") || "none";
-	return `Category: carrier ${category.carrier.kind}; arrows ${category.arrows.map((arrow) => `${arrow.name}: ${arrow.from} -> ${arrow.to}`).join(", ")}; composites ${category.composites.map((composite) => composite.arrows.join(` ${composite.op} `)).join(", ") || "none"}; equality ${category.equality}; witnessed ${laws("witnessed")}; not applicable ${laws("not_applicable")}`;
+	const steps = new Map(
+		category.arrows.map((arrow) => [
+			arrow.name,
+			arrow.effects.length
+				? `${arrow.name} [${arrow.effects.join(", ")}]`
+				: arrow.name,
+		]),
+	);
+	return `Category: carrier ${category.carrier.kind}; arrows ${category.arrows.map((arrow) => `${arrow.name}: ${arrow.from} -> ${arrow.to} [${arrow.effects.join(", ") || "pure"}]`).join(", ")}; composites ${category.composites.map((composite) => composite.arrows.map((name) => steps.get(name)).join(` ${composite.op} `)).join(", ") || "none"}; equality ${category.equality}; witnessed ${laws("witnessed")}; not applicable ${laws("not_applicable")}`;
 }
 
-function summaryLines(proof: ChangeProof): readonly string[] {
+function planSource(root: string, proof: ChangeProof, path: string): FileRead {
+	const file = isRepoPath(path) ? readRepoFile(root, path) : undefined;
+	return file?.kind === "text"
+		? file
+		: readCommittedFile(root, proof.base, path);
+}
+
+function flowLines(root: string, proof: ChangeProof): readonly string[] {
+	const { composition } = proof;
+	if (composition.kind !== "plan") return [];
+	const file = planSource(root, proof, composition.plan);
+	if (file.kind !== "text") return ["Flows: plan unavailable"];
+	const parsed = readPlanBlock(composition.plan, file.text);
+	if (!parsed.ok) return [`Flows: ${oneLine(parsed.error)}`];
+	const { steps, flows } = parsed.value.block;
+	const stepLines = new Map(
+		steps.map(({ name, output }) => [
+			name,
+			`${name} [${output.kind === "pure" ? "pure" : output.row.map(capRefText).join(", ") || "no capabilities"}]`,
+		]),
+	);
+	return [
+		...flows.map(
+			(flow) =>
+				`Flow ${flow.name}: ${flow.steps.map((name) => stepLines.get(name)).join(" >=> ")}; errors ${flow.errs.join(", ") || "none"}`,
+		),
+		...steps
+			.filter((step) => !flows.some((flow) => flow.steps.includes(step.name)))
+			.map(
+				(step) =>
+					`Step: ${stepLines.get(step.name)}; errors ${step.output.kind === "eff" ? step.output.errs.join(", ") || "none" : "none"}`,
+			),
+	];
+}
+
+function summaryLines(root: string, proof: ChangeProof): readonly string[] {
 	const { domain, abstraction, model, negative } = proof;
 	return [
 		`Change: ${proof.change} from base ${proof.base}`,
 		`Domain: ${domain.context}; aggregate ${domain.aggregate.symbol} in ${domain.aggregate.path}; terms ${domain.terms.join(", ")}; invariants ${domain.invariants.map((row) => `${row.name} -> ${row.modelRef}`).join(", ")}`,
 		categoryLine(proof.composition),
+		...flowLines(root, proof),
 		`Abstraction: hides ${abstraction.hides}; callers know ${abstraction.callersKnow.join(", ")}; deletion test ${abstraction.deletionTest}`,
 		`ADR: ${domain.adrs.map((adr) => `${adr.file} ${adr.decision}`).join(", ")}`,
-		`Formal: ${model.module} with ${model.config}; invariants ${model.invariants.join(", ")}; properties ${model.properties.join(", ") || "none"}; negative ${negative.action} expects ${negative.expect.kind} ${negative.expect.name}: ${negative.defect}`,
+		`Formal: ${model.module} with ${model.config}; invariants ${model.invariants.join(", ")}; properties ${model.properties.join(", ") || "none"}; ${[negative, ...proof.additionalNegatives].map((control) => `negative ${control.action} expects ${control.expect.kind} ${control.expect.name}: ${control.defect}`).join("; ")}`,
 		`Limits: ${proof.limits.join(", ")}`,
 		"status: UNVERIFIED. This summary ran no check and no model, so it is not a proof.",
 	];
@@ -193,13 +243,7 @@ function planRecord(root: string, proof: ChangeProof): PlanRead | undefined {
 	if (composition.kind !== "plan") return undefined;
 	const { paths: cardPaths, files } = cardFiles(root, proof);
 	const reading = loadProfile(root).domain.carrier;
-	const atHead = isRepoPath(composition.plan)
-		? readRepoFile(root, composition.plan)
-		: undefined;
-	const text =
-		atHead?.kind === "text"
-			? atHead
-			: readCommittedFile(root, proof.base, composition.plan);
+	const text = planSource(root, proof, composition.plan);
 	const inputs = [composition.plan, ...cardPaths];
 	const none = (read: Result<PlanRecord, Rejection>): PlanRead => ({
 		read,
@@ -562,8 +606,13 @@ async function runTriple(
 			cancel.signal,
 		),
 	});
+	const first = plan.mutations[0];
+	if (!first)
+		return err(
+			stopAt(io, "model", `model ${run.name} has no negative control`),
+		);
 	const positiveRun = start("positive", plan.positive);
-	const negativeRun = start("negative", plan.negative);
+	const negativeRun = start("negative", first.files);
 	const restoredRun = start("restored", plan.positive);
 	const runs = [positiveRun, negativeRun, restoredRun];
 	const halt = async (stage: Stage, message: string) =>
@@ -576,22 +625,24 @@ async function runTriple(
 	if (!positive.ok) return halt("model", positive.error);
 	io.out(countsLine("positive", positive.value));
 
-	const negativeEnd = await ended(negativeRun);
-	const negative: Result<Violation, string> = negativeEnd.ok
-		? judgeNegative(negativeEnd.value, run.negative.expect)
-		: negativeEnd;
-	if (!negative.ok) return halt("countermodel", negative.error);
-	io.out(
-		`negative: ${run.negative.action} violates ${negative.value.name} with a counterexample of ${negative.value.states} states: ${negative.value.trace}\n`,
-	);
-
+	const negatives: Violation[] = [];
+	for (const [index, { control, files }] of plan.mutations.entries()) {
+		const current = index === 0 ? negativeRun : start("negative", files);
+		const end = await ended(current);
+		const negative = end.ok ? judgeNegative(end.value, control.expect) : end;
+		if (!negative.ok) return halt("countermodel", negative.error);
+		negatives.push(negative.value);
+		io.out(
+			`negative: ${control.action} violates ${negative.value.name} with a counterexample of ${negative.value.states} states: ${negative.value.trace}\n`,
+		);
+	}
 	const restoredEnd = await ended(restoredRun);
 	const restored = restoredEnd.ok
 		? judgePositive("restored", restoredEnd.value, properties)
 		: restoredEnd;
 	if (!restored.ok) return halt("model", restored.error);
 	io.out(countsLine("restored", restored.value));
-	return ok({ positive, negative, restored });
+	return ok({ positive, negatives, restored });
 }
 
 async function prove(
@@ -604,6 +655,24 @@ async function prove(
 ): Promise<number> {
 	const base = proofBase(root, proof.base, target);
 	if (!base.ok) return stopAt(io, "stale", base.error);
+	if (target.kind === "manifest-base") {
+		const current = mergeBase(root, "refs/remotes/origin/HEAD");
+		if (
+			current.ok &&
+			current.value.commit !== proof.base &&
+			current.value.commit !== resolveCommit(root, "HEAD", historyGit) &&
+			historyGit(root, [
+				"merge-base",
+				"--is-ancestor",
+				proof.base,
+				current.value.commit,
+			]).ok
+		) {
+			io.err(
+				`warning: manifest base ${proof.base} is older than the merge base ${current.value.commit} of origin/HEAD and HEAD. Run astack check proof --base origin/HEAD for the default branch.\n`,
+			);
+		}
+	}
 	const held = manifestsHeldAt(root, base.value);
 	if (!held.ok) return stopAt(io, "stale", held.error);
 	const kept = staleManifests(choice, held.value);
@@ -774,7 +843,7 @@ async function run(args: readonly string[], io: Io): Promise<number> {
 	const proof = parseChangeProof(text.value.text);
 	if (!proof.ok) return stop(io, proof.error);
 	if (parsed.value.summary) {
-		io.out(`${summaryLines(proof.value).join("\n")}\n`);
+		io.out(`${summaryLines(root, proof.value).join("\n")}\n`);
 		return 0;
 	}
 	return prove(io, root, proof.value, target.value, text.value, choice.value);
@@ -782,7 +851,7 @@ async function run(args: readonly string[], io: Io): Promise<number> {
 
 export const command: Command<Promise<number>> = {
 	name: "proof",
-	summary: `Admits one ChangeProof manifest. With no path, it reads the one manifest directly under ${PROOF_MANIFEST_FOLDER}, and with --base only one that the diff from the merge base adds. It prints that path first, and it stops on two or none. A tree with no manifest there reads ${LEGACY_PROOF_MANIFEST}. A change with a manifest under ${PROOF_MANIFEST_FOLDER} deletes each manifest that its manifest base holds, and ${LEGACY_PROOF_MANIFEST}. It parses the strict version 1 JSON, resolves its glossary, aggregate, accepted ADR decisions, spec-drift matrix, composition links and model closure, and checks that the scope rows cover every changed, staged, removed and untracked path since the diff base. A scope row that names a manifest path is never idle. Then it reads formal/models.json and the proof.minRung floor of ${PROFILE_PATH} at the diff base and in the tree, and prints the proof rung and its cause. Below R4 it starts no Java process. At R4 it runs the manifest model first and then each other selected model, one after another. For each model it starts the pinned tla2tools.jar ${TLC_PIN.version} in three owned temporary copies at once: the positive model, the one named mutation, which must produce the expected violation, and the unchanged model again. It judges the runs in that order, and a stop kills the runs that are still live and starts no later model. A repo with no registry runs only the manifest model and prints no rung line. A manifest with domain.plan and no category reads the domain block of that plan at HEAD, else at the manifest base. It needs domain.context in the contexts card, applies the block rules of check-plan, runs the tsc witness on the linked steps and checks the links of each law. The laws of the block raise the rung, and a tla law selects its model. It hashes the candidate inputs before and after and never reads a stored receipt. With no --base, the diff base is the manifest base, which must be an ancestor of HEAD. With --base <ref>, the diff base is the merge base of the ref and HEAD, and the manifest base must be an ancestor of it. Git reads of the bases and the diff ignore replace objects and grafts. --summary prints the intent as UNVERIFIED and runs nothing. ASTACK_TLC_JAR names a pinned jar outside the repository, and ASTACK_PROOF_TIMEOUT_MS can lower the ${DEADLINE_CAP_MS / 1000} second deadline of each run. Exits 0 when admitted, 1 for missing or invalid evidence or a tool failure, and 2 for wrong arguments or a schema failure.`,
+	summary: `Admits one ChangeProof manifest. With no path, it reads the one manifest directly under ${PROOF_MANIFEST_FOLDER}, and with --base only one that the diff from the merge base adds. It prints that path first, and it stops on two or none. A tree with no manifest there reads ${LEGACY_PROOF_MANIFEST}. A change with a manifest under ${PROOF_MANIFEST_FOLDER} deletes each manifest that its manifest base holds, and ${LEGACY_PROOF_MANIFEST}. It parses the strict version 1 JSON, resolves its glossary, aggregate, accepted ADR decisions, spec-drift matrix, composition links and model closure, and checks that the scope rows cover every changed, staged, removed and untracked path since the diff base. A scope row that names a manifest path is never idle. Then it reads formal/models.json and the proof.minRung floor of ${PROFILE_PATH} at the diff base and in the tree, and prints the proof rung and its cause. Below R4 it starts no Java process. At R4 it runs the manifest model first and then each other selected model, one after another. For each model it starts the pinned tla2tools.jar ${TLC_PIN.version} in separate temporary copies for the positive model, the first mutation and the unchanged model again. The manifest accepts one negative object or a nonempty array. It judges each mutation in order before the restored run, and a stop kills the runs that are still live and starts no later model. A repo with no registry runs only the manifest model and prints no rung line. A manifest with domain.plan and no category reads the domain block of that plan at HEAD, else at the manifest base. It needs domain.context in the contexts card, applies the block rules of check-plan, runs the tsc witness on the linked steps and checks the links of each law. The laws of the block raise the rung, and a tla law selects its model. It hashes the candidate inputs before and after and never reads a stored receipt. With no --base, the diff base is the manifest base, which must be an ancestor of HEAD. With --base <ref>, the diff base is the merge base of the ref and HEAD, and the manifest base must be an ancestor of it. Git reads of the bases and the diff ignore replace objects and grafts. --summary prints the intent as UNVERIFIED and runs nothing. ASTACK_TLC_JAR names a pinned jar outside the repository, and ASTACK_PROOF_TIMEOUT_MS can lower the ${DEADLINE_CAP_MS / 1000} second deadline of each run. Exits 0 when admitted, 1 for missing or invalid evidence or a tool failure, and 2 for wrong arguments or a schema failure.`,
 	usage: "check proof [manifest.json] [--base <ref>] [--summary]",
 	run,
 };

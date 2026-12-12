@@ -66,6 +66,7 @@
 		"tests/astack/managed.test.ts",
 		"tests/astack/watch-pr/policy.test.ts",
 		"tests/dist/external.test.ts",
+		"tests/dist/real.test.ts",
 		"tests/pr-review-profile.test.ts",
 		"tests/astack/verdict.test.ts",
 		"tests/ste-own.test.ts",
@@ -145,7 +146,8 @@
 				"proof-valid-triple",
 				"proof-restored-run",
 				"proof-release-history",
-				"proof-run-order"
+				"proof-run-order",
+				"proof-negatives"
 			]
 		},
 		{
@@ -188,7 +190,7 @@
 		},
 		{
 			"criterion": "CP-07",
-			"controls": ["proof-category-arrows"]
+			"controls": ["proof-category-arrows", "proof-effect-order"]
 		},
 		{
 			"criterion": "CP-08",
@@ -479,7 +481,7 @@
 		},
 		{
 			"criterion": "SG-generated",
-			"controls": ["sg-stale-cli"]
+			"controls": ["sg-stale-cli", "dist-grok-count"]
 		},
 		{
 			"criterion": "SG-runtime",
@@ -881,7 +883,7 @@
 		},
 		{
 			"criterion": "RL-MONAD",
-			"controls": ["result-monad-laws"]
+			"controls": ["result-monad-laws", "result-effect-order"]
 		},
 		{
 			"criterion": "RL-FUNCTOR",
@@ -1266,6 +1268,18 @@
 		{
 			"criterion": "HANDOFF-COUNT",
 			"controls": ["handoff-names-no-count"]
+		},
+		{
+			"criterion": "SESSION-TARGET",
+			"controls": ["session-target"]
+		},
+		{
+			"criterion": "PLAN-SIZE",
+			"controls": ["plan-size"]
+		},
+		{
+			"criterion": "PLAN-KEY",
+			"controls": ["plan-key"]
 		}
 	]
 }

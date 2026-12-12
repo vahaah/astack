@@ -1,3 +1,5 @@
+import { parsePlan } from "./parse.ts";
+
 export type KeyResult = {
 	readonly text: string;
 	readonly applied: readonly string[];
@@ -43,14 +45,7 @@ function setUnitTicket(lines: string[], handle: string, key: string): boolean {
 	return true;
 }
 
-function setLineTicket(
-	lines: string[],
-	pattern: RegExp,
-	key: string,
-	from = 0,
-): boolean {
-	const at = lines.findIndex((line, i) => i >= from && pattern.test(line));
-	if (at < 0) return false;
+function setLineTicket(lines: string[], at: number, key: string): boolean {
 	const line = lines[at] ?? "";
 	lines[at] = /\sTicket\.\s+\S+/.test(line)
 		? line.replace(/\sTicket\.\s+[^\s.]+\.?/, ` Ticket. ${key}.`)
@@ -86,23 +81,15 @@ export function writeKeys(
 		if (!unit.startsWith(`${slug}/`)) continue;
 		const handle = unit.slice(slug.length + 1);
 		const body = lines();
-		const done = /^Q\d+$/.test(handle)
-			? setLineTicket(
-					body,
-					new RegExp(`^${handle.slice(1)}\\.\\s`),
-					key,
-					Math.max(
-						0,
-						body.findIndex((line) => /^## Unresolved questions/.test(line)),
-					),
-				)
-			: /^B\d{2,}[a-z]?$/.test(handle)
-				? setLineTicket(
-						body,
-						new RegExp(`^\\s*[-*]\\s+${escapePattern(handle)}\\s`),
-						key,
-					)
-				: setUnitTicket(body, handle, key);
+		const plan = parsePlan(slug, next);
+		const line = /^Q\d+$/.test(handle)
+			? plan.questions.find((q) => q.number === Number(handle.slice(1)))?.line
+			: plan.milestones
+					.flatMap((m) => m.blocks)
+					.find((b) => b.handle === handle)?.line;
+		const done = /^(?:Q\d+|B\d{2,}[a-z]?)$/.test(handle)
+			? line !== undefined && setLineTicket(body, line - 1, key)
+			: setUnitTicket(body, handle, key);
 		if (done) {
 			next = body.join("\n");
 			applied.push(unit);

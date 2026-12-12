@@ -68,6 +68,49 @@ describe("bun run check:companion", () => {
 
 	const profile = "projects/acme/pr-review-hardening.profile.md";
 	const overlay = "projects/acme/branches/v2/pr-review-hardening.profile.md";
+	test(
+		"the overlay owns its reset and the base cannot supply its missing decision",
+		() => {
+			const decision = "The test database serves two jobs.";
+			const root = companionCopy([
+				[
+					overlay,
+					"  command: bun run test",
+					"  command: bun run db:test:setup",
+				],
+				[
+					profile,
+					"## Where the values come from",
+					`## Open decisions\n\n${decision}\n\n## Where the values come from`,
+				],
+			]);
+			writeFileSync(
+				join(root, "profile-scan.json"),
+				JSON.stringify({
+					sharedTargets: [
+						{
+							profile: "acme",
+							gate: "test",
+							target: "test database",
+							decision,
+						},
+					],
+				}),
+			);
+			const missing = runScript(["--companion", root]);
+			expect(missing.code).toBe(1);
+			expect(missing.stderr.join("\n")).toContain(join(root, overlay));
+			const path = join(root, overlay);
+			writeFileSync(
+				path,
+				`${readFileSync(path, "utf8")}\n## Open decisions\n\n${decision}\n`,
+			);
+			const fixed = runScript(["--companion", root]);
+			expect(fixed.stderr).toEqual([]);
+			expect(fixed.code).toBe(0);
+		},
+		heavyTestTimeout,
+	);
 	const printsSecret = (root: string, path: string) =>
 		`profile scan: an entry of a profile prints no secret > ${join(root, path)} has no command, setup or check that prints the keys of a stack, the environment, a .env file or a value of the session`;
 

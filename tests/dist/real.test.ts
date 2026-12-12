@@ -58,6 +58,16 @@ describe("the dist of this repo", () => {
 		expect(result.ok ? [] : result.error).toEqual([]);
 	});
 
+	test("[control:dist-grok-count] the Grok Bot guide counts installed skills once", () => {
+		if (!result.ok) throw new Error(result.error.join("\n"));
+		const tree = result.value.tree;
+		const count = [...tree.keys()].filter((path) =>
+			/^grok-bot\/skills\/[^/]+\/SKILL\.md$/.test(path),
+		).length;
+		const guide = tree.get("grok-bot/README.md");
+		expect(guide && textOf(guide)).toContain(`holds ${count} skills`);
+	});
+
 	test("passes every static check", () => {
 		if (!result.ok) return;
 		const failures = staticChecks(result.value).flatMap((report) =>

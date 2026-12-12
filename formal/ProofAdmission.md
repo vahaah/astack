@@ -12,14 +12,14 @@ Let `I0` and `I1` denote the candidate snapshots before and after execution.
 
 ```tla
 Admitted => DomainValid and CategoryValid and ControlsValid
-         and P = Complete and N = ExpectedViolation and R = Complete
+         and P = Complete and N = <<ExpectedViolation, ExpectedViolation>> and R = Complete
          and States(P) = States(R)
          and Head(I0) = Head(I1) and Digest(I0) = Digest(I1)
 ```
 
 The [admission model](ProofAdmission.tla), `formal/ProofAdmission.tla`, holds `AdmitSafe` and `FailureIsTerminal`.
 TLC also examines progress under weak fairness of `Next` with the [configuration](ProofAdmission.cfg).
-The finite model has six validation stages and bounded evidence outcome classes.
+The model has six validation stages. The negative pair represents the first result and all later results. An empty tail passes. A failed first control skips the tail.
 It abstracts validator internals and treats judged tool evidence as inputs.
 
 The base observation holds one of seven manifest observations: one, fallback, several, none, merged, held and beside.
@@ -48,7 +48,8 @@ candidate       = parseChangeProof >=> admitForFacts
 
 Tool execution stays in the I/O edge.
 The declared order is the judge order positive, negative, restored, as in `ProofAdmission`.
-`astack check proof` starts the three TLC runs together with `runModel`.
+`astack check proof` starts both positives and the first mutation together with `runModel`.
+A later mutation starts only after the previous one gives the expected violation.
 It reads each end with `ended` and judges the runs in that order with `judgePositive` and `judgeNegative`.
 A stop in that order kills the live runs and removes their temp roots.
 The notation does not add a runtime monad wrapper.

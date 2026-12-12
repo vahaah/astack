@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { gitValue } from "../../git.ts";
+import { gitText, gitValue } from "../../git.ts";
 import { readOptional } from "../../paths.ts";
 import { tierOf } from "../../plan/check.ts";
 import {
@@ -9,7 +9,7 @@ import {
 	writeRecord,
 } from "../../plan/edge.ts";
 import { type PlanFileState, planFileState } from "../../plan/files.ts";
-import { parsePlan } from "../../plan/parse.ts";
+import { frontmatterValue, parsePlan } from "../../plan/parse.ts";
 import {
 	branchName,
 	checkpointPackage,
@@ -30,7 +30,7 @@ import type { Command } from "../command.ts";
 import { type Io, usageError } from "../io.ts";
 
 const USAGE = [
-	"session start <plan> [<session>] [--prefix <name>] [--ultracode] [--json]",
+	"session start <plan> [<session>] [--base <ref>] [--prefix <name>] [--ultracode] [--json]",
 	"session checkpoint <plan> [<session>] [--steps <n,n> | --wave <W>] [--gates <counts>] [--summary <file|->] [--proof <log>] [--screenshot <file>] [--pr <n>] [--json]",
 	"session handoff <plan> [<session>] [--json]",
 	"session resume <plan> [<session>] [--tracker <pr json file|->]",
@@ -39,6 +39,7 @@ const USAGE = [
 const VALUE_FLAGS = [
 	"--tracker",
 	"--prefix",
+	"--base",
 	"--steps",
 	"--wave",
 	"--gates",
@@ -146,9 +147,22 @@ function start(args: readonly string[], io: Io): number {
 	if (!loaded) return 2;
 	const chosen = session(loaded, handle, io);
 	if (!chosen) return 2;
-	const base =
-		gitValue(loaded.root, ["merge-base", "HEAD", "origin/HEAD"]) ??
-		gitValue(loaded.root, ["rev-parse", "HEAD"]);
+	const flag = valueAfter(args, "--base");
+	if (flag === null || args.filter((arg) => arg === "--base").length > 1)
+		return usageError(io, "astack session start: give --base <ref> once");
+	const target = flag ?? frontmatterValue(loaded.plan, "base");
+	const fork = gitValue(loaded.root, [
+		"merge-base",
+		"--end-of-options",
+		"HEAD",
+		target ?? "origin/HEAD",
+	]);
+	if (target !== undefined && !fork)
+		return usageError(
+			io,
+			`astack session start: no merge base of HEAD and ${target}`,
+		);
+	const base = fork ?? gitValue(loaded.root, ["rev-parse", "HEAD"]);
 	return emit(
 		io,
 		args,
@@ -226,24 +240,48 @@ function checkpoint(args: readonly string[], io: Io): number {
 			"astack session checkpoint: give --summary <file|-> with the summary of the scope, 10 lines or fewer",
 		);
 	const since = record.checkpoints.at(-1)?.head ?? record.base;
-	const range = since ? `${since}..HEAD` : "HEAD";
+	const tip = gitValue(loaded.root, [
+		"rev-parse",
+		"--verify",
+		"--end-of-options",
+		`refs/heads/${record.branch}^{commit}`,
+	]);
+	if (!tip)
+		return usageError(
+			io,
+			`astack session checkpoint: cannot read session branch ${record.branch}`,
+		);
+	const range = since ? `${since}..${tip}` : tip;
+	const head = gitValue(loaded.root, ["rev-parse", "--short", tip]);
+	const diffstat = gitText(loaded.root, [
+		"diff",
+		"--stat",
+		"--end-of-options",
+		since ? `${since}...${tip}` : tip,
+		"--",
+	]);
+	const commits = gitText(loaded.root, [
+		"log",
+		"--format=%h %s",
+		"--end-of-options",
+		range,
+		"--",
+	]);
+	if (!head || diffstat === undefined || commits === undefined)
+		return usageError(
+			io,
+			`astack session checkpoint: cannot read the history of ${record.branch}`,
+		);
 	const output = checkpointPackage(
 		loaded.plan,
 		chosen,
 		record,
 		scope,
 		{
-			branch: gitValue(loaded.root, ["rev-parse", "--abbrev-ref", "HEAD"]),
-			head: gitValue(loaded.root, ["rev-parse", "--short", "HEAD"]),
-			diffstat:
-				gitValue(loaded.root, [
-					"diff",
-					"--stat",
-					...(since ? [`${since}...HEAD`] : ["HEAD"]),
-				]) ?? "",
-			commits: (gitValue(loaded.root, ["log", "--format=%h %s", range]) ?? "")
-				.split("\n")
-				.filter(Boolean),
+			branch: record.branch,
+			head,
+			diffstat,
+			commits: commits.split("\n").filter(Boolean),
 		},
 		{
 			gates: valueAfter(args, "--gates") ?? undefined,

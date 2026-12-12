@@ -5,7 +5,10 @@ Stages == <<"schema", "base", "domain", "category", "controls", "rung">>
 Required == {Stages[i] : i \in 1..Len(Stages)}
 States == {"validating", "modeled", "checked", "restored", "admitted", "rejected"}
 PositiveResults == {"pending", "passed", "failed", "incomplete"}
-NegativeResults == {"pending", "expected", "parse", "other", "none"}
+Pending == <<"pending", "pending">>
+Expected == <<"expected", "expected">>
+NegativeResults == {Pending, Expected, <<"expected", "other">>, <<"expected", "none">>}
+                   \cup {<<fault, "skipped">> : fault \in {"parse", "other", "none"}}
 Inputs == {"file", "index", "history"}
 Failures == {"model", "countermodel", "restore", "stale"} \cup Required
 Sections == [schema |-> "Required records", base |-> "Base",
@@ -73,7 +76,7 @@ vars == <<stage, verified, positive, negative, restored, current, status, firstF
 Init == /\ stage = 1
         /\ verified = {}
         /\ positive = "pending"
-        /\ negative = "pending"
+        /\ negative = Pending
         /\ restored = "pending"
         /\ current = TRUE
         /\ status = "validating"
@@ -122,7 +125,7 @@ RejectPositive == /\ status = "modeled"
 
 RunNegative == /\ status = "modeled"
                /\ positive = "passed"
-               /\ negative' \in NegativeResults \ {"pending"}
+               /\ negative' \in NegativeResults \ {Pending}
                /\ status' = "checked"
                /\ UNCHANGED <<stage, verified, positive, restored, current, firstFailure, authority, base,
                               changed, named, section>>
@@ -135,7 +138,7 @@ InputChange == /\ status \in {"modeled", "checked", "restored"}
                               named, section>>
 
 RunRestored == /\ status = "checked"
-               /\ negative = "expected"
+               /\ negative = Expected
                /\ restored' \in PositiveResults \ {"pending"}
                /\ status' = "restored"
                /\ UNCHANGED <<stage, verified, positive, negative, current, firstFailure, authority, base,
@@ -144,7 +147,7 @@ RunRestored == /\ status = "checked"
 Admit == /\ status = "restored"
          /\ verified = Required
          /\ positive = "passed"
-         /\ negative = "expected"
+         /\ negative = Expected
          /\ restored = "passed"
          /\ current
          /\ status' = "admitted"
@@ -153,7 +156,7 @@ Admit == /\ status = "restored"
 
 RejectEvidence == /\ status \in {"checked", "restored"}
                   /\ IF status = "checked"
-                        THEN negative # "expected"
+                        THEN negative # Expected
                         ELSE restored # "passed" \/ ~current
                   /\ firstFailure' = IF status = "checked" THEN "countermodel"
                                       ELSE IF restored # "passed" THEN "restore" ELSE "stale"
@@ -187,7 +190,7 @@ TypeOK == /\ stage \in 1..(Len(Stages) + 1)
 AdmitSafe == status = "admitted" =>
             /\ verified = Required
             /\ positive = "passed"
-            /\ negative = "expected"
+            /\ negative = Expected
             /\ restored = "passed"
             /\ current = TRUE
 

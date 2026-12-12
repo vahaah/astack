@@ -108,7 +108,7 @@ export type Snapshot = {
 
 export type ModelEvidence = {
 	readonly positive: Result<Counts, string>;
-	readonly negative: Result<Violation, string>;
+	readonly negatives: readonly Violation[];
 	readonly restored: Result<Counts, string>;
 };
 
@@ -123,8 +123,10 @@ export type AdmissionFacts = {
 export type ModelAdmission = {
 	readonly name: string;
 	readonly positive: Counts;
-	readonly negative: Violation;
-	readonly action: string;
+	readonly negatives: readonly {
+		readonly action: string;
+		readonly violation: Violation;
+	}[];
 	readonly restored: Counts;
 };
 
@@ -686,6 +688,7 @@ export function planModelFiles(
 	model: ModelContract,
 	negative: NegativeControl,
 	files: ReadonlyMap<string, FileRead>,
+	additionalNegatives: readonly NegativeControl[] = [],
 ): Result<ModelPlan, string> {
 	return andThen(textOf(files, model.module), (module) =>
 		andThen(textOf(files, model.config), (config) =>
@@ -696,11 +699,16 @@ export function planModelFiles(
 					),
 				),
 				(dependencies) =>
-					planModel(model, negative, {
-						module,
-						config,
-						dependencies: new Map(dependencies),
-					}),
+					planModel(
+						model,
+						negative,
+						{
+							module,
+							config,
+							dependencies: new Map(dependencies),
+						},
+						additionalNegatives,
+					),
 			),
 		),
 	);
@@ -711,7 +719,12 @@ function modelCheck(
 	files: ReadonlyMap<string, FileRead>,
 ): Result<ModelPlan, string> {
 	return andThen(
-		planModelFiles(proof.model, proof.negative, files),
+		planModelFiles(
+			proof.model,
+			proof.negative,
+			files,
+			proof.additionalNegatives,
+		),
 		(planned) => {
 			const action = proof.abstraction.relation.find(
 				(row) => !planned.actions.has(row.modelAction),
@@ -769,12 +782,28 @@ export function staleInputs(
 function evidenceCheck(
 	run: LadderRun,
 	evidence: ModelEvidence | undefined,
+	additionalNegatives: readonly NegativeControl[],
 ): Result<ModelAdmission, Rejection> {
 	if (evidence === undefined)
 		return rejection("model", `model ${run.name} has no triple`);
-	const { positive, negative, restored } = evidence;
+	const { positive, negatives, restored } = evidence;
 	if (!positive.ok) return rejection("model", positive.error);
-	if (!negative.ok) return rejection("countermodel", negative.error);
+	const controls = [run.negative, ...additionalNegatives];
+	if (controls.length !== negatives.length)
+		return rejection(
+			"countermodel",
+			`model ${run.name} needs ${controls.length} negative results, got ${negatives.length}`,
+		);
+	const checked = [];
+	for (const [index, control] of controls.entries()) {
+		const violation = negatives[index];
+		if (!violation || violation.name !== control.expect.name)
+			return rejection(
+				"countermodel",
+				`model ${run.name} needs a violation of ${control.expect.name} for ${control.action}`,
+			);
+		checked.push({ action: control.action, violation });
+	}
 	if (!restored.ok) return rejection("model", restored.error);
 	if (
 		restored.value.distinct !== positive.value.distinct ||
@@ -787,8 +816,7 @@ function evidenceCheck(
 	return ok({
 		name: run.name,
 		positive: positive.value,
-		negative: negative.value,
-		action: run.negative.action,
+		negatives: checked,
 		restored: restored.value,
 	});
 }
@@ -809,7 +837,11 @@ export function admitChangeProof(
 		);
 	const models: ModelAdmission[] = [];
 	for (const [index, run] of runs.entries()) {
-		const checked = evidenceCheck(run, facts.evidence[index]);
+		const checked = evidenceCheck(
+			run,
+			facts.evidence[index],
+			index === 0 ? proof.additionalNegatives : [],
+		);
 		if (!checked.ok) return checked;
 		models.push(checked.value);
 	}

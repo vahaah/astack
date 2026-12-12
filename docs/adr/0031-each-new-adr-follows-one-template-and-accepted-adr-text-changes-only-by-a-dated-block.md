@@ -77,6 +77,8 @@ A model record under `formal/` is the other home of a proof subsection.
 `recordFindings` of `src/astack/domain/rules.ts` gives those rules, and a prop law needs a control marker under `tests/`.
 The Files link rule and the rung rule stay plan rules, because an ADR has no Files cell.
 
+> Amended 2026-12-12: D11 also accepts controls in nested test folders and test files beside the code. The scan skips docs, plans and build output.
+
 ## Domain and effects
 
 Terms. Dated block, ADR template

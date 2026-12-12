@@ -16,6 +16,10 @@ The [model](../../formal/PlanBoundary.tla) examines the boundary and the graduat
 - [criterion:PLAN-CUT] The removed export and drift subcommands exit 2, and their modules are gone. No tracked Markdown outside `docs/plans`, `docs/adr`, `CHANGELOG.md`, `upstream` and `dist` names them or the programme label.
 - [criterion:HANDOFF-COUNT] For 0 to 9 unresolved questions and any done-step count, `astack session handoff` prints 4 lines and no question count.
 
+- [criterion:SESSION-TARGET] Start takes the target from the flag or plan. A checkpoint reads only the recorded branch. A missing branch stops the write.
+- [criterion:PLAN-SIZE] Alignment spaces in tables have no byte cost. The hook and CLI count content and code.
+- [criterion:PLAN-KEY] Block tickets attach only to milestone entries.
+
 ## Claim boundary
 
 The model covers three sessions, two decision rows and four heading forms.

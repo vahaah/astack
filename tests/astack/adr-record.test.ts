@@ -493,12 +493,7 @@ describe("the template rule of a new ADR", () => {
 		[
 			"a prop law with no control",
 			(text) => text.replace("prop export-rows-once", "prop export-gone"),
-			[
-				[
-					28,
-					"law L1 cites control:export-gone, which no test under tests/ declares",
-				],
-			],
+			[[28, "law L1 cites control:export-gone, which no test file declares"]],
 		],
 	])("[control:adr-template] %s", (_name, edit, problems) => {
 		expect(

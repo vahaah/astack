@@ -2,7 +2,7 @@
 name: "astack-plan"
 description: "Use for /astack-plan, \"I am building X\", a ticket key, or /plan with new work. Plans work from one ticket in one PR to a programme of many months. It asks for the goal and the one decision that the work drives. It grills the owner on their calls. It writes one plan file that astack check-plan proves, and resumes a plan by slug, path or ticket key."
 metadata:
-  astack-version: "0.4.0"
+  astack-version: "0.5.0"
 ---
 
 # Plan
@@ -11,10 +11,8 @@ Plan the work in the user's request, or resume the plan it names.
 The owner decides, and you find facts and design contested shapes against `astack-principles`.
 This skill writes a plan and never builds code.
 
-Each fact has one home.
-The plan holds structure and the domain record, and the tracker holds status and comments.
-ADRs and the glossary hold durable facts, and the trail holds decision reasons.
-`astack check-plan` proves the structure, and the last PR deletes the plan.
+The plan holds structure and the domain record. The tracker holds status. Keep decisions in ADRs and terms in the glossary.
+Run `astack check-plan`. Delete the plan in the last PR.
 
 ## Units and delivery
 
@@ -143,7 +141,7 @@ Read each skill only when its stage starts. Non-new modes read only their refere
 
 Read by-path skills with `astack skill-path <plugin>:<skill> [<path>]`.
 Run each `astack` command as its own Bash call (never chained) so `Bash(astack:*)` covers it.
-When `astack` is off PATH, run `bunx github:vahaah/astack#v0.4.0`. On nonzero exit, say so once and use `references/fallbacks.md`. Name `/astack-reflect` when it fits.
+When `astack` is off PATH, run `bunx github:vahaah/astack#v0.5.0`. On nonzero exit, say so once and use `references/fallbacks.md`. Name `/astack-reflect` when it fits.
 
 ## Recover after a compaction
 

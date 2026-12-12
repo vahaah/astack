@@ -4,30 +4,13 @@ These rules apply to fixes when the profile sets `typescript.rules: true`.
 
 ## Prove types, do not assert them
 
-Prefer fixes in this order:
+1. Derive types from the source. Validate external data at each edge.
+2. Use discriminated unions. End exhaustive switches with `never`.
+3. Narrow with local guards. Assertion functions must check values at runtime.
+4. Use `satisfies` for structure and `as const` for literals.
+5. Cast only at an edge where validation and narrowing are impossible.
 
-1. Prove the type from its source of truth.
-2. Validate unknown input at the system edge.
-3. Represent states with discriminated unions.
-4. Make impossible states impossible types.
-5. Handle unions exhaustively with a `switch` that ends in `never`.
-6. Narrow with a small local type guard.
-7. Use an assertion function only when it checks at runtime.
-8. Use `satisfies` for structural conformance.
-9. Use `as const` only to keep literal types.
-10. Cast at a system edge only when validation and narrowing are both impossible.
-
-Validate at these edges in particular:
-
-- API ingress, and RPC or tRPC input and output;
-- database rows, unless the repo generates row types from the schema and checks them in CI;
-- `JSON.parse` and serialised data;
-- responses from external services;
-- MCP tool input and output;
-- environment variables;
-- `localStorage` and `sessionStorage`;
-- URL and search params;
-- queue messages and webhooks.
+Check APIs, RPC, database rows, parsed JSON, external responses, tool calls, environment values, browser storage, URLs, queues and webhooks.
 
 ## What a fix may not add
 

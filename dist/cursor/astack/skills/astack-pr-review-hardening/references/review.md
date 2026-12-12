@@ -2,6 +2,11 @@
 
 ## Launch the reviewers
 
+Trace each changed flow. Compare the return value, first error and ordered side effects with the contract.
+Check law witnesses and model bounds. Test a failed write and its retry.
+Report structural widening of a brand, invalid template keys and unchecked numbers. Cite the changed line.
+Name the line where an error exposes raw input. Skip validated values and fixed error codes.
+
 The reviewers are the `pr-review-toolkit` agents. Launch them yourself, in parallel, with the Agent tool and `subagent_type: "pr-review-toolkit:<agent>"`. Tell each one to review `git -C <WORKTREE> diff <BASE_SHA>...<HEAD>`, with the path and both SHAs written out. A subagent can start in another directory, so a bare `git diff` can read another checkout.
 
 Never run `/pr-review-toolkit:review-pr <base>`. That command takes review aspects such as `all`, `code` or `tests`, not a branch. It also scopes itself from `git status` and `git diff`, which are empty on the clean tree that every iteration starts from.
