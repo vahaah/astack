@@ -7,7 +7,15 @@ import {
 	realpathSync,
 	statSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import {
+	basename,
+	dirname,
+	isAbsolute,
+	join,
+	parse,
+	relative,
+	sep,
+} from "node:path";
 import { absoluteIn } from "./absolute-path.ts";
 import { PROFILE_PATH } from "./profile.ts";
 
@@ -25,7 +33,18 @@ export function toPosix(path: string): string {
 
 export function realPath(path: string): string | undefined {
 	try {
-		return realpathSync.native(path);
+		if (!path.includes("..")) return realpathSync.native(path);
+		const { root } = parse(path);
+		let current = root || ".";
+		for (const part of toPosix(path.slice(root.length)).split("/")) {
+			if (part === "..") {
+				if (!statSync(current).isDirectory()) return undefined;
+				current = dirname(realpathSync.native(current));
+			} else {
+				current = join(current, part);
+			}
+		}
+		return realpathSync.native(current);
 	} catch {
 		return undefined;
 	}

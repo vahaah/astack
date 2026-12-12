@@ -744,6 +744,7 @@ describe("[control:sg-scratch-write] scratch files outside the project", () => {
 		symlinkSync("../notes", join(base, "repo/out"));
 		mkdirSync(join(base, "opted/.astack"), { recursive: true });
 		symlinkSync("../opted/.astack", join(base, "notes/profile"));
+		symlinkSync("../opted/.astack", join(base, "repo/docs"));
 		writeFileSync(
 			join(base, "opted/.astack/profile.json"),
 			'{"ste":{"mode":"deny"}}',
@@ -800,17 +801,20 @@ describe("[control:sg-scratch-write] scratch files outside the project", () => {
 		).toBe(0);
 	});
 
-	test("a shell write uses the profile at the physical target", () => {
-		const result = check(
-			tool("Bash", {
-				command: `echo "It doesn't work." > ${base}/notes/profile/../guide.md`,
-			}),
-		);
-		expect(result.exit).toBe(2);
-		expect(result.stderr).toContain(
-			"astack STE blocked this write to guide.md",
-		);
-	});
+	test.each(["profile/..", "into/../docs/.."])(
+		"a shell write through %s uses the profile at the physical target",
+		(path) => {
+			const result = check(
+				tool("Bash", {
+					command: `echo "It doesn't work." > ${base}/notes/${path}/guide.md`,
+				}),
+			);
+			expect(result.exit).toBe(2);
+			expect(result.stderr).toContain(
+				"astack STE blocked this write to guide.md",
+			);
+		},
+	);
 
 	test("an external Git directory protects only its work tree", () => {
 		const tree = join(base, "external");
