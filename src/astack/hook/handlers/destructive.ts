@@ -39,7 +39,33 @@ import {
 const SHARED_BRANCH =
 	/^(?:main|master|trunk|develop|dev|staging|stage|production|prod|release(?:[/-].*)?|hotfix\/.*)$/;
 const RUNNERS = new Set(["npx", "bunx", "pnpx"]);
-const PACKAGE_MANAGERS = new Set(["npm", "pnpm", "yarn", "bun"]);
+const PACKAGE_MANAGERS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	[
+		"bun",
+		new Set(
+			"a add audit build c create dedupe exec i info init link outdated patch pm prune r remove repl rm test unlink up update upgrade why x".split(
+				" ",
+			),
+		),
+	],
+	[
+		"pnpm",
+		new Set(
+			"add audit bin config create dlx exec help info init link list ls outdated patch prune remove rm store unlink update why".split(
+				" ",
+			),
+		),
+	],
+	[
+		"yarn",
+		new Set(
+			"add audit bin cache config create exec help info init link list node outdated remove unlink upgrade why workspace workspaces".split(
+				" ",
+			),
+		),
+	],
+	["npm", new Set<string>()],
+]);
 const OWNER_GATE = "This is an owner gate, so stop and ask the owner.";
 
 function denial(reasons: readonly string[]): Verdict {
@@ -89,12 +115,17 @@ type Script = {
 function packageScript(step: ShellStep, ports: Ports): Script | undefined {
 	const [first = "", ...args] = step.values;
 	const tool = basename(first);
-	if (!PACKAGE_MANAGERS.has(tool)) return undefined;
+	const builtins = PACKAGE_MANAGERS.get(tool);
+	if (!builtins) return undefined;
 	let dir = step.dir;
 	let run = false;
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index] ?? "";
-		if (arg === "run" || arg === "run-script") {
+		if (
+			!run &&
+			(arg === "run" ||
+				(arg === "run-script" && (tool === "npm" || tool === "pnpm")))
+		) {
 			run = true;
 			continue;
 		}
@@ -106,6 +137,7 @@ function packageScript(step: ShellStep, ports: Ports): Script | undefined {
 		) {
 			const value = args[++index];
 			if (!value) return undefined;
+			if (tool === "bun" && arg === "--cwd") run = true;
 			dir = resolve(dir, value);
 			continue;
 		}
@@ -114,7 +146,12 @@ function packageScript(step: ShellStep, ports: Ports): Script | undefined {
 			continue;
 		}
 		if (arg.startsWith("-")) continue;
-		if (!run && tool === "npm") return undefined;
+		if (run) return scriptText(ports, dir, arg);
+		if (builtins.has(arg)) return undefined;
+		if ((tool === "npm" || tool === "pnpm") && (arg === "t" || arg === "tst"))
+			return scriptText(ports, dir, "test");
+		if (tool === "npm" && !["test", "start", "stop", "restart"].includes(arg))
+			return undefined;
 		return scriptText(ports, dir, arg);
 	}
 	return undefined;
