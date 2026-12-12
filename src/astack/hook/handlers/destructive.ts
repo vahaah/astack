@@ -210,7 +210,7 @@ export type LostChange = "unstaged" | "staged" | "tracked" | "untracked";
 export interface WorkLoss {
 	readonly lost: LostChange;
 	readonly pathspecs: readonly string[];
-	readonly indexLoss?: (path: string) => boolean | undefined;
+	readonly indexLoss?: (path: string, lost: LostChange) => boolean | undefined;
 	readonly excludes?: readonly string[];
 	readonly keepsUntrackedFolders?: boolean;
 	readonly removesNestedRepos?: boolean;
@@ -307,12 +307,14 @@ function checkoutLoss(
 		? WHOLE_TREE
 		: (dashed ?? (hasSource ? rest : plain));
 	if (pathspecs.length > 0)
-		return { lost: hasSource ? "tracked" : "unstaged", pathspecs };
+		return hasSource
+			? { lost: "tracked", pathspecs, target: first }
+			: { lost: "unstaged", pathspecs };
 	return hasFlag(flags, "--force", "f")
 		? {
 				lost: "tracked",
 				pathspecs: WHOLE_TREE,
-				...(hasSource && first !== undefined ? { target: first } : {}),
+				target: first ?? "HEAD",
 			}
 		: undefined;
 }
@@ -322,13 +324,13 @@ function switchLoss(
 	isTreeish: Treeish,
 ): WorkLoss | undefined {
 	const { flags, plain } = operands(args, ["-c", "-C", "--orphan"]);
-	const [first] = plain;
+	const [first = "HEAD"] = plain;
 	return hasFlag(flags, "--force", "f") ||
 		flags.some((flag) => isLongForm(flag, "--discard-changes"))
 		? {
 				lost: "tracked",
 				pathspecs: WHOLE_TREE,
-				...(first !== undefined && isTreeish(first) ? { target: first } : {}),
+				...(isTreeish(first) ? { target: first } : {}),
 			}
 		: undefined;
 }
@@ -341,7 +343,11 @@ function restoreLoss(args: readonly string[]): WorkLoss | undefined {
 		? WHOLE_TREE
 		: [...plain, ...(dashed ?? [])];
 	return worktree && pathspecs.length > 0
-		? { lost: staged ? "tracked" : "unstaged", pathspecs }
+		? {
+				lost: staged ? "tracked" : "unstaged",
+				pathspecs,
+				target: restoreSource(args, flags) ?? (staged ? "HEAD" : undefined),
+			}
 		: undefined;
 }
 
@@ -411,11 +417,11 @@ function resetLoss(
 	if (flags.some((flag) => isLongForm(flag, "--merge")))
 		return { lost: "staged", pathspecs: WHOLE_TREE };
 	if (!flags.some((flag) => isLongForm(flag, "--hard"))) return undefined;
-	const [first] = plain;
+	const [first = "HEAD"] = plain;
 	return {
 		lost: "tracked",
 		pathspecs: WHOLE_TREE,
-		...(first !== undefined && isTreeish(first) ? { target: first } : {}),
+		...(isTreeish(first) ? { target: first } : {}),
 	};
 }
 
@@ -545,16 +551,31 @@ function changedPaths(
 	dir: string,
 	loss: WorkLoss,
 ): readonly string[] {
-	return pathStatuses(git, dir, loss.pathspecs, loss.keepsUntrackedFolders)
-		.filter(({ path, index, worktree }) => {
-			if (
-				path.endsWith("/") &&
-				(loss.keepsUntrackedFolders || !loss.removesNestedRepos)
-			)
-				return false;
-			return loss.indexLoss?.(path) ?? isLost(loss.lost, index, worktree);
-		})
-		.map(({ path }) => path);
+	const lost: string[] = [];
+	const untracked: string[] = [];
+	const statuses = pathStatuses(
+		git,
+		dir,
+		loss.pathspecs,
+		loss.keepsUntrackedFolders,
+	);
+	for (const { path, index, worktree } of statuses) {
+		if (
+			path.endsWith("/") &&
+			(loss.keepsUntrackedFolders || !loss.removesNestedRepos)
+		)
+			continue;
+		const matches = (kind: LostChange) =>
+			loss.indexLoss?.(path, kind) ?? isLost(kind, index, worktree);
+		if (matches(loss.lost)) lost.push(path);
+		else if (loss.target !== undefined && matches("untracked"))
+			untracked.push(path);
+	}
+	if (loss.target === undefined || untracked.length === 0) return lost;
+	const paths = treePaths(git, dir, loss.target);
+	return lost.concat(
+		paths ? untracked.filter((path) => paths.has(path)) : untracked,
+	);
 }
 
 const GLOB_CHARACTER = /[*?[\\]/;
@@ -617,20 +638,6 @@ function treePaths(
 		: undefined;
 }
 
-function overwrittenPaths(
-	git: GitPorts,
-	dir: string,
-	target: string,
-): readonly string[] {
-	const untracked = changedPaths(git, dir, {
-		lost: "untracked",
-		pathspecs: WHOLE_TREE,
-	});
-	if (untracked.length === 0) return [];
-	const paths = treePaths(git, dir, target);
-	return paths ? untracked.filter((path) => paths.has(path)) : untracked;
-}
-
 type SessionRepoTest = (root: string) => boolean;
 
 const NO_SESSION_REPO: SessionRepoTest = () => false;
@@ -650,9 +657,7 @@ function lostPaths(
 		.filter(isLiteral)
 		.map((pathspec) => rootRelative(files, pathspec, base, root));
 	const excluded = excludedPaths(git, dir, loss);
-	const overwritten =
-		loss.target === undefined ? [] : overwrittenPaths(git, dir, loss.target);
-	const changed = [...changedPaths(git, dir, loss), ...overwritten];
+	const changed = changedPaths(git, dir, loss);
 	const session =
 		(changed.length > 0 || loss.reachesNestedRepos === true) &&
 		sessionRepo(root);
@@ -907,14 +912,12 @@ function withIndex(
 	if (effects === undefined) return loss;
 	return {
 		...loss,
-		indexLoss: (path) => {
+		indexLoss: (path, kind) => {
 			const effect = effects.get(path);
 			if (!effect) return undefined;
 			if (effect.kind === "unknown") return true;
 			const lost =
-				loss.lost === "tracked"
-					? effect.kind !== "untracked"
-					: effect.kind === loss.lost;
+				kind === "tracked" ? effect.kind !== "untracked" : effect.kind === kind;
 			return lost || effect.certainFor === step ? lost : undefined;
 		},
 	};

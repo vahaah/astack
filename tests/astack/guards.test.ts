@@ -1508,7 +1508,7 @@ describe("the clean selection of the work-loss guard", () => {
 		);
 	});
 
-	test("a reset to another tree keeps its paths in the index", () => {
+	function stagedAdditionInOldTree(): string {
 		const dir = untrackedRepo();
 		git(dir, "add", "keep.txt");
 		git(dir, "commit", "-qm", "old");
@@ -1517,6 +1517,28 @@ describe("the clean selection of the work-loss guard", () => {
 		git(dir, "commit", "-qm", "remove");
 		write(dir, { "keep.txt": "new work\n" });
 		git(dir, "add", "keep.txt");
+		return dir;
+	}
+
+	test.each([
+		"git reset -- . && git reset --hard old",
+		"git restore --staged . && git checkout -f old",
+		"git reset -- . && git switch --discard-changes --detach old",
+		"git reset -- . && git checkout old -- .",
+		"git reset -- . && git restore --source=old .",
+	])("the destination overwrites a newly untracked file in %s", (command) => {
+		const dir = stagedAdditionInOldTree();
+		const index = readFileSync(join(dir, ".git/index"));
+		const verdict = destructive.run(shell(command, dir), context(dir));
+		expect(reason(verdict)).toContain(
+			"discards the uncommitted changes in keep.txt.",
+		);
+		expect(readFileSync(join(dir, ".git/index"))).toEqual(index);
+		expect(readFileSync(join(dir, "keep.txt"), "utf8")).toBe("new work\n");
+	});
+
+	test("a reset to another tree keeps its paths in the index", () => {
+		const dir = stagedAdditionInOldTree();
 		const run = (command: string) =>
 			destructive.run(shell(command, dir), context(dir));
 		expect(run("git reset HEAD -- . && git reset --hard").kind).toBe("allow");
@@ -1528,6 +1550,27 @@ describe("the clean selection of the work-loss guard", () => {
 		);
 		expect(run("git reset old -- . && git clean -f").kind).toBe("allow");
 		expect(reason(run("git restore -S -s old . && git restore ."))).toContain(
+			"discards the uncommitted changes in keep.txt.",
+		);
+	});
+
+	test("the default hard reset target leaves untracked files in an empty repo", () => {
+		const dir = mkdtempSync(join(root, "empty-"));
+		initRepo(dir);
+		write(dir, { "local.txt": "local work\n" });
+		expect(
+			destructive.run(shell("git reset --hard", dir), context(dir)).kind,
+		).toBe("allow");
+	});
+
+	test("the default hard reset target overwrites a file removed from the index", () => {
+		const dir = untrackedRepo();
+		git(dir, "add", "keep.txt");
+		git(dir, "commit", "-qm", "new");
+		write(dir, { "keep.txt": "local work\n" });
+		const command = "git reset HEAD^ -- . && git reset --hard";
+		const verdict = destructive.run(shell(command, dir), context(dir));
+		expect(reason(verdict)).toContain(
 			"discards the uncommitted changes in keep.txt.",
 		);
 	});
