@@ -597,15 +597,12 @@ function excludedPaths(
 	return new Set(listed.stdout.toString("utf8").split("\0").filter(Boolean));
 }
 
-function overwrittenPaths(
+function treePaths(
 	git: GitPorts,
 	dir: string,
 	target: string,
-): readonly string[] {
-	const untracked = new Set(
-		changedPaths(git, dir, { lost: "untracked", pathspecs: WHOLE_TREE }),
-	);
-	if (untracked.size === 0) return [];
+): ReadonlySet<string> | undefined {
+	if (target.startsWith("-")) return undefined;
 	const listed = git.gitRun(dir, [
 		...READ_ONLY_GIT,
 		"ls-tree",
@@ -615,11 +612,23 @@ function overwrittenPaths(
 		"--full-tree",
 		target,
 	]);
-	if (!listed.ok) return [...untracked];
-	return listed.stdout
-		.toString("utf8")
-		.split("\0")
-		.filter((path) => untracked.has(path));
+	return listed.ok
+		? new Set(listed.stdout.toString("utf8").split("\0").filter(Boolean))
+		: undefined;
+}
+
+function overwrittenPaths(
+	git: GitPorts,
+	dir: string,
+	target: string,
+): readonly string[] {
+	const untracked = changedPaths(git, dir, {
+		lost: "untracked",
+		pathspecs: WHOLE_TREE,
+	});
+	if (untracked.length === 0) return [];
+	const paths = treePaths(git, dir, target);
+	return paths ? untracked.filter((path) => paths.has(path)) : untracked;
 }
 
 type SessionRepoTest = (root: string) => boolean;
@@ -748,9 +757,32 @@ function recursesSubmodules(ports: Ports, git: GitInvocation): boolean {
 }
 
 type IndexEffect = {
-	readonly kind: "staged" | "unstaged" | "untracked";
+	readonly kind: "staged" | "unstaged" | "untracked" | "unknown";
 	readonly certainFor: ShellStep | undefined;
 };
+
+function restoreSource(
+	args: readonly string[],
+	flags: readonly string[],
+): string | undefined {
+	const source = flags.findLast(
+		(flag) =>
+			flag.startsWith("-s") || isLongForm(flag.split("=")[0] ?? "", "--source"),
+	);
+	if (source === undefined) return undefined;
+	if (source.startsWith("-s") && source.length > 2) return source.slice(2);
+	const equal = source.indexOf("=");
+	return equal >= 0 ? source.slice(equal + 1) : args[args.indexOf(source) + 1];
+}
+
+function indexKind(
+	add: boolean,
+	inTree: boolean | undefined,
+): IndexEffect["kind"] {
+	if (add) return "staged";
+	if (inTree === undefined) return "unknown";
+	return inTree ? "unstaged" : "untracked";
+}
 
 function rememberIndex(
 	step: ShellStep,
@@ -787,10 +819,17 @@ function rememberIndex(
 		return;
 	const unknown =
 		readsPathspecFile(flags) || step.words.some((word) => word.dynamic);
+	const [first, ...rest] = plain;
+	const resetTree =
+		reset &&
+		first !== undefined &&
+		(dashed !== undefined ||
+			first === "HEAD" ||
+			treeishIn(shell.ports.git, git.dir)(first))
+			? first
+			: undefined;
 	const paths =
-		reset && (dashed !== undefined || plain[0] === "HEAD")
-			? (dashed ?? plain.slice(1))
-			: [...plain, ...(dashed ?? [])];
+		resetTree === undefined ? [...plain, ...(dashed ?? [])] : (dashed ?? rest);
 	const tracked = add && hasFlag(flags, "--update", "u");
 	const all =
 		reset ||
@@ -801,6 +840,12 @@ function rememberIndex(
 	if (root === undefined) return;
 	const effects = shell.indexes.get(root) ?? new Map<string, IndexEffect>();
 	const selected = unknown || paths.length === 0 ? WHOLE_TREE : paths;
+	const target =
+		git.sub === "restore" ? restoreSource(git.args, flags) : resetTree;
+	const otherTree = target !== undefined && target !== "HEAD";
+	const entries = otherTree
+		? treePaths(shell.ports.git, git.dir, target)
+		: undefined;
 	const certain =
 		!unknown &&
 		!movesPlace(step) &&
@@ -817,12 +862,11 @@ function rememberIndex(
 		selected,
 	)) {
 		if (path.endsWith("/") || (tracked && index === "?")) continue;
+		const inTree = otherTree
+			? entries?.has(path)
+			: index !== "A" && index !== "?";
 		effects.set(path, {
-			kind: add
-				? "staged"
-				: index === "A" || index === "?"
-					? "untracked"
-					: "unstaged",
+			kind: indexKind(add, inTree),
 			certainFor: certain ? shell.next : undefined,
 		});
 	}
@@ -866,6 +910,7 @@ function withIndex(
 		indexLoss: (path) => {
 			const effect = effects.get(path);
 			if (!effect) return undefined;
+			if (effect.kind === "unknown") return true;
 			const lost =
 				loss.lost === "tracked"
 					? effect.kind !== "untracked"

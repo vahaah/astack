@@ -1480,6 +1480,46 @@ describe("the clean selection of the work-loss guard", () => {
 		);
 	});
 
+	test("a reset to another tree keeps its paths in the index", () => {
+		const dir = untrackedRepo();
+		git(dir, "add", "keep.txt");
+		git(dir, "commit", "-qm", "old");
+		git(dir, "tag", "old");
+		git(dir, "rm", "--cached", "keep.txt");
+		git(dir, "commit", "-qm", "remove");
+		write(dir, { "keep.txt": "new work\n" });
+		git(dir, "add", "keep.txt");
+		const run = (command: string) =>
+			destructive.run(shell(command, dir), context(dir));
+		expect(run("git reset HEAD -- . && git reset --hard").kind).toBe("allow");
+		expect(reason(run("git reset old -- . && git reset --hard"))).toContain(
+			"discards the uncommitted changes in keep.txt.",
+		);
+		expect(reason(run("git reset old && git restore ."))).toContain(
+			"discards the uncommitted changes in keep.txt.",
+		);
+		expect(run("git reset old -- . && git clean -f").kind).toBe("allow");
+		expect(reason(run("git restore -S -s old . && git restore ."))).toContain(
+			"discards the uncommitted changes in keep.txt.",
+		);
+	});
+
+	test("a reset to a tree without a changed file exposes it to clean", () => {
+		const dir = untrackedRepo();
+		git(dir, "add", "keep.txt");
+		git(dir, "commit", "-qm", "new");
+		write(dir, { "keep.txt": "local work\n" });
+		for (const command of [
+			"git reset HEAD^ -- .",
+			"git restore --staged --source=HEAD^ .",
+		]) {
+			const event = shell(`${command} && git clean -f`, dir);
+			expect(reason(destructive.run(event, context(dir)))).toContain(
+				"deletes the untracked files keep.txt.",
+			);
+		}
+	});
+
 	test("a shell glob on add does not protect a nested path from clean", () => {
 		const dir = untrackedRepo();
 		const command = "git add *.txt && git clean -fd";
