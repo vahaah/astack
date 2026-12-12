@@ -13,6 +13,7 @@ import {
 	stateOf,
 	stepTable,
 	stripPeriod,
+	tablePadding,
 } from "./parse.ts";
 import { proseFindings } from "./prose.ts";
 import {
@@ -1427,13 +1428,19 @@ function allowedTable(ctx: Ctx, line: number): boolean {
 	return ctx.plan.sessions.some((session) => stepTable(session)?.line === line);
 }
 
+export function planBytes(plan: Plan): number {
+	return Buffer.byteLength(plan.text, "utf8") - tablePadding(plan.lines);
+}
+
 function largestSections(plan: Plan): string {
 	const sized = plan.sections
 		.map((section) => ({
 			title: section.title,
-			bytes: [`## ${section.title}`, ...section.body.map((line) => line.text)]
-				.map((text) => Buffer.byteLength(`${text}\n`, "utf8"))
-				.reduce((total, size) => total + size, 0),
+			bytes:
+				[`## ${section.title}`, ...section.body.map((line) => line.text)]
+					.map((text) => Buffer.byteLength(`${text}\n`, "utf8"))
+					.reduce((total, size) => total + size, 0) -
+				tablePadding(section.body),
 		}))
 		.sort((a, b) => b.bytes - a.bytes)
 		.slice(0, 3)
@@ -1448,7 +1455,7 @@ function checkLedger(ctx: Ctx, emit: Emit): void {
 	const { plan } = ctx;
 	const lineCount =
 		plan.text.split(/\r?\n/).length - (plan.text.endsWith("\n") ? 1 : 0);
-	const bytes = Buffer.byteLength(plan.text, "utf8");
+	const bytes = planBytes(plan);
 	const index = ctx.tier === "programme";
 	const warnLines = index ? PLAN_CAPS.indexWarnLines : PLAN_CAPS.planWarnLines;
 	const what = index ? "a programme index" : `a ${ctx.tier} plan`;

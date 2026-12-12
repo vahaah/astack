@@ -181,8 +181,13 @@ describe("astack check adr", () => {
 		expect(adr([], root).code).toBe(1);
 	});
 
-	test("[control:adr-cli-template] with --base, a new ADR reads its Terms. from CONTEXT.md, its context from the card and its controls from tests/", () => {
-		const { root } = repo("template");
+	test.each([
+		"tests/export.test.ts",
+		"apps/api/src/export/__tests__/rows.ts",
+		"packages/worker/export.spec.ts",
+		"app/Tests/ExportTests.swift",
+	])("[control:adr-cli-template] a new ADR reads controls from %s", (path) => {
+		const { root } = repo(path.replaceAll("/", "-"));
 		writeFiles(root, {
 			"CONTEXT.md": [
 				"# Billing",
@@ -200,7 +205,7 @@ describe("astack check adr", () => {
 				"A file of rows.",
 				"",
 			].join("\n"),
-			"tests/export.test.ts": `test("${["[control", "export-rows-once]"].join(":")} rows", () => {});\n`,
+			[path]: `test("${["[control", "export-rows-once]"].join(":")} rows", () => {});\n`,
 			"docs/adr/README.md": `${INDEX}| [0002](0002-exports-stream-rows.md) | Exports stream rows | Accepted |\n`,
 			"docs/adr/0002-exports-stream-rows.md": NEW_ADR,
 		});
@@ -213,8 +218,15 @@ describe("astack check adr", () => {
 		expect(adr(["--base", "main"], root).out.split("\n")[0]).toBe(
 			'docs/adr/0002-exports-stream-rows.md:21: Terms. names "Invoice", which CONTEXT.md does not define',
 		);
+		writeFileSync(join(root, "docs/adr/0002-exports-stream-rows.md"), NEW_ADR);
+		git(root, "rm", "-fq", path);
+		writeFiles(root, {
+			"docs/tests/example.test.ts": `[${"control"}:export-rows-once]`,
+			"dist/tests/example.test.ts": `[${"control"}:export-rows-once]`,
+		});
+		git(root, "add", "-A");
+		expect(adr(["--base", "main"], root).out).toContain("no test");
 	});
-
 	test.each([
 		[["--bogus"], "astack check adr: unknown argument --bogus\n"],
 		[["--base"], "astack check adr: --base needs a value\n"],

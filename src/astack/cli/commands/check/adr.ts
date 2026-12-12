@@ -7,6 +7,7 @@ import {
 	treeProblems,
 } from "../../../adr.ts";
 import { glossaryTerms } from "../../../change-proof/admission.ts";
+import { readRepoFile } from "../../../change-proof/candidate.ts";
 import { repoRoot, runGit } from "../../../git.ts";
 import { canonical, readOptional } from "../../../paths.ts";
 import {
@@ -41,13 +42,33 @@ function options(
 }
 
 function testControls(root: string): ReadonlySet<string> {
-	const listed = runGit(root, ["ls-files", "-z", "--", "tests"]);
+	const listed = runGit(root, [
+		"ls-files",
+		"-z",
+		"--cached",
+		"--others",
+		"--exclude-standard",
+	]);
 	const controls = new Set<string>();
 	if (!listed.ok) return controls;
 	for (const path of listed.stdout.toString("utf8").split("\0")) {
-		if (path === "") continue;
-		const text = readOptional(join(root, path)) ?? "";
-		for (const match of text.matchAll(CONTROL)) controls.add(match[1] ?? "");
+		if (
+			/(^|\/)(?:docs|adr|plans|dist|node_modules|upstream|vendor|build)\//i.test(
+				path,
+			)
+		)
+			continue;
+		if (
+			!/(^|\/)(?:tests?|__tests__|specs?)\/|(?:[._-](?:spec|test)|(?:^|\/)test_[^/]+)\.[^/]+$/i.test(
+				path,
+			) &&
+			!/Tests?\.[^/]+$/.test(path)
+		)
+			continue;
+		const file = readRepoFile(root, path);
+		if (file.kind !== "text") continue;
+		for (const match of file.text.matchAll(CONTROL))
+			controls.add(match[1] ?? "");
 	}
 	return controls;
 }
@@ -126,7 +147,7 @@ function run(args: readonly string[], io: Io): number {
 export const command: Command = {
 	name: "adr",
 	summary:
-		"Checks the ADR folder of the plan profile, docs/adr by default. Each ADR file needs one Status line with a known status, and one index row in README.md with its link, title and status, and each row needs one file. A Supersedes, Amends or Amended by: relation needs a back link in the other ADR, and each cited decision needs its heading. With --base, it reads the folder at the merge base of the ref and HEAD. An ADR past Proposed at that base then changes only by a dated > Note or > Amended block, a status move to Superseded by or Deprecated in the header, or its Amended by: line. Its proof subsections and its Domain and effects and Invariant audit parts can change. A new ADR needs the header lines and the five parts of the template, a Terms. line that the glossary resolves, and one domain fence or None. with a reason. Its block passes the card, cap and law rules, and each prop law needs a control under tests/. It prints file:line: message lines and a count line. Exits 0 with no problem, 1 with problems or a base that git cannot read, and 2 for a wrong argument.",
+		"Checks the ADR folder of the plan profile, docs/adr by default. Each ADR file needs one Status line with a known status, and one index row in README.md with its link, title and status, and each row needs one file. A Supersedes, Amends or Amended by: relation needs a back link in the other ADR, and each cited decision needs its heading. With --base, it reads the folder at the merge base of the ref and HEAD. An ADR past Proposed at that base then changes only by a dated > Note or > Amended block, a status move to Superseded by or Deprecated in the header, or its Amended by: line. Its proof subsections and its Domain and effects and Invariant audit parts can change. A new ADR needs the header lines and the five parts of the template, a Terms. line that the glossary resolves, and one domain fence or None. with a reason. Its block passes the card, cap and law rules, and each prop law needs a control in a test file. It prints file:line: message lines and a count line. Exits 0 with no problem, 1 with problems or a base that git cannot read, and 2 for a wrong argument.",
 	usage: "check adr [--base <ref>]",
 	run,
 };

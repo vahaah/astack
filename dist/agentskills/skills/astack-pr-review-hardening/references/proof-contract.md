@@ -156,8 +156,9 @@ A positive result needs complete success, statistics, finish, and temporal recor
 It needs positive distinct-state counts and zero queued states.
 Warnings and errors fail.
 
-The negative control changes one action in a temporary copy.
-It cannot change Init, the specification, an invariant, or a property definition.
+The negative control changes one action per copy. Give one `negative` object or a nonempty array.
+Start the first with the positives. Start the next after each match.
+Keep Init, the specification, invariants and properties intact.
 The original text must match exactly once in that action.
 Deleting a guard is permitted.
 An invariant control needs the exact named violation and a counterexample.

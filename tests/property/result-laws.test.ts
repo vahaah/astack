@@ -68,6 +68,40 @@ describe("the Result helpers keep their laws on generated values and arrows", ()
 		);
 	});
 
+	test("[control:result-effect-order] regrouping preserves the result and ordered writes, and failure skips each later write", () => {
+		fc.assert(
+			fc.property(value, arrow, arrow, arrow, (input, f, g, h) => {
+				const observe = (group: (a: Arrow, b: Arrow, c: Arrow) => Arrow) => {
+					const writes: string[] = [];
+					const logged =
+						(name: string, step: Arrow): Arrow =>
+						(item) => {
+							writes.push(name);
+							return step(item);
+						};
+					const result = group(
+						logged("reserve", f),
+						logged("save", g),
+						logged("publish", h),
+					)(input);
+					return { result, writes };
+				};
+				const left = observe((a, b, c) => kleisli(kleisli(a, b), c));
+				const right = observe((a, b, c) => kleisli(a, kleisli(b, c)));
+				const first = f(input);
+				const second = first.ok ? g(first.value) : first;
+				expect(left).toEqual(right);
+				expect(left.writes).toEqual(
+					!first.ok
+						? ["reserve"]
+						: !second.ok
+							? ["reserve", "save"]
+							: ["reserve", "save", "publish"],
+				);
+			}),
+			RUNS,
+		);
+	});
 	test("[control:result-functor-laws] map keeps identity and composition, and it returns an error unchanged", () => {
 		fc.assert(
 			fc.property(result, (start) => {

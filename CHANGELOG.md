@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+### Composition and proof
+
+- Plan and review each change as a sequence of typed steps. Compare the result, the first error and the order of side effects. Use names and tests to explain intent.
+- `astack check proof --summary` shows effects on each arrow and errors on plan flows. It runs no proof.
+- A manifest accepts one `negative` object or a nonempty array. At R4 each mutation must give its own named violation. Upgrade the CI CLI before you use the array.
+- A branch with an old manifest base gets a warning with both commits. Pass `--base origin/HEAD` for the default branch.
+- `astack check adr` finds controls in nested test folders and tests beside the code.
+
+### Plans and reviews
+
+- `astack session start --base <ref>` overrides plan `base:`. Checkpoints read the recorded branch across worktrees and stop if it is missing.
+- Both plan checks ignore table padding. `astack plan keys` leaves block names in notes alone.
+- Reviews trace type widening and raw input in errors. Companion checks match branch gates with their own exception rows.
+- The guards recognize more read-only commands and GitHub API reads. The hook dispatcher reads repo files through shared ports.
+
 ## 0.4.0
 
 This release makes each code plan name its side effects, and checks compare that record with the code. Proof now scales with risk, the merge guard takes authority only from the owner, and the full check ends in about 40 s.

@@ -5,30 +5,17 @@ Read-only questions have no delivery change to prove.
 The same contract applies to quick work and full plans.
 A profile flag or minimal hook preset cannot disable it.
 
-## Domain first
+## Composition first
 
-Read the affected glossary and context map.
-Use the domain's terms in names and interfaces.
-Name the affected contexts, aggregate ownership, invariants, and effective decisions.
-Create missing domain definitions before implementation.
-Keep the glossary free of progress and generic programming definitions.
-Record a changed architectural choice in a new ADR.
-Preserve superseded decisions and their reasons.
+Name the context, aggregate, invariant, glossary terms and decisions. Record new choices in ADRs.
+Create `.astack/proof/<change>.json` from the [proof contract](../../astack-pr-review-hardening/references/proof-contract.md).
+Link each changed path to an obligation. With no registry, model the change in the manifest.
 
-## One contract
-
-Create `.astack/proof/<change>.json` with the [proof contract](../../astack-pr-review-hardening/references/proof-contract.md).
-It links changed paths, criteria, domain references, composition, abstraction, models, and controls.
-Every changed path needs an obligation. The registry selects the models of each path.
-With no registry, the manifest model must model the change.
-
-Before implementation, state each record of the contract in the internal brief.
-[Category and abstraction](../../astack-pr-review-hardening/references/proof-contract.md#category-and-abstraction) gives the composition rules.
-
-This is an inspectable contract, not a private reasoning transcript.
-Keep production names in the domain language.
-Category notation belongs in the internal record, ADR, model, and law evidence.
-Do not add a runtime FP framework or another layer to repeat the notation.
+Write the typed arrows before code. Compose pure arrows with `o`, and fallible arrows with `>=>`.
+Give each arrow its reads, writes and errors. Keep domain names in code.
+Compare both the result and the ordered effects. Test identity, associativity and the first failure.
+Show which writes survive a partial failure. Test retry and cancellation where each can occur.
+A type check alone cannot prove an effect law.
 
 ## Faithful models
 
@@ -44,10 +31,7 @@ Use `astack check proof --summary` to print the shared intent record.
 Give each code delegate that record, its scope, and the permitted effects.
 The summary is unverified and cannot satisfy a gate.
 
-Each handoff cites the same record and governing ADR decisions.
-It states the current input digest, commands, outcomes, and unfinished obligations.
-A safe pause can report incomplete proof.
-A delivery claim cannot.
+Cite the record, ADR decisions, digest, commands, results and open obligations at handoff.
 
 ## Execute before delivery
 

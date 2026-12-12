@@ -5,12 +5,13 @@ A session is one PR and one integrator run. Its steps are commits.
 ## Start
 
 ```sh
-astack session start <plan> [<session>] [--prefix <name>] [--ultracode]
+astack session start <plan> [<session>] [--base <ref>] [--prefix <name>] [--ultracode]
 ```
 
-- Picks `now` (give the brief in a programme), prints the branch, waves, cadence, grant, owner gates and tracker writes, and saves the record in `<git common dir>/astack/plans/<slug>/session-<handle>.json`.
-- Run tracker writes through Linear MCP or `gh`. Standard moves the ticket to In Progress and assigns it. Programme also posts a claim comment.
-- Before a fan-out, record `git status --porcelain` and `git stash list`. Create the worktree from the default branch and never work on the default branch.
+- Give the brief for a programme. Start picks `now` and saves the branch and base in `<git common dir>/astack/plans/<slug>/session-<handle>.json`.
+- Start from the target branch. `--base` overrides plan `base:`, then `origin/HEAD`. Checkpoints read the recorded branch across worktrees.
+- Run tracker writes through Linear MCP or `gh`. Claim the ticket and post the programme claim.
+- Record `git status --porcelain` and `git stash list` before fan-out. Use a separate worktree.
 
 ## Run each wave
 
@@ -36,7 +37,7 @@ astack session checkpoint <plan> [<session>] --summary <file|-> [--steps 3,4 | -
 
 - `--summary` takes 10 lines or fewer. `--proof` embeds the last 20 lines of the red-green-red log, never its path.
 - Default cadence is per step for 8 steps or fewer and per wave above 8. Chat gets 6 lines or fewer.
-- First checkpoint opens a draft PR (`Part of <keys>` on line 1 when tickets exist) and posts the package there. Later checkpoints post on that PR only (never a second PR or issue comment).
+- Open one draft PR at the first checkpoint. Put `Part of <keys>` first for tickets. Post all checkpoints there.
 - Push before posting.
   Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
   A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.

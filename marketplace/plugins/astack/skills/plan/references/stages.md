@@ -89,7 +89,7 @@ A plan with no code path has no `domain` block.
 1. The lead reads `astack:architect` by path for phases A and B and reads `astack:arena` by path on one-way doors. It examines `design-red-flags.md` and `astack:codebase-design`.
 2. Send testable forks to `prototype/<slug>-<topic>`. Return person-judged forks to main (`astack:mode playbooks/prototype.md`).
 3. End the lead brief with: "Run every nested agent and command in the foreground, never end your turn to wait, and make your final message the report."
-4. Draft `## Domain and effects` with one `domain` fence from `astack check-plan --template=domain` naming the S3 context, aggregates, invariants, capabilities, steps, flows and laws.
+4. Draft `## Domain and effects` with one `domain` fence from `astack check-plan --template=domain`. Compose typed steps into flows. Name each capability and error. For each write, give a law and a failure test. State what a retry may repeat.
 5. Read the sketch through `git -C <worktree>` (never `cd`), hold ratification, and remove the worktree while preserving the branch.
 
 Exit. Compiling sketch, drafted `domain` block for code plans, rationale and sorted questions.

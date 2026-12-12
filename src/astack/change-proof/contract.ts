@@ -232,6 +232,7 @@ export type ChangeProof = {
 	readonly abstraction: AbstractionRelation;
 	readonly model: ModelContract;
 	readonly negative: NegativeControl;
+	readonly additionalNegatives: readonly NegativeControl[];
 	readonly limits: readonly string[];
 };
 
@@ -663,6 +664,19 @@ function readComposition(fields: Fields): Composition {
 	return { kind: "plan", plan: path };
 }
 
+function readControls(
+	fields: Fields,
+): Pick<ChangeProof, "negative" | "additionalNegatives"> {
+	const controls = Array.isArray(fields.value("negative"))
+		? fields.objects("negative", 1, NEGATIVE_KEYS, readNegative)
+		: [];
+	const [first, ...additionalNegatives] = controls;
+	return {
+		negative: first ?? fields.object("negative", NEGATIVE_KEYS, readNegative),
+		additionalNegatives,
+	};
+}
+
 function readProof(fields: Fields): ChangeProof {
 	if (fields.value("version") !== 1) fields.fail("version", "must be 1");
 	return {
@@ -796,7 +810,7 @@ function readProof(fields: Fields): ChangeProof {
 			}),
 		),
 		model: fields.object("model", MODEL_KEYS, readModel),
-		negative: fields.object("negative", NEGATIVE_KEYS, readNegative),
+		...readControls(fields),
 		limits: fields.texts("limits", 1),
 	};
 }
@@ -1049,7 +1063,14 @@ export function parseChangeProof(text: string): Result<ChangeProof, Rejection> {
 				: undefined,
 		],
 		["controls", scopeProblem(proof)],
-		["model", modelProblem(proof.model, proof.negative)],
+		[
+			"model",
+			firstOf(
+				[proof.negative, ...proof.additionalNegatives].map(
+					(control) => () => modelProblem(proof.model, control),
+				),
+			),
+		],
 	];
 	for (const [stage, problem] of checks)
 		if (problem !== undefined) return rejection(stage, problem);

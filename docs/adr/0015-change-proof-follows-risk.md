@@ -117,6 +117,8 @@ Below R4 no Java process starts, and the manifest model gets only its static pla
 ADR 0005 D3 and its controls apply to each model run at R4.
 The manifest negative stays the one model mutation of a change.
 
+> Amended 2026-12-12: The negative phase of D3 and D5 accepts one manifest control or a nonempty list. Check each control against a fresh copy in list order. Stop at the first mismatch. Keep one positive and one restored run per model. Registry entries keep one control.
+
 ### D6. The gate reads the registry at the diff base and in the tree
 
 A registry diff runs each model of both sides.

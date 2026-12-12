@@ -145,7 +145,8 @@
 				"proof-valid-triple",
 				"proof-restored-run",
 				"proof-release-history",
-				"proof-run-order"
+				"proof-run-order",
+				"proof-negatives"
 			]
 		},
 		{
@@ -188,7 +189,7 @@
 		},
 		{
 			"criterion": "CP-07",
-			"controls": ["proof-category-arrows"]
+			"controls": ["proof-category-arrows", "proof-effect-order"]
 		},
 		{
 			"criterion": "CP-08",
@@ -881,7 +882,7 @@
 		},
 		{
 			"criterion": "RL-MONAD",
-			"controls": ["result-monad-laws"]
+			"controls": ["result-monad-laws", "result-effect-order"]
 		},
 		{
 			"criterion": "RL-FUNCTOR",
@@ -1266,6 +1267,18 @@
 		{
 			"criterion": "HANDOFF-COUNT",
 			"controls": ["handoff-names-no-count"]
+		},
+		{
+			"criterion": "SESSION-TARGET",
+			"controls": ["session-target"]
+		},
+		{
+			"criterion": "PLAN-SIZE",
+			"controls": ["plan-size"]
+		},
+		{
+			"criterion": "PLAN-KEY",
+			"controls": ["plan-key"]
 		}
 	]
 }

@@ -11,6 +11,21 @@ const EXPORT = "docs/plans/member-export.md";
 const INDEX = "docs/plans/data-platform/index.md";
 
 describe("astack plan keys", () => {
+	test("[control:plan-key] a block key changes only its milestone row, even when a note starts with its handle", () => {
+		const note = "- B02 needs a decision.";
+		const keys = new Map([["data-platform/B02", "#32"]]);
+		const index = fixture(`repo/${INDEX}`).replace(
+			"## Goal",
+			`## Goal\n\n${note}`,
+		);
+		const result = writeKeys(index, "data-platform", keys);
+		expect(result.text).toContain(`${note}\n`);
+		expect(result.text).toContain("Brief. stub. Ticket. #32.");
+		expect(writeKeys(note, "data-platform", keys)).toEqual({
+			text: note,
+			applied: [],
+		});
+	});
 	test("writes keys into Ticket lines, block lines, questions and the frontmatter", () => {
 		const index = fixture(`repo/${INDEX}`);
 		const keys = new Map([

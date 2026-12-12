@@ -120,7 +120,7 @@ export function listValue(value: string): string[] {
 		.filter(Boolean);
 }
 
-export function splitRow(text: string): string[] {
+function rawCells(text: string): string[] {
 	const cells: string[] = [];
 	let current = "";
 	let inCode = false;
@@ -128,20 +128,44 @@ export function splitRow(text: string): string[] {
 	for (let i = 0; i < body.length; i++) {
 		const c = body[i];
 		if (c === "\\" && body[i + 1] === "|") {
-			current += "|";
+			current += "\\|";
 			i++;
 		} else if (c === "`") {
 			inCode = !inCode;
 			current += c;
 		} else if (c === "|" && !inCode) {
-			cells.push(current.trim());
+			cells.push(current);
 			current = "";
 		} else {
 			current += c;
 		}
 	}
-	cells.push(current.trim());
+	cells.push(current);
 	return cells;
+}
+
+export function splitRow(text: string): string[] {
+	return rawCells(text).map((cell) => cell.trim().replaceAll("\\|", "|"));
+}
+
+export function tablePadding(lines: readonly Line[]): number {
+	let padding = 0;
+	let row = 0;
+	for (const line of lines) {
+		if (line.code || !line.text.trimStart().startsWith("|")) {
+			row = 0;
+			continue;
+		}
+		row++;
+		const separator = row === 2 && SEPARATOR_ROW.test(line.text.trim());
+		for (const cell of rawCells(line.text)) {
+			const content = cell.trim();
+			padding += Buffer.byteLength(cell) - Buffer.byteLength(content);
+			if (separator && /^:?-{4,}:?$/.test(content))
+				padding += content.replaceAll(":", "").length - 3;
+		}
+	}
+	return padding;
 }
 
 const SEPARATOR_ROW = /^\|?[\s:|-]+\|?$/;

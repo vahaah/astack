@@ -618,20 +618,20 @@ describe("plan hooks", () => {
 			);
 		const header = `astack check-plan finds 1 new problem in ${EXPORT} after this edit.`;
 		const run = `Run astack check-plan ${EXPORT} before the plan goes active.`;
-		expect(change(sized(182), sized(183))).toEqual(
+		expect(change(sized(184), sized(185))).toEqual(
 			note(
 				[
 					header,
-					"1: note: 24594 bytes, more than the 24576 bytes of a standard plan. Move file:line detail into the step hand-in",
+					"1: note: 24668 bytes, more than the 24576 bytes of a standard plan. Move file:line detail into the step hand-in",
 					`1 earlier finding remains. ${run}`,
 				].join("\n"),
 			),
 		);
-		expect(change(sized(183), sized(184))).toEqual(ALLOW);
+		expect(change(sized(185), sized(186))).toEqual(ALLOW);
 		expect(
 			change(
-				sized(183),
-				sized(183, "- The old bench ran at commit 8e7d6c5 on trunk.\n"),
+				sized(185),
+				sized(185, "- The old bench ran at commit 8e7d6c5 on trunk.\n"),
 			),
 		).toEqual(
 			note(

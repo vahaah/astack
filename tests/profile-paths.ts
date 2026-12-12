@@ -47,15 +47,6 @@ export function projectOf(path: string): string {
 		: (relative(projects, absolute).split(sep)[0] ?? "");
 }
 
-export function profileOf(name: string): string {
-	const path = scanProjectDirs
-		.map((dir) => join(dir, name, reviewProfileName))
-		.find((candidate) => existsSync(candidate));
-	if (path === undefined)
-		throw new Error(`no scanned companion holds a profile of ${name}`);
-	return path;
-}
-
 const ownerTests =
 	ownerCompanion === undefined ? "" : companionPaths(ownerCompanion).tests;
 
@@ -105,11 +96,12 @@ export type DescribesOnly = {
 	readonly reason: string;
 };
 
+type Located<T> = T & { readonly paths: readonly string[] };
 export type ScanRows = {
-	readonly sharedServices: readonly SharedService[];
-	readonly stacks: readonly StackRow[];
-	readonly tiedResets: readonly TiedReset[];
-	readonly sharedTargets: readonly SharedTarget[];
+	readonly sharedServices: readonly Located<SharedService>[];
+	readonly stacks: readonly Located<StackRow>[];
+	readonly tiedResets: readonly Located<TiedReset>[];
+	readonly sharedTargets: readonly Located<SharedTarget>[];
 	readonly describesOnly: readonly DescribesOnly[];
 };
 
@@ -143,7 +135,10 @@ function text(row: Fields, key: string): string | undefined {
 }
 
 function scanRowsOf(companion: Companion): ScanRows {
-	const file = companionPaths(companion).profileScan;
+	const { projects, profileScan: file } = companionPaths(companion);
+	const paths = profilesUnder(projects).map((path) => resolve(repoRoot, path));
+	const forProject = (name: string) =>
+		paths.filter((path) => projectOf(path) === name);
 	const data: unknown = existsSync(file)
 		? JSON.parse(readFileSync(file, "utf8"))
 		: {};
@@ -155,7 +150,7 @@ function scanRowsOf(companion: Companion): ScanRows {
 			);
 			return profile === undefined || port === undefined || why === undefined
 				? undefined
-				: { profile, port, why };
+				: { paths: forProject(profile), profile, port, why };
 		}),
 		stacks: rowsOf(data, "stacks", file, (row) => {
 			const [profile, stack, why] = ["profile", "stack", "why"].map((key) =>
@@ -170,7 +165,16 @@ function scanRowsOf(companion: Companion): ScanRows {
 				!isStrings(watch) ||
 				!isStrings(ports)
 				? undefined
-				: { profile, stack, reset, oneJob, watch, ports, why };
+				: {
+						paths: forProject(profile),
+						profile,
+						stack,
+						reset,
+						oneJob,
+						watch,
+						ports,
+						why,
+					};
 		}),
 		tiedResets: rowsOf(data, "tiedResets", file, (row) => {
 			const [profile, gate, check, proof] = [
@@ -184,7 +188,7 @@ function scanRowsOf(companion: Companion): ScanRows {
 				check === undefined ||
 				proof === undefined
 				? undefined
-				: { profile, gate, check, proof };
+				: { paths: forProject(profile), profile, gate, check, proof };
 		}),
 		sharedTargets: rowsOf(data, "sharedTargets", file, (row) => {
 			const [profile, gate, target, decision] = [
@@ -198,7 +202,7 @@ function scanRowsOf(companion: Companion): ScanRows {
 				target === undefined ||
 				decision === undefined
 				? undefined
-				: { profile, gate, target, decision };
+				: { paths: forProject(profile), profile, gate, target, decision };
 		}),
 		describesOnly: rowsOf(data, "describesOnly", file, (row) => {
 			const [path, line, reason] = ["path", "line", "reason"].map((key) =>

@@ -22,5 +22,5 @@ Read this card after `SKILL.md` for every delegate run.
    Never open, merge or close a PR unless the brief tells you to.
 
 5. Load `astack-coding-rules` before your first code edit.
-   Change only the files that your brief assigns.
+   Trace effects in order. Test failure before each write. Use names and tests in place of comments. Stay within scope.
    Return the changed files, the measured gate counts, the ChangeProof fields and each open obligation.

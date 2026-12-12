@@ -67,6 +67,59 @@ function json(args: readonly string[], cwd = repo) {
 }
 
 describe("astack session", () => {
+	test("[control:session-target] a session starts at the target fork and packages the recorded worktree from another checkout", () => {
+		const root = freshRepo(dirs);
+		git(root, "update-ref", "refs/remotes/origin/HEAD", "HEAD");
+		git(root, "checkout", "-qb", "v2");
+		writeFileSync(join(root, "prior.txt"), "prior");
+		commitAll(root, "prior target work");
+		const base = git(root, "rev-parse", "HEAD");
+		const file = join(root, EXPORT);
+		writeFileSync(
+			file,
+			readFileSync(file, "utf8").replace(
+				"tier: standard",
+				"tier: standard\nbase: v2",
+			),
+		);
+		const start = json(["start", EXPORT, "--prefix", "sam"], root);
+		expect(start.record.base).toBe(base);
+		const args = ["checkpoint", EXPORT, "--summary", summary];
+		const missing = run(session.run, args, root);
+		expect(missing.code).toBe(2);
+		expect(missing.err).toContain(start.record.branch);
+		const work = join(root, "work");
+		git(root, "worktree", "add", "-q", "-b", start.record.branch, work, base);
+		writeFileSync(join(work, "one.txt"), "one");
+		commitAll(work, "S1 step 1 first change");
+		const checkpoint = json(args, root);
+		expect(checkpoint.text).toContain("one.txt");
+		expect(checkpoint.text).not.toContain("prior.txt");
+		expect(checkpoint.record.checkpoints[0].head).toBe(
+			git(work, "rev-parse", "--short", "HEAD"),
+		);
+		writeFileSync(join(work, "two.txt"), "two");
+		commitAll(work, "S1 step 2 second change");
+		const second = json(args, work);
+		expect(second.text).toContain("two.txt");
+		expect(second.text).not.toContain("one.txt");
+	});
+	test("an explicit base overrides the plan and a missing base refuses to start", () => {
+		const root = freshRepo(dirs);
+		const file = join(root, EXPORT);
+		writeFileSync(
+			file,
+			readFileSync(file, "utf8").replace(
+				"tier: standard",
+				"tier: standard\nbase: gone",
+			),
+		);
+		expect(run(session.run, ["start", EXPORT], root).code).toBe(2);
+		expect(run(session.run, ["start", EXPORT, "--base"], root).code).toBe(2);
+		expect(json(["start", EXPORT, "--base", "HEAD"], root).record.base).toBe(
+			git(root, "rev-parse", "HEAD"),
+		);
+	});
 	test("start names the branch, claims the ticket and saves a record in the git dir", () => {
 		const out = json(["start", EXPORT, "--prefix", "sam", "--ultracode"]);
 		expect(out.record).toMatchObject({
@@ -146,6 +199,7 @@ describe("astack session", () => {
 		const dirs2: string[] = [];
 		const other = freshRepo(dirs2);
 		json(["start", EXPORT, "--prefix", "sam"], other);
+		git(other, "checkout", "-qb", "sam/abc-120/member-export");
 		json(["checkpoint", EXPORT, "--summary", summary], other);
 		const again = run(session.run, ["start", EXPORT, "--prefix", "sam"], other);
 		expect(again.out).toContain(
@@ -155,6 +209,7 @@ describe("astack session", () => {
 	});
 
 	test("checkpoint packages one step, opens a draft PR first, and keeps chat to 6 lines", () => {
+		git(repo, "checkout", "-qb", "sam/abc-120/member-export");
 		writeFileSync(join(repo, "src.txt"), "one\n");
 		commitAll(repo, "step 1");
 		const out = json([
@@ -325,6 +380,7 @@ describe("astack session", () => {
 		const dirs2: string[] = [];
 		const other = freshRepo(dirs2);
 		json(["start", EXPORT, "--prefix", "sam"], other);
+		git(other, "checkout", "-qb", "sam/abc-120/member-export");
 		const refused = run(session.run, ["checkpoint", EXPORT], other);
 		expect(refused.code).toBe(2);
 		expect(refused.err).toContain("give --summary");
@@ -384,6 +440,7 @@ describe("astack session", () => {
 			["start", EXPORT, "--prefix", "sam", "--ultracode"],
 			other,
 		);
+		git(other, "checkout", "-qb", start.record.branch);
 		texts.push(start.text);
 		for (const step of ["1", "2", "3"]) {
 			writeFileSync(join(other, `s${step}.txt`), `${step}\n`);

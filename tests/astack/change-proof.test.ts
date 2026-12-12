@@ -270,7 +270,7 @@ const VIOLATION = {
 };
 const EVIDENCE: ModelEvidence = {
 	positive: ok(COUNTS),
-	negative: ok(VIOLATION),
+	negatives: [VIOLATION],
 	restored: ok(COUNTS),
 };
 const SNAPSHOT: Snapshot = {
@@ -306,8 +306,7 @@ const ADMITTED: Admitted = {
 		{
 			name: "Gate",
 			positive: COUNTS,
-			negative: VIOLATION,
-			action: "Admit",
+			negatives: [{ violation: VIOLATION, action: "Admit" }],
 			restored: COUNTS,
 		},
 	],
@@ -533,6 +532,35 @@ describe("rung admission", () => {
 		]);
 	});
 
+	test("admission refuses a missing or misordered second violation", () => {
+		const second = {
+			...proof.negative,
+			action: "Expire",
+			original: "fresh' = FALSE",
+			replacement: "fresh' = 2",
+			expect: { kind: "invariant" as const, name: "TypeOK" },
+		};
+		const multiple = { ...proof, additionalNegatives: [second] };
+		for (const negatives of [[VIOLATION], [VIOLATION, VIOLATION]]) {
+			expect(
+				admitChangeProof(
+					multiple,
+					facts(SNAPSHOT, [{ ...EVIDENCE, negatives }]),
+				),
+			).toMatchObject({ ok: false, error: { stage: "countermodel" } });
+		}
+		expect(
+			admitChangeProof(
+				multiple,
+				facts(SNAPSHOT, [
+					{
+						...EVIDENCE,
+						negatives: [VIOLATION, { ...VIOLATION, name: "TypeOK" }],
+					},
+				]),
+			).ok,
+		).toBe(true);
+	});
 	test("[control:rl-admit-r4] at R4 each selected model needs a full triple, and a failed restored run of the second model stops", () => {
 		const failed = {
 			...EVIDENCE,
@@ -559,8 +587,7 @@ describe("rung admission", () => {
 					{
 						name: "Lock",
 						positive: COUNTS,
-						negative: VIOLATION,
-						action: "Close",
+						negatives: [{ violation: VIOLATION, action: "Close" }],
 						restored: COUNTS,
 					},
 				],

@@ -1,8 +1,6 @@
 # Coding
 
-When the astack plugin is installed, load `astack:coding-rules` with the Skill tool before you write, change or review code. The session that owns the ticket also runs the daily workflow of `astack:coding-guide`.
-
-These rules hold in every repo, with or without the astack plugin. Tickets follow `/astack:write-ticket`, and docs and PR bodies follow `/astack:write-docs`.
+Apply these rules in every repo. Before code or review, load `astack:coding-rules` when installed. The ticket owner runs `astack:coding-guide`. Use `/astack:write-ticket` for tickets and `/astack:write-docs` for docs and PRs.
 
 ## Change
 
@@ -14,6 +12,14 @@ These rules hold in every repo, with or without the astack plugin. Tickets follo
 
 - Reproduce the failure first, then fix its cause and every instance of the same pattern inside the scope fence.
 - These are not fixes: a guard where it crashed, a catch that swallows the error, `as any`, `!` and a suppression. A retry, a sleep, a longer timeout, a skipped test, a weaker assertion and a regenerated snapshot are not fixes either. A new gate's baseline or ignore list of current findings is a suppression too. Fix them, or ask once with the count and an expand, migrate, contract plan.
+
+## Composition and side effects
+
+- Type each step. List reads, writes, clock, network and process calls in order.
+- Compose pure functions directly. Pass only success to the next step. Keep the first error.
+- Test identity and associativity against both result and ordered effects. Never reorder writes on that basis.
+- Fail before and after a write. Check what persists and what a retry repeats.
+- Link invariants to tests and model actions. State bounds and show a counterexample.
 
 ## Types and edges
 
@@ -29,14 +35,15 @@ These rules hold in every repo, with or without the astack plugin. Tickets follo
 
 ## Tests and gates
 
-- Call the code as its users do and assert the exact result. A test that still passes when the subject returns `undefined` is wrong. Put intent in the test name.
-- Write a test only for a behaviour that a plausible defect breaks and that no other test guards. Test one case for each equivalence class, plus its boundaries, not one row for each member of a class. A small module needs a few tests, not dozens.
-- Do not test what the compiler, a schema or the framework guarantees. Do not test a restated constant, a getter, a pass-through or a type guard over each member of a union. Delete a test that cannot fail for a real defect.
-- A mutant that survives needs a new test only when a developer can make that defect by mistake. A reviewer who asks for a test names that defect.
-- A bug fix starts with a check that fails for the reported reason. Use a test when a cheap, correct seam exists, else a script or a saved transcript of the failing run. A review or hardening finding follows the same rule. Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings. Never commit a transcript. A feature slice starts with a failing test at a seam the plan, the ticket or the user agreed. With none agreed, ask the user, or when nobody can answer, take one from the ticket and name it in the PR or your report.
-- Run the repo's gates: lint, typecheck, tests, and doc checks where present. Report what ran, with counts, and what did not.
+- Call the public interface. Assert the exact result. Name the behavior in the test.
+- Cover plausible defects once per class and test the boundaries. Skip guarantees of tooling, getters, pass-throughs and restated constants.
+- For a surviving mutant or a review request, name the realistic defect before adding a test.
+- For bugs and review findings, use a test at a cheap seam, else a script or transcript. Never commit transcripts. Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings.
+- Start features with a failing test at the agreed seam. Ask for a missing seam. If nobody can answer, name the ticket seam in the report.
+- Run lint, types, tests and doc checks. Report counts and skips.
 
 ## Comments
 
+- Write no comments by default. Use names, types, tests and ADRs.
 - The comments rule decides which comments stay. Never shorten a comment to pass the hook.
 - A kept comment takes at most 2 lines, or 12 for a doc comment on a public API. A legal or license header keeps its full text and has no length limit. A public API is an export that other packages import from its package's entry point, or an HTTP or RPC route that clients call. Put a longer reason in a name, a type, a test or an ADR.

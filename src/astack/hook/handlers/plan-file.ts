@@ -3,6 +3,7 @@ import {
 	checkPlan,
 	denyBytes,
 	isRegisterHeader,
+	planBytes,
 	STATUS_LINE,
 	tierOf,
 } from "../../plan/check.ts";
@@ -37,13 +38,12 @@ function addedRegister(plan: Plan, previous: ReadonlySet<string>): boolean {
 export function denyReasons(
 	plan: Plan,
 	previous: ReadonlySet<string>,
-	after: string,
 ): string[] {
 	const added = plan.lines.filter(
 		(line) => !line.code && !previous.has(line.text.trim()),
 	);
 	const reasons: string[] = [];
-	const bytes = Buffer.byteLength(after, "utf8");
+	const bytes = planBytes(plan);
 	const cap = denyBytes(tierOf(plan));
 	if (bytes > cap)
 		reasons.push(
@@ -110,7 +110,7 @@ function planVerdict(
 	const previous = new Set(
 		(before ?? "").split(/\r?\n/).map((line) => line.trim()),
 	);
-	const reasons = denyReasons(plan, previous, after);
+	const reasons = denyReasons(plan, previous);
 	if (reasons.length > 0)
 		return deny(
 			`astack blocked this plan edit. ${reasons.join(" Also, ")} The astack:plan skill has the rules in references/template.md.`,

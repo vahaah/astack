@@ -21,8 +21,13 @@ import {
 	git,
 	LADDER_FILES,
 	ladderRepo,
+	PLAN_BLOCK,
+	PLAN_FILES,
+	PLAN_RECORD,
 	PROOF_FILES,
 	type Proof,
+	planProofRepo,
+	planText,
 	proofRepo,
 	SLOW_GATE_TLA,
 	scratchDir,
@@ -134,6 +139,93 @@ function starts(home: string): Readonly<Record<string, number>> {
 }
 
 describe("astack check proof", () => {
+	test(
+		"[control:proof-negatives] each mutation starts from the original and must fail its own invariant",
+		() => {
+			const repo = proofRepo(scratch);
+			const path = join(repo.root, ".astack/proof.json");
+			const manifest: Proof = JSON.parse(readFileSync(path, "utf8"));
+			const second = {
+				...manifest.negative,
+				action: "Reject",
+				original: `status' = "rejected"`,
+				replacement: `status' = "invalid"`,
+				defect: "Rejection stores an unknown status",
+				expect: { kind: "invariant", name: "TypeOK" },
+			};
+			const write = (negative: unknown) =>
+				writeFileSync(path, JSON.stringify({ ...manifest, negative }));
+			write([]);
+			expect(proof(repo.root).code).toBe(2);
+			write([manifest.negative, { ...second, original: "missing" }]);
+			expect(proof(repo.root).out).toContain("occurs 0 times");
+			write([manifest.negative, second]);
+			expect(proof(repo.root, ["--summary"]).out).toContain(
+				"Reject expects invariant TypeOK",
+			);
+			const success = proof(repo.root);
+			expect(success.out).toContain("negative: Admit violates AdmitFresh");
+			expect(success.out).toContain("negative: Reject violates TypeOK");
+			expect(success.out.match(/^positive:/gm)).toHaveLength(1);
+			expect(success.out.match(/^restored:/gm)).toHaveLength(1);
+			expect(success.code).toBe(0);
+			write([
+				manifest.negative,
+				{ ...second, expect: manifest.negative.expect },
+			]);
+			const wrong = proof(repo.root);
+			expect(wrong.out).toContain(
+				"violated TypeOK, not the expected invariant AdmitFresh",
+			);
+			expect(wrong.out).not.toContain("ok: proof");
+			expect(wrong.code).toBe(1);
+		},
+		heavyTestTimeout,
+	);
+
+	test("the plan summary traces capabilities and errors on each flow without a witness run", () => {
+		const text = planText(
+			PLAN_BLOCK.replace(
+				"Text -> Gate",
+				"Text -> Eff<Store.read, Missing, Gate>",
+			).replace("Gate -> Admitted", "Gate -> Eff<Store.write, Busy, Admitted>"),
+		);
+		const repo = planProofRepo(scratch, () => {}, {
+			...PLAN_FILES,
+			[PLAN_RECORD]: text,
+		});
+		const summary = proof(repo.root, ["--summary"]);
+		expect(summary.out).toContain(
+			"parseGate [Store.read] >=> admitGate [Store.write]",
+		);
+		expect(summary.out).toContain("errors Missing, Busy");
+		expect(summary.out).toContain("UNVERIFIED");
+	});
+	test("[control:proof-effect-order] the summary shows the effect sequence, including repeated writes", () => {
+		const repo = proofRepo(scratch);
+		const path = join(repo.root, ".astack/proof.json");
+		const manifest: Proof = JSON.parse(readFileSync(path, "utf8"));
+		const arrows = manifest.category.arrows.map((arrow) => ({
+			...arrow,
+			effects:
+				arrow.name === "parse"
+					? ["fs-read", "fs-write"]
+					: ["network", "fs-write"],
+		}));
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...manifest,
+				category: { ...manifest.category, arrows },
+			}),
+		);
+		const summary = proof(repo.root, ["--summary"]);
+		expect(summary.out).toContain(
+			"parse [fs-read, fs-write] >=> admit [network, fs-write]",
+		);
+		expect(summary.out).toContain("UNVERIFIED");
+	});
+
 	test.each(["check proof", "check-proof"])(
 		"[control:proof-valid-triple] [control:rl-legacy] %s admits a valid proof after a fresh positive, the named negative and an unchanged positive TLC run, with the output of a repo with no registry",
 		(name) => {
@@ -739,7 +831,17 @@ describe("astack check proof", () => {
 			git(repo.root, "update-ref", "refs/remotes/origin/main", moved);
 			git(repo.root, "checkout", "-q", "main");
 			git(repo.root, "merge", "-q", "--no-edit", "trunk");
-			expect(proof(repo.root).out).toBe(
+			git(
+				repo.root,
+				"symbolic-ref",
+				"refs/remotes/origin/HEAD",
+				"refs/remotes/origin/main",
+			);
+			const implicit = proof(repo.root);
+			expect(implicit.err).toContain(repo.base);
+			expect(implicit.err).toContain(moved);
+			expect(implicit.err).toContain("--base origin/HEAD");
+			expect(implicit.out).toBe(
 				"stop: proof controls: no scope row covers the changed path README.md\n",
 			);
 			const run = proof(repo.root, ["--base", "origin/main"]);

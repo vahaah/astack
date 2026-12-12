@@ -11,10 +11,8 @@ Plan the work in the user's request, or resume the plan it names.
 The owner decides, and you find facts and design contested shapes against `astack-principles`.
 This skill writes a plan and never builds code.
 
-Each fact has one home.
-The plan holds structure and the domain record, and the tracker holds status and comments.
-ADRs and the glossary hold durable facts, and the trail holds decision reasons.
-`astack check-plan` proves the structure, and the last PR deletes the plan.
+The plan holds structure and the domain record. The tracker holds status. Keep decisions in ADRs and terms in the glossary.
+Run `astack check-plan`. Delete the plan in the last PR.
 
 ## Units and delivery
 

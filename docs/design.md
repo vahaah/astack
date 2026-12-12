@@ -169,6 +169,7 @@ With `--base <ref>`, the diff starts at the merge base, and the manifest base mu
 It links DDD contracts, internal category notation, effective ADRs, formal models, and implementation controls.
 The proof gate stays independent of hook quality profiles.
 ADRs connect function signatures, laws, formal claims, abstraction relations, and executable controls.
+The manifest accepts one negative control or a nonempty array. At R4 each mutation starts from the original model. Each must give its named violation.
 Model evidence does not establish private reasoning or full implementation correctness.
 
 | Owner words | Route |
@@ -262,7 +263,7 @@ The caps fit the owner's real plans. Fixtures with the size and shape of three r
 | programme index | over 250 lines or 15 live D rows | over 16 KB |
 | hand-off comment | over 4 lines | none |
 
-- The standard tier has no row cap. The byte cap controls bloat.
+- The standard tier has no row cap. The byte cap excludes outer cell padding and extra separator dashes in Markdown tables.
 - In a file with `plan:` frontmatter, the hook denies only four edits. These are a result over the deny cap, an added checkbox line, an added `Status:` line and a register table. Each other finding that the edit adds is a note.
 - A hook note flags dates, PR numbers and a "Current wave" block in AGENTS.md and CLAUDE.md.
 
@@ -271,6 +272,8 @@ The caps fit the owner's real plans. Fixtures with the size and shape of three r
 A programme closes when its last milestone exits, and close deletes `docs/plans/<slug>/` but keeps ADRs and the glossary. `astack release` will run a milestone exit with the gates on a fresh stack, the persona journeys and the demo. It is deferred (section 3). One re-grill round of 7 questions or fewer follows. The last session of a block moves durable facts to ADRs or tests and deletes the brief. An open decision is an issue with an interim default and the fields Question, Interim default, Other answer and cost, Binds and Decide by. `Settled` is `user R<n>`, `delegated`, `evidence` or `default`.
 
 `astack session start|checkpoint|handoff|resume|stale` prints the branch `<prefix>/<key>/<slug>`, the claim, the checkpoint package, the hand-off and the resume prompt. Each write comes out as a write plan, and tracker reads come as JSON on stdin. The resume prompt names the plan, branch, PR and next step, and it asks for ultracode when the session used workflows. The session CLI is a new build [reuse]. `astack board` is a read-only view of the startable frontier, and it never enters git. It lists the PRs to drain first and the active sessions. It lists the frontier with the longest tail first, and the launches under the WIP cap of 5. It names the blocks whose brief comes next. The P50 and P85 forecast and Grok Bot routines wait for a first real use.
+
+Session start takes the merge base of HEAD and the target. The target comes from `--base`, plan `base:` or `origin/HEAD`, in that order. Each checkpoint reads the recorded branch. If that branch is missing, the command stops before it changes the record.
 
 The plan and session contracts are these.
 1. Handles `M<n>`, `B<nn>`, `B<nn>/S<n>` and `D<n>` are legal in plans, trackers, PR titles and commit subjects. The comment hook still denies them in code.

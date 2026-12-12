@@ -843,7 +843,7 @@ function blockProblems(
 		if (law.check?.kind === "prop" && !facts.controls.has(law.check.control))
 			problem(
 				law.line,
-				`law ${law.id} cites control:${law.check.control}, which no test under tests/ declares`,
+				`law ${law.id} cites control:${law.check.control}, which no test file declares`,
 			);
 	return problems;
 }

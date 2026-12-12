@@ -46,7 +46,10 @@ export type ModelPlan = {
 	readonly moduleFile: string;
 	readonly configFile: string;
 	readonly positive: readonly ModelFile[];
-	readonly negative: readonly ModelFile[];
+	readonly mutations: readonly {
+		readonly control: NegativeControl;
+		readonly files: readonly ModelFile[];
+	}[];
 	readonly config: TlcConfig;
 	readonly actions: ReadonlySet<string>;
 };
@@ -382,6 +385,7 @@ export function planModel(
 	model: ModelContract,
 	negative: NegativeControl,
 	inputs: ModelInputs,
+	additionalNegatives: readonly NegativeControl[] = [],
 ): Result<ModelPlan, string> {
 	const read = [
 		readModule(model.module, inputs.module),
@@ -437,13 +441,6 @@ export function planModel(
 				? "the model uses WF_ or SF_, so model.fairness must state it"
 				: "model.fairness states fairness, but the model uses no WF_ or SF_",
 		);
-	const target = [...modules.values()].find(
-		(module) => module.path === negative.file,
-	);
-	if (target === undefined)
-		return err(`negative.file ${negative.file} is not a model module`);
-	const mutated = mutate(target, negative, config.value);
-	if (!mutated.ok) return mutated;
 	const positive: ModelFile[] = [
 		...[...modules.values()].map((module) => ({
 			fileName: fileName(module.path),
@@ -451,6 +448,24 @@ export function planModel(
 		})),
 		{ fileName: fileName(model.config), text: inputs.config },
 	];
+	const mutations = [];
+	for (const control of [negative, ...additionalNegatives]) {
+		const target = [...modules.values()].find(
+			(module) => module.path === control.file,
+		);
+		if (!target)
+			return err(`negative.file ${control.file} is not a model module`);
+		const mutated = mutate(target, control, config.value);
+		if (!mutated.ok) return mutated;
+		mutations.push({
+			control,
+			files: positive.map((file) =>
+				file.fileName === fileName(control.file)
+					? { fileName: file.fileName, text: mutated.value }
+					: file,
+			),
+		});
+	}
 	const actions = new Set(
 		[...modules.values()].flatMap((module) =>
 			[...module.definitions]
@@ -462,11 +477,7 @@ export function planModel(
 		moduleFile: fileName(model.module),
 		configFile: fileName(model.config),
 		positive,
-		negative: positive.map((file) =>
-			file.fileName === fileName(negative.file)
-				? { fileName: file.fileName, text: mutated.value }
-				: file,
-		),
+		mutations,
 		config: config.value,
 		actions,
 	});

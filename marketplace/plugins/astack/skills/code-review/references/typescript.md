@@ -1,29 +1,19 @@
 # Review TypeScript and TSX
 
-Use this checklist for TypeScript code and its callers.
-Apply the repo's rules and `astack:coding-rules` first.
-Review the changed behavior against the requested base and head.
+Apply repo rules and `astack:coding-rules` first.
 
 ## Input and type contracts
 
-- Trace external values into their parser before internal code uses them.
-- Make sure schema output owns its TypeScript type.
-- Exercise invalid input, optional fields, and empty collections where the change reaches them.
-- Trace each union branch and its exhaustive result.
-- Check indexed access when a key or position can be absent.
-- Reject a cast, `any`, or assertion that hides the missing behavior.
-- Follow branded values back to their validating constructor.
+- Trace inputs to parsers. Derive types from schemas. Test missing keys, empty collections and invalid input.
+- Check each union case. Reject casts, `any` and unsupported assertions.
+- Name the line where structural widening drops a brand, accepts an invalid template key or admits an unchecked number.
+- Trace raw input into errors. Report the line that exposes it. A fixed error code passes.
 
-TypeScript narrows discriminated unions through their common literal field.
-A `never` assignment makes an unhandled variant a compiler error.
-See [the narrowing handbook](https://www.typescriptlang.org/docs/handbook/2/narrowing).
-
-The `noUncheckedIndexedAccess` option adds absence to unchecked indexed values.
-See [the compiler option](https://www.typescriptlang.org/tsconfig/noUncheckedIndexedAccess.html).
+See [narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing) and [indexed access](https://www.typescriptlang.org/tsconfig/noUncheckedIndexedAccess.html).
 
 ## Effects and TSX
 
-- Follow each asynchronous result to its consumer, including rejection and cancellation.
+- Compose typed steps. Compare results and ordered effects. Check each law against its witness. Trace rejection, cancellation and repeated writes.
 - Check whether a later request can receive an earlier request's result.
 - For React code, inspect every effect dependency and its cleanup.
 - Exercise a changed TSX control through its event handler and state transition.
