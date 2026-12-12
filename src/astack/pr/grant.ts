@@ -113,7 +113,7 @@ function prNumber(token: string, next?: string): number | undefined {
 
 function prNumbers(tokens: readonly string[]): number[] {
 	const numbers: number[] = [];
-	let index = tokens[0] === "the" ? 1 : 0;
+	let index = 0;
 	while (index < tokens.length) {
 		const label = tokens[index];
 		if (label === "pr" || label === "prs") index++;
@@ -201,13 +201,19 @@ function clauseGrant(
 				.some((word) => NEGATIONS.has(word) || word === "myself")
 		)
 			continue;
-		const after = tokens
-			.slice(index + 1)
-			.filter((word) => !FILLER.has(word))
-			.slice(0, 1);
-		if (after.some((word) => NOT_A_PR_MERGE.has(word))) continue;
-		const numbers = prNumbers(tokens.slice(index + 1));
-		return numbers.length > 0 ? { kind: "prs", numbers } : { kind: "any" };
+		const after = tokens.slice(index + 1).filter((word) => !FILLER.has(word));
+		if (NOT_A_PR_MERGE.has(after[0] ?? "")) continue;
+		const numbers = prNumbers(after);
+		if (numbers.length > 0) return { kind: "prs", numbers };
+		if (
+			after.some(
+				(word, at) =>
+					/(?:^#|\/pull\/)\d/.test(word) ||
+					(/^\d+$/.test(word) && !COUNT_UNITS.test(after[at + 1] ?? "")),
+			)
+		)
+			return NO_GRANT;
+		return { kind: "any" };
 	}
 	return NO_GRANT;
 }
