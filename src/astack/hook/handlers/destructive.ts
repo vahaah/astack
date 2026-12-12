@@ -39,7 +39,33 @@ import {
 const SHARED_BRANCH =
 	/^(?:main|master|trunk|develop|dev|staging|stage|production|prod|release(?:[/-].*)?|hotfix\/.*)$/;
 const RUNNERS = new Set(["npx", "bunx", "pnpx"]);
-const PACKAGE_MANAGERS = new Set(["npm", "pnpm", "yarn", "bun"]);
+const PACKAGE_MANAGERS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	[
+		"bun",
+		new Set(
+			"a add audit build c create dedupe exec i info init link outdated patch pm prune r remove repl rm test unlink up update upgrade why x".split(
+				" ",
+			),
+		),
+	],
+	[
+		"pnpm",
+		new Set(
+			"add audit bin config create dlx exec help info init link list ls outdated patch prune remove rm store unlink update why".split(
+				" ",
+			),
+		),
+	],
+	[
+		"yarn",
+		new Set(
+			"add audit bin cache config create exec help info init link list node outdated remove unlink upgrade why workspace workspaces".split(
+				" ",
+			),
+		),
+	],
+	["npm", new Set<string>()],
+]);
 const OWNER_GATE = "This is an owner gate, so stop and ask the owner.";
 
 function denial(reasons: readonly string[]): Verdict {
@@ -53,33 +79,89 @@ function denial(reasons: readonly string[]): Verdict {
 			);
 }
 
-function supabaseArgs(
-	values: readonly string[],
-): readonly string[] | undefined {
-	const [first, second, third] = values;
-	if (first === "supabase") return values.slice(1);
-	if (RUNNERS.has(first ?? "") && second === "supabase") return values.slice(2);
-	if (
-		PACKAGE_MANAGERS.has(first ?? "") &&
-		(second === "exec" || second === "dlx" || second === "x") &&
-		third === "supabase"
+const SCRIPT_RUNTIMES = new Set(["node", "tsx", "ts-node", "bun"]);
+
+function runsReset(values: readonly string[]): boolean {
+	const tool = basename(values[0] ?? "");
+	const runner = RUNNERS.has(tool) || PACKAGE_MANAGERS.has(tool);
+	const runtime = SCRIPT_RUNTIMES.has(tool);
+	let index = runner || runtime ? 1 : 0;
+	if (tool === "bun" && values[index] === "run") index++;
+	if (runner && ["exec", "dlx", "x"].includes(values[index] ?? "")) index++;
+	while (
+		runner &&
+		["--yes", "-y", "--no-install", "--"].includes(values[index] ?? "")
 	)
-		return values.slice(3);
-	if (PACKAGE_MANAGERS.has(first ?? "") && second === "supabase")
-		return values.slice(2);
-	return undefined;
+		index++;
+	const program = basename(values[index] ?? "");
+	if (
+		program !== "supabase" &&
+		!(runner && /^supabase@[^/]+$/.test(program)) &&
+		!(runtime && /^supabase\.[cm]?[jt]s$/.test(program))
+	)
+		return false;
+	const [command, action] = values
+		.slice(index + 1)
+		.filter((arg) => !arg.startsWith("-"));
+	return command === "db" && action === "reset";
 }
 
-function isReset(args: readonly string[] | undefined): boolean {
-	const plain = (args ?? []).filter((arg) => !arg.startsWith("-"));
-	return plain[0] === "db" && plain[1] === "reset";
+type Script = {
+	readonly name: string;
+	readonly base: string;
+	readonly text: string;
+};
+
+function packageScript(step: ShellStep, ports: Ports): Script | undefined {
+	const [first = "", ...args] = step.values;
+	const tool = basename(first);
+	const builtins = PACKAGE_MANAGERS.get(tool);
+	if (!builtins) return undefined;
+	let dir = step.dir;
+	let run = false;
+	for (let index = 0; index < args.length; index++) {
+		const arg = args[index] ?? "";
+		if (
+			!run &&
+			(arg === "run" ||
+				(arg === "run-script" && (tool === "npm" || tool === "pnpm")))
+		) {
+			run = true;
+			continue;
+		}
+		if (
+			arg === "--cwd" ||
+			arg === "--prefix" ||
+			arg === "--dir" ||
+			arg === "-C"
+		) {
+			const value = args[++index];
+			if (!value) return undefined;
+			if (tool === "bun" && arg === "--cwd") run = true;
+			dir = resolve(dir, value);
+			continue;
+		}
+		if (/^--(?:cwd|prefix|dir)=/.test(arg)) {
+			dir = resolve(dir, arg.slice(arg.indexOf("=") + 1));
+			continue;
+		}
+		if (arg.startsWith("-")) continue;
+		if (run) return scriptText(ports, dir, arg);
+		if (builtins.has(arg)) return undefined;
+		if ((tool === "npm" || tool === "pnpm") && (arg === "t" || arg === "tst"))
+			return scriptText(ports, dir, "test");
+		if (tool === "npm" && !["test", "start", "stop", "restart"].includes(arg))
+			return undefined;
+		return scriptText(ports, dir, arg);
+	}
+	return undefined;
 }
 
 function scriptText(
 	ports: Ports,
 	dir: string,
 	name: string,
-): string | undefined {
+): Script | undefined {
 	const root = ports.git.gitRoot(dir) ?? dir;
 	for (const base of [dir, root]) {
 		const text = ports.files.readText(join(base, "package.json"));
@@ -94,32 +176,52 @@ function scriptText(
 				typeof scripts === "object" && scripts !== null
 					? Reflect.get(scripts, name)
 					: undefined;
-			if (typeof script === "string") return script;
+			if (typeof script === "string") return { name, base, text: script };
 		} catch {}
 	}
 	return undefined;
 }
 
-function scriptName(values: readonly string[]): string | undefined {
-	const [first, second, third] = values;
-	if (!PACKAGE_MANAGERS.has(first ?? "")) return undefined;
-	if (second === "run" || second === "run-script") return third;
-	if (first === "yarn" || first === "pnpm" || first === "bun") return second;
-	return undefined;
-}
-
-function supabaseReasons(step: ShellStep, ports: Ports): readonly string[] {
-	if (isReset(supabaseArgs(step.values)))
+function packageReasons(step: ShellStep, shell: ShellState): readonly string[] {
+	if (runsReset(step.values))
 		return [`supabase db reset deletes the database data. ${OWNER_GATE}`];
-	const name = scriptName(step.values);
-	const script =
-		name === undefined ? undefined : scriptText(ports, step.dir, name);
-	return script !== undefined &&
-		/\bsupabase(?:\.[cm]?[jt]s)?\s+db\s+reset\b/.test(script)
-		? [
-				`The script ${name} runs supabase db reset, which deletes the database data. ${OWNER_GATE}`,
-			]
-		: [];
+	const script = packageScript(step, shell.ports);
+	if (!script) return [];
+	const seen = new Set<string>();
+	const active = new Set<string>();
+	function visit(current: Script): readonly string[] {
+		const key = JSON.stringify([current.base, current.name]);
+		if (active.has(key))
+			return [`The script ${current.name} has a cycle. ${OWNER_GATE}`];
+		if (seen.has(key)) return [];
+		if (seen.size >= 64)
+			return [`astack cannot check more than 64 scripts. ${OWNER_GATE}`];
+		seen.add(key);
+		active.add(key);
+		for (const part of shellSteps(current.text, current.base, shell.env.HOME)) {
+			if (runsReset(part.values))
+				return [
+					`The script ${current.name} runs supabase db reset, which deletes the database data. ${OWNER_GATE}`,
+				];
+			const read = readGit(part);
+			if (read.kind === "plain" && read.git.sub === "push") {
+				const reasons = gitReasons(
+					part,
+					read.git,
+					placedShell(shell, read.git),
+				);
+				if (reasons.length) return reasons;
+			}
+			const next = packageScript(part, shell.ports);
+			if (next) {
+				const reasons = visit(next);
+				if (reasons.length) return reasons;
+			}
+		}
+		active.delete(key);
+		return [];
+	}
+	return visit(script);
 }
 
 function pushTargets(
@@ -140,11 +242,12 @@ function pushTargets(
 	});
 }
 
-export type LostChange = "unstaged" | "tracked" | "untracked";
+export type LostChange = "unstaged" | "staged" | "tracked" | "untracked";
 
 export interface WorkLoss {
 	readonly lost: LostChange;
 	readonly pathspecs: readonly string[];
+	readonly indexLoss?: (path: string, lost: LostChange) => boolean | undefined;
 	readonly excludes?: readonly string[];
 	readonly keepsUntrackedFolders?: boolean;
 	readonly removesNestedRepos?: boolean;
@@ -241,12 +344,14 @@ function checkoutLoss(
 		? WHOLE_TREE
 		: (dashed ?? (hasSource ? rest : plain));
 	if (pathspecs.length > 0)
-		return { lost: hasSource ? "tracked" : "unstaged", pathspecs };
+		return hasSource
+			? { lost: "tracked", pathspecs, target: first }
+			: { lost: "unstaged", pathspecs };
 	return hasFlag(flags, "--force", "f")
 		? {
 				lost: "tracked",
 				pathspecs: WHOLE_TREE,
-				...(hasSource && first !== undefined ? { target: first } : {}),
+				target: first ?? "HEAD",
 			}
 		: undefined;
 }
@@ -256,13 +361,13 @@ function switchLoss(
 	isTreeish: Treeish,
 ): WorkLoss | undefined {
 	const { flags, plain } = operands(args, ["-c", "-C", "--orphan"]);
-	const [first] = plain;
+	const [first = "HEAD"] = plain;
 	return hasFlag(flags, "--force", "f") ||
 		flags.some((flag) => isLongForm(flag, "--discard-changes"))
 		? {
 				lost: "tracked",
 				pathspecs: WHOLE_TREE,
-				...(first !== undefined && isTreeish(first) ? { target: first } : {}),
+				...(isTreeish(first) ? { target: first } : {}),
 			}
 		: undefined;
 }
@@ -275,7 +380,11 @@ function restoreLoss(args: readonly string[]): WorkLoss | undefined {
 		? WHOLE_TREE
 		: [...plain, ...(dashed ?? [])];
 	return worktree && pathspecs.length > 0
-		? { lost: staged ? "tracked" : "unstaged", pathspecs }
+		? {
+				lost: staged ? "tracked" : "unstaged",
+				pathspecs,
+				target: restoreSource(args, flags) ?? (staged ? "HEAD" : undefined),
+			}
 		: undefined;
 }
 
@@ -314,10 +423,15 @@ function cleanOperands(args: readonly string[]): CleanOperands {
 	return { flags, pathspecs, excludes };
 }
 
-function cleanLoss(args: readonly string[]): WorkLoss | undefined {
+function cleanLoss(
+	args: readonly string[],
+	requireForce: boolean,
+): WorkLoss | undefined {
 	const { flags, pathspecs, excludes } = cleanOperands(args);
 	const removesUntracked =
-		(hasFlag(flags, "--force", "f") || hasFlag(flags, "--interactive", "i")) &&
+		(!requireForce ||
+			hasFlag(flags, "--force", "f") ||
+			hasFlag(flags, "--interactive", "i")) &&
 		!dryRun(flags) &&
 		!hasFlag(flags, "-X", "X");
 	return removesUntracked
@@ -336,13 +450,30 @@ function resetLoss(
 	args: readonly string[],
 	isTreeish: Treeish,
 ): WorkLoss | undefined {
-	if (!args.some((arg) => isLongForm(arg, "--hard"))) return undefined;
-	const [first] = operands(args, []).plain;
+	const { flags, plain } = operands(args, []);
+	if (flags.some((flag) => isLongForm(flag, "--merge")))
+		return { lost: "staged", pathspecs: WHOLE_TREE };
+	if (!flags.some((flag) => isLongForm(flag, "--hard"))) return undefined;
+	const [first = "HEAD"] = plain;
 	return {
 		lost: "tracked",
 		pathspecs: WHOLE_TREE,
-		...(first !== undefined && isTreeish(first) ? { target: first } : {}),
+		...(isTreeish(first) ? { target: first } : {}),
 	};
+}
+
+function rmLoss(args: readonly string[]): WorkLoss | undefined {
+	const { flags, plain, dashed } = operands(args, []);
+	if (
+		!hasFlag(flags, "--force", "f") ||
+		dryRun(flags) ||
+		flags.some((flag) => isLongForm(flag, "--cached"))
+	)
+		return undefined;
+	const pathspecs = readsPathspecFile(flags)
+		? WHOLE_TREE
+		: [...plain, ...(dashed ?? [])];
+	return pathspecs.length > 0 ? { lost: "tracked", pathspecs } : undefined;
 }
 
 const STDIN_FILE = /^\/(?:dev\/stdin|dev\/fd\/\d+|proc\/self\/fd\/\d+)$/;
@@ -368,7 +499,8 @@ function readTreeLoss(args: readonly string[]): WorkLoss | undefined {
 function checkoutIndexLoss(args: readonly string[]): WorkLoss | undefined {
 	const { flags } = operands(args, ["--stage"]);
 	return hasFlag(flags, "--force", "f") &&
-		hasFlag(flags, "--all", "a") &&
+		(hasFlag(flags, "--all", "a") ||
+			flags.some((flag) => isLongForm(flag, "--stdin"))) &&
 		!flags.some((flag) => isLongForm(flag.split("=")[0] ?? "", "--prefix"))
 		? { lost: "tracked", pathspecs: WHOLE_TREE }
 		: undefined;
@@ -377,6 +509,7 @@ function checkoutIndexLoss(args: readonly string[]): WorkLoss | undefined {
 export function workLoss(
 	git: GitInvocation,
 	isTreeish: Treeish,
+	requireForce = true,
 ): WorkLoss | undefined {
 	switch (git.sub) {
 		case "apply":
@@ -387,6 +520,8 @@ export function workLoss(
 			return checkoutIndexLoss(git.args);
 		case "reset":
 			return resetLoss(git.args, isTreeish);
+		case "rm":
+			return rmLoss(git.args);
 		case "checkout":
 			return checkoutLoss(git.args, isTreeish);
 		case "switch":
@@ -394,7 +529,7 @@ export function workLoss(
 		case "restore":
 			return restoreLoss(git.args);
 		case "clean":
-			return cleanLoss(git.args);
+			return cleanLoss(git.args, requireForce);
 		default:
 			return undefined;
 	}
@@ -403,6 +538,8 @@ export function workLoss(
 function isLost(lost: LostChange, index: string, worktree: string): boolean {
 	const untracked = index === "?";
 	switch (lost) {
+		case "staged":
+			return !untracked && index !== " ";
 		case "untracked":
 			return untracked;
 		case "tracked":
@@ -412,38 +549,70 @@ function isLost(lost: LostChange, index: string, worktree: string): boolean {
 	}
 }
 
-function changedPaths(
+type PathStatus = {
+	readonly path: string;
+	readonly index: string;
+	readonly worktree: string;
+};
+
+function pathStatuses(
 	git: GitPorts,
 	dir: string,
-	loss: WorkLoss,
-): readonly string[] {
+	pathspecs: readonly string[],
+	keepFolders = false,
+): readonly PathStatus[] {
 	const status = git.gitRun(dir, [
 		...READ_ONLY_GIT,
 		"status",
 		"--porcelain=v1",
 		"-z",
-		loss.keepsUntrackedFolders
-			? "--untracked-files=normal"
-			: "--untracked-files=all",
+		keepFolders ? "--untracked-files=normal" : "--untracked-files=all",
 		"--",
-		...loss.pathspecs,
+		...pathspecs,
 	]);
 	if (!status.ok) return [];
 	const entries = status.stdout.toString("utf8").split("\0");
-	const paths: string[] = [];
+	const paths: PathStatus[] = [];
 	for (let i = 0; i < entries.length; i++) {
 		const entry = entries[i] ?? "";
 		if (entry.length < 4) continue;
 		const index = entry.charAt(0);
-		const path = entry.slice(3);
-		const keptFolder =
-			path.endsWith("/") &&
-			(loss.keepsUntrackedFolders === true || !loss.removesNestedRepos);
-		if (isLost(loss.lost, index, entry.charAt(1)) && !keptFolder)
-			paths.push(path);
+		paths.push({ path: entry.slice(3), index, worktree: entry.charAt(1) });
 		if (index === "R" || index === "C") i++;
 	}
 	return paths;
+}
+
+function changedPaths(
+	git: GitPorts,
+	dir: string,
+	loss: WorkLoss,
+): readonly string[] {
+	const lost: string[] = [];
+	const untracked: string[] = [];
+	const statuses = pathStatuses(
+		git,
+		dir,
+		loss.pathspecs,
+		loss.keepsUntrackedFolders,
+	);
+	for (const { path, index, worktree } of statuses) {
+		if (
+			path.endsWith("/") &&
+			(loss.keepsUntrackedFolders || !loss.removesNestedRepos)
+		)
+			continue;
+		const matches = (kind: LostChange) =>
+			loss.indexLoss?.(path, kind) ?? isLost(kind, index, worktree);
+		if (matches(loss.lost)) lost.push(path);
+		else if (loss.target !== undefined && matches("untracked"))
+			untracked.push(path);
+	}
+	if (loss.target === undefined || untracked.length === 0) return lost;
+	const paths = treePaths(git, dir, loss.target);
+	return lost.concat(
+		paths ? untracked.filter((path) => paths.has(path)) : untracked,
+	);
 }
 
 const GLOB_CHARACTER = /[*?[\\]/;
@@ -486,15 +655,12 @@ function excludedPaths(
 	return new Set(listed.stdout.toString("utf8").split("\0").filter(Boolean));
 }
 
-function overwrittenPaths(
+function treePaths(
 	git: GitPorts,
 	dir: string,
 	target: string,
-): readonly string[] {
-	const untracked = new Set(
-		changedPaths(git, dir, { lost: "untracked", pathspecs: WHOLE_TREE }),
-	);
-	if (untracked.size === 0) return [];
+): ReadonlySet<string> | undefined {
+	if (target.startsWith("-")) return undefined;
 	const listed = git.gitRun(dir, [
 		...READ_ONLY_GIT,
 		"ls-tree",
@@ -504,11 +670,9 @@ function overwrittenPaths(
 		"--full-tree",
 		target,
 	]);
-	if (!listed.ok) return [...untracked];
-	return listed.stdout
-		.toString("utf8")
-		.split("\0")
-		.filter((path) => untracked.has(path));
+	return listed.ok
+		? new Set(listed.stdout.toString("utf8").split("\0").filter(Boolean))
+		: undefined;
 }
 
 type SessionRepoTest = (root: string) => boolean;
@@ -524,13 +688,13 @@ function lostPaths(
 	const { files, git } = ports;
 	const root = git.gitRoot(dir);
 	if (root === undefined) return [];
+	const cwd = files.realPath(dir) ?? dir;
+	const base = inFolder(files, root, cwd) ? cwd : root;
 	const namedFiles = loss.pathspecs
 		.filter(isLiteral)
-		.map((pathspec) => rootRelative(files, pathspec, dir, root));
+		.map((pathspec) => rootRelative(files, pathspec, base, root));
 	const excluded = excludedPaths(git, dir, loss);
-	const overwritten =
-		loss.target === undefined ? [] : overwrittenPaths(git, dir, loss.target);
-	const changed = [...changedPaths(git, dir, loss), ...overwritten];
+	const changed = changedPaths(git, dir, loss);
 	const session =
 		(changed.length > 0 || loss.reachesNestedRepos === true) &&
 		sessionRepo(root);
@@ -634,18 +798,185 @@ function recursesSubmodules(ports: Ports, git: GitInvocation): boolean {
 	return RECURSING_VERBS.has(git.sub) && hasSubmodules(ports.git, git.dir);
 }
 
+type IndexEffect = {
+	readonly kind: "staged" | "unstaged" | "untracked" | "unknown";
+	readonly certainFor: ShellStep | undefined;
+};
+
+function restoreSource(
+	args: readonly string[],
+	flags: readonly string[],
+): string | undefined {
+	const source = flags.findLast(
+		(flag) =>
+			flag.startsWith("-s") || isLongForm(flag.split("=")[0] ?? "", "--source"),
+	);
+	if (source === undefined) return undefined;
+	if (source.startsWith("-s") && source.length > 2) return source.slice(2);
+	const equal = source.indexOf("=");
+	return equal >= 0 ? source.slice(equal + 1) : args[args.indexOf(source) + 1];
+}
+
+function indexKind(
+	add: boolean,
+	inTree: boolean | undefined,
+): IndexEffect["kind"] {
+	if (add) return "staged";
+	if (inTree === undefined) return "unknown";
+	return inTree ? "unstaged" : "untracked";
+}
+
+function rememberIndex(
+	step: ShellStep,
+	git: GitInvocation,
+	shell: ShellState,
+): void {
+	if (
+		shell.next === undefined ||
+		!["add", "restore", "reset"].includes(git.sub)
+	)
+		return;
+	const { flags, plain, dashed } = operands(git.args, [
+		"--pathspec-from-file",
+		"--chmod",
+		"--source",
+		"-s",
+	]);
+	if (dryRun(flags)) return;
+	const add = git.sub === "add";
+	const reset = git.sub === "reset";
+	if (
+		reset &&
+		flags.some(
+			(flag) =>
+				!["--mixed", "-q", "--quiet", "--pathspec-file-nul"].includes(flag) &&
+				!readsPathspecFile([flag]),
+		)
+	)
+		return;
+	if (
+		git.sub === "restore" &&
+		(!hasFlag(flags, "--staged", "S") || hasFlag(flags, "--worktree", "W"))
+	)
+		return;
+	const unknown =
+		readsPathspecFile(flags) || step.words.some((word) => word.dynamic);
+	const [first, ...rest] = plain;
+	const resetTree =
+		reset &&
+		first !== undefined &&
+		(dashed !== undefined ||
+			first === "HEAD" ||
+			treeishIn(shell.ports.git, git.dir)(first))
+			? first
+			: undefined;
+	const paths =
+		resetTree === undefined ? [...plain, ...(dashed ?? [])] : (dashed ?? rest);
+	const tracked = add && hasFlag(flags, "--update", "u");
+	const all =
+		reset ||
+		hasFlag(flags, "--all", "A") ||
+		flags.includes("--no-ignore-removal");
+	if (paths.length === 0 && !unknown && !tracked && !all) return;
+	const root = shell.ports.git.gitRoot(git.dir);
+	if (root === undefined) return;
+	const effects = shell.indexes.get(root) ?? new Map<string, IndexEffect>();
+	const selected = unknown || paths.length === 0 ? WHOLE_TREE : paths;
+	const target =
+		git.sub === "restore" ? restoreSource(git.args, flags) : resetTree;
+	const otherTree = target !== undefined && target !== "HEAD";
+	const entries = otherTree
+		? treePaths(shell.ports.git, git.dir, target)
+		: undefined;
+	const certain =
+		!unknown &&
+		!movesPlace(step) &&
+		!movesPlace(shell.next) &&
+		shell.next.simple.andOr === "&&" &&
+		flags.every((flag) =>
+			/^(?:-[AfuSvq]+|--all|--update|--force|--verbose|--staged|--mixed|--quiet)$/.test(
+				flag,
+			),
+		);
+	for (const { path, index } of pathStatuses(
+		shell.ports.git,
+		git.dir,
+		selected,
+	)) {
+		if (path.endsWith("/") || (tracked && index === "?")) continue;
+		const inTree = otherTree
+			? entries?.has(path)
+			: index !== "A" && index !== "?";
+		effects.set(path, {
+			kind: indexKind(add, inTree),
+			certainFor: certain ? shell.next : undefined,
+		});
+	}
+	shell.indexes.set(root, effects);
+}
+
+function cleanRequiresForce(
+	step: ShellStep,
+	git: GitInvocation,
+	shell: ShellState,
+): boolean {
+	const config = envConfig([...shell.exported, ...step.env]);
+	const settings = [...config.settings, ...git.config].filter((setting) =>
+		/^clean\.requireforce(?:=|$)/i.test(setting),
+	);
+	return (
+		!config.unread &&
+		shell.ports.git.gitText(git.dir, [
+			...READ_ONLY_GIT,
+			...settings.flatMap((setting) => ["-c", setting]),
+			"config",
+			"--bool",
+			"--get",
+			"clean.requireForce",
+		]) !== "false"
+	);
+}
+
+function withIndex(
+	loss: WorkLoss,
+	step: ShellStep,
+	dir: string,
+	shell: ShellState,
+): WorkLoss {
+	if (shell.indexes.size === 0) return loss;
+	const root = shell.ports.git.gitRoot(dir);
+	const effects = root === undefined ? undefined : shell.indexes.get(root);
+	if (effects === undefined) return loss;
+	return {
+		...loss,
+		indexLoss: (path, kind) => {
+			const effect = effects.get(path);
+			if (!effect) return undefined;
+			if (effect.kind === "unknown") return true;
+			const lost =
+				kind === "tracked" ? effect.kind !== "untracked" : effect.kind === kind;
+			return lost || effect.certainFor === step ? lost : undefined;
+		},
+	};
+}
+
 function workLossReasons(
 	step: ShellStep,
 	git: GitInvocation,
 	shell: ShellState,
 ): readonly string[] {
-	const loss = workLoss(git, treeishIn(shell.ports.git, git.dir));
+	rememberIndex(step, git, shell);
+	const loss = workLoss(
+		git,
+		treeishIn(shell.ports.git, git.dir),
+		git.sub !== "clean" || cleanRequiresForce(step, git, shell),
+	);
 	return loss === undefined
 		? []
 		: lossReasons(
 				shell.ports,
 				step.values.join(" "),
-				loss,
+				withIndex(loss, step, git.dir, shell),
 				git.dir,
 				(root) =>
 					shell.sessionRepo(root) && !recursesSubmodules(shell.ports, git),
@@ -759,6 +1090,8 @@ const PUSH_VALUE_FLAGS = [
 
 type ShellState = {
 	readonly exported: readonly Word[];
+	readonly indexes: Map<string, Map<string, IndexEffect>>;
+	readonly next: ShellStep | undefined;
 	readonly env: Env;
 	readonly sessionRepo: SessionRepoTest;
 	readonly ports: Ports;
@@ -1124,6 +1457,7 @@ const LOST_BY_VERB: ReadonlyMap<string, LostChange> = new Map([
 	["read-tree", "tracked"],
 	["reset", "tracked"],
 	["restore", "tracked"],
+	["rm", "tracked"],
 	["switch", "tracked"],
 ]);
 
@@ -1148,7 +1482,7 @@ function unreadableReasons(
 		read.dir !== undefined &&
 		lostPaths(
 			shell.ports,
-			{ lost, pathspecs: WHOLE_TREE },
+			withIndex({ lost, pathspecs: WHOLE_TREE }, step, read.dir, shell),
 			read.dir,
 			shell.sessionRepo,
 		).length === 0
@@ -1159,29 +1493,55 @@ function unreadableReasons(
 	];
 }
 
+function placedShell(shell: ShellState, git: GitInvocation): ShellState {
+	const flags = [
+		...git.placement,
+		...git.config
+			.filter((setting) => /^core\.worktree=/i.test(setting))
+			.flatMap((setting) => ["-c", setting]),
+	];
+	if (flags.length === 0) return shell;
+	const source = shell.ports.git;
+	const placed: GitPorts = {
+		...source,
+		gitRun: (dir, args, input) =>
+			source.gitRun(dir, [...flags, ...args], input),
+		gitText: (dir, args) => source.gitText(dir, [...flags, ...args]),
+		gitRoot: (dir) =>
+			source.gitText(dir, [...flags, "rev-parse", "--show-toplevel"]),
+		gitBranch: (dir) =>
+			source.gitText(dir, [
+				...flags,
+				"symbolic-ref",
+				"--quiet",
+				"--short",
+				"HEAD",
+			]),
+	};
+	return { ...shell, ports: { ...shell.ports, git: placed } };
+}
+
 function stepReasons(
 	step: ShellStep,
 	previous: ShellStep | undefined,
 	shell: ShellState,
 ): readonly string[] {
-	const read = readGit(step);
+	const read = readGit(step, shell.exported);
 	switch (read.kind) {
 		case "none":
 			return [
-				...supabaseReasons(step, shell.ports),
+				...packageReasons(step, shell),
 				...extractReasons(step, previous, shell),
 			];
 		case "unreadable":
+			return [...unreadableReasons(step, read, shell)];
+		case "plain": {
+			const selected = placedShell(shell, read.git);
 			return [
-				...supabaseReasons(step, shell.ports),
-				...unreadableReasons(step, read, shell),
+				...gitReasons(step, read.git, selected),
+				...workLossReasons(step, read.git, selected),
 			];
-		case "plain":
-			return [
-				...supabaseReasons(step, shell.ports),
-				...gitReasons(step, read.git, shell),
-				...workLossReasons(step, read.git, shell),
-			];
+		}
 	}
 }
 
@@ -1219,7 +1579,9 @@ function exportedWords(steps: readonly ShellStep[], index: number): Word[] {
 	const forms = earlier.filter(exportsVariables);
 	if (forms.length === 0) return [];
 	const hookWord = (word: Word) =>
-		SKIP_NAME.test(word.value) || CONFIG_NAME.test(word.value);
+		SKIP_NAME.test(word.value) ||
+		CONFIG_NAME.test(word.value) ||
+		isPlaceVariable(word);
 	return [
 		...forms.flatMap((step) => step.words.slice(1).filter(hookWord)),
 		...earlier
@@ -1518,7 +1880,7 @@ export const handler = defineHandler({
 				ports.files,
 			),
 		);
-		const steps = shellSteps(event.command, event.cwd);
+		const steps = shellSteps(event.command, event.cwd, context.env.HOME);
 		const settled = settledRepos(context.env, context.session, ports);
 		const repos = settled.filter(
 			(repo) => !touchesRepo(steps, repo.path, context.env, ports.files),
@@ -1533,11 +1895,19 @@ export const handler = defineHandler({
 			return records;
 		const placed = placedLine(steps, context.env);
 		const sessionRepo = sessionRepoTest(repos, placed, ports);
+		const environment = ["GIT_DIR", "GIT_WORK_TREE"].flatMap((name) =>
+			context.env[name] === undefined
+				? []
+				: [{ value: `${name}=${context.env[name]}`, dynamic: false }],
+		);
+		const indexes: ShellState["indexes"] = new Map();
 		const verdict = combineAll([
 			...steps.map((step, index) =>
 				denial(
 					stepReasons(step, steps[index - 1], {
-						exported: exportedWords(steps, index),
+						exported: [...environment, ...exportedWords(steps, index)],
+						indexes,
+						next: steps[index + 1],
 						env: context.env,
 						sessionRepo,
 						ports,

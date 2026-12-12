@@ -87,6 +87,8 @@ Plan S0 reads the note as attended, because `astack plan attended` reads only th
 
 > Amended 2026-11-22: The four proof sections of D4 moved to [the session guard proof record](../../formal/SessionGuards.md). They said that `SessionGuards` examines the merge, write, git and push groups of the guards. An ordinary reference to D1 to D4 needs no proof section.
 
+> Amended 2026-12-12: D4 accepts an unframed Claude Code prompt in CoCode when the local record proves a person sent it. The latest input must match the active root thread, run, attempt, Claude session and prompt text. The guard checks the same input again before a merge. A missing record, an automatic input or a delegate gives no grant. D1 follows links before parent folders and keeps checks in worktrees with an external Git folder. D3 tracks the selected tree and index across shell steps.
+
 ## Consequences
 
 - Easier: an agent can write a probe in a temp folder with no hook noise.

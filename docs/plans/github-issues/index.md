@@ -90,12 +90,14 @@ Blocks.
 - B06 Plan size checks ignore table padding, and session commands use target branch and `record.branch` (`#63`, `#8`, `#9`). Lane. c. Brief. stub.
 - B07 Review lenses check type-guard escapes and echoed input in errors, and profile scan checks branch overlays (`#7`, `#11`). Lane. d. Brief. stub.
 
-## Not yet specified
+## Implementation notes
 
-- How CoCode signals distinguish an interactive owner thread from a scheduled task or delegated child when `CLAUDE_CODE_SESSION_ATTENDED=0` and `source` is absent (`B02`).
+The owner approved one patch for the last three issues. The check for `B02` uses the current input record. [criterion:PROGRAMME-B02-HOLD]
+
+- The CoCode input check uses the latest message and active Claude attempt in the local projection. ADR 0010 D4 records the decision.
 - Exact word trims in `code-review` and `pr-review-hardening` to keep both skills at or below their word caps for `#7` (`B07`).
 - Whether `#22` updates `formal/models.json` registry entries to allow array `negative` as well as manifests (`B05`).
-- Exact recursive depth and cycle guard for nested package scripts in `#6` and index-carry scope in `#24` (`B03`).
+- A command can visit 64 distinct scripts. The index prediction applies to one command line and one selected tree at a time.
 
 ## Premises
 
@@ -115,4 +117,4 @@ Blocks.
 
 ## Unresolved questions
 
-1. Which signal separates an interactive CoCode thread from a scheduled task or child when `CLAUDE_CODE_SESSION_ATTENDED=0` and `source` is absent? Recommended. Confirm the CoCode framing or environment signal first. Treat unframed prompts under `CLAUDE_CODE_ENTRYPOINT=cocode` as interactive only if automated prompts stay framed (principle fix-root-causes). Rejected. A child-inherited environment override. Binds. B02/S1. Blocks. B02. Decide by. M1. [criterion:PROGRAMME-B02-HOLD]
+None.

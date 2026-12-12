@@ -1,4 +1,4 @@
-import { isAbsolute, resolve } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import { applyEdit } from "../../comments/added.ts";
 import type { Env } from "../../process.ts";
 import { humanPrompt } from "../../ste/session.ts";
@@ -71,10 +71,6 @@ export function cursorSession(raw: unknown): string {
 function workspaceRoot(payload: Payload): string | undefined {
 	const roots = payload.workspace_roots;
 	return Array.isArray(roots) ? text(roots[0]) : undefined;
-}
-
-function absoluteIn(dir: string, path: string): string {
-	return isAbsolute(path) ? path : resolve(dir, path);
 }
 
 function parsedInput(value: unknown): Payload {

@@ -2,7 +2,7 @@
 name: "astack-control-ui"
 description: "Drive and inspect web, Electron, Chromium, and mobile UIs. Use for visual proof, accessibility, logs, profiles, or bug reproduction."
 metadata:
-  astack-version: "0.5.0"
+  astack-version: "0.5.1"
 ---
 
 # Control UI

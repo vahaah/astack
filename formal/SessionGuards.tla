@@ -7,7 +7,7 @@ PRs == {1, 2}
 Clauses == {"merge", "mergeOne", "negatedMerge", "fullSend", "negatedFullSend",
             "fullStop", "other"}
 Prompts == {p \in SUBSET Clauses : Cardinality(p) \in {1, 2}}
-Sources == {"user", "none", "frame", "machine"}
+Sources == {"user", "none", "frame", "machine", "verified", "automatic"}
 Authorities == {"turn", "standing", "base"}
 BaseAuthorities == Authorities \cup {"unread"}
 Channels == {"gh", "mcp"}
@@ -15,7 +15,7 @@ Modes == {"plain", "fullSend", "fullStop"}
 
 OwnerCovers(said, n) == \/ {"merge", "fullSend"} \cap said # {}
                         \/ "mergeOne" \in said /\ n = 1
-PersonTyped(source, attended) == \/ source = "user"
+PersonTyped(source, attended) == \/ source \in {"user", "verified"}
                                  \/ source = "none" /\ attended
 ProfileCovers(authority, n) == \/ authority = "standing"
                                \/ authority = "base" /\ n = 1
@@ -23,7 +23,7 @@ ProfileCovers(authority, n) == \/ authority = "standing"
 ClauseGrant(c) == CASE c \in {"merge", "fullSend"} -> PRs
                     [] c = "mergeOne" -> {1}
                     [] OTHER -> {}
-HumanPrompt(source, attended) == IF source = "none" THEN attended ELSE source = "user"
+HumanPrompt(source, attended) == IF source = "none" THEN attended ELSE source \in {"user", "verified"}
 Withholds(p) == p \cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}
 PromptGrant(p) == UNION {ClauseGrant(c) : c \in IF Withholds(p) THEN p \ {"fullSend"} ELSE p}
 ModeOf(p) == IF p = {"fullStop"} THEN "fullStop"
@@ -158,7 +158,8 @@ Prompt == /\ concern = "merge"
                       /\ saidBy' = source
                       /\ mode' = ModeOf(p)
                  ELSE /\ mode' = IF StartsFullStop(p, source) THEN "fullStop" ELSE mode
-                      /\ UNCHANGED <<grant, said, saidBy>>
+                      /\ grant' = IF source = "automatic" THEN {} ELSE grant
+                      /\ UNCHANGED <<said, saidBy>>
           /\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged,
                          unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars,
                          pushVars>>

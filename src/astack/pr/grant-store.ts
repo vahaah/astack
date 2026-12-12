@@ -36,6 +36,7 @@ function failed(path: string, error: unknown): Result<never, GrantSaveStop> {
 export function saveGrant(
 	grant: MergeGrant,
 	store: GrantStore,
+	ownerInput?: string,
 ): Result<void, GrantSaveStop> {
 	if (store.kind === "none") return ok(undefined);
 	const { path } = store;
@@ -46,7 +47,7 @@ export function saveGrant(
 		}
 		mkdirSync(dirname(path), { recursive: true });
 		const temporary = `${path}.${process.pid}.tmp`;
-		writeFileSync(temporary, JSON.stringify(grant));
+		writeFileSync(temporary, JSON.stringify({ ...grant, ownerInput }));
 		renameSync(temporary, path);
 		return ok(undefined);
 	} catch (error) {
@@ -99,10 +100,20 @@ function parseGrant(value: unknown): MergeGrant {
 	return NO_GRANT;
 }
 
-export function loadGrant(store: GrantStore): Result<MergeGrant, never> {
+export function loadGrant(
+	store: GrantStore,
+	ownerInput?: string,
+): Result<MergeGrant, never> {
 	if (store.kind === "none") return ok(NO_GRANT);
 	try {
-		return ok(parseGrant(JSON.parse(readFileSync(store.path, "utf8"))));
+		const raw: unknown = JSON.parse(readFileSync(store.path, "utf8"));
+		if (
+			typeof raw !== "object" ||
+			raw === null ||
+			Reflect.get(raw, "ownerInput") !== ownerInput
+		)
+			return ok(NO_GRANT);
+		return ok(parseGrant(raw));
 	} catch {
 		return ok(NO_GRANT);
 	}

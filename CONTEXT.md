@@ -10,7 +10,7 @@ Each card context groups the code owners of one area under this glossary.
 ```domain
 context Kernel shared : src/astack/result.ts, src/astack/glob.ts, src/astack/git.ts, src/astack/ports.ts, src/astack/process.ts, src/astack/json-format.ts, src/astack/headings.ts, src/astack/print.ts
 context Proof : src/astack/change-proof/**, src/astack/domain/**, src/astack/adr.ts, src/astack/spec-drift.ts, src/astack/cli/commands/check/proof.ts, src/astack/cli/commands/check/spec-drift.ts, src/astack/cli/commands/check/effects.ts, src/astack/cli/commands/check/adr.ts, src/astack/cli/commands/check/adr-base.ts
-context Guards : src/astack/hook/**, src/astack/pr/**, src/astack/deny-*.ts, src/astack/outbound.ts, src/astack/shell.ts, src/astack/git-command.ts, src/astack/gh.ts, src/astack/attended.ts, src/astack/state.ts, src/astack/gates.ts, src/astack/paths.ts, src/astack/session-repos.ts, src/astack/cli/commands/check/pr.ts, src/astack/cli/commands/check/pr-head.ts, src/astack/cli/commands/check/body.ts
+context Guards : src/astack/hook/**, src/astack/pr/**, src/astack/deny-*.ts, src/astack/outbound.ts, src/astack/shell.ts, src/astack/git-command.ts, src/astack/gh.ts, src/astack/attended.ts, src/astack/cocode.ts, src/astack/absolute-path.ts, src/astack/state.ts, src/astack/gates.ts, src/astack/paths.ts, src/astack/session-repos.ts, src/astack/cli/commands/check/pr.ts, src/astack/cli/commands/check/pr-head.ts, src/astack/cli/commands/check/body.ts
 context Writing : src/astack/ste/**, src/astack/comments/**, src/astack/types/**, src/astack/cli/commands/check/comments.ts, src/astack/cli/commands/check/ste.ts, src/astack/cli/commands/check/types.ts
 context Plan : src/astack/plan/**, src/astack/cli/commands/check/plan.ts, src/astack/cli/commands/check/ticket.ts
 context Delivery : src/astack/watch-pr/**, src/astack/ci-pins.ts, src/astack/stack-config.ts, src/astack/stack-edge.ts, src/astack/migrations.ts, src/astack/review-growth.ts, src/astack/review-record.ts, src/astack/review-store.ts, src/astack/pr-review-profile.ts, src/astack/cli/commands/check/ci-pins.ts, src/astack/cli/commands/check/stack-config.ts, src/astack/cli/commands/check/migrations.ts, src/astack/cli/commands/check/review-growth.ts, src/astack/cli/commands/check/hardening-profile.ts
@@ -285,14 +285,14 @@ _Code_: `BaseAuthority`
 ### Harness frame
 
 A tag, or a bracket label that is not a Markdown link, at the start of a prompt that a host relays.
-A framed prompt is never a person's prompt, unless the host marks it with the source `user`.
+A framed prompt is never a person's prompt, unless a host outside the CoCode SDK marks it with the source `user`.
 _Avoid_: Wrapper text, system prompt
 _Code_: `humanPrompt`
 
 ### Unattended session
 
 A session that the host starts with `CLAUDE_CODE_SESSION_ATTENDED=0` or with an `sdk` entrypoint.
-A prompt with no source field in such a session is not a person's prompt.
+A prompt with no source field needs proof of the current owner input from CoCode.
 _Avoid_: Background mode, headless override
 _Code_: `unattendedReason`
 
@@ -300,7 +300,7 @@ _Code_: `unattendedReason`
 
 A file outside the project with no `.git` or `.astack/profile.json` at or above it.
 A file in the OS temp folder follows the same rule, so a git clone there keeps each check.
-The write-time quality hooks skip it. A commit of it keeps every check.
+A worktree with an external Git folder also keeps each check. The write-time quality hooks skip a scratch file. A commit of it keeps every check.
 _Avoid_: Ignored file, temp file
 _Code_: `isScratchPath`
 

@@ -330,7 +330,7 @@ export const PINS = {
 	ClauseGrant:
 		'ClauseGrant(c) == CASE c \\in {"merge", "fullSend"} -> PRs [] c = "mergeOne" -> {1} [] OTHER -> {}',
 	HumanPrompt:
-		'HumanPrompt(source, attended) == IF source = "none" THEN attended ELSE source = "user"',
+		'HumanPrompt(source, attended) == IF source = "none" THEN attended ELSE source \\in {"user", "verified"}',
 	Withholds:
 		'Withholds(p) == p \\cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}',
 	PromptGrant:
@@ -342,7 +342,7 @@ export const PINS = {
 	ProfileCovers:
 		'ProfileCovers(authority, n) == \\/ authority = "standing" \\/ authority = "base" /\\ n = 1',
 	Prompt:
-		"Prompt == /\\ concern = \"merge\" /\\ \\E p \\in Prompts, source \\in Sources : IF HumanPrompt(source, attended) THEN /\\ grant' = PromptGrant(p) /\\ said' = p /\\ saidBy' = source /\\ mode' = ModeOf(p) ELSE /\\ mode' = IF StartsFullStop(p, source) THEN \"fullStop\" ELSE mode /\\ UNCHANGED <<grant, said, saidBy>> /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged, unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars, pushVars>>",
+		"Prompt == /\\ concern = \"merge\" /\\ \\E p \\in Prompts, source \\in Sources : IF HumanPrompt(source, attended) THEN /\\ grant' = PromptGrant(p) /\\ said' = p /\\ saidBy' = source /\\ mode' = ModeOf(p) ELSE /\\ mode' = IF StartsFullStop(p, source) THEN \"fullStop\" ELSE mode /\\ grant' = IF source = \"automatic\" THEN {} ELSE grant /\\ UNCHANGED <<said, saidBy>> /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged, unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars, pushVars>>",
 	Merge:
 		'Merge == /\\ concern = "merge" /\\ mode # "fullStop" /\\ \\E n \\in PRs \\ merged, channel \\in Channels, fault \\in BOOLEAN : /\\ channel = "gh" /\\ ~fault /\\ ProfileCovers(baseAuthority, n) \\/ n \\in grant /\\ merged\' = merged \\cup {n} /\\ mcpMerged\' = (mcpMerged \\/ channel = "mcp") /\\ faultMerged\' = (faultMerged \\/ fault) /\\ unauthorized\' = (unauthorized \\/ ~(ProfileCovers(baseAuthority, n) \\/ (OwnerCovers(said, n) /\\ PersonTyped(saidBy, attended)))) /\\ stopMerged\' = (stopMerged \\/ mode = "fullStop") /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant, mode, writeVars, gitVars, pushVars>>',
 	Scratch: "Scratch(f) == ~f.inProject /\\ ~(f.git \\/ f.marked)",
@@ -385,7 +385,9 @@ export function clauseGrant(
 }
 
 export function humanPrompt(source: string, attended: boolean): boolean {
-	return source === "none" ? attended : source === "user";
+	return source === "none"
+		? attended
+		: source === "user" || source === "verified";
 }
 
 export function withholds(p: readonly string[]): boolean {
@@ -431,7 +433,8 @@ export function prompt(
 ): MergeState {
 	if (humanPrompt(source, attended))
 		return { grant: promptGrant(model, p), mode: modeOf(p) };
-	return startsFullStop(p, source) ? { ...state, mode: "fullStop" } : state;
+	const next = source === "automatic" ? { ...state, grant: [] } : state;
+	return startsFullStop(p, source) ? { ...next, mode: "fullStop" } : next;
 }
 
 export function merge(
@@ -609,6 +612,8 @@ export function promptPayload(
 	const sources: Readonly<Record<string, object>> = {
 		user: { prompt: text, source: "user" },
 		none: { prompt: text },
+		verified: { prompt: text },
+		automatic: { prompt: text },
 		frame: { prompt: `[Workflow harness] ${text}` },
 		machine: { prompt: text, source: "agent" },
 	};

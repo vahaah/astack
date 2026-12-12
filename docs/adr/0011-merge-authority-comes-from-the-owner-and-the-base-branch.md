@@ -102,6 +102,8 @@ A host `source` field still wins, as ADR 0010 D4 says.
 A Cursor prompt is a person's prompt only in an attended session.
 A person's prompt that opens with a bracket label, such as a pasted `[Image #1]`, gives no grant. The owner then says the grant again.
 
+> Amended 2026-12-12: In a CoCode SDK session, a user source also needs a direct owner input under ADR 0010 D4. A harness frame gives no grant there.
+
 ### D4. Each MCP tool with a merge word gets a deny
 
 The guard splits the server name and the tool name on `_`, `-`, `.`, each case change and each change between a letter and a digit.

@@ -138,6 +138,7 @@ export type MergeInputs = {
 	readonly grant: MergeGrant;
 	readonly fullStop: FullStopRecord;
 	readonly unattendedReason: string | undefined;
+	readonly coCode?: boolean;
 };
 
 function noTurnGrantText(unattendedReason: string | undefined): string {
@@ -237,6 +238,8 @@ function baseProfileText(pr: PullRequestState): string {
 
 function turnGrantText(inputs: MergeInputs, number: number): string {
 	const { grant } = inputs;
+	if (inputs.coCode && grant.kind === "none")
+		return "The active CoCode input has no verified owner grant.";
 	return grant.kind === "prs"
 		? `The owner's merge grant in this turn names ${grant.numbers.map((granted) => `#${granted}`).join(", ")}, not #${number}.`
 		: noTurnGrantText(inputs.unattendedReason);

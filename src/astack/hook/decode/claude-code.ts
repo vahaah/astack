@@ -1,5 +1,7 @@
-import { isAbsolute, join, resolve } from "node:path";
+import { join } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import { sessionAttended } from "../../attended.ts";
+import { coCodeSession } from "../../cocode.ts";
 import { applyEdit } from "../../comments/added.ts";
 import { stateDir } from "../../state.ts";
 import { humanPrompt, replyInteractive } from "../../ste/session.ts";
@@ -20,10 +22,6 @@ function payloadOf(value: unknown): Payload {
 
 function text(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
-}
-
-function absoluteIn(projectDir: string, filePath: string): string {
-	return isAbsolute(filePath) ? filePath : resolve(projectDir, filePath);
 }
 
 function writeEvents(
@@ -164,14 +162,23 @@ function eventsFor(
 			];
 		case "UserPromptSubmit": {
 			const prompt = text(payload.prompt) ?? "";
+			const coCode = coCodeSession(deps.env);
+			const source = text(payload.source);
+			const ownerInput =
+				coCode &&
+				!payload.agent_id &&
+				(source === undefined || source === "user")
+					? deps.ownerInput?.(deps.env, session, prompt)
+					: undefined;
 			return [
 				{
 					kind: "prompt",
 					text: prompt,
+					...(ownerInput ? { ownerInput } : {}),
 					human: humanPrompt(
-						text(payload.source),
+						coCode ? undefined : source,
 						prompt,
-						replyInteractive(deps.env),
+						coCode ? ownerInput !== undefined : replyInteractive(deps.env),
 						savedCrons(session, deps),
 					),
 					session,

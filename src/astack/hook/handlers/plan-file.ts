@@ -17,6 +17,7 @@ import {
 	deny,
 	note,
 	projectDirOf,
+	scratchWrite,
 	type Verdict,
 } from "../events.ts";
 
@@ -120,7 +121,7 @@ function planVerdict(
 		trail: false,
 		fallbackRoot: projectDir,
 	});
-	const steHookSkips = files.isScratch(projectDir, path);
+	const steHookSkips = scratchWrite(context, path);
 	const check = (text: string | undefined): PlanFinding[] =>
 		text !== undefined && hasPlanFrontmatter(text)
 			? checkPlan(parsePlan(path, text), env).filter(

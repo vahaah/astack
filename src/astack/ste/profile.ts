@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { anyGlob } from "../glob.ts";
 import { readOptional } from "../paths.ts";
 import type { FilePorts, Ports } from "../ports.ts";
@@ -158,7 +158,7 @@ export function settingsRoot(
 	path: string,
 	fallback: string,
 ): string {
-	return settingsRootFrom(files, dirname(resolve(path)), fallback);
+	return settingsRootFrom(files, dirname(path), fallback);
 }
 
 export function settingsRootFrom(

@@ -1,4 +1,5 @@
 import { basename, resolve } from "node:path";
+import { absoluteIn } from "./absolute-path.ts";
 
 export interface Word {
 	value: string;
@@ -784,10 +785,20 @@ export type Unreadable =
 	| "wrapper"
 	| "program";
 
+type EnvRemoval =
+	| { readonly kind: "all" }
+	| { readonly kind: "name"; readonly name: string };
+
+function removal(word?: Word): EnvRemoval {
+	return word === undefined || word.dynamic
+		? { kind: "all" }
+		: { kind: "name", name: word.value };
+}
+
 export interface ShellStep {
 	simple: SimpleCommand;
 	env: Word[];
-	unsetsEnv: boolean;
+	unsetsEnv: readonly EnvRemoval[];
 	words: Word[];
 	values: string[];
 	dir: string;
@@ -964,7 +975,7 @@ function readOption(
 
 type Plain = {
 	readonly env: Word[];
-	readonly unsetsEnv: boolean;
+	readonly unsetsEnv: readonly EnvRemoval[];
 	readonly words: Word[];
 	readonly unreadable: Unreadable | undefined;
 	readonly execs: boolean;
@@ -990,7 +1001,7 @@ function fedWords(words: Word[], replace: string | undefined): Word[] {
 
 function plainForm(raw: readonly Word[]): Plain {
 	const env: Word[] = [];
-	let unsets = false;
+	const unsets: EnvRemoval[] = [];
 	let at = 0;
 	let assigns = true;
 	let feeds = false;
@@ -1045,12 +1056,13 @@ function plainForm(raw: readonly Word[]): Plain {
 					execs,
 				};
 			if (read.name === wrapper.replace) replace = read.value?.value;
-			unsets ||= namesFlag(wrapper.unsets ?? [], read.name);
+			if (namesFlag(wrapper.unsets ?? [], read.name))
+				unsets.push(removal(read.value));
 			kept ||=
 				read.value === undefined && namesFlag(wrapper.keeps ?? [], read.name);
 			at += read.width;
 		}
-		unsets ||= wrapper.resets === true && !kept;
+		if (wrapper.resets && !kept) unsets.push({ kind: "all" });
 		at += wrapper.operands ?? 0;
 		assigns = wrapper.assigns === true;
 		feeds ||= wrapper.feeds === true;
@@ -1194,12 +1206,18 @@ function folderMove(dir: string, words: readonly Word[]): Move {
 		(arg) => arg.dynamic || !/^(?:--|-[LPe@]+)$/.test(arg.value),
 	);
 	const [target] = operands;
+	const physical = args.some((arg) => /^-[LPe@]*P/.test(arg.value));
 	return name.value !== "popd" &&
 		operands.length === 1 &&
 		target !== undefined &&
 		!target.dynamic &&
 		!/^[-+~]/.test(target.value)
-		? { kind: "to", dir: resolve(dir, target.value) }
+		? {
+				kind: "to",
+				dir: physical
+					? absoluteIn(dir, target.value)
+					: resolve(dir, target.value),
+			}
 		: { kind: "unknown" };
 }
 
@@ -1215,11 +1233,23 @@ function bodyMark(
 }
 
 type Inherited = {
+	readonly home: string | undefined;
 	readonly env: readonly Word[];
-	readonly unsetsEnv: boolean;
+	readonly unsetsEnv: readonly EnvRemoval[];
 	readonly defines: boolean;
 	readonly rebound: boolean;
 };
+
+function expandHome(word: Word, home: string | undefined): Word {
+	if (!word.tilde || home === undefined) return word;
+	return {
+		...word,
+		value: word.value.replace(
+			/(^|=)~(?=\/|$)/,
+			(_, prefix: string) => prefix + home,
+		),
+	};
+}
 
 function scriptSteps(
 	src: string,
@@ -1230,6 +1260,7 @@ function scriptSteps(
 	const stack: Folder[] = [start];
 	let pipeline = 0;
 	let rebound = inherited.rebound;
+	const removed = [...inherited.unsetsEnv];
 	const steps: ShellStep[] = [];
 	const nested = depth < MAX_DEPTH;
 	for (const simple of parseShell(src)) {
@@ -1244,12 +1275,19 @@ function scriptSteps(
 				pipeline,
 				0,
 				...bodies.flatMap((body) =>
-					scriptSteps(body, folder, depth + 1, { ...inherited, rebound }),
+					scriptSteps(body, folder, depth + 1, {
+						...inherited,
+						unsetsEnv: removed,
+						rebound,
+					}),
 				),
 			);
-		const plain = plainForm(simple.words);
+		const home = inherited.home;
+		const plain = plainForm(simple.words.map((word) => expandHome(word, home)));
 		const env = [...inherited.env, ...plain.env];
-		const unsetsEnv = inherited.unsetsEnv || plain.unsetsEnv;
+		const unsetsEnv = [...removed, ...plain.unsetsEnv];
+		if (plain.words[0]?.value === "unset")
+			removed.push(...plain.words.slice(1).map(removal));
 		const move: Move = plain.unreadable
 			? { kind: "none" }
 			: folderMove(folder.dir, plain.words);
@@ -1291,6 +1329,7 @@ function scriptSteps(
 			}
 			steps.push(
 				...scriptSteps(body.text, folder, depth + 1, {
+					home,
 					env,
 					unsetsEnv,
 					...state,
@@ -1308,10 +1347,15 @@ function scriptSteps(
 	return steps;
 }
 
-export function shellSteps(command: string, cwd: string): ShellStep[] {
+export function shellSteps(
+	command: string,
+	cwd: string,
+	home?: string,
+): ShellStep[] {
 	return scriptSteps(command, { dir: cwd, known: true }, 0, {
+		home,
 		env: [],
-		unsetsEnv: false,
+		unsetsEnv: [],
 		defines: DEFINES_COMMAND.test(command),
 		rebound: false,
 	});

@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import type { Region } from "../../comments/added.ts";
 import {
 	adviceMessage,
@@ -33,6 +33,7 @@ import {
 	type EventOf,
 	note,
 	projectDirOf,
+	scratchWrite,
 } from "../events.ts";
 
 function observationOf(finding: Finding): Observation {
@@ -94,7 +95,7 @@ function fileVerdict(
 ): Judged {
 	const projectDir = projectDirOf(context);
 	const { files, profile } = context.ports;
-	if (files.isScratch(projectDir, path)) return judged(ALLOW);
+	if (scratchWrite(context, path)) return judged(ALLOW);
 	const relPath = files.relativePath(projectDir, path);
 	if (!isCheckedPath(relPath)) return judged(ALLOW);
 	const change = { relPath, before, after, regions: [...regions] };
@@ -141,8 +142,8 @@ function writeVerdict(write: FileWrite, context: Context): Judged {
 	if (write.target.dynamic) return judged(ALLOW);
 	const projectDir = projectDirOf(context);
 	const { files, profile } = context.ports;
-	const absolute = resolve(write.step.dir, write.target.value);
-	if (files.isScratch(projectDir, absolute)) return judged(ALLOW);
+	const absolute = absoluteIn(write.step.dir, write.target.value);
+	if (scratchWrite(context, absolute)) return judged(ALLOW);
 	const relPath = files.relativePath(projectDir, absolute);
 	if (!isCheckedPath(relPath)) return judged(ALLOW);
 	const before = files.readText(absolute);

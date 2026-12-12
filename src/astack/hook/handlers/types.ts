@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { absoluteIn } from "../../absolute-path.ts";
 import { commitScopes } from "../../git-command.ts";
 import { sectionOf } from "../../profile.ts";
 import { fileWrites, shellSteps } from "../../shell.ts";
@@ -18,6 +18,7 @@ import {
 	deny,
 	note,
 	projectDirOf,
+	scratchWrite,
 	type Verdict,
 } from "../events.ts";
 
@@ -54,7 +55,7 @@ function fileVerdict(
 ): Verdict {
 	const projectDir = projectDirOf(context);
 	const { files } = context.ports;
-	if (files.isScratch(projectDir, path)) return ALLOW;
+	if (scratchWrite(context, path)) return ALLOW;
 	const report = reportOf(
 		{ relPath: files.relativePath(projectDir, path), before, after },
 		policyAt(context, projectDir),
@@ -70,8 +71,8 @@ function shellVerdict(command: string, cwd: string, context: Context): Verdict {
 	const policy = policyAt(context, projectDir);
 	const writes = fileWrites(steps).flatMap((write) => {
 		if (write.target.dynamic) return [];
-		const path = resolve(write.step.dir, write.target.value);
-		if (files.isScratch(projectDir, path)) return [];
+		const path = absoluteIn(write.step.dir, write.target.value);
+		if (scratchWrite(context, path)) return [];
 		const before = files.readText(path);
 		const after = write.append ? `${before ?? ""}${write.body}` : write.body;
 		const report = reportOf(

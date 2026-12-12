@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- The command guard follows nested package scripts and checks the executable path and version for database resets and shared branch force pushes.
+- The work loss guard tracks the selected Git worktree, index changes and clean settings across commands. Write checks follow links before parent folders.
+- The merge guard reads a list of PRs after the merge word. It rejects a refusal or a merge the owner reserves.
+- Claude Code in CoCode can use a merge request from a person on the active turn. The hook reads local input metadata again before the merge. Automatic prompts give no grant.
+
 ## 0.5.0
 
 ### Composition and proof

@@ -68,14 +68,26 @@ const NAME_COLLISIONS = new Set([
 	"combine src/astack/comments/suppressions.ts",
 ]);
 
-function declares(path: string, name: string): boolean {
-	return new RegExp(
-		`^(?:export\\s+)?(?:async\\s+)?(?:function\\*?|const|let|class|type|interface|enum)\\s+${name}\\b`,
-		"m",
-	).test(read(path));
+function sourceDeclarations(): ReadonlyMap<string, ReadonlySet<string>> {
+	const declarations = new Map<string, Set<string>>();
+	for (const path of SOURCES) {
+		const pattern =
+			/^(?:export\s+)?(?:async\s+)?(?:function\*?|const|let|class|type|interface|enum)\s+([A-Za-z_]\w*)\b/gm;
+		for (const [, name] of read(path).matchAll(pattern)) {
+			if (!name) continue;
+			const paths = declarations.get(name) ?? new Set<string>();
+			paths.add(path);
+			declarations.set(name, paths);
+		}
+	}
+	return declarations;
 }
 
-function mappedFiles(module: string, record: string): readonly string[] {
+function mappedFiles(
+	module: string,
+	record: string,
+	declarations: ReadonlyMap<string, ReadonlySet<string>>,
+): readonly string[] {
 	const text = section(read(record), "Implementation correspondence");
 	const model = read(module);
 	const quoted = [...text.matchAll(/(?:\b[a-z][a-z-]* )?`[^`\n]+`/g)].map(
@@ -93,9 +105,7 @@ function mappedFiles(module: string, record: string): readonly string[] {
 		.filter((name) => /^[A-Za-z_]\w*$/.test(name))
 		.filter((name) => !new RegExp(`\\b${name}\\b`).test(model))
 		.flatMap((name) =>
-			SOURCES.filter((path) => declares(path, name)).map(
-				(path) => `${name} ${path}`,
-			),
+			[...(declarations.get(name) ?? [])].map((path) => `${name} ${path}`),
 		);
 	const files = quoted
 		.filter(({ name }) => /^[\w./-]+\.\w+$/.test(name))
@@ -152,9 +162,10 @@ describe("the model registry of astack", () => {
 	});
 
 	test("[control:rl-covers] each src path of a record, and each src file or skill that its correspondence maps, matches a covers or text glob of its model", () => {
+		const declarations = sourceDeclarations();
 		const mapped = REGISTRY.models.flatMap((entry) =>
 			entry.records.flatMap((path) =>
-				mappedFiles(entry.model.module, path).map((pair) => ({
+				mappedFiles(entry.model.module, path, declarations).map((pair) => ({
 					entry,
 					path,
 					pair,

@@ -1,4 +1,5 @@
 import { basename, relative, resolve } from "node:path";
+import { absoluteIn } from "./absolute-path.ts";
 import type { ChangeSources, Pathspec } from "./git.ts";
 import { toPosix } from "./paths.ts";
 import type { Ports } from "./ports.ts";
@@ -9,6 +10,7 @@ export interface GitInvocation {
 	args: string[];
 	dir: string;
 	config: string[];
+	placement: readonly string[];
 }
 
 type GitWords = {
@@ -17,7 +19,7 @@ type GitWords = {
 	readonly dir: string;
 	readonly config: readonly string[];
 	readonly dynamicPlace: boolean;
-	readonly movesRepo: boolean;
+	readonly placement: readonly string[];
 };
 
 const CONFIG_ENV = "--config-env";
@@ -58,13 +60,24 @@ function configKey(spec: string): string {
 	return at < 0 ? spec : spec.slice(0, at);
 }
 
-function gitWords(words: readonly Word[], dir: string): GitWords | undefined {
+function gitWords(
+	words: readonly Word[],
+	dir: string,
+	env: readonly Word[] = [],
+): GitWords | undefined {
 	const [program, ...rest] = words;
 	if (program === undefined || basename(program.value) !== "git")
 		return undefined;
 	let cwd = dir;
 	let dynamicPlace = false;
-	let repoFlag = false;
+	const placement: string[] = [];
+	for (const word of env) {
+		const [, name, value] =
+			/^GIT_(DIR|WORK_TREE)=(.*)$/s.exec(word.value) ?? [];
+		if (value === undefined) continue;
+		dynamicPlace ||= word.dynamic;
+		placement.push(`${name === "DIR" ? "--git-dir" : "--work-tree"}=${value}`);
+	}
 	const config: string[] = [];
 	for (let i = 0; i < rest.length; i++) {
 		const word = rest[i];
@@ -72,8 +85,9 @@ function gitWords(words: readonly Word[], dir: string): GitWords | undefined {
 		const next = rest[i + 1];
 		if (word.value === "-C" || PLACE_FLAGS.includes(word.value)) {
 			dynamicPlace ||= word.dynamic || next?.dynamic === true;
-			repoFlag ||= REPO_FLAGS.includes(word.value);
-			if (word.value === "-C") cwd = resolve(cwd, next?.value ?? "");
+			if (REPO_FLAGS.includes(word.value))
+				placement.push(`${word.value}=${next?.value ?? ""}`);
+			if (word.value === "-C" && next?.value) cwd = absoluteIn(cwd, next.value);
 			if (word.value === "-c") config.push(next?.value ?? "");
 			if (word.value === CONFIG_ENV) config.push(configKey(next?.value ?? ""));
 			i++;
@@ -82,7 +96,8 @@ function gitWords(words: readonly Word[], dir: string): GitWords | undefined {
 			config.push(configKey(word.value.slice(CONFIG_ENV.length + 1)));
 		} else if (word.value.startsWith("-")) {
 			dynamicPlace ||= word.dynamic;
-			repoFlag ||= REPO_FLAGS.some((flag) => word.value.startsWith(`${flag}=`));
+			if (REPO_FLAGS.some((flag) => word.value.startsWith(`${flag}=`)))
+				placement.push(word.value);
 		} else {
 			return {
 				sub: word,
@@ -90,7 +105,7 @@ function gitWords(words: readonly Word[], dir: string): GitWords | undefined {
 				dir: cwd,
 				config,
 				dynamicPlace,
-				movesRepo: repoFlag,
+				placement,
 			};
 		}
 	}
@@ -106,7 +121,7 @@ export function hasPlaceForm(step: ShellStep): boolean {
 	return (
 		step.env.some(isPlaceVariable) ||
 		step.words.some((word) => WORK_TREE_KEY.test(word.value)) ||
-		git?.movesRepo === true ||
+		(git?.placement.length ?? 0) > 0 ||
 		git?.dynamicPlace === true
 	);
 }
@@ -241,6 +256,7 @@ function invocationOf(git: GitWords): GitInvocation {
 		args: git.args.map((word) => word.value),
 		dir: git.dir,
 		config: [...git.config],
+		placement: git.placement,
 	};
 }
 
@@ -267,6 +283,7 @@ const GUARDED_VERBS = new Set([
 	"read-tree",
 	"reset",
 	"restore",
+	"rm",
 	"switch",
 ]);
 
@@ -385,7 +402,10 @@ function unreadable(
 	return { kind: "unreadable", verb, cause, dir };
 }
 
-export function readGit(step: ShellStep): GitRead {
+export function readGit(
+	step: ShellStep,
+	exported: readonly Word[] = [],
+): GitRead {
 	if (step.unreadable === "stdin")
 		return unreadable(undefined, CAUSES.stdin, undefined);
 	if (step.unreadable !== undefined && step.unreadable !== "folder") {
@@ -394,7 +414,8 @@ export function readGit(step: ShellStep): GitRead {
 			? NONE
 			: unreadable(verb, CAUSES[step.unreadable], undefined);
 	}
-	const git = gitWords(step.words, step.dir);
+	const env = [...exported, ...step.env];
+	const git = gitWords(step.words, step.dir, env);
 	if (git === undefined) return NONE;
 	if (git.sub.dynamic)
 		return unreadable(
@@ -407,6 +428,20 @@ export function readGit(step: ShellStep): GitRead {
 		return { kind: "plain", git: invocationOf(git) };
 	if (step.unreadable === "folder")
 		return unreadable(verb, CAUSES.folder, undefined);
+	if (
+		step.unsetsEnv.some((removed) =>
+			env.some(
+				(word) =>
+					isPlaceVariable(word) &&
+					(removed.kind === "all" || word.value.startsWith(`${removed.name}=`)),
+			),
+		)
+	)
+		return unreadable(
+			verb,
+			"the command can remove a setting that selects the Git worktree",
+			undefined,
+		);
 	if (git.dynamicPlace)
 		return unreadable(
 			verb,
@@ -417,7 +452,7 @@ export function readGit(step: ShellStep): GitRead {
 		return unreadable(
 			verb,
 			`a variable or a command substitution gives a flag or an operand of git ${verb}`,
-			git.dir,
+			git.placement.length === 0 ? git.dir : undefined,
 		);
 	return { kind: "plain", git: invocationOf(git) };
 }
