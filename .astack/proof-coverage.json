@@ -66,6 +66,7 @@
 		"tests/astack/managed.test.ts",
 		"tests/astack/watch-pr/policy.test.ts",
 		"tests/dist/external.test.ts",
+		"tests/dist/real.test.ts",
 		"tests/pr-review-profile.test.ts",
 		"tests/astack/verdict.test.ts",
 		"tests/ste-own.test.ts",
@@ -480,7 +481,7 @@
 		},
 		{
 			"criterion": "SG-generated",
-			"controls": ["sg-stale-cli"]
+			"controls": ["sg-stale-cli", "dist-grok-count"]
 		},
 		{
 			"criterion": "SG-runtime",

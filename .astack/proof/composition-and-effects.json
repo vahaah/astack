@@ -4,6 +4,14 @@
 	"base": "e4c4553701ac6d4499b11221c360086b7e0bfbb6",
 	"scope": [
 		{
+			"path": "scripts/dist/targets/grok-bot.ts",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "tests/dist/real.test.ts",
+			"obligation": "SG-generated"
+		},
+		{
 			"path": "scripts/lib/budget.json",
 			"obligation": "WB-cap"
 		},
