@@ -1,183 +1,19 @@
 {
 	"version": 1,
-	"change": "guard-inputs",
-	"base": "ee0d33af2e6265c5a119bdb56c3a3266c1c17a5a",
+	"change": "readme-writeup",
+	"base": "0e29809e22b41a9c72ff2aeda561a5b6a20a7208",
 	"scope": [
 		{
-			"path": "src/astack/cocode.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/ports.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/hook/decode/claude-code.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/hook/decode/types.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/hook/dispatch.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/hook/events.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/hook/handlers/merge-guard.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "tests/astack/merge-guard.test.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "docs/adr/**",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "CONTEXT.md",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/pr/grant-store.ts",
-			"obligation": "SG-grant-store"
-		},
-		{
-			"path": "src/astack/pr/merge.ts",
-			"obligation": "SG-unattended"
-		},
-		{
-			"path": "src/astack/pr/grant.ts",
-			"obligation": "SG-merge-grant"
-		},
-		{
-			"path": "src/astack/absolute-path.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/paths.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/cursor.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/decode/apply-patch.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/decode/cursor.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/handlers/comments.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/handlers/plan-file.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/handlers/ste-artifact.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/hook/handlers/types.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/ste/profile.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "tests/astack/hook.test.ts",
-			"obligation": "SG-scratch"
-		},
-		{
-			"path": "src/astack/git-command.ts",
-			"obligation": "SG-work-loss"
-		},
-		{
-			"path": "src/astack/hook/handlers/destructive.ts",
-			"obligation": "SG-work-loss"
-		},
-		{
-			"path": "tests/astack/guards.test.ts",
-			"obligation": "SG-work-loss"
-		},
-		{
-			"path": "tests/property/shell-wrapper-law.test.ts",
-			"obligation": "SG-plain-form"
-		},
-		{
-			"path": "src/astack/shell.ts",
-			"obligation": "SG-plain-form"
-		},
-		{
-			"path": "docs/design.md",
-			"obligation": "SG-plain-form"
-		},
-		{
-			"path": "tests/property/session-guards-work-loss.test.ts",
+			"path": "README.md",
 			"obligation": "SG-conformance"
 		},
 		{
-			"path": "tests/property/session-guards-merge.test.ts",
+			"path": ".astack/proof/readme-writeup.json",
 			"obligation": "SG-conformance"
 		},
 		{
-			"path": "tests/astack/session-guards-model.ts",
+			"path": ".astack/proof/guard-inputs.json",
 			"obligation": "SG-conformance"
-		},
-		{
-			"path": "tests/astack/session-guards-model.test.ts",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "tests/formal-registry.test.ts",
-			"obligation": "RL-COVERS"
-		},
-		{
-			"path": "formal/**",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": ".astack/**",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "docs/reference/session-guards.md",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "docs/plans/github-issues/**",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "CHANGELOG.md",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "package.json",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "marketplace/plugins/astack/.claude-plugin/plugin.json",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "marketplace/plugins/astack/bin/astack.js",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "dist/**",
-			"obligation": "SG-generated"
 		}
 	],
 	"domain": {
@@ -336,6 +172,7 @@
 		}
 	},
 	"limits": [
+		"This change adds one link in the README. It does not change code, hooks or the model.",
 		"Only direct messages in the supported local CoCode schema count. Missing evidence gives no grant.",
 		"The command guard checks static package scripts up to 64 distinct entries. The model omits shell execution and concurrent edits.",
 		"The proof covers the finite model. It leaves real host inputs and OS path resolution to the integration tests."
