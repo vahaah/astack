@@ -2,6 +2,8 @@
 
 **From goal to merged PR, with you at every decision.**
 
+Read the write-up: [astack on vahaah.com](https://vahaah.com/astack/).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
