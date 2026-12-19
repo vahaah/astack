@@ -288,6 +288,10 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
+		phrase: "8. Examine the title, the body, each quote and each attachment",
+		home: `${MODE}/references/create-pr.md`,
+	},
+	{
 		phrase: "In the title, say why the change matters and name a benefit",
 		home: "marketplace/plugins/astack/skills/write-docs/SKILL.md",
 	},
