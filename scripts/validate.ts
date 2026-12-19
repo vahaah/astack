@@ -1309,6 +1309,7 @@ export function validate(options: {
 	allowFile: string;
 	flowAllowFile: string;
 	rulesDir: string;
+	templatesDir?: string;
 	steRoot?: string;
 	claude: boolean;
 }): { text: string; errors: number; warnings: number } {
@@ -1370,7 +1371,18 @@ export function validate(options: {
 	results.push(checkLinks(checked));
 	results.push(checkHeadingPointers(checked));
 	results.push(checkOldSkillNames(lines));
-	results.push(checkModelIds(lines));
+	results.push(
+		checkModelIds([
+			...lines,
+			...(options.templatesDir === undefined
+				? []
+				: linesOf(
+						options.templatesDir,
+						"templates",
+						markdownFiles(options.templatesDir),
+					)),
+		]),
+	);
 	results.push(checkPluginNames(lines, catalog));
 	results.push(checkFrontmatter(checked));
 	results.push(checkSkillShapes(checked));
@@ -1406,6 +1418,7 @@ function main(): number {
 		allowFile: join(REPO_ROOT, "scripts/lib/residuals/pstack.allow"),
 		flowAllowFile: join(REPO_ROOT, "scripts/lib/residuals/flow.allow"),
 		rulesDir: join(REPO_ROOT, "rules"),
+		templatesDir: join(REPO_ROOT, "templates"),
 		steRoot: REPO_ROOT,
 		claude: !values["no-claude"],
 	});

@@ -630,6 +630,30 @@ describe("model ids", () => {
 			result.findings.every((finding) => finding.severity === "error"),
 		).toBe(true);
 	});
+
+	test("validate reads the template Markdown that apply writes into each repo", () => {
+		const root = marketplace({
+			astack: { "skills/x/SKILL.md": skill("x", "Read the brief.") },
+		});
+		write(
+			join(root, "templates/pr-review-hardening.stub.SKILL.md"),
+			"# Stub\n\nRun the reviewer on `claude-opus-5-5`.\n",
+		);
+		const report = validate({
+			marketplace: root,
+			allowFile: join(root, "cursor.allow"),
+			flowAllowFile: join(root, "flow.allow"),
+			rulesDir: join(root, "rules"),
+			templatesDir: join(root, "templates"),
+			claude: false,
+		});
+		expect(reportBlock(report.text, "no versioned model ids")).toEqual([
+			"FAIL no versioned model ids (1 errors, 0 warnings)",
+			"  2 files checked",
+			"  templates/pr-review-hardening.stub.SKILL.md",
+			"    3: claude-opus-5-5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+		]);
+	});
 });
 
 describe("relative links", () => {
