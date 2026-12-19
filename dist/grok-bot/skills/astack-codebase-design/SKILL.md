@@ -2,7 +2,7 @@
 name: "astack-codebase-design"
 description: "Use when you design a module interface, place a seam, or deepen a module for testability. Use it for \"architect this\" or \"design this\" before code. It gives a shared vocabulary for deep modules, deepening candidates and code that agents must navigate."
 metadata:
-  astack-version: "0.5.1"
+  astack-version: "0.6.0"
 ---
 
 # Codebase Design
