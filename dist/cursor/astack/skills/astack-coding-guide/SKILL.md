@@ -17,7 +17,7 @@ A stricter repo rule wins.
 
 Follow these steps in order for every change.
 Only the user can start a skill that sets `disable-model-invocation`.
-Here, those skills are `/astack-mode`, `/astack-interrogate` and `/astack-reflect`.
+Here, that skill is `/astack-mode`.
 An agent reads each needed SKILL.md at the path from `astack skill-path <plugin>:<skill>`.
 Then it follows the skill.
 If the skill is unavailable, follow the plain description of its step.
@@ -73,8 +73,8 @@ Where a step says to ask or show the user, it reports to the root that spawned i
    Commit messages follow `astack-write-docs`.
 5. Review the branch against its base with `/astack-code-review`.
    It checks the Standards and Spec axes.
-   Run `astack-interrogate` only when the user or the repo profile requests it.
-   Read its SKILL.md by path with `astack skill-path astack:interrogate`.
+   Run the interrogate review only when the user or the repo profile requests it.
+   Read it by path with `astack skill-path astack:pr-review-hardening references/interrogate.md`.
    Its reviewers run reproductions, and the lead confirms each failure by a rerun.
    Keep targeted checks for migration recovery, retry limits, and other reachable behavior that the spec omits.
    Fix each hard Standards violation, each Spec finding and each verified interrogate finding in a new commit.
@@ -128,7 +128,7 @@ Where a step says to ask or show the user, it reports to the root that spawned i
 9. After the `now` session PR merges, run `/astack-plan <slug>` once.
    It commits the boundary on the next session branch and asks for its grant.
    Build the next session only after that grant, or under a delegation grant.
-   After a merge or a session that needed corrections, the user runs `/astack-reflect` in the same session.
+   After a merge or a session that needed corrections, follow the Reflect playbook of `astack-mode` by path in that session.
 
 `astack-mode` Create PR steps 1 to 8 run steps 4 to 6 after every playbook.
 Step 5 runs after `/astack-deslop` and before `gh pr create`.

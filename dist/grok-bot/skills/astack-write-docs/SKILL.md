@@ -128,7 +128,9 @@ Delete empty optional sections instead of writing "n/a".
 - Describe the final state. Keep review rounds, commit SHAs and owner rulings out of headings and body. Link logs and long tables. A local walk log or a table of each run has no link. Post such a run record in one PR comment, and link that comment from Verification.
 - Explain internal code and abbreviations in plain words, or omit them.
 - Always state rollback. Name the revert, flag or reversible migration that undoes the change.
-- Keep Why to one to three short sentences covering the problem, impact and approach.
+- Keep Why to one to three short sentences covering the problem, impact and approach. Start with the problem in the words of the owner's request, then the approach. Never start with a list of changed files, functions or entry points.
+- In the title, say why the change matters and name a benefit that a user sees. Write `fix(watch): keep watching a PR when GitHub returns a 502`, not `fix(watch): retry the GraphQL read on HTTP 502`.
+- Keep only the attribution line of the harness. Add no second line that names a model or a harness.
 - Keep What changes to one to three behavior bullets, followed by excluded work. Add a small call tree or screenshot only when prose cannot explain the change.
 - Keep Verification to one to three gates or run paths with counts or outcomes. For defects and review findings, show the failing run before the passing run.
 - Keep Risk and rollback to one or two sentences. State reversibility, affected systems and the rollback step.

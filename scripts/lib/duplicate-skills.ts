@@ -15,7 +15,7 @@ export const flowSupersedes: Readonly<Record<string, readonly string[]>> = {
 	"improve-codebase-architecture": ["codebase-design"],
 	prototype: ["mode"],
 	research: ["plan"],
-	retro: ["reflect"],
+	retro: ["mode"],
 	"setup-matt-pocock-skills": ["setup", "setup-matt-pocock-skills"],
 	tdd: ["tdd"],
 	teach: ["teach"],

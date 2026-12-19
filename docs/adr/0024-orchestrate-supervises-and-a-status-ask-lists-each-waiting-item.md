@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Supersedes: none
+Amended by: 0038
 
 ## Context
 
@@ -100,6 +101,8 @@ They map to the type invariant of the model and to the preservation relation of 
 The negative control makes `CatchUp` fold 4 items into a count, and it must violate `CatchUpListsEach`.
 That mutation is the defect of a catch-up that hides each item behind a count, as the old checkpoint did.
 The normal test gate runs the text controls, the watch-pr tests and the check-plan tests.
+
+> Amended 2026-12-19: ADR 0038 D3 renames this part to Status. Its rules stay. The words "catch up" and "catch me up" now start the catch-up skill.
 
 ### D3. A checkpoint reply names each waiting item, and past 3 gives their count
 

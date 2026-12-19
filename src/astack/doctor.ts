@@ -205,7 +205,7 @@ function claudeFindings(profile: ClaudeProfile): Finding[] {
 			finding(
 				area,
 				"warn",
-				"rules/pstack-models.md uses the old name. Use astack:setup-models to replace it with rules/astack-models.md.",
+				"rules/pstack-models.md uses the old name. Use /astack:setup models to replace it with rules/astack-models.md.",
 			),
 		);
 	for (const plugin of ASTACK_PLUGINS) {

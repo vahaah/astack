@@ -79,11 +79,11 @@ test.each([
 	},
 );
 
-test("[control:an-models-header] the header of the rule file that setup-models writes names astack and no pstack", () => {
+test("[control:an-models-header] the header of the rule file that the setup models reference writes names astack and no pstack", () => {
 	const skill = readFileSync(
 		join(
 			import.meta.dir,
-			"../marketplace/plugins/astack/skills/setup-models/SKILL.md",
+			"../marketplace/plugins/astack/skills/setup/references/models.md",
 		),
 		"utf8",
 	);

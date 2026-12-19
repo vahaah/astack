@@ -14,6 +14,7 @@ import { findingLine } from "../src/astack/ste/format.ts";
 import { loadSettings } from "../src/astack/ste/profile.ts";
 import { componentOrigin, componentPath } from "./build.ts";
 import { companionPaths, exampleCompanion } from "./lib/companion.ts";
+import { flowSupersedes } from "./lib/duplicate-skills.ts";
 import { listFiles, REPO_ROOT } from "./lib/files.ts";
 import {
 	FrontmatterError,
@@ -392,10 +393,17 @@ export function originItems(plugins: readonly Plugin[]): {
 	return { items, errors };
 }
 
+const flowHomes: ReadonlySet<string> = new Set(
+	Object.entries(flowSupersedes).flatMap(([name, successors]) =>
+		successors.includes(name) ? successors : [],
+	),
+);
+
 export function isFlowItem(item: Item): boolean {
 	return (
-		item.origin.length > 0 &&
-		item.origin.every((upstream) => upstream === FLOW_ORIGIN)
+		item.origin.includes(FLOW_ORIGIN) &&
+		(item.origin.every((upstream) => upstream === FLOW_ORIGIN) ||
+			flowHomes.has(item.name))
 	);
 }
 
@@ -799,6 +807,39 @@ export function checkOldSkillNames(lines: Line[]): CheckResult {
 	return {
 		id: "old-skill-names",
 		title: "no retired skill namespace calls",
+		findings,
+		summary: [`${new Set(lines.map((line) => line.file)).size} files checked`],
+	};
+}
+
+const VERSIONED_MODEL_ID = new RegExp(
+	[
+		/\bclaude-(?:opus|sonnet|haiku|fable)-\d[\w.-]*/,
+		/\bclaude-\d[\w.-]*/,
+		/\b(?:[Oo]pus|[Ss]onnet|[Hh]aiku|[Ff]able)-\d[\w.-]*/,
+		/\b(?:Claude|Opus|Sonnet|Haiku|Fable|Gemini|GPT|Grok) \d+(?:\.\d+)?\b/,
+		/\b(?:chat)?(?:gpt|GPT)-?\d[\w.-]*/,
+		/\bgemini-\d[\w.-]*/,
+		/\bgrok-\d[\w.-]*/,
+		/(?<=`|\b(?:codex|cursor-agent):)o\d[\w.-]*/,
+	]
+		.map((branch) => branch.source)
+		.join("|"),
+	"g",
+);
+
+export function checkModelIds(lines: Line[]): CheckResult {
+	const findings: Finding[] = lines.flatMap((line) =>
+		[...line.text.matchAll(VERSIONED_MODEL_ID)].map((match) => ({
+			severity: "error" as const,
+			file: line.file,
+			line: line.line,
+			message: `${match[0]} pins a model version. Name a family alias or a seat value, so that the host runs the newest model.`,
+		})),
+	);
+	return {
+		id: "model-ids",
+		title: "no versioned model ids",
 		findings,
 		summary: [`${new Set(lines.map((line) => line.file)).size} files checked`],
 	};
@@ -1276,6 +1317,7 @@ export function validate(options: {
 	allowFile: string;
 	flowAllowFile: string;
 	rulesDir: string;
+	templatesDir?: string;
 	steRoot?: string;
 	claude: boolean;
 }): { text: string; errors: number; warnings: number } {
@@ -1337,6 +1379,18 @@ export function validate(options: {
 	results.push(checkLinks(checked));
 	results.push(checkHeadingPointers(checked));
 	results.push(checkOldSkillNames(lines));
+	results.push(
+		checkModelIds([
+			...lines,
+			...(options.templatesDir === undefined
+				? []
+				: linesOf(
+						options.templatesDir,
+						"templates",
+						markdownFiles(options.templatesDir),
+					)),
+		]),
+	);
 	results.push(checkPluginNames(lines, catalog));
 	results.push(checkFrontmatter(checked));
 	results.push(checkSkillShapes(checked));
@@ -1351,7 +1405,7 @@ Checks each plugin that the marketplace manifest lists (default marketplace/):
 residual Cursor-isms minus scripts/lib/residuals/pstack.allow, residual upstream names
 in flow minus scripts/lib/residuals/flow.allow, bare Skill tool callees in flow,
 subagent_type values, plugin paths, relative Markdown links, retired skill namespace calls,
-astack:<name> names, frontmatter, skill body shape, the ASD-STE100 deny rules on astack's own text, and a load gate.
+astack:<name> names, versioned model ids, frontmatter, skill body shape, the ASD-STE100 deny rules on astack's own text, and a load gate.
 bun run dist runs claude plugin validate --strict on the built marketplace.
 --no-claude skips the load gate.`;
 
@@ -1372,6 +1426,7 @@ function main(): number {
 		allowFile: join(REPO_ROOT, "scripts/lib/residuals/pstack.allow"),
 		flowAllowFile: join(REPO_ROOT, "scripts/lib/residuals/flow.allow"),
 		rulesDir: join(REPO_ROOT, "rules"),
+		templatesDir: join(REPO_ROOT, "templates"),
 		steRoot: REPO_ROOT,
 		claude: !values["no-claude"],
 	});

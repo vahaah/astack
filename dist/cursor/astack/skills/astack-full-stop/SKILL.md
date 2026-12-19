@@ -13,9 +13,7 @@ Read `astack-full-send` by path with `astack skill-path astack:full-send`.
 Follow its steps, its proof rules, its review and its babysit.
 The rules below win over it.
 
-A "full stop" request is the permission for that work, with no separate "full send".
-That includes the testing permission of full-send.
-A "full stop" request is the permission for the test methods that the proof needs, also when a project rule says to ask first.
+A "full stop" request is the permission for that work and for the test methods of the proof. That holds also when a project rule says to ask first.
 The merge grant of full-send does not apply.
 The astack merge guard never reads "full stop" as a merge grant.
 
@@ -31,19 +29,25 @@ When it has none, ask the owner what to deliver.
 You can commit, push, update the branch and fix conflicts on the branch of this task.
 Update the branch with a merge, as full-send says. Never rebase or force-push it.
 
-Never do these things, and never ask another agent to do them:
+Never merge the PR, turn on auto-merge or use a merge queue. Never push to the default branch or pass around branch protection.
+Never ask another agent to do these things.
 
-- Merge the PR.
-- Turn on auto-merge.
-- Put the PR in a merge queue.
-- Push to the default branch.
-- Pass around branch protection.
-
-Before the work starts, turn off auto-merge with `gh pr merge <n> --disable-auto`.
-Take the PR out of each merge queue.
-Do this check again before each push.
-Report these changes.
+Before the work and before each push, run `gh pr merge <n> --disable-auto`.
+Take the PR out of each merge queue. Report these changes.
 When you cannot stop an automatic merge, report the blocker before you continue.
+
+## Draft on pushback
+
+After a hand-off, the next prompt of the owner can push back on the open PR.
+
+1. Run `gh pr ready <n> --undo` first. Do it before you examine, edit or reply.
+2. Run `gh pr merge <n> --disable-auto` again. Take the PR out of each merge queue.
+3. When the PR already merged or closed, report that, and stop.
+4. When the draft step fails, warn the owner that the PR can still merge.
+5. Keep the PR a draft while you iterate, and when you hand back with an open question.
+6. In the pushback turn, the merge guard holds no full-stop record, so it does not block a merge. Never run `gh pr merge` in this turn, other than with `--disable-auto`.
+7. After you push the fix, start the watcher again. Then stop at the gate.
+8. Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply, so that CI and the bots run on the new head.
 
 ## Stop at the gate
 
@@ -59,19 +63,15 @@ Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named P
 
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
 
-Make sure that the PR is open, is not a draft and has no auto-merge.
+Make sure that the PR is open and has no auto-merge. At the hand-off, it must not be a draft.
 When another person merged it, report that.
 
 Give one of these verdicts:
 
 - `Ready to merge`. The merge gate passes. Leave the PR open and unmerged.
 - `Waiting for required approval`. Only a human approval remains. Make sure that it is the real blocker.
-- `Blocked`. Say what stops the PR, what you tried and what it needs. Follow the question rules of full-send.
+- `Blocked`. Say what stops the PR, what you tried and what it needs. Follow the question rules of full-send. Keep the draft while a pushback stays open.
 
 Stop the watcher before the hand-off or a question.
-
-## Report
-
-Write the report as Replies of `astack-mode` says.
-Give the PR link, the final head, the verdict, the proof, the outcome of each reviewer and the open risks.
-Say whether the PR is still open and unmerged.
+Report as Replies of `astack-mode` says. Give the PR link, the final head, the verdict, the proof, each reviewer outcome and the open risks.
+Say whether the PR is open, unmerged and a draft.

@@ -1,6 +1,6 @@
 ---
 name: "astack-control-ui"
-description: "Drive and inspect web, Electron, Chromium, and mobile UIs. Use for visual proof, accessibility, logs, profiles, or bug reproduction."
+description: "Drive and inspect web, Electron, Chromium, mobile and terminal UIs, also interactive CLIs and TUIs. Use for visual proof, accessibility, logs, profiles, terminal bugs, hangs, or bug reproduction."
 license: "MIT"
 metadata:
   astack-version: "0.5.1"
@@ -9,9 +9,10 @@ metadata:
 
 # Control UI
 
-Verify UI behavior in a real browser or device.
+Verify UI behavior in a real browser, device or terminal.
 Use the repo's Playwright tests, Storybook, browser scripts, or Electron scripts first.
 Otherwise choose a tool below.
+For an interactive CLI or TUI, read [references/cli.md](references/cli.md) and no other tool reference.
 
 ## When to use it
 

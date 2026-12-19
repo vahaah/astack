@@ -6,10 +6,11 @@ const skills = join(import.meta.dir, "../marketplace/plugins/astack/skills");
 const read = (path: string) => readFileSync(join(skills, path), "utf8");
 const seats = read("arena/references/external-seats.md");
 const solLoop = read("sol-loop/SKILL.md");
-const setupModels = read("setup-models/SKILL.md");
+const setupModels = read("setup/references/models.md");
 
 const readOnlyFlag: Readonly<Record<string, string>> = {
 	codex: "-s read-only",
+	gemini: "--approval-mode plan",
 	"cursor-agent": "--mode ask",
 	claude: "--permission-mode plan",
 };
@@ -29,9 +30,11 @@ function lineWith(text: string, start: string): string {
 
 const valuesIn = (text: string): string[] => [
 	...new Set(
-		[...text.matchAll(/`((?:codex|claude|cursor-agent)(?::<model>)?)`/g)].map(
-			(match) => match[1] ?? "",
-		),
+		[
+			...text.matchAll(
+				/`((?:codex|gemini|claude|cursor-agent)(?::<model>)?)`/g,
+			),
+		].map((match) => match[1] ?? ""),
 	),
 ];
 
@@ -45,13 +48,13 @@ function listedValues(text: string): string[] {
 		.flatMap(valuesIn);
 }
 
-function readOnlyForms(text: string): string[] {
-	const from = text.indexOf(
-		"Use these forms for a read-only reviewer or judge:",
-	);
-	const block = text.slice(from).split("```")[1] ?? "";
+function formsAfter(text: string, intro: string): string[] {
+	const block = text.slice(text.indexOf(intro)).split("```")[1] ?? "";
 	return block.split("\n").filter((line) => line.trim() !== "");
 }
+
+const readOnlyForms = (text: string): string[] =>
+	formsAfter(text, "Use these forms for a read-only reviewer or judge:");
 
 function missingSeats(text: string, values: readonly string[]): string[] {
 	const listed = listedValues(text);
@@ -93,9 +96,11 @@ const setupValues = () =>
 	valuesIn(lineWith(setupModels, "For `sol-loop reviewer`, accept"));
 
 describe("the seats of the sol-loop reviewer", () => {
-	test("[control:sl-seat] each value that sol-loop or setup-models takes for the reviewer has a listed read-only form", () => {
+	test("[control:sl-seat] each value that sol-loop or the setup models reference takes for the reviewer has a listed read-only form", () => {
 		const values = [...solLoopValues(), ...setupValues()];
-		expect(values).toEqual(expect.arrayContaining(["codex", "claude"]));
+		expect(values).toEqual(
+			expect.arrayContaining(["codex", "gemini", "gemini:<model>", "claude"]),
+		);
 		expect(missingSeats(seats, values)).toEqual([]);
 		expect(
 			missingSeats(
@@ -112,6 +117,7 @@ describe("the seats of the sol-loop reviewer", () => {
 		const families = familiesOf(seats);
 		expect(families.get("codex")).toBe("OpenAI");
 		expect(families.get("claude")).toBe("Anthropic");
+		expect(families.get("gemini")).toBe("Google");
 		expect(solLoop).toContain(selection);
 		expect(solLoop).not.toContain("When the role is missing, use `codex`.");
 		const [, underFamily, familyModel, otherwise] =
@@ -121,7 +127,7 @@ describe("the seats of the sol-loop reviewer", () => {
 		expect(families.get(otherwise ?? "")).toBe(familyModel);
 	});
 
-	test("the rule header of setup-models and the cross-family row of the mode name each value that setup-models accepts for the reviewer", () => {
+	test("the rule header of the setup models reference and the cross-family row of the mode name each value that it accepts for the reviewer", () => {
 		const subagents = read("mode/references/subagents.md");
 		const header = lineWith(setupModels, "# External seats (");
 		const row = lineWith(subagents, "| Cross-family reviewer |");
@@ -143,6 +149,80 @@ describe("the seats of the sol-loop reviewer", () => {
 		expect(solLoop.indexOf(outFolder)).toBeGreaterThan(-1);
 		expect(solLoop.indexOf(outFolder)).toBeLessThan(solLoop.indexOf("<out>/"));
 		expect(section(solLoop, "4. Start the next round")).toContain(rewrite);
+	});
+
+	test("setup offers plain gemini to a reviewer or judge, and offers gemini:<model> only for a newer Pro generation of a working login", () => {
+		const bullet = setupModels.slice(
+			setupModels.indexOf("- Run `command -v gemini`."),
+			setupModels.indexOf("- Run `command -v cursor-agent`."),
+		);
+		expect(bullet).toContain(
+			"Offer `gemini` for a reviewer or a judge, because plan mode sends `gemini` to the Pro model of the CLI.",
+		);
+		expect(bullet).toContain(
+			"After the login check passes, list the models with `gemini --list-models`, because a failed login gives a default catalog.",
+		);
+		expect(bullet).toContain(
+			"Offer `gemini:<model>` only for a Pro model of a newer generation than the Pro model that the `auto` entry names.",
+		);
+		expect(bullet).not.toContain("the newest listed model by version");
+	});
+
+	test("a gemini reviewer or judge reads the <out> folder and gets the diff from its brief or a file, because plan mode blocks git", () => {
+		const noGit =
+			"A gemini seat in plan mode cannot run a shell command, such as `git diff`.";
+		const diffFile =
+			"Inline the diff in its brief, or write the diff to `<out>/diff.txt` before the seat starts.";
+		expect(
+			readOnlyForms(seats).filter((form) => form.includes("gemini ")),
+		).toEqual([expect.stringContaining(" --include-directories <out> ")]);
+		expect(section(seats, "Write the brief")).toContain(
+			`${noGit}\n${diffFile}`,
+		);
+	});
+
+	test("[control:gemini-write] a gemini seat runs with write approval only in its own worktree, a reviewer or judge runs it read-only, and each form trusts its folder", () => {
+		const isGemini = (form: string) => form.includes("gemini ");
+		const geminiCommands = (line: string): string[] =>
+			[...line.matchAll(/`(gemini [^`]*)`/g)].map((match) => match[1] ?? "");
+		const unsafeReaders = (text: string) =>
+			readOnlyForms(text)
+				.filter(isGemini)
+				.filter((form) => !form.includes("--approval-mode plan"));
+		const writer = formsAfter(
+			seats,
+			"Give a runner or worker its own worktree before it writes:",
+		).filter(isGemini);
+		expect(writer).toEqual([
+			expect.stringMatching(/^cd <dir> && gemini --approval-mode yolo /),
+		]);
+		expect(unsafeReaders(seats)).toEqual([]);
+		expect(
+			unsafeReaders(
+				seats.replace(
+					"gemini --approval-mode plan",
+					"gemini --approval-mode yolo",
+				),
+			),
+		).toHaveLength(1);
+		expect(seats.match(/--approval-mode yolo/g)?.length).toBe(2);
+		const forms = [
+			...readOnlyForms(seats).filter(isGemini),
+			...writer,
+			...geminiCommands(lineWith(setupModels, "Check login with `gemini")),
+			...geminiCommands(
+				lineWith(
+					read("mode/references/subagents.md"),
+					"| Cross-family reviewer |",
+				),
+			),
+		];
+		expect(forms.map((form) => form.includes(" --skip-trust "))).toEqual([
+			true,
+			true,
+			true,
+			true,
+		]);
 	});
 
 	test("[control:sl-block] sol-loop reports a blocker when no seat of another family can run, and never puts another model in its place", () => {

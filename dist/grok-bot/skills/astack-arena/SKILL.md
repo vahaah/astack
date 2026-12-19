@@ -1,6 +1,6 @@
 ---
 name: "astack-arena"
-description: "Run parallel candidates on one task. Use for /astack-arena, \"arena this\", \"throw it in the arena\", or substantial work that needs alternative designs. Choose a base, integrate useful parts from other candidates, and verify the result."
+description: "Run parallel candidates on one task. Use for /astack-arena, \"arena this\", \"throw it in the arena\", or substantial work that needs alternative designs. Also use for \"swarm this\", parallel coverage, races and gauntlets. Choose a base, graft useful parts, and verify the result."
 disable-model-invocation: true
 metadata:
   astack-version: "0.5.1"
@@ -36,9 +36,15 @@ Report the dropout.
 ## Phase C: Cross-judge
 
 Wait for every Phase B candidate to finish.
-Then choose one model from `arena cross-judge pool` in `astack-models.md`.
-If the rule or line is missing, choose from `codex` and `opus`.
-Prefer another model family from the parent's.
+Then read `arena cross-judge pool` in `astack-models.md`.
+If the rule or line is missing, use `codex`, then `opus`.
+
+Take the first entry of another family than the parent model.
+The Claude aliases are one family, and [references/external-seats.md](references/external-seats.md) names the family of each external seat.
+When you do not know the parent model, take the first entry.
+Then report that the family check did not run.
+When no entry of another family can run, skip the judge.
+Report the skip.
 
 Spawn one read-only judge on that model.
 Use the read-only form for an external seat.
@@ -52,7 +58,7 @@ Never start it while candidates still write.
 
 Read every candidate in full.
 Score each rubric criterion separately.
-Compare your scores with the cross-judge.
+When Phase C ran a judge, compare your scores with it.
 Agreement supports the base choice.
 Disagreement can indicate bias or an unclear rubric.
 Read both rationales before you decide.
@@ -84,6 +90,22 @@ Do not hide the problem with a local patch.
 
 Return one synthesized artifact and a short synthesis note.
 Name the base and its selection reason.
-Include the cross-judge's verdict.
+Include the cross-judge's verdict, or the reason that Phase C skipped it.
 Name each addition and its source candidate.
 Record rejected parts and their reasons, convergence, dropouts and the verification result.
+
+## Coverage and race
+
+Use this mode for "swarm this", parallel coverage, a race, a gauntlet or an exploration.
+It uses Phase A steps 3 and 4 and Phase B, with `swarm workers` in place of `arena runners`.
+It skips the same-prompt contract, the rubric, Phases C to F and Outputs.
+Steps 1 to 7 below replace them, and step 2 below replaces the defaults of Phase A step 3.
+Its task list holds the phases Frame, Fan out, Aggregate and Report, in place of the arena list.
+
+1. Split the work into slices, race N identical briefs, or mix both. Before a race, declare `first pass`, `rank all` or `best-of`.
+2. Read `swarm workers` from `astack-models.md`. If the line is missing, use `opus`. In a model race, name the model of each arm before launch. Use waves when the machine or a rate limit cannot run N workers at once.
+3. Fan out as Phase B says. A worktree starts from the current commit, so commit what the workers need first. For another ref, tell the worker to run `git checkout --detach <ref>` in its worktree first.
+4. Give each brief its goal, scope, slice or arm, verification and report. A measurement brief names the exact SHAs, the sample count, the sample and the order.
+5. Each worker returns `PASS`, `BLOCKED`, or `ISSUES` with each proven issue, and gives its evidence.
+6. Reject a result without its required SHAs or method, and respawn that worker once. After a second miss, record a gap. Coverage needs a result for each slice.
+7. Return one table, one line for each issue, and each gap or dropout. Name the race rule. Give the worktree path and branch of each worker that left changes. Do not paste raw output.

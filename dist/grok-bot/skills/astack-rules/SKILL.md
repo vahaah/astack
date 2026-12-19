@@ -3,7 +3,7 @@ name: "astack-rules"
 description: "Use at the start of every task. The astack standing rules for plans, code, comments, tickets, PRs and replies."
 metadata:
   astack-version: "0.5.1"
-  astack-skills: "astack-architect,astack-arena,astack-babysit-pr,astack-benchmark-checklist,astack-code-review,astack-codebase-design,astack-coding-guide,astack-coding-rules,astack-control-cli,astack-control-ui,astack-council,astack-deslop,astack-diagnosing-bugs,astack-domain-modeling,astack-figure-it-out,astack-file-pr,astack-full-send,astack-full-stop,astack-grilling,astack-how,astack-in-your-own-words,astack-interrogate,astack-leaving-pr-comments,astack-mode,astack-modernize,astack-no-comments,astack-plan,astack-pr-review-hardening,astack-principles,astack-recall,astack-reflect,astack-rules,astack-setup,astack-setup-models,astack-sharpen,astack-show-me-your-work,astack-sol-loop,astack-swarm,astack-sync,astack-takeover,astack-tdd,astack-types,astack-why,astack-write-docs,astack-write-ticket"
+  astack-skills: "astack-arena,astack-catch-up,astack-code-review,astack-codebase-design,astack-coding-guide,astack-coding-rules,astack-control-ui,astack-council,astack-deslop,astack-diagnosing-bugs,astack-domain-modeling,astack-full-send,astack-full-stop,astack-grilling,astack-how,astack-leaving-pr-comments,astack-mode,astack-no-comments,astack-plan,astack-pr-review-hardening,astack-principles,astack-rules,astack-setup,astack-sol-loop,astack-sync,astack-tdd,astack-types,astack-why,astack-write-docs,astack-write-ticket"
 ---
 
 # astack rules
@@ -20,16 +20,16 @@ These rules apply in every session. A stricter repo rule wins, then astack. `/as
 | `/plan` | Plan mode, concise, unresolved questions last. With "I am building", run `astack-plan` in plan mode. After approval, first write `docs/plans/<slug>.md` |
 | `/grilling` | `astack-grilling` on the frontier. One recommendation and lettered options for each question |
 | "go", "do your recommendation", "use best practices and our previous decisions" | A delegation grant. Write `delegate: on` in the plan. "agree", "next" and "approve" continue |
-| "resume", "status", "what waits on me" | `references/resume.md`. A status ask gets Catch up, which only reads and starts no work |
+| "resume", "status", "what waits on me" | `references/resume.md`. A status ask gets its Status part, which only reads and starts no work |
 | `/goal`, "continue the board" | Programme tier and the `astack-mode` Orchestrate playbook. 5 sessions at most. Merge the open PRs first |
 | a hotfix, "I need it fast" | Quick tier. One grill round at most |
 | a bug, an error report, a tester report | The `astack-mode` Bug fix playbook and `astack-diagnosing-bugs`. Write `Root cause: X because Y` before the fix |
-| "comments", "check github comments" | `astack-mode` Babysit playbook |
+| "comments", "check github comments", "babysit" | `astack-mode` Babysit playbook |
 | `/pr-review-hardening` | `astack-pr-review-hardening`. The profile sets the cap and the minimum. The default cap is 2 |
 | "create pr" | `references/create-pr.md`. Then one hardening run when the profile sets it |
 | "update from main" | `references/refresh.md` |
 | "merge", "merge when green", "merge and release" | The `astack-mode` Shipping playbook. A merge needs a grant from the profile or from this turn |
-| "full send", "full stop", "council", "sol loop" | That astack skill. Only "full send" grants a merge |
+| "full send", "full stop", "council", "sol loop", "catch up", "catch me up" | That astack skill. Only "full send" grants a merge |
 | UI polish, mobile | `astack-control-ui`, a walk as a real persona, the repo UI kit |
 | "pause", "prompt for next session", "clean worktrees" | The `astack-mode` Pause safely playbook (a hard stop), the hand-off prompt, the `astack-mode` Worktree cleanup playbook |
 

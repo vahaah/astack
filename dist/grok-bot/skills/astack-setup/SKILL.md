@@ -1,12 +1,14 @@
 ---
 name: "astack-setup"
-description: "Configure the issue tracker, triage labels and domain documents for astack engineering skills. Run before their first use in a repo."
+description: "Configure the issue tracker, triage labels and domain documents for astack engineering skills. Run before their first use in a repo. The user runs /astack-setup models to choose models and reasoning budgets by role."
 disable-model-invocation: true
 metadata:
   astack-version: "0.5.1"
 ---
 
 # Set up astack
+
+For `/astack-setup models`, a model choice or a budget change, follow [references/models.md](references/models.md) in place of this process.
 
 Configure the repo's engineering skills with three kinds of information:
 

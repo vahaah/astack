@@ -47,7 +47,7 @@ A link check cannot prove that a test runs or checks the requirement correctly.
 
 ## Optional adversarial review
 
-The user or repo profile can request `astack:interrogate` for a stated risk.
+The user or repo profile can request the interrogate review of `astack:pr-review-hardening` (`references/interrogate.md`) for a stated risk.
 Each reviewer must run a reproduction.
 The lead reruns it before keeping the finding.
 The [upstream change](https://github.com/cursor/plugins/commit/ab1f702ce8e8b6557edb56b09f52cde8bfb83f17) also removes abstract findings from this review.

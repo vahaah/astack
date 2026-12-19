@@ -161,7 +161,7 @@ The iteration is clean when the gate is green and steps 3, 5 and 6 produced no f
 ## References
 
 - `references/profile.md`: the profile schema, defaults, and how to draft a profile.
-- `references/review.md`: reviewers, including `astack-code-review` and `astack-interrogate` as extras, the checklist pass, which findings block, reproduction, the ledger, bot threads and prepasses.
+- `references/review.md`: reviewers, including `astack-code-review` and the interrogate review of `references/interrogate.md` as extras, the checklist pass, which findings block, reproduction, the ledger, bot threads and prepasses.
 - `references/checklist.md`: the review checklist. It has one question for each class of finding that earlier runs fixed, and the guard that enforces the class.
 - `references/fix.md`: fix rules, the fix fence, files that astack writes, commits, pushing and base syncing.
 - `references/typescript.md`: type-safety rules for TypeScript repos.

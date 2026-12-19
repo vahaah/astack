@@ -142,7 +142,7 @@ describe("astack doctor", () => {
 		]);
 	});
 
-	test("warns about retired plugins, native pstack and the old model rule", () => {
+	test("[control:doctor-model-rule-name] warns about retired plugins, native pstack and the old model rule, and names the live setup skill", () => {
 		const findings = diagnose(
 			snapshot({
 				claude: [
@@ -177,7 +177,7 @@ describe("astack doctor", () => {
 			{
 				area: "claude-code /home/.claude",
 				level: "warn",
-				text: "rules/pstack-models.md uses the old name. Use astack:setup-models to replace it with rules/astack-models.md.",
+				text: "rules/pstack-models.md uses the old name. Use /astack:setup models to replace it with rules/astack-models.md.",
 			},
 		]);
 		expect(fails(findings)).toEqual([]);
@@ -241,7 +241,7 @@ describe("astack doctor", () => {
 			expect(
 				output.split("\n").filter((line) => line.startsWith("WARN")),
 			).toEqual([
-				`WARN claude-code ${dir}: rules/pstack-models.md uses the old name. Use astack:setup-models to replace it with rules/astack-models.md.`,
+				`WARN claude-code ${dir}: rules/pstack-models.md uses the old name. Use /astack:setup models to replace it with rules/astack-models.md.`,
 			]);
 		} finally {
 			rmSync(home, { recursive: true, force: true });
