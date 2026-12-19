@@ -33,6 +33,7 @@ Write one row for each loop iteration.
 One conversation is one run.
 A pickup, a replacement agent or a new chat starts a new run.
 When the log already has rows, give your first row the phase `start`, with this run as its evidence.
+When a `start` row of another run follows your last row, give your next row the phase `start` too.
 Use the phase `start` for nothing else.
 Before later writes, read the last rows to find the work of another run.
 
@@ -46,7 +47,11 @@ Never edit or remove a row.
 Before the final report, compare the rows of this run with its transcript.
 `ls ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/*/${CLAUDE_SESSION_ID}.jsonl` finds it, and `${CLAUDE_SESSION_ID}/subagents/` is next to it.
 Read no other transcript.
-The rows of this run start at its `start` row and stop at the next `start` row of another run.
+
+The rows of this run can be in more than one stretch.
+A stretch starts at a `start` row of this run, or at the first row when this run created the log.
+It stops at the next `start` row of another run.
+Audit each stretch of this run.
 
 - Make sure that each row records a real action or decision.
 - Make sure that each evidence pointer supports its claim.

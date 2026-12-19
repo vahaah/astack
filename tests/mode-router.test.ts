@@ -461,6 +461,18 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/decision-trail.md`,
 	},
 	{
+		phrase: "When a `start` row of another run follows your last row,",
+		home: `${MODE}/references/decision-trail.md`,
+	},
+	{
+		phrase: "or at the first row when this run created the log.",
+		home: `${MODE}/references/decision-trail.md`,
+	},
+	{
+		phrase: "Audit each stretch of this run.",
+		home: `${MODE}/references/decision-trail.md`,
+	},
+	{
 		phrase: "Never edit or remove a row.",
 		home: `${MODE}/references/decision-trail.md`,
 	},
