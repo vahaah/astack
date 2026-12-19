@@ -254,4 +254,11 @@ describe("skill consolidation", () => {
 		expect(resume).not.toMatch(/^## Catch up$/m);
 		expect(resume).toMatch(/only reads and starts no work/);
 	});
+
+	test("council gives each seat the diff as a file, because a gemini seat in plan mode cannot run git", () => {
+		const council = read(`${SKILLS}/council/SKILL.md`);
+		expect(council).toContain("`git diff <BASE_SHA> > <out>/diff.txt`");
+		expect(council).toContain("Read: <out>/diff.txt.");
+		expect(council).not.toContain("Read: git diff <BASE_SHA>.");
+	});
 });

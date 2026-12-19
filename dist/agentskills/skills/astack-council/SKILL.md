@@ -35,16 +35,18 @@ It loops until each seat agrees, and it keeps the scope small.
 ## 3. Brief each seat
 
 Give each seat the request of the owner and the context that it needs.
-Give the checkout path, `BASE_SHA`, the head SHA and the diff command.
+Give the checkout path, `BASE_SHA`, the head SHA and the diff file.
 Run `git fetch origin`.
 Record the base with `git merge-base HEAD origin/<base>` as `BASE_SHA`.
-The diff command is `git diff <BASE_SHA>`.
+`<out>` is a new folder from `mktemp -d`, outside the checkout.
+Write the diff with `git diff <BASE_SHA> > <out>/diff.txt` before the seats start, and again after each round of fixes.
+A seat in plan mode, such as a `gemini` seat, cannot run git.
 For review or feedback, keep the seats read-only.
 
 ```text
 Review only. Do not edit, commit, push, comment on PRs or start subagents.
 Repo: <absolute path>  Base: <BASE_SHA>  Head: <head SHA>  Request: <request of the owner>
-Read: git diff <BASE_SHA>. Read the code around the change.
+Read: <out>/diff.txt. Read the code around the change.
 Find bugs, broken callers and gaps against the request. Flag code that the request does not need.
 Flag a low-value or redundant test, and name the fix: delete, trim or fold.
 Take no points off for a missing test on a narrow fix or a UI polish. That holds when the Verification shows the proof.
