@@ -31,7 +31,9 @@ Check each external CLI and record it only after a working run:
   When `~/.codex/config.toml` pins no `model`, write `codex`. Otherwise offer `codex:<slug>` with the slug of that entry.
 - Run `command -v gemini`.
   Check login with `gemini --approval-mode plan --skip-trust -o text -p "Reply OK"`.
-  List the models of the login with `gemini --list-models`. Offer `gemini:<model>` with the newest listed model by version.
+  Offer `gemini` for a reviewer or a judge, because plan mode sends `gemini` to the Pro model of the CLI.
+  After the login check passes, list the models with `gemini --list-models`, because a failed login gives a default catalog.
+  Offer `gemini:<model>` only for a Pro model of a newer generation than the Pro model that the `auto` entry names.
   When the login lists no model of the newest Gemini generation, tell the user.
 - Run `command -v cursor-agent`.
   Check login with `cursor-agent status` and list models with `cursor-agent models`.

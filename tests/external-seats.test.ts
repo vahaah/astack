@@ -151,6 +151,23 @@ describe("the seats of the sol-loop reviewer", () => {
 		expect(section(solLoop, "4. Start the next round")).toContain(rewrite);
 	});
 
+	test("setup offers plain gemini to a reviewer or judge, and offers gemini:<model> only for a newer Pro generation of a working login", () => {
+		const bullet = setupModels.slice(
+			setupModels.indexOf("- Run `command -v gemini`."),
+			setupModels.indexOf("- Run `command -v cursor-agent`."),
+		);
+		expect(bullet).toContain(
+			"Offer `gemini` for a reviewer or a judge, because plan mode sends `gemini` to the Pro model of the CLI.",
+		);
+		expect(bullet).toContain(
+			"After the login check passes, list the models with `gemini --list-models`, because a failed login gives a default catalog.",
+		);
+		expect(bullet).toContain(
+			"Offer `gemini:<model>` only for a Pro model of a newer generation than the Pro model that the `auto` entry names.",
+		);
+		expect(bullet).not.toContain("the newest listed model by version");
+	});
+
 	test("a gemini reviewer or judge reads the <out> folder and gets the diff from its brief or a file, because plan mode blocks git", () => {
 		const noGit =
 			"A gemini seat in plan mode cannot run a shell command, such as `git diff`.";
