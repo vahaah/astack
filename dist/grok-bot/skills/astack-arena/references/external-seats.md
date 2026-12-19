@@ -27,6 +27,8 @@ A judge or a reviewer follows the rule of its calling skill.
 Write the full seat prompt to a file, such as `<out>/brief.md`.
 Give absolute paths for every skill, reference and principle.
 Inline any file that the CLI cannot read from disk.
+A gemini seat in plan mode cannot run a shell command, such as `git diff`.
+Inline the diff in its brief, or write the diff to `<out>/diff.txt` before the seat starts.
 
 ## Run it
 
@@ -37,7 +39,7 @@ Use these forms for a read-only reviewer or judge:
 
 ```bash
 codex exec -s read-only -C <repo> -o <out>/result.md - < <out>/brief.md
-cd <repo> && gemini --approval-mode plan --skip-trust -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
+cd <repo> && gemini --approval-mode plan --skip-trust --include-directories <out> -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
 cursor-agent -p --mode ask --model <model> --workspace <repo> --output-format text "$(cat <out>/brief.md)" > <out>/result.md
 cd <repo> && claude -p --permission-mode plan --add-dir <out> < <out>/brief.md > <out>/result.md
 ```

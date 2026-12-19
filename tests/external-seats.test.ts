@@ -151,6 +151,19 @@ describe("the seats of the sol-loop reviewer", () => {
 		expect(section(solLoop, "4. Start the next round")).toContain(rewrite);
 	});
 
+	test("a gemini reviewer or judge reads the <out> folder and gets the diff from its brief or a file, because plan mode blocks git", () => {
+		const noGit =
+			"A gemini seat in plan mode cannot run a shell command, such as `git diff`.";
+		const diffFile =
+			"Inline the diff in its brief, or write the diff to `<out>/diff.txt` before the seat starts.";
+		expect(
+			readOnlyForms(seats).filter((form) => form.includes("gemini ")),
+		).toEqual([expect.stringContaining(" --include-directories <out> ")]);
+		expect(section(seats, "Write the brief")).toContain(
+			`${noGit}\n${diffFile}`,
+		);
+	});
+
 	test("[control:gemini-write] a gemini seat runs with write approval only in its own worktree, a reviewer or judge runs it read-only, and each form trusts its folder", () => {
 		const isGemini = (form: string) => form.includes("gemini ");
 		const geminiCommands = (line: string): string[] =>
