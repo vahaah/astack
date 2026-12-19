@@ -14,6 +14,7 @@ import { findingLine } from "../src/astack/ste/format.ts";
 import { loadSettings } from "../src/astack/ste/profile.ts";
 import { componentOrigin, componentPath } from "./build.ts";
 import { companionPaths, exampleCompanion } from "./lib/companion.ts";
+import { flowSupersedes } from "./lib/duplicate-skills.ts";
 import { listFiles, REPO_ROOT } from "./lib/files.ts";
 import {
 	FrontmatterError,
@@ -392,10 +393,17 @@ export function originItems(plugins: readonly Plugin[]): {
 	return { items, errors };
 }
 
+const flowHomes: ReadonlySet<string> = new Set(
+	Object.entries(flowSupersedes).flatMap(([name, successors]) =>
+		successors.includes(name) ? successors : [],
+	),
+);
+
 export function isFlowItem(item: Item): boolean {
 	return (
-		item.origin.length > 0 &&
-		item.origin.every((upstream) => upstream === FLOW_ORIGIN)
+		item.origin.includes(FLOW_ORIGIN) &&
+		(item.origin.every((upstream) => upstream === FLOW_ORIGIN) ||
+			flowHomes.has(item.name))
 	);
 }
 
