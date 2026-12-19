@@ -804,6 +804,26 @@ export function checkOldSkillNames(lines: Line[]): CheckResult {
 	};
 }
 
+const VERSIONED_MODEL_ID =
+	/\bclaude-(?:opus|sonnet|haiku|fable)-\d[\w.-]*|\b(?:Opus|Sonnet|Haiku|Fable) \d+(?:\.\d+)?\b|\b(?:gpt|GPT)-\d[\w.-]*|\bgemini-\d[\w.-]*|\bGemini \d+(?:\.\d+)?\b|\bgrok-\d[\w.-]*/g;
+
+export function checkModelIds(lines: Line[]): CheckResult {
+	const findings: Finding[] = lines.flatMap((line) =>
+		[...line.text.matchAll(VERSIONED_MODEL_ID)].map((match) => ({
+			severity: "error" as const,
+			file: line.file,
+			line: line.line,
+			message: `${match[0]} pins a model version. Name a family alias or a seat value, so that the host runs the newest model.`,
+		})),
+	);
+	return {
+		id: "model-ids",
+		title: "no versioned model ids",
+		findings,
+		summary: [`${new Set(lines.map((line) => line.file)).size} files checked`],
+	};
+}
+
 const MENTIONS_SKILL_TOOL =
 	/\bSkill tool\b|\bSkill\s*\(|`Skill`|\bvia (?:the )?Skill\b/;
 
@@ -1337,6 +1357,7 @@ export function validate(options: {
 	results.push(checkLinks(checked));
 	results.push(checkHeadingPointers(checked));
 	results.push(checkOldSkillNames(lines));
+	results.push(checkModelIds(lines));
 	results.push(checkPluginNames(lines, catalog));
 	results.push(checkFrontmatter(checked));
 	results.push(checkSkillShapes(checked));
@@ -1351,7 +1372,7 @@ Checks each plugin that the marketplace manifest lists (default marketplace/):
 residual Cursor-isms minus scripts/lib/residuals/pstack.allow, residual upstream names
 in flow minus scripts/lib/residuals/flow.allow, bare Skill tool callees in flow,
 subagent_type values, plugin paths, relative Markdown links, retired skill namespace calls,
-astack:<name> names, frontmatter, skill body shape, the ASD-STE100 deny rules on astack's own text, and a load gate.
+astack:<name> names, versioned model ids, frontmatter, skill body shape, the ASD-STE100 deny rules on astack's own text, and a load gate.
 bun run dist runs claude plugin validate --strict on the built marketplace.
 --no-claude skips the load gate.`;
 

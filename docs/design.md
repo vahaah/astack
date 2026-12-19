@@ -225,7 +225,7 @@ The owner runs one loop at four scales. Only the container grows [plan-style].
 
 The main shape is one big-bang PR per session. Parallel step workers build it in worktrees, in waves, and an integrator lane lands it.
 - Each step carries `Wave.`, `Lane.`, `Files.`, `Exit.` and `Proof.` lines. `Proof.` replaces `Verify.`, because "verify" is not an STE word.
-- In each wave, step workers run in parallel worktrees and commit on step branches. Where the profile of a repo says so, they run Fable 5.1. Judgment and the integrator run Opus 5.5 (Q13).
+- In each wave, step workers run in parallel worktrees and commit on step branches. Where the profile of a repo says so, they run the `fable` alias. Judgment and the integrator run the `opus` alias (Q13). Each alias runs the newest model of its family.
 - The integrator lane is the main thread. It lands step commits on the session branch in plan order, runs the scoped gates and resolves conflicts.
 - One editor works on each hot-file region per wave. The checker fails a plan when two steps in one wave list the same hot-file region.
 - `checkpoints: report` is the default. The session posts the package as a PR comment, gives 6 lines or fewer in chat with the link, and continues.

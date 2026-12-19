@@ -17,6 +17,7 @@ import {
 	checkHeadingPointers,
 	checkLinks,
 	checkLoadGate,
+	checkModelIds,
 	checkPaths,
 	checkPluginNames,
 	checkSiblingFallbacks,
@@ -568,6 +569,38 @@ describe("upstream checks", () => {
 		expect(builtFlowSkills(none)).toEqual(
 			err(`no skill in ${none} has the origin mattpocock-skills`),
 		);
+	});
+});
+
+describe("model ids", () => {
+	test("[control:sc-model-id] a versioned model id in astack text is an error, and an alias or a seat value passes", () => {
+		const result = checkModelIds(
+			lines(
+				"astack/skills/x/SKILL.md",
+				[
+					"Run the seat on `claude-opus-5-5`.",
+					"Use Opus 5.5 for judgment.",
+					"Use `codex:gpt-6.3-astra` as the reviewer.",
+					"Pick `gemini-4-neon` for the panel.",
+					"The panel holds Gemini 4 Carbon.",
+					"Set `model` to `opus`, `sonnet`, `haiku` or `fable`.",
+					"Use `codex`, `codex:<model>`, `gemini:<model>` or `cursor-agent:<model>`.",
+					"Read GEMINI.md and the gpt-researcher notes.",
+				].join("\n"),
+			),
+		);
+		expect(
+			result.findings.map((finding) => `${finding.line}: ${finding.message}`),
+		).toEqual([
+			"1: claude-opus-5-5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"2: Opus 5.5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"3: gpt-6.3-astra pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"4: gemini-4-neon pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"5: Gemini 4 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+		]);
+		expect(
+			result.findings.every((finding) => finding.severity === "error"),
+		).toBe(true);
 	});
 });
 
