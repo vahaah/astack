@@ -1307,6 +1307,10 @@
 		{
 			"criterion": "SC-doctor-setup",
 			"controls": ["doctor-model-rule-name"]
+		},
+		{
+			"criterion": "SC-code-model",
+			"controls": ["sc-code-model"]
 		}
 	]
 }

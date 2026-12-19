@@ -76,6 +76,14 @@ A `gemini` seat runs the Gemini CLI. A reviewer or a judge gets plain `gemini`, 
 setup offers `gemini:<model>` only for a newer Pro generation that the login lists after its login check passes.
 `checkModelIds` of `scripts/validate.ts` fails on a versioned model id in the Markdown of the plugin, the rules and the templates.
 
+### D7. The code roles and `swarm workers` default to `opus`
+
+The owner chose `opus` for `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb` and `swarm workers` on 2026-12-19.
+Upstream pstack also runs these roles on Opus. Its commit `bf0c7cd` moved them from a Grok model and gives no reason.
+In the 30 days of transcripts that we read, only 2 Agent calls used the `sonnet` default. Opus wrote 89% of the subagent output.
+A rule from an older setup that holds the old `sonnet` default gets `opus` at the next setup run.
+The `# defaults: 1` marker stays, because no release wrote it.
+
 ## Domain and effects
 
 Terms. none
@@ -96,7 +104,7 @@ rung R4
 - Easier: no skill text goes stale at a model release, and a pinned id fails validate.
 - Harder: a person who types a folded command, such as `/astack:architect`, finds no skill. The route words still reach the home.
 - Harder: the use count read one machine. A folded skill can have use on another machine, and only its entry point goes.
-- Follow-up: the role defaults stay on `sonnet` for code roles. A move to `opus`, as upstream pstack did, changes cost, so it is an owner call.
+- Harder: at API prices, a code subagent on `opus` costs 2 times more for each token than on `sonnet`. An owner who wants the lower cost sets these roles to `sonnet` with `/astack:setup models`.
 
 ## Alternatives considered
 
@@ -105,3 +113,5 @@ rung R4
 - Fold catch-up into modernize. Rejected because modernize is a skill that the model can start, and it rebases.
 - Extend the read-only resume reply with the Drop steps. Rejected because ADR 0024 D2 keeps a status ask read-only.
 - Pin the newest model ids in skill text, as upstream pstack does. Rejected because each model release then makes the text wrong.
+- Keep `sonnet` for the code roles. The owner rejected it, because the default saved little in use and gave hard work to the weaker model.
+- Run the code roles on the parent model with `inherit-parent`. The owner rejected it and chose `opus` also for a session on another model.

@@ -364,6 +364,10 @@
 				"decision": "D6"
 			},
 			{
+				"file": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
+				"decision": "D7"
+			},
+			{
 				"file": "docs/adr/0013-astack-keeps-a-part-only-on-measured-use.md",
 				"decision": "D2"
 			},
@@ -381,6 +385,7 @@
 				"SC-status",
 				"SC-model-id",
 				"SC-doctor-setup",
+				"SC-code-model",
 				"WB-ratchet",
 				"WB-cut",
 				"WB-facts",

@@ -53,7 +53,7 @@ A model slug from another tool is not a Claude alias.
 
 A rule without the `# defaults: 1` line comes from an older setup.
 In it, replace each value that equals an old default with the step 5 value.
-The old default is `sol-loop reviewer: codex`.
+The old defaults are `sol-loop reviewer: codex` and `sonnet` in `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb` and `swarm workers`.
 Keep each other value, because the user chose it.
 Tell the user each value that you replaced.
 When a step 5 default changes, raise the marker and add the old value here.
@@ -103,7 +103,6 @@ Offer detected values, `inherit-parent`, and `auto`.
 Explain that both aliases use the parent chat model.
 For `sol-loop reviewer`, offer only the detected external seats and no line.
 Prefer AskUserQuestion.
-It accepts at most four options and adds Other for the rest.
 
 Panel roles use lists.
 Each entry starts one seat, including alias entries, so list length sets the count.
@@ -138,15 +137,15 @@ Replace the whole file on each run so repeated runs stay idempotent.
 # External seats (codex, codex:<model>, gemini, gemini:<model>, cursor-agent:<model>) are valid only on the panel lines, the sol-loop reviewer and the cross-judge pool. The sol-loop reviewer also takes claude and claude:<model>.
 # budget: large (xhigh)
 # defaults: 1
-feature, refactoring: sonnet
-bug-fix: sonnet
-perf-issue: sonnet
-hillclimb: sonnet
+feature, refactoring: opus
+bug-fix: opus
+perf-issue: opus
+hillclimb: opus
 judgment and prose: opus
 hardest tasks: opus
 arena runners: opus, codex
 arena cross-judge pool: codex, opus
-swarm workers: sonnet
+swarm workers: opus
 architect runners: opus, codex
 interrogate reviewers: opus, codex
 council members: opus, codex

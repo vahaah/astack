@@ -105,7 +105,7 @@ Steps 1 to 7 below replace them, and step 2 below replaces the defaults of Phase
 Its task list holds the phases Frame, Fan out, Aggregate and Report, in place of the arena list.
 
 1. Split the work into slices, race N identical briefs, or mix both. Before a race, declare `first pass`, `rank all` or `best-of`.
-2. Read `swarm workers` from `astack-models.md`. If the line is missing, use `sonnet`. In a model race, name the model of each arm before launch. Use waves when the machine or a rate limit cannot run N workers at once.
+2. Read `swarm workers` from `astack-models.md`. If the line is missing, use `opus`. In a model race, name the model of each arm before launch. Use waves when the machine or a rate limit cannot run N workers at once.
 3. Fan out as Phase B says. A worktree starts from the current commit, so commit what the workers need first. For another ref, tell the worker to run `git checkout --detach <ref>` in its worktree first.
 4. Give each brief its goal, scope, slice or arm, verification and report. A measurement brief names the exact SHAs, the sample count, the sample and the order.
 5. Each worker returns `PASS`, `BLOCKED`, or `ISSUES` with each proven issue, and gives its evidence.

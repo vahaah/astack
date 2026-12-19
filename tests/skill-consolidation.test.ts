@@ -261,4 +261,75 @@ describe("skill consolidation", () => {
 		expect(council).toContain("Read: <out>/diff.txt.");
 		expect(council).not.toContain("Read: git diff <BASE_SHA>.");
 	});
+
+	test("[control:sc-code-model] the code roles and swarm workers default to opus, and an older rule gives up its sonnet default", () => {
+		const roles = [
+			"feature, refactoring",
+			"bug-fix",
+			"perf-issue",
+			"hillclimb",
+			"swarm workers",
+		];
+		const models = read(`${SKILLS}/setup/references/models.md`);
+		const conf = models.slice(models.indexOf("```conf"));
+		expect(
+			roles.map((role) => conf.match(new RegExp(`^${role}: (.+)$`, "m"))?.[1]),
+		).toEqual(roles.map(() => "opus"));
+		const old = models
+			.split("\n")
+			.find((line) => line.startsWith("The old defaults are"));
+		expect(roles.filter((role) => !old?.includes(`\`${role}\``))).toEqual([]);
+		expect(old).toContain("`sonnet`");
+
+		const homes: readonly (readonly [string, string])[] = [
+			[
+				"mode/references/subagents.md",
+				"Code roles, prose and judgment default to `opus`.",
+			],
+			["mode/references/subagents.md", "with `opus` as the default model"],
+			["mode/playbooks/feature.md", "feature model, which defaults to `opus`"],
+			[
+				"mode/playbooks/refactoring.md",
+				"refactoring model, which defaults to `opus`",
+			],
+			["mode/playbooks/bug-fix.md", "bug-fix model, which defaults to `opus`"],
+			[
+				"mode/playbooks/perf-issue.md",
+				"perf-issue model, which defaults to `opus`",
+			],
+			[
+				"mode/playbooks/hillclimb.md",
+				"hillclimb model, which defaults to `opus`",
+			],
+			["arena/SKILL.md", "If the line is missing, use `opus`."],
+			[
+				"plan/references/stages.md",
+				"`astack:delegate` (`opus`, scratch worktree)",
+			],
+		];
+		expect(
+			homes.filter(
+				([path, phrase]) => !read(`${SKILLS}/${path}`).includes(phrase),
+			),
+		).toEqual([]);
+
+		const listed = spawnSync("git", ["ls-files", `${SKILLS}/**/*.md`], {
+			cwd: ROOT,
+			encoding: "utf8",
+		});
+		expect(listed.status).toBe(0);
+		const sonnetDefault =
+			/defaults? to `sonnet`|missing, use `sonnet`|`astack:delegate` \(`sonnet`/;
+		const stale = listed.stdout
+			.split("\n")
+			.filter(Boolean)
+			.flatMap((path) =>
+				read(path)
+					.split("\n")
+					.flatMap((line, index) =>
+						sonnetDefault.test(line) ? [`${path}:${index + 1}`] : [],
+					),
+			);
+		expect(stale).toEqual([]);
+	});
 });

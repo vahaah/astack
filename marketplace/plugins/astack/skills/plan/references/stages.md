@@ -10,7 +10,7 @@ Read each by-path skill via `astack skill-path <plugin>:<skill>`.
 | Intake, rounds, glossary, plan writes, checker | main, depth 0 | Session model |
 | Facts | explorers depth 1, how/why/recall depth 2 | `astack:explorer` (`sonnet`), `astack:delegate` (`opus`) for how/why, `haiku` for recall |
 | Design space | lead depth 1, runners and judge depth 2 | `astack:delegate` (`opus`, worktree), `codex exec` runner, `codex exec --sandbox read-only` judge |
-| Prototype | depth 1 | `astack:delegate` (`sonnet`, scratch worktree) |
+| Prototype | depth 1 | `astack:delegate` (`opus`, scratch worktree) |
 | Spec review | lead depth 1, reviewers depth 2 | `opus` reviewers and `codex exec --sandbox read-only` |
 
 Keep depth 3 free and never require the Workflow tool.

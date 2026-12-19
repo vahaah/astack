@@ -10,6 +10,7 @@
 - [criterion:SC-catch-up] catch-up sets `disable-model-invocation: true` and names "catch up". It reads the own-item login with `gh api user`, updates a pushed branch through `references/refresh.md` and cleans up by recorded handle. It settles only when each close and each comment succeeded. It never merges, rebases or force-pushes. It forbids `--delete-branch` and names no `--force-with-lease`.
 - [criterion:SC-status] The read-only part of `mode/references/resume.md` is `## Status`, and it only reads and starts no work.
 - [criterion:SC-model-id] `bun run validate` fails on a versioned model id in the Markdown of the plugin, the rules and `templates/`, such as `claude-opus-5-5` or `gpt-6.3-astra`. A family alias or a seat value passes.
+- [criterion:SC-code-model] `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb` and `swarm workers` default to `opus` in setup, mode, arena and the plan prototype stage. No skill text gives `sonnet` as their default. setup replaces the old `sonnet` default of an older rule.
 - [criterion:SC-doctor-setup] The doctor finding for an old `rules/pstack-models.md` names `astack:setup` and no folded skill.
 
 ## Claim boundary
