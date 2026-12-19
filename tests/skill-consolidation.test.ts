@@ -130,6 +130,29 @@ describe("skill consolidation", () => {
 		expect(text.match(/`gh pr view (?!<n> )[^`]+`/g)).toBeNull();
 	});
 
+	test("catch-up pushes the detached worktree to the PR branch by name with no force, then removes that worktree through the cleanup gates", () => {
+		const text = read(CATCH_UP);
+		const order = [
+			"steps 1 to 8 of `references/refresh.md`",
+			"`git push <head repository URL> HEAD:<headRefName>`",
+			"`playbooks/worktree-cleanup.md`",
+		];
+		const continueSteps = section(text, "Continue");
+		expect(order.filter((part) => !continueSteps.includes(part))).toEqual([]);
+		const at = inOrder(continueSteps, order);
+		expect(at).toEqual([...at].sort((a, b) => a - b));
+		expect(continueSteps).not.toContain("`git push`");
+		expect(continueSteps).not.toContain("--force");
+		const fields = (
+			text.match(/`gh pr view <n> --json ([^`]*)`/)?.[1] ?? ""
+		).split(",");
+		expect(
+			["headRefName", "headRepositoryOwner", "headRepository"].filter(
+				(field) => !fields.includes(field),
+			),
+		).toEqual([]);
+	});
+
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
 		const resume = read(`${SKILLS}/mode/references/resume.md`);
 		expect(resume).toMatch(/^## Status$/m);
