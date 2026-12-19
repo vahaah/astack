@@ -176,6 +176,17 @@ describe("skill consolidation", () => {
 		);
 	});
 
+	test("the 6-line cap of catch-up covers only the summary, and each item for the owner gets its own line after it", () => {
+		const capLines = read(CATCH_UP)
+			.split("\n")
+			.filter((line) => /\b6 lines\b/.test(line));
+		expect(capLines).toEqual([
+			expect.stringContaining(
+				"summary of 6 lines or fewer. After the summary, give each item for the owner its own line",
+			),
+		]);
+	});
+
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
 		const resume = read(`${SKILLS}/mode/references/resume.md`);
 		expect(resume).toMatch(/^## Status$/m);

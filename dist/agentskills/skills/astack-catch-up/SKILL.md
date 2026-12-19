@@ -26,7 +26,7 @@ Read each `astack-mode` file below at the path that `astack skill-path astack:mo
 2. Read the PR with `gh pr view <n> --json number,url,state,author,baseRefName,headRefName,headRefOid,headRepositoryOwner,headRepository,mergeStateStatus,reviewDecision`. Print each failure of this read, and stop.
 3. Record `headRefOid` as `HEAD_SHA`.
 
-In each reply, list each item for the owner as the Status part of `references/resume.md` says. Never put a count in place of an item.
+Open each reply with a summary of 6 lines or fewer. After the summary, give each item for the owner its own line, as the Status part of `references/resume.md` says. Never put a count in place of an item.
 
 ## Decide
 
@@ -50,7 +50,7 @@ After a REWORK verdict, continue with no push.
 9. Delete no database, database branch or paid tunnel. Leave shared data and uncommitted files. Name each one.
 10. When the host has a tool that settles this thread, call it as the last tool call. Call it only when each close and each comment succeeded. Else report the blocker.
 
-Reply in 6 lines or fewer. Say what closed and why, with links. Give the reason for each item that you kept.
+In the summary, say what closed and why, with links. After it, give each item that you kept its own line with the reason.
 
 ## Continue
 
@@ -63,7 +63,7 @@ Reply in 6 lines or fewer. Say what closed and why, with links. Give the reason 
 6. Push with `git push <head repository URL> HEAD:<headRefName>` after green gates. Step 7 of `references/create-pr.md` gives the URL. Leave the thread unsettled.
 7. After the push, remove the new worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`.
 
-Reply in 6 lines or fewer, with no commit log:
+Write the summary with no commit log:
 
 - What: the problem, and why it still matters.
 - Where: the PR link, the update result, and the CI and review state.
