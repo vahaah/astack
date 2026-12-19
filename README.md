@@ -13,7 +13,7 @@
 
 astack is a plugin and CLI for AI coding agents such as Claude Code, Codex and Cursor. It plans the work with you, names each side effect, builds test-first, runs a model check of each risky change and reviews it. It asks you at each decision that is yours, such as a plan choice or a merge. To start, follow the [Quickstart](#quickstart).
 
-- 43 skills: instructions for plans, builds, reviews, pull requests, tickets, documents and the control of terminal, web and mobile apps.
+- 28 skills: instructions for plans, builds, reviews, pull requests, tickets, documents and the control of terminal, web and mobile apps.
 - 5 subagents: 2 read-only reviewers for TypeScript and PostgreSQL, and 3 helpers that the skills start.
 - 5 rules files: the rule card, the coding and comment rules, and the TypeScript and PostgreSQL packs.
 - Hooks that Claude Code, Codex, Cursor and Grok Build run on agent events, such as a prompt, a tool call or a reply. Their 13 handlers check replies, types, comments, plans, PR and ticket text. They stop a merge or a destructive command without your grant, and a listed name in public GitHub text.
@@ -216,6 +216,7 @@ Start a session with `astack session start <plan>`. The steps sit in waves. Work
 | "I am building X", or a ticket key | `/astack:plan` asks for the goal and the deciding choice, then grill rounds follow |
 | "go", or "do your recommendation" | Records `delegate: on` and continues |
 | "resume" | Reads the plan, tracker and git, then continues |
+| "status" | Lists each item that waits on you, and starts no work |
 | "I need it fast" | Quick tier, at most one grill round |
 | A bug or error report | Bug-fix path, root cause written before the fix |
 | `/goal`, or "continue the board" | Programme tier, at most 5 sessions |
@@ -225,11 +226,12 @@ Start a session with `astack session start <plan>`. The steps sit in waves. Work
 | You say | astack does |
 |---|---|
 | "comments" | Triages each PR comment, then fixes failing checks |
-| "babysit" | `astack:babysit-pr` watches the PR through CI and review bots, and stops at merge-ready |
+| "babysit" | The `astack:mode` Babysit playbook watches the PR through CI and review bots, and stops at merge-ready |
 | "council" | `astack:council` gets a review from each model of the `council members` role and loops until they agree |
 | "sol loop" | `astack:sol-loop` gets a review from the `sol-loop reviewer` model in rounds |
-| "take over" | `astack:takeover` finishes the work of another person and keeps their credit |
-| "modernize" | `astack:modernize` brings an old PR up to date, or recommends a rework or a close |
+| "take over" | The session pickup playbook of `astack:mode` finishes the work of another person and keeps their credit |
+| "modernize" | The refresh reference of `astack:mode` brings an old PR up to date, or recommends a rework or a close |
+| "catch up" | `astack:catch-up` drops old work that nobody needs, or updates it with a merge and gives a short summary |
 | UI polish, or a mobile check | `astack:control-ui` walks the journey as a real persona |
 | "pause" | Hard stop with a hand-off prompt |
 
@@ -373,7 +375,7 @@ Use the local-copy procedure in [`dist/cursor/astack/README.md`](dist/cursor/ast
 
 ### Grok Bot
 
-Follow [the Grok Bot guide](docs/runbooks/install-grok-bot.md). This target ships no astack hooks. It adds the `astack-rules` and `astack-sync` skills, so it holds 45 skills.
+Follow [the Grok Bot guide](docs/runbooks/install-grok-bot.md). This target ships no astack hooks. It adds the `astack-rules` and `astack-sync` skills, so it holds 30 skills.
 
 ### Other Agent Skills clients
 

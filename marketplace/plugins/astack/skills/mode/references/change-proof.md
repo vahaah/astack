@@ -20,8 +20,10 @@ A type check alone cannot prove an effect law.
 ## Faithful models
 
 Map each indivisible code step to one model action.
+Write `Next` as a disjunction of named actions, so each counterexample step has a name.
 Never weaken an invariant, a bound, fairness or an assumption to get a pass.
 A selected model ends in sync, updated, bug or blocked. In sync passes unchanged. Updated changes the model to match the code. Bug fails on current code. Report its counterexample. Blocked cannot finish.
+Replay each counterexample on the real code, one step for each action. When a step cannot occur in the code, the model is wrong.
 State each invariant and its harm in one sentence.
 A progress claim needs a temporal property.
 

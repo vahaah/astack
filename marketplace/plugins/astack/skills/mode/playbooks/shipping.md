@@ -33,7 +33,7 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    It must not have written the code.
    An author tends to examine the behavior it intended to build.
    The verifier compares parent against head through the user journey.
-   Use `/astack:control-ui` or `/astack:control-cli` when astack is installed.
+   Use `/astack:control-ui`, or its `references/cli.md` for a CLI, when astack is installed.
    Otherwise use the repository driver.
    Before you start the verifier, close each device, preview and browser session that you opened.
    Give the verifier the id of each device that it can use.

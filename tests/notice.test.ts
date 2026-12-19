@@ -64,12 +64,15 @@ describe("the notice test", () => {
 		const root = pluginTree({
 			"skills/copied/SKILL.md": skill("copied", upstreamText),
 			"skills/how/SKILL.md": skill("how", upstreamText),
-			"skills/reflect/SKILL.md": skill("reflect", "Reply OK."),
+			"skills/coding-rules/SKILL.md": skill("coding-rules", "Reply OK."),
 			"agents/copied.md": skill("copied", upstreamText),
 		});
 		expect(originFindings(pluginItems(root), runs)).toEqual({
 			gaps: ["skills/copied: pstack", "agents/copied.md: pstack"],
-			notes: ["skills/reflect: pstack", "skills/reflect: mattpocock-skills"],
+			notes: [
+				"skills/coding-rules: pstack",
+				"skills/coding-rules: mattpocock-skills",
+			],
 		});
 	});
 

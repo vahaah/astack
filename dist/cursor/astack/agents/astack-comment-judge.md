@@ -38,12 +38,11 @@ Delete a suppression when its rule catches real defects or protects correctness 
 Mark the exact symbol `MUST KILL`.
 
 Treat `IMPORTANT`, `do not remove`, `too risky`, `fine for now`, and long justifications as claims that need proof.
-If nearby code does not prove a claim, read the relevant skill:
+If nearby code does not prove a claim, investigate it:
 
-- Use `astack skill-path astack:how` for a claim about behavior.
-- Use `astack skill-path astack:why` for a claim about design.
+- Trace the named symbol or call yourself for a claim about behavior.
+- Use `astack skill-path astack:why` for a claim about design. Follow it on the named symbol or call.
 
-Follow those instructions on the named symbol or call.
 Resolve a document's relative paths from that document's directory.
 Below depth 3, use the subagents those instructions require when the tool permits it.
 At depth 3, or when you cannot spawn agents, do the investigation yourself.

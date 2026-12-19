@@ -19,6 +19,26 @@ export const UPSTREAMS = {
 		commit: "1e5c90a4b6f249917bd21fe361b3a2a7deb741b8",
 		adoptions: [
 			{
+				path: "pstack/skills/principle-attack-the-premise",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-fix-root-causes",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-make-operations-idempotent",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-test-behavior-not-implementation",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/swarm",
+				commit: "99743e9c151c8537cbbf1f98bb38f34ef3368453",
+			},
+			{
 				path: "pstack/skills/interrogate",
 				commit: "ab1f702ce8e8b6557edb56b09f52cde8bfb83f17",
 			},
@@ -32,6 +52,10 @@ export const UPSTREAMS = {
 			},
 			{
 				path: "pstack/skills/reflect",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/architect",
 				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
 			},
 		],
@@ -56,6 +80,28 @@ export const UPSTREAMS = {
 		repo: "https://github.com/t3dotgg/tstack",
 		path: ".",
 		commit: "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
+		adoptions: [
+			{
+				path: "skills/catch-up",
+				commit: "2b470e969b7a34a56a1c602d30539fcecba0efa5",
+			},
+			{
+				path: "skills/council",
+				commit: "b4260d887cf22bd26617cdf86847138577d46414",
+			},
+			{
+				path: "skills/sol-loop",
+				commit: "b4260d887cf22bd26617cdf86847138577d46414",
+			},
+			{
+				path: "skills/full-stop",
+				commit: "1b7c50ecfdd85154180fa0282a75a7f635ea451e",
+			},
+			{
+				path: "skills/leaving-pr-comments",
+				commit: "680a65b151827c0844366a1aa03ef419d977dacf",
+			},
+		],
 	},
 } as const satisfies Readonly<Record<string, Upstream>>;
 
@@ -102,47 +148,32 @@ export function upstreamOrigin(name: UpstreamName): string {
 
 export const SKILL_ORIGINS: ReadonlyMap<string, readonly UpstreamName[]> =
 	new Map([
-		["architect", ["pstack"]],
 		["arena", ["pstack"]],
-		["babysit-pr", ["tstack"]],
-		["benchmark-checklist", ["pstack"]],
+		["catch-up", ["tstack"]],
 		["code-review", ["mattpocock-skills"]],
-		["codebase-design", ["mattpocock-skills"]],
+		["codebase-design", ["mattpocock-skills", "pstack"]],
 		["coding-rules", ["pstack", "mattpocock-skills"]],
-		["control-cli", ["cursor-team-kit"]],
 		["control-ui", ["cursor-team-kit"]],
 		["council", ["tstack"]],
 		["deslop", ["cursor-team-kit"]],
 		["diagnosing-bugs", ["mattpocock-skills"]],
 		["domain-modeling", ["mattpocock-skills"]],
-		["figure-it-out", ["pstack"]],
-		["file-pr", ["tstack"]],
 		["full-send", ["tstack"]],
 		["full-stop", ["tstack"]],
 		["grilling", ["mattpocock-skills"]],
 		["how", ["pstack"]],
-		["in-your-own-words", ["pstack"]],
-		["interrogate", ["pstack"]],
 		["leaving-pr-comments", ["tstack"]],
-		["mode", ["pstack"]],
-		["modernize", ["tstack"]],
+		["mode", ["pstack", "tstack", "mattpocock-skills"]],
 		["no-comments", ["pstack"]],
 		["plan", ["mattpocock-skills", "pstack"]],
 		["pr-review-hardening", ["pstack"]],
 		["principles", ["pstack"]],
-		["recall", ["pstack"]],
-		["reflect", ["pstack", "mattpocock-skills"]],
-		["setup", ["mattpocock-skills"]],
-		["setup-models", ["pstack"]],
-		["sharpen", ["pstack"]],
-		["show-me-your-work", ["pstack"]],
+		["setup", ["mattpocock-skills", "pstack"]],
 		["sol-loop", ["tstack"]],
-		["swarm", ["pstack"]],
-		["takeover", ["tstack"]],
 		["tdd", ["mattpocock-skills"]],
 		["types", ["pstack"]],
 		["why", ["pstack"]],
-		["write-docs", ["mattpocock-skills", "pstack"]],
+		["write-docs", ["mattpocock-skills", "pstack", "tstack"]],
 		["write-ticket", ["mattpocock-skills", "pstack"]],
 	]);
 

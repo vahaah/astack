@@ -23,3 +23,5 @@ SOFTWARE.
 This skill includes material adapted from these projects, each under the MIT License above:
 
 - pstack, Copyright (c) 2026 Lauren Tan
+- tstack, Copyright (c) 2026 Theo Browne
+- mattpocock/skills, Copyright (c) 2026 Matt Pocock

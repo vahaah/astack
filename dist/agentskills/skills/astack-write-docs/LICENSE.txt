@@ -24,3 +24,4 @@ This skill includes material adapted from these projects, each under the MIT Lic
 
 - mattpocock/skills, Copyright (c) 2026 Matt Pocock
 - pstack, Copyright (c) 2026 Lauren Tan
+- tstack, Copyright (c) 2026 Theo Browne

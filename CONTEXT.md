@@ -361,14 +361,14 @@ _Code_: `budgetReport`
 A skill folder that an install or a build wrote, such as a plugin cache or `dist/`.
 An agent reads it, but never edits it, because the next install or build replaces it.
 _Avoid_: Plugin copy, local skill
-_Code_: `marketplace/plugins/astack/skills/reflect/SKILL.md`
+_Code_: `marketplace/plugins/astack/skills/mode/playbooks/reflect.md`
 
 ### Source checkout
 
 A git work tree that tracks a skill, outside an installed copy and the apply `managed` list.
 An accepted skill edit goes there. With no source checkout, the edit goes to Backlog.
 _Avoid_: Source copy, repo copy
-_Code_: `marketplace/plugins/astack/skills/reflect/SKILL.md`
+_Code_: `marketplace/plugins/astack/skills/mode/playbooks/reflect.md`
 
 ### Finding event
 

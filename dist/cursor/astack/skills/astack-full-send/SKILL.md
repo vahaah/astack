@@ -47,17 +47,17 @@ It covers only the tests that this task needs.
 1. Finish the change. Make the smallest change that meets the goal. Fix the case that happened, not each case that can happen. On the default branch, make a branch first.
 2. Prove it. Follow the Proof section below. Run steps 3 to 5 of `astack-coding-guide`: the gates with `astack check proof`, deslop and code review.
 3. Get feedback with the sol loop. Read `astack-sol-loop` by path with `astack skill-path astack:sol-loop`. Follow it.
-4. File the PR with `astack-file-pr`. Update the branch from the base first. Add one short `## Verification` line that says how you proved the change.
+4. File the PR with `references/create-pr.md` of `astack-mode`. Update the branch from the base first. Add one short `## Verification` line that says how you proved the change.
 5. Harden the PR when the repo has a hardening profile, as step 7 of `astack-coding-guide` says. Continue only after `stop_clean`.
-6. Babysit the PR with `astack-babysit-pr` in `drive` mode. Fix the real findings and the CI failures. Prove each fix before you push it.
+6. Babysit the PR with `playbooks/babysit.md` of `astack-mode` in `drive` mode. Fix the real findings and the CI failures. Prove each fix before you push it.
 7. Merge when the merge gate passes. Follow the Shipping playbook of `astack-mode` and the Merge gate section below.
 8. Report. Follow the Report section below.
 
 Stay active from step 1 to step 8.
 When you end the turn while checks or bots run, the work stops, because nobody prompts you again.
-Wait with the watcher of `astack-babysit-pr`, so that a change of the PR wakes you.
+Wait with the watcher of "Watcher, limits and scope" in that Babysit playbook, so that a change of the PR wakes you.
 Stop the watcher before you stop short of the merge.
-Keep a decision trail with `astack-show-me-your-work`. Read that skill by path.
+Keep a decision trail with `references/decision-trail.md` of `astack-mode`. Read it by path.
 
 ## Proof
 
@@ -68,7 +68,7 @@ Use the most direct proof that the change allows.
 - Run the checks that the CI of the repo runs, such as typecheck, lint and tests.
 - When the behavior has no test and the repo has a test setup, add one focused test.
 - That test must fail without the fix.
-- For UI and runtime behavior, run the app and look at the change. Use `astack-control-ui` or `astack-control-cli`.
+- For UI and runtime behavior, run the app and look at the change. Use `astack-control-ui`, or its `references/cli.md` for a CLI.
 - Green mocked tests do not prove that the user experience works.
 - Attach screenshots to the PR when they help and you can upload them.
 

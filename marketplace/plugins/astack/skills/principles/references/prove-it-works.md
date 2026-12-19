@@ -13,6 +13,6 @@ When a check fails, question the method of observation before the system.
 
 The strongest proof is a deterministic script that runs the comparison again.
 Keep the script and its output for a reviewer.
-Commit it only when large work needs an audit trail (`astack:show-me-your-work`).
+Commit it only when large work needs an audit trail (`references/decision-trail.md` of `astack:mode`).
 
 You skipped this principle when your proof is a report and not an observation.

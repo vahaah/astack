@@ -7,8 +7,6 @@ You never own the PR branches.
 
 A verdict covers one patch.
 Green CI covers one head.
-Step 4 runs one full swarm.
-Run another full swarm only for a major change.
 The patch-id rule in `playbooks/shipping.md` can carry a lane result.
 Every new head needs its own green CI.
 
@@ -42,6 +40,7 @@ Every new head needs its own green CI.
    Report every later head.
    Report merge-ready after the owner's proof, CI, and babysit finish.
    Keep fix rounds on that base unless trunk conflicts or breaks CI.
+   When trunk lands a known change to the same files, update the branch with `references/refresh.md`.
    Each rebase restarts CI.
    Run the repository checks for the touched paths on the committed head before the code-ready push.
    Run them before each later push that needs a verifier too.
@@ -56,10 +55,10 @@ Every new head needs its own green CI.
 
    Assume the owner can die.
    Push soon after starting.
-   Read `astack-show-me-your-work` by path.
+   Read `references/decision-trail.md`.
    Start its decision trail in the pstack store.
    Read `references/paths-and-wakeups.md` for that store.
-   Push after each unit worth keeping.
+   Push each finished unit before you start the next.
    Whoever spawns an agent records its id and state in the store.
    Record a stuck-after runtime from past runs of that kind too.
    This lets the root probe a child after its parent dies.
@@ -75,19 +74,23 @@ Every new head needs its own green CI.
 
 4. Run one full verification swarm at the code-ready head.
 
-   Read `astack-swarm` by path.
-   Fan out independent verifiers at the code-ready SHA as that skill requires.
+   Read the Coverage and race part of `astack-arena` by path.
+   Fan out independent verifiers at the code-ready SHA as that part requires.
    No verifier can have written the code.
    Run another full swarm only for new behavior, a redesign, or a large new diff.
    A rebase, conflict resolution, or minor fix gets one verifier at the new head.
+   A change of wording only gets no verifier.
    Each verifier reruns the gates and audits the diff.
    It proves the critical behavior live on the real surface.
-   Use `/astack-control-ui`, `/astack-control-cli`, or a named driver for that proof.
+   Use `/astack-control-ui`, its `references/cli.md` for a CLI, or a named driver for that proof.
    No verdict is clean without the live lane.
    Audit the receipts in the merge-ready report before you accept its verdict.
    Each lane must examine the evidence behind a claim.
 
-   Send every proven finding to the owner in one consolidated fix request.
+   Block a PR only for three findings.
+   They are a red run at its head, a user bug and a doc line that the PR made wrong.
+   Put each other finding in the drafts file with `astack plan draft <plan> "<title>" "<why>"`.
+   Send every proven finding that blocks to the owner in one consolidated fix request.
    The lane's label never excludes a proven finding.
    Include a red test across every site with the same defect.
    Record a defect against trunk when it also occurs there without the PR.

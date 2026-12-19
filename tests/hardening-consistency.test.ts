@@ -1472,13 +1472,12 @@ describe("a failed gh is never a run with no PR", () => {
 	});
 
 	test("the scan finds a text that runs gh pr view, a text that runs gh pr list and a text that creates a PR through gh api, and each own form still reads a PR", () => {
-		expect(prReaders).toEqual(
-			expect.arrayContaining([
-				resume,
-				createPr,
-				"marketplace/plugins/astack/skills/file-pr/SKILL.md",
-			]),
-		);
+		expect(prReaders).toEqual(expect.arrayContaining([resume, createPr]));
+		expect(
+			readLines(createPr).filter((line) =>
+				line.startsWith("gh api repos/<owner>/<repo>/pulls -f head="),
+			),
+		).toHaveLength(1);
 		expect(ownForms.filter(([path]) => !prRead.test(read(path)))).toEqual([]);
 	});
 });
@@ -2452,7 +2451,7 @@ describe("an accepted skill edit lands in the source checkout of the skill", () 
 	const backlogRule = "With no source checkout, the edit goes to Backlog.";
 	const checkoutTest =
 		"A source checkout is a git work tree that tracks the skill, outside `dist/`, a plugin cache and an install folder.";
-	const reflect = "marketplace/plugins/astack/skills/reflect/SKILL.md";
+	const reflect = "marketplace/plugins/astack/skills/mode/playbooks/reflect.md";
 	const repairTexts = [
 		"marketplace/plugins/astack/skills/mode/references/card.md",
 		"rules/astack.md",

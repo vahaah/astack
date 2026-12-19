@@ -1,6 +1,6 @@
 ---
 name: "astack-why"
-description: "Find the reasons behind code in its written record. Use for why questions, design reasons, regressions, postmortems, tradeoffs, or data-backed thresholds. Use how for runtime behavior."
+description: "Find the reasons behind code in its written record, or recall past work. Use for why questions, design reasons, regressions, postmortems, tradeoffs, data-backed thresholds, recall, or \"what did we do before\". Use how for runtime behavior."
 license: "MIT"
 metadata:
   astack-version: "0.5.1"
@@ -147,3 +147,24 @@ Use the history findings to support those constraints.
 
 Before you reply, check each claim in `What We Found` and `What We Can Reasonably Infer`.
 Give it a citation, or move it to inference or hypotheses.
+
+## Recall past work
+
+Use this section for "recall", "what did we do before" and a return to recent work.
+It rebuilds the work context from chat history, the shared record and live state.
+A why answer delegates nothing, but a recall can start the readers and investigators below.
+To resume one chat, use the Session pickup playbook of `astack-mode`.
+When the user gives a full state capsule with paths, branch and change, use it and skip the search.
+
+1. State the time window, the topic and the workspace before the search. "Recent" means the last 7 days. Never read the transcripts of another project without a request. Never cut "all" to a recent part in silence.
+2. Read the chat history at `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/<session-id>.jsonl`. `pwd -P | sed 's/[^A-Za-z0-9]/-/g'` prints the slug. Include the worktree folders `<slug>--claude-worktrees-<name>` and each `<session-id>/subagents/` folder.
+3. For more than two chats, give each of several parallel `haiku` readers its own part. Each reader sorts by modification time with `ls -t`, never by UUID. It skips this session and test noise. It returns one block for each chat, with its UUID, goal, decisions, open work, corrections, and PRs, tickets and branches.
+4. When the topic names a feature, file, area or bug, also read the shared record. Collect the code anchor as section 2 says. Start one general-purpose investigator for each available source of section 3, with no write access. It needs MCP tools, so do not use `Explore`. Ask about the current state, failed attempts and open user reports. Report each empty result and each missing source.
+5. Make sure that each PR, branch and ticket exists in `git` or `gh`. When the answer depends on real tool calls, read the full transcript.
+6. Reply with a brief in this order.
+   - A capsule of at most 5 bullets.
+   - One line for each thread, with one tag.
+   - At most 5 problems that came back.
+   - One next move.
+
+   The tags are `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` and `[planned, not started]`. Cite chats by UUID and the shared record by PR, ticket or issue. Remove private context before public output.

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const script = join(
 	import.meta.dir,
-	"../marketplace/plugins/astack/skills/control-cli/scripts/pty_session.py",
+	"../marketplace/plugins/astack/skills/control-ui/scripts/pty_session.py",
 );
 const sessions: {
 	dir: string;

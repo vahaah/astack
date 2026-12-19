@@ -18,22 +18,21 @@ After compaction, read `SKILL.md` again. Delegates read `SKILL.md` and `referenc
 Apply `astack.md`. When absent, read `references/card.md`.
 Every change follows [the required proof contract](references/change-proof.md), including docs, config and hotfixes. Cite it in briefs and run `astack check proof` before delivery.
 
-- Nontrivial change, architecture call or "are we sure?": read `astack-how`.
-- Fork before `AskUserQuestion`: follow the question rules below. Ask 1 to 4 questions with 2 to 4 options.
+- Fork that a run can settle: prototype it with `playbooks/prototype.md`. Ask only the owner calls of the card Questions rule, with 1 to 4 questions and 2 to 4 options.
 - Code: model the data shape first under Model the Domain. Load `astack-coding-rules` before the first edit, `astack-coding-guide` in the playbook chat, and tell each code delegate to load `astack-coding-rules`.
-- Cross-function code: read `astack-architect` and compare designs in parallel.
-- Parallel fan-out: `astack-swarm` for coverage, races and gauntlets, and `astack-arena` for bakeoffs.
-- Contested design: review failure scenarios. Run `astack-interrogate` only on a user or profile ask.
+- Cross-function code: read `references/architect.md` of `astack-codebase-design` and compare designs in parallel.
+- Parallel fan-out: `astack-arena`, its Coverage and race part for coverage, races and gauntlets, and its phases for bakeoffs.
+- Contested design: review failure scenarios. Run `references/interrogate.md` of `astack-pr-review-hardening` only on a user or profile ask.
 - Multi-step work: write the throughput checkpoint from Feature step 3.
 - Prose, docs, PR bodies and commits: use `astack-write-docs` and Replies below.
 - Post-build, pre-review: run `/astack-deslop` (includes `/astack-no-comments`) and commit its edits.
-- UI or CLI: drive with `/astack-control-ui` or `/astack-control-cli`, and reproduce bugs yourself first.
-- Benchmarks or metrics: read `astack-benchmark-checklist` before acting or reporting.
-- PR status asks: run Babysit (`playbooks/babysit.md` via `astack-babysit-pr`). Declare the mode first. Never run `drive` in a phase agent.
+- UI or CLI: drive with `/astack-control-ui`, or its `references/cli.md` for a CLI or TUI, and reproduce bugs yourself first.
+- Benchmarks or metrics: read the Performance checklist of the explain-the-number principle before acting or reporting.
+- PR status asks, "babysit", "watch this PR": run Babysit (`playbooks/babysit.md`). Declare the mode first. Never run `drive` in a phase agent.
 - Green stack landing: run Shipping (`playbooks/shipping.md`). Verify each PR independently and land only the contiguous verified run from the root.
 - Review-bot comments: triage skeptically with `playbooks/review-bot-triage.md`.
 - Broken skill: fix it in its own PR in astack, never silently work around it.
-- Long or autonomous work: keep a decision trail with `astack-show-me-your-work`.
+- Long or autonomous work: keep a decision trail with `references/decision-trail.md`.
 
 ## Principles
 
@@ -99,16 +98,16 @@ Past 3 waiting items, give their count and say that "status" lists them.
 ## Route the request
 
 The router with no argument follows "With no argument, do the next step".
-Otherwise read `references/routes.md` with the user's request and the last owner message. Open the first matching playbook or skill and copy its steps into the task list. Keep skipped steps with `skip: <reason>`.
+Otherwise read `references/routes.md` with the user's request and the last owner message. Open the first matching playbook or skill.
 
 Reference playbooks: `references/refresh.md` ("update from main"), `references/resume.md` ("resume"), `references/create-pr.md` ("create pr").
 
 ## Playbooks
 
 Copy the matched playbook's steps into the task list before starting. Keep skipped steps with `skip: <reason>`.
-Use `figure-it-out` for large cross-cutting work or when no playbook fits. Start planning-shaped work with `/astack-plan`, and run its playbook only after an execution grant. Headless, `--afk`, subagent or workflow runs use the unattended path, record defaults and wait for answers unless an execution grant exists.
+Use `playbooks/autonomous-run.md` for large cross-cutting work or when no playbook fits. Start planning-shaped work with `/astack-plan`, and run its playbook only after an execution grant. Headless, `--afk`, subagent or workflow runs use the unattended path, record defaults and wait for answers unless an execution grant exists.
 
-Playbooks under `playbooks/`: `authoring-a-skill.md`, `autonomous-run.md`, `autopilot-full.md`, `autopilot-stack.md`, `babysit.md`, `bug-fix.md`, `eval.md`, `feature.md`, `fork-sync.md`, `hillclimb.md`, `investigation.md`, `orchestrate.md`, `pause-safely.md`, `perf-issue.md`, `prototype.md`, `refactoring.md`, `review-bot-triage.md`, `runtime-forensics.md`, `session-pickup.md`, `shipping.md`, `trace-forensics.md`, `visual-parity.md`, `worktree-cleanup.md`.
+Playbooks under `playbooks/`: `authoring-a-skill.md`, `autonomous-run.md`, `autopilot-full.md`, `autopilot-stack.md`, `babysit.md`, `bug-fix.md`, `eval.md`, `feature.md`, `fork-sync.md`, `hillclimb.md`, `investigation.md`, `orchestrate.md`, `pause-safely.md`, `perf-issue.md`, `prototype.md`, `refactoring.md`, `reflect.md`, `review-bot-triage.md`, `runtime-forensics.md`, `session-pickup.md`, `shipping.md`, `trace-forensics.md`, `visual-parity.md`, `worktree-cleanup.md`.
 
 ## With no argument, do the next step
 

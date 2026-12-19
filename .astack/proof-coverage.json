@@ -22,7 +22,8 @@
 		"docs/reference/outbound-guards.md",
 		"docs/reference/hook-retries.md",
 		"docs/reference/hook-ports.md",
-		"docs/reference/mode-router.md"
+		"docs/reference/mode-router.md",
+		"docs/reference/skill-consolidation.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -133,7 +134,8 @@
 		"tests/mode-router.test.ts",
 		"tests/skill-load-report.test.ts",
 		"tests/astack/plan-tracker.test.ts",
-		"tests/plan-skill-text.test.ts"
+		"tests/plan-skill-text.test.ts",
+		"tests/skill-consolidation.test.ts"
 	],
 	"links": [
 		{
@@ -1281,6 +1283,30 @@
 		{
 			"criterion": "PLAN-KEY",
 			"controls": ["plan-key"]
+		},
+		{
+			"criterion": "SC-no-stale-name",
+			"controls": ["sc-no-stale-name"]
+		},
+		{
+			"criterion": "SC-folded-gone",
+			"controls": ["sc-folded-gone"]
+		},
+		{
+			"criterion": "SC-catch-up",
+			"controls": ["sc-catch-up"]
+		},
+		{
+			"criterion": "SC-status",
+			"controls": ["sc-status"]
+		},
+		{
+			"criterion": "SC-model-id",
+			"controls": ["sc-model-id"]
+		},
+		{
+			"criterion": "SC-doctor-setup",
+			"controls": ["doctor-model-rule-name"]
 		}
 	]
 }

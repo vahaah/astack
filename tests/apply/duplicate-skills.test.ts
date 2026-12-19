@@ -107,7 +107,7 @@ describe("flowSupersedes", () => {
 				],
 				["prototype", "astack:mode", "not-in-flow"],
 				["research", "astack:plan", "not-in-flow"],
-				["retro", "astack:reflect", "not-in-flow"],
+				["retro", "astack:mode", "not-in-flow"],
 				["to-questionnaire", "astack:to-questionnaire", "not-in-flow"],
 				["to-spec", "astack:write-ticket", "not-in-flow"],
 				["to-tickets", "astack:plan", "not-in-flow"],
@@ -119,6 +119,27 @@ describe("flowSupersedes", () => {
 			]);
 		},
 	);
+
+	test("supersedes a flat mattpocock copy of codebase-design or setup, whose astack homes also hold pstack text", () => {
+		const flow = builtFlowSkills(join(root, "marketplace"));
+		if (!flow.ok) throw new Error(flow.error);
+		const names = ["codebase-design", "setup-matt-pocock-skills"];
+		const found = findDuplicateSkills({
+			entries: names.map(link),
+			lock: {
+				skills: Object.fromEntries(
+					names.map((name) => [name, { source: "mattpocock/skills" }]),
+				),
+			},
+			flowSkills: flow.value,
+		});
+		expect(
+			found.map(({ name, flowSkill, verdict }) => [name, flowSkill, verdict]),
+		).toEqual([
+			["codebase-design", "astack:codebase-design", "superseded"],
+			["setup-matt-pocock-skills", "astack:setup", "superseded"],
+		]);
+	});
 
 	test("names only the upstream skills whose successor the marketplace does not ship", () => {
 		const shipped = new Set(

@@ -17,6 +17,7 @@ import {
 	checkHeadingPointers,
 	checkLinks,
 	checkLoadGate,
+	checkModelIds,
 	checkPaths,
 	checkPluginNames,
 	checkSiblingFallbacks,
@@ -568,6 +569,90 @@ describe("upstream checks", () => {
 		expect(builtFlowSkills(none)).toEqual(
 			err(`no skill in ${none} has the origin mattpocock-skills`),
 		);
+	});
+});
+
+describe("model ids", () => {
+	test("[control:sc-model-id] a versioned model id in astack text is an error, and an alias or a seat value passes", () => {
+		const result = checkModelIds(
+			lines(
+				"astack/skills/x/SKILL.md",
+				[
+					"Run the seat on `claude-opus-5-5`.",
+					"Use Opus 5.5 for judgment.",
+					"Use `codex:gpt-6.3-astra` as the reviewer.",
+					"Pick `gemini-4-neon` for the panel.",
+					"The panel holds Gemini 4 Carbon.",
+					"Set `model` to `opus`, `sonnet`, `haiku` or `fable`.",
+					"Use `codex`, `codex:<model>`, `gemini:<model>` or `cursor-agent:<model>`.",
+					"Read GEMINI.md and the gpt-researcher notes.",
+					"Run `claude-3-5-sonnet` or `claude-3-opus` as the judge.",
+					"Install `claude-code` and run `claude -p`.",
+					"Set `cursor-agent:sonnet-4.5-thinking`, `opus-4.1`, Opus-4 or `opus-5-5-xhigh`.",
+					"Set `cursor-agent:opus` or the `opus-plan` alias.",
+					"Claude 3.5 Sonnet wrote the brief.",
+					"Claude Code reads the brief.",
+					"Use `o3`, `codex:o4-mini` or `cursor-agent:o3`.",
+					"Pass `-o text` and read row o3 of the table.",
+					"GPT 6 reviews the diff, and gpt5 or chatgpt-4o-latest checks it.",
+					"A GPT seat reviews the diff.",
+					"Grok 4 reviews the diff.",
+					"Grok Build reads the skill.",
+				].join("\n"),
+			),
+		);
+		const pins = (line: number, id: string) =>
+			`${line}: ${id} pins a model version. Name a family alias or a seat value, so that the host runs the newest model.`;
+		expect(
+			result.findings.map((finding) => `${finding.line}: ${finding.message}`),
+		).toEqual([
+			"1: claude-opus-5-5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"2: Opus 5.5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"3: gpt-6.3-astra pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"4: gemini-4-neon pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			"5: Gemini 4 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+			pins(9, "claude-3-5-sonnet"),
+			pins(9, "claude-3-opus"),
+			pins(11, "sonnet-4.5-thinking"),
+			pins(11, "opus-4.1"),
+			pins(11, "Opus-4"),
+			pins(11, "opus-5-5-xhigh"),
+			pins(13, "Claude 3.5"),
+			pins(15, "o3"),
+			pins(15, "o4-mini"),
+			pins(15, "o3"),
+			pins(17, "GPT 6"),
+			pins(17, "gpt5"),
+			pins(17, "chatgpt-4o-latest"),
+			pins(19, "Grok 4"),
+		]);
+		expect(
+			result.findings.every((finding) => finding.severity === "error"),
+		).toBe(true);
+	});
+
+	test("validate reads the template Markdown that apply writes into each repo", () => {
+		const root = marketplace({
+			astack: { "skills/x/SKILL.md": skill("x", "Read the brief.") },
+		});
+		write(
+			join(root, "templates/pr-review-hardening.stub.SKILL.md"),
+			"# Stub\n\nRun the reviewer on `claude-opus-5-5`.\n",
+		);
+		const report = validate({
+			marketplace: root,
+			allowFile: join(root, "cursor.allow"),
+			flowAllowFile: join(root, "flow.allow"),
+			rulesDir: join(root, "rules"),
+			templatesDir: join(root, "templates"),
+			claude: false,
+		});
+		expect(reportBlock(report.text, "no versioned model ids")).toEqual([
+			"FAIL no versioned model ids (1 errors, 0 warnings)",
+			"  2 files checked",
+			"  templates/pr-review-hardening.stub.SKILL.md",
+			"    3: claude-opus-5-5 pins a model version. Name a family alias or a seat value, so that the host runs the newest model.",
+		]);
 	});
 });
 

@@ -1,7 +1,7 @@
 # Create PR
 
-Use this playbook for "create pr". One plan is one PR. A follow-up goes into the open PR.
-Each other playbook that opens a PR runs steps 1 to 8. Only the owner's "create pr" runs steps 9 to 11.
+Use this playbook for "create pr", "file a PR" and "open a PR". One plan is one PR. A follow-up goes into the open PR.
+Each other playbook that opens a PR runs steps 1 to 8. Only an owner request to create, file or open a PR runs steps 9 to 11.
 
 ## Before step 1
 
@@ -21,7 +21,7 @@ Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named P
    - When `isCrossRepository` is true and `maintainerCanModify` is false, make no fix commit and push nothing. Tell the owner that the fork does not allow edits from maintainers, so no fix can reach the PR.
 2. Run every repo gate: lint, typecheck, tests and the doc checks. Record the counts. Fix each red gate at its root cause first.
 3. Run `/astack-deslop` on the branch diff against its base. It also runs `astack-no-comments`. Commit its edits. When they change code, run the gates again.
-   - Then run `/astack-code-review` against the branch base, before `gh pr create`. Fix each hard Standards finding and each Spec finding in its own commit. Run `astack-interrogate` only when the user or the repo profile asks for it. File a finding outside the scope fence with `/astack-write-ticket`.
+   - Then run `/astack-code-review` against the branch base, before `gh pr create`. Fix each hard Standards finding and each Spec finding in its own commit. Run the interrogate review of `astack skill-path astack:pr-review-hardening references/interrogate.md` only when the user or the repo profile asks for it. File a finding outside the scope fence with `/astack-write-ticket`.
    - Run `astack check proof` on the candidate. Go on only after exit 0 and a last line that starts with `ok: proof `.
    - An Autopilot owner opens its PR early, and it finishes this review before its code-ready report.
 4. Write the PR body to a file. Use the repo PR template, else the template in `astack-write-docs`. Write it in STE.
@@ -32,10 +32,26 @@ Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named P
 5. Run `astack check-pr <file>`. Fix each finding.
 6. Write the title in the commit subject form of `astack-write-docs`. A plan handle such as `B07/S2` is allowed in the title.
 7. Push the branch. A run with no PR, or with a PR from the same repository, pushes a branch with no upstream with `git push -u origin <branch>`. When `isCrossRepository` is true, the run pushes with `git push <head repository URL> HEAD:<headRefName>`, and never pushes a branch to `origin`. To make the head repository URL, start from the URL of `origin`. Replace its owner with the `login` of `headRepositoryOwner`, and its repository name with the `name` of `headRepository`. Never force-push a shared branch.
-8. Run `gh pr create --title <title> --body-file <file>`. Open a draft only when the repo opens drafts first. For an open PR, run `gh pr edit <number> --body-file <file>`.
+8. Examine the title, the body, each quote and each attachment for secrets and private details. Then run `gh pr create --title <title> --body-file <file>`. Open the PR ready, so that the review bots run. Open a draft only when the repo opens drafts first. For an open PR, run `gh pr edit <number> --body-file <file>`.
 9. In the standard tier, post one hand-off comment on the ticket and set its status. Make no new tracker objects. Put each out-of-scope finding in `<git common dir>/astack/plans/<slug>/drafts.md`.
 10. When the hardening profile sets `after_create_pr: harden`, run `astack-pr-review-hardening --pr <number>` once. The profile sets its cap and minimum, and the default cap is 2.
 11. Reply in 6 lines or fewer. Give the PR link, the gate counts and the stop of the hardening run. Then give the next step. Merge only with a grant.
+
+## The GraphQL limit
+
+`gh pr create` uses GraphQL. When it fails because the GraphQL limit has no calls left, create the PR through REST.
+Do this only after these checks passed, because the astack PR hooks read only `gh pr create`:
+
+1. Step 1 found no open PR for this work.
+2. `astack check-pr <file>` and `astack check ste <file> --surface pr` passed on the body file.
+3. `astack check ste <title file> --surface pr` passed on a file that holds only the title.
+4. The title has no closing word before a ticket key or `#n`. `astack check-pr` does not read the title.
+
+```bash
+gh api repos/<owner>/<repo>/pulls -f head=<head> -f base=<base> -f title=<title> -F body=@<file>
+```
+
+`<head>` is the branch name, or `<head owner>:<branch>` for a branch of a fork.
 
 ## Stacks
 
@@ -45,6 +61,8 @@ Create a child with `gh pr create --base <parent-branch>`. Retarget it with `gh 
 After a parent merges, move the child to trunk under `playbooks/shipping.md` step 5.
 
 ## Babysit
+
+Post a PR comment only when the request of the owner needs one. Use `astack-leaving-pr-comments` for each comment.
 
 A new PR does not start a babysit. Post the URL and continue the build.
 Start a babysit pass only when the user asks after the whole stack exists.

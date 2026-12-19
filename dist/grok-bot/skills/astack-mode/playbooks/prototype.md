@@ -19,7 +19,7 @@ When a person must judge the result, replace steps 3 to 5 with "Person-judged pr
 3. Build in an isolated scratch directory, separate from production source. For a visual decision, use vanilla HTML/CSS/JS or the lightest stack that renders the idea. Use CDN dependencies and a dev server with hot reload. For behavior or timing, use the smallest script that exercises the question. Use no production framework, tests, or abstractions.
 4. When comparing alternatives, put them behind one switcher, such as buttons or a keypress. Label each variant. This makes [Exhaust the Design Space](../../astack-principles/references/exhaust-the-design-space.md) cheap.
 5. Verify on the matching surface. For a visual decision, take a screenshot of each variant through the control skill. Drive its interaction. For behavior or timing, observe the result through timing logs, printed output, or the render. The observation is the test, not an assertion.
-6. Present the alternatives, tradeoffs, and recommendation. Deliver the decision and prototype artifact, not code to ship. Give the chosen direction to Feature, or `architect` for its shape, before the real build.
+6. Present the alternatives, tradeoffs, and recommendation. Deliver the decision and prototype artifact, not code to ship. Give the chosen direction to Feature, or the architect reference of `astack-codebase-design` for its shape, before the real build.
 
 ## Person-judged prototype
 

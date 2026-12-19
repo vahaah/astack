@@ -10,9 +10,9 @@ When partial state changes the result of the next run, each restart becomes a de
 
 ## Procedure
 
-- Make startup converge. Find the state that exists, remove stale artifacts and adopt live sessions.
-- Clean up by content equivalence, not by creation order.
-- Make scheduling idempotent. Restart failed work cleanly, and make new input after each cycle.
+- Compare the state that exists with the goal. Apply only the difference.
+- Make each leftover look stale to the next run. A leftover is a lock, a temporary file, a half-written record or a claimed job. Use evidence that stays true wherever the last run stopped.
+- Write to a temporary path. Then rename the file into place.
 - Give each loop that retries the limit of `astack-coding-rules`.
 
 ## Questions

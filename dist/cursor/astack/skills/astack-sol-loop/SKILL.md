@@ -12,25 +12,24 @@ Watch for scope growth, and push back with evidence.
 
 ## The reviewer
 
-- Read the `sol-loop reviewer` line of `${CLAUDE_CONFIG_DIR:-~/.claude}/rules/astack-models.md`, which `astack-setup-models` writes.
+- Read the `sol-loop reviewer` line of `${CLAUDE_CONFIG_DIR:-~/.claude}/rules/astack-models.md`, which `astack-setup` writes.
 - Take the first value of that line whose family is not the family of the session model. With no line, take `claude` under an OpenAI model and `codex` otherwise.
+- A listed value of another family that the owner names in this turn wins over that line.
 - Read each value and its family in the file that `astack skill-path astack:arena references/external-seats.md` prints. Run the reviewer in its read-only form.
 - With no listed value of another family, report the blocker and stop.
 - When the CLI is missing or signed out, report the blocker and stop. Never put another model in its place.
 - Use one reviewer only. The reviewer never starts subagents or other reviewers.
-- Make no edit to the scoped files while a round runs.
-- Do not poll. Wait for the exit of the background Bash call.
+- Make no edit to the scoped files while a round runs. Do not poll. Wait for the exit of the background Bash call.
 - A timeout, an error or no reply is not an approval.
 - On a failure, stop the process and make sure that it stopped. Then start the round again with the ledger.
 
 ## Budget
 
 - The default is 3 rounds. Round 1 is a full review. Later rounds examine only the changed code and the open findings.
-- Go up to 5 rounds only when the owner asks for more rounds.
-- Also go up to 5 rounds while a `blocker` or `should` stays open with evidence in a high-risk area.
+- Go up to 5 rounds when the owner asks. Also go up to 5 while a `blocker` or `should` stays open with evidence in a high-risk area.
 - The high-risk areas are security, permissions, auth, data loss, state and concurrency.
 - Stop early when a round returns only nits.
-- A declined nit needs no new round. A fix that changes only a comment, a doc or the format needs no new round either.
+- A declined nit needs no new round. Nor does a fix that only changes a comment, a doc or the format, or deletes or trims a low-value test.
 - Keep a ledger with the id, the severity, the outcome and the usage of each finding. Record the usage only when the CLI reports it. Never guess it.
 
 ## 1. Set the scope
@@ -42,7 +41,7 @@ Watch for scope growth, and push back with evidence.
 5. `HEAD` must be the head of the PR, or ahead of it only by this change. Then the base is `git merge-base HEAD origin/<baseRefName>`.
 6. Without a PR, the base is `git merge-base HEAD origin/<default branch>`.
 7. Without a remote, use a base that the owner names, or `HEAD` for uncommitted changes only.
-8. Record the base as `BASE_SHA`.
+8. Record `git rev-parse <base commit>` as `BASE_SHA`, so that it holds a full SHA.
 
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 
@@ -59,6 +58,7 @@ Name each missing check and each check that failed before the change in the brie
 
 ## 2. Start a round
 
+Before round 1, record `git rev-parse HEAD` as `FIRST_REVIEWED`.
 Write the brief to `<out>/brief.md`.
 Run the reviewer on it as a background Bash call.
 For round 1, the brief is this text with the values filled in:
@@ -69,7 +69,8 @@ Repo: <absolute path>  Base: <BASE_SHA>  Intent: <intent>  Out of scope: <scope>
 Read: <out>/diff.txt and <out>/status.txt. Read the untracked files too.
 Read the code around the change. Find bugs, broken callers and gaps against the intent.
 Skip style unless it hides a bug. Hold the change to the smallest form.
-Flag code, tests or guards that the intent does not need.
+Flag code, tests or guards that the intent does not need. Name the fix: delete, trim or fold.
+Ask for no test on a rare case, a UI polish or a nit. Ask for a test only when you name the realistic regression and why the current checks miss it.
 Other paths, rare cases, small performance costs and extra compatibility are nits.
 blocker = the intended case is wrong. should = a real bug that callers hit, inside the intent. nit = the rest.
 Reply:
@@ -81,18 +82,19 @@ Keep each id stable across rounds.
 ## 3. Answer the findings
 
 Examine each finding and its severity yourself.
-Another path, a rare case or a small cost is a nit, whatever its label.
+Another path, a rare case, a small cost or an ask for a test that names no realistic defect is a nit, whatever its label.
 
 - Agree. Reproduce a `blocker` or a `should` before you fix it. The Authority rule of `astack-pr-review-hardening` applies.
 - Make the smallest fix. Prefer to delete or narrow code over a new lock, cache, helper or option. Fix the case that happened.
-- Give each fix its own commit with the check that fails without it, as `astack-coding-rules` says.
+- Give each fix its own commit with the check that fails without it, as `astack-coding-rules` says. Add no test for a nit or an optional ask.
 - Disagree. Say why, with evidence such as a `file:line`, a test or an output.
 - Out of scope, or a nit. Decline it in one line, and list it as a follow-up.
 
-Update the ledger.
-Run the checks again, and run `git diff --shortstat <BASE_SHA>`.
+Update the ledger. Run the checks again, and run `git diff --shortstat <BASE_SHA>`. Do not agree only to end the loop.
+
 When the review made the diff larger, cut it first.
-Do not agree only to end the loop.
+Then run `astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`. For uncommitted round 1 work, compare the shortstat before and after.
+When it still warns, stop. Ask the owner the scope call with a recommendation and lettered options.
 
 ## 4. Start the next round
 
@@ -117,7 +119,8 @@ Tell it to mark each old id `resolved` or `still open: <reason>`.
 
 Push nothing while the loop runs.
 After the loop, push under the Autonomy rule of the rule card, after green gates.
-For a PR, add one bullet to `## Verification`, such as `Reviewed by codex:<model>, verdict approved.`
+For a PR, add one bullet to `## Verification`, such as `Reviewed by codex:<model>, verdict approved`.
+Add the model name that the CLI reports, also when it is new to you. Never guess it.
 Keep the round count out of the PR body.
 
 ## Report

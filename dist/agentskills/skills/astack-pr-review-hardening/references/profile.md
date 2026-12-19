@@ -11,7 +11,7 @@ Every key except `version`, `gates` and `test` is optional. An unknown key is an
 | `version` | integer | required | Schema version. Always `1`. |
 | `base` | object | see below | How the run picks the base branch. |
 | `iterations` | object | `{min: 1, max: 2}` | Iteration bounds. |
-| `after_create_pr` | `harden` or `none` | `none` | `harden` runs this loop once, right after the agent creates a PR on the owner's "create pr". |
+| `after_create_pr` | `harden` or `none` | `none` | `harden` runs this loop once, right after the agent creates a PR on an owner request to create, file or open a PR. |
 | `push` | `when-authorised`, `each-commit` or `never` | `when-authorised` | When fix commits are pushed. |
 | `guardrails` | list of strings | `[]` | Repo rules restated at the start of every iteration, after the loop's own rules. |
 | `gates` | list of gates | required | Deterministic gates other than the test suite, in run order. May be empty. |
@@ -222,10 +222,12 @@ reviewers:
       when: always
 ```
 
-Add `astack-interrogate` only when the owner explicitly requests that review for a stated risk.
-Its `invoke` reads the SKILL.md from `astack skill-path astack:interrogate`.
+Add an `interrogate` extra only when the owner explicitly requests that review for a stated risk.
+Its `invoke` reads the file from `astack skill-path astack:pr-review-hardening references/interrogate.md`.
 Its `when` names the requested scope.
 An existing profile entry remains an explicit request until the owner changes it.
+When the `invoke` of an existing entry names the old `interrogate` skill, the entry reads `references/interrogate.md` of `astack-pr-review-hardening`.
+Its new `invoke` reads the file from `astack skill-path astack:pr-review-hardening references/interrogate.md`.
 
 ## ledger
 
