@@ -19,6 +19,26 @@ export const UPSTREAMS = {
 		commit: "1e5c90a4b6f249917bd21fe361b3a2a7deb741b8",
 		adoptions: [
 			{
+				path: "pstack/skills/principle-attack-the-premise",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-fix-root-causes",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-make-operations-idempotent",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/principle-test-behavior-not-implementation",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/swarm",
+				commit: "99743e9c151c8537cbbf1f98bb38f34ef3368453",
+			},
+			{
 				path: "pstack/skills/interrogate",
 				commit: "ab1f702ce8e8b6557edb56b09f52cde8bfb83f17",
 			},

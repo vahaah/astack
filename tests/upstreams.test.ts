@@ -95,7 +95,7 @@ describe("the upstream registry", () => {
 	test("the origin names the path of a subfolder upstream and its commit", () => {
 		const lock = frozenLock("pstack");
 		expect(upstreamOrigin("pstack")).toBe(
-			`${lock.repo}, path ${lock.path}, commit ${lock.commit}, adopted pstack/skills/interrogate from commit ab1f702ce8e8b6557edb56b09f52cde8bfb83f17, adopted pstack/skills/why from commit bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7, adopted pstack/skills/how from commit bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7, adopted pstack/skills/reflect from commit 2f87c854fe3e2fcda44ca86b46ede35aad3c46b7, adopted pstack/skills/architect from commit 2f87c854fe3e2fcda44ca86b46ede35aad3c46b7`,
+			`${lock.repo}, path ${lock.path}, commit ${lock.commit}, adopted pstack/skills/principle-attack-the-premise from commit e5136d82418d2db3165ea1050d17577cd618cc05, adopted pstack/skills/principle-fix-root-causes from commit e5136d82418d2db3165ea1050d17577cd618cc05, adopted pstack/skills/principle-make-operations-idempotent from commit e5136d82418d2db3165ea1050d17577cd618cc05, adopted pstack/skills/principle-test-behavior-not-implementation from commit e5136d82418d2db3165ea1050d17577cd618cc05, adopted pstack/skills/swarm from commit 99743e9c151c8537cbbf1f98bb38f34ef3368453, adopted pstack/skills/interrogate from commit ab1f702ce8e8b6557edb56b09f52cde8bfb83f17, adopted pstack/skills/why from commit bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7, adopted pstack/skills/how from commit bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7, adopted pstack/skills/reflect from commit 2f87c854fe3e2fcda44ca86b46ede35aad3c46b7, adopted pstack/skills/architect from commit 2f87c854fe3e2fcda44ca86b46ede35aad3c46b7`,
 		);
 	});
 
