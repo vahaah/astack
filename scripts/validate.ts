@@ -804,8 +804,21 @@ export function checkOldSkillNames(lines: Line[]): CheckResult {
 	};
 }
 
-const VERSIONED_MODEL_ID =
-	/\bclaude-(?:opus|sonnet|haiku|fable)-\d[\w.-]*|\b(?:Opus|Sonnet|Haiku|Fable) \d+(?:\.\d+)?\b|\b(?:gpt|GPT)-\d[\w.-]*|\bgemini-\d[\w.-]*|\bGemini \d+(?:\.\d+)?\b|\bgrok-\d[\w.-]*/g;
+const VERSIONED_MODEL_ID = new RegExp(
+	[
+		/\bclaude-(?:opus|sonnet|haiku|fable)-\d[\w.-]*/,
+		/\bclaude-\d[\w.-]*/,
+		/\b(?:[Oo]pus|[Ss]onnet|[Hh]aiku|[Ff]able)-\d[\w.-]*/,
+		/\b(?:Claude|Opus|Sonnet|Haiku|Fable|Gemini|GPT|Grok) \d+(?:\.\d+)?\b/,
+		/\b(?:chat)?(?:gpt|GPT)-?\d[\w.-]*/,
+		/\bgemini-\d[\w.-]*/,
+		/\bgrok-\d[\w.-]*/,
+		/(?<=`|\b(?:codex|cursor-agent):)o\d[\w.-]*/,
+	]
+		.map((branch) => branch.source)
+		.join("|"),
+	"g",
+);
 
 export function checkModelIds(lines: Line[]): CheckResult {
 	const findings: Finding[] = lines.flatMap((line) =>
