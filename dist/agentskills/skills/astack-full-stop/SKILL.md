@@ -49,7 +49,9 @@ After a hand-off, the next prompt of the owner can push back on the open PR.
 3. When the PR already merged or closed, report that, and stop.
 4. When the draft step fails, warn the owner that the PR can still merge.
 5. Keep the PR a draft while you iterate, and when you hand back with an open question.
-6. After you push the fix, run `gh pr ready <n>`, so that CI and the bots run on the new head. Start the watcher again. Then stop at the gate.
+6. In the pushback turn, the merge guard holds no full-stop record, so it does not block a merge. Never run `gh pr merge` in this turn, other than with `--disable-auto`.
+7. After you push the fix, start the watcher again. Then stop at the gate.
+8. Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply, so that CI and the bots run on the new head.
 
 ## Stop at the gate
 
@@ -65,7 +67,7 @@ Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named P
 
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
 
-Make sure that the PR is open, is not a draft and has no auto-merge.
+Make sure that the PR is open and has no auto-merge. At the hand-off, it must not be a draft.
 When another person merged it, report that.
 
 Give one of these verdicts:

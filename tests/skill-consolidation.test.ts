@@ -212,6 +212,23 @@ describe("skill consolidation", () => {
 		},
 	);
 
+	test("after a pushback, full-stop keeps the PR a draft until the hand-off reply, because the merge guard holds no full-stop record in that turn", () => {
+		const lines = section(
+			read(`${SKILLS}/full-stop/SKILL.md`),
+			"Draft on pushback",
+		).split("\n");
+		expect(lines.filter((line) => line.includes("merge guard"))).toEqual([
+			expect.stringContaining(
+				"the merge guard holds no full-stop record, so it does not block a merge. Never run `gh pr merge` in this turn, other than with `--disable-auto`.",
+			),
+		]);
+		expect(lines.filter((line) => line.includes("`gh pr ready <n>`"))).toEqual([
+			expect.stringContaining(
+				"Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply",
+			),
+		]);
+	});
+
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
 		const resume = read(`${SKILLS}/mode/references/resume.md`);
 		expect(resume).toMatch(/^## Status$/m);
