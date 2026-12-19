@@ -6,6 +6,17 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "..");
 const SKILLS = "marketplace/plugins/astack/skills";
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
+const CATCH_UP = `${SKILLS}/catch-up/SKILL.md`;
+
+const section = (text: string, heading: string): string => {
+	const start = text.indexOf(`\n## ${heading}\n`);
+	if (start < 0) throw new Error(`no section "${heading}"`);
+	const end = text.indexOf("\n## ", start + 1);
+	return text.slice(start, end < 0 ? text.length : end);
+};
+
+const inOrder = (text: string, parts: readonly string[]): readonly number[] =>
+	parts.map((part) => text.indexOf(part));
 
 const FOLDED = [
 	"babysit-pr",
@@ -98,6 +109,25 @@ describe("skill consolidation", () => {
 		expect(text).not.toContain("--force-with-lease");
 		expect(text).toContain("Never merge the PR");
 		expect(text).toContain("Never rebase or force-push.");
+	});
+
+	test("catch-up checks out the named PR in a new worktree before the head check of Continue, and reads that PR by number", () => {
+		const text = read(CATCH_UP);
+		const order = [
+			"`git worktree add --detach <dir>`",
+			"`gh pr checkout <n> --detach`",
+			"`astack check pr-head`",
+			"`references/refresh.md`",
+		];
+		const continueSteps = section(text, "Continue");
+		expect(order.filter((part) => !continueSteps.includes(part))).toEqual([]);
+		const at = inOrder(continueSteps, order);
+		expect(at).toEqual([...at].sort((a, b) => a - b));
+		expect(section(text, "Read the state")).not.toContain(
+			"astack check pr-head",
+		);
+		expect(section(text, "Drop")).not.toContain("astack check pr-head");
+		expect(text.match(/`gh pr view (?!<n> )[^`]+`/g)).toBeNull();
 	});
 
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {

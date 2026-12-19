@@ -19,10 +19,8 @@ Read each `astack:mode` file below at the path that `astack skill-path astack:mo
 ## Read the state
 
 1. Run "Read the state" of `references/resume.md`, then `git fetch origin`.
-2. Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
-3. Read the PR with `gh pr view --json number,url,state,author,baseRefName,headRefOid,mergeStateStatus,reviewDecision`.
-   A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
-4. Record `headRefOid` as `HEAD_SHA`.
+2. Read the PR with `gh pr view <n> --json number,url,state,author,baseRefName,headRefOid,mergeStateStatus,reviewDecision`. Print each failure of this read, and stop.
+3. Record `headRefOid` as `HEAD_SHA`.
 
 In each reply, list each item for the owner as the Status part of `references/resume.md` says. Never put a count in place of an item.
 
@@ -51,11 +49,13 @@ Reply in 6 lines or fewer. Say what closed and why, with links. Give the reason 
 
 ## Continue
 
-1. Do the update in a new worktree from `git worktree add` when the tree holds uncommitted edits. Never stash them.
-2. When the goal holds but the code does not fit, push nothing. A clean merge does not prove fit.
-3. Update the branch with `references/refresh.md`, which merges `origin/<base>`.
-4. Compare the intent with `git diff <HEAD_SHA> HEAD`. Run the repo gates and `astack check proof` as `references/refresh.md` says.
-5. Push with `git push` after green gates. Leave the thread unsettled.
+1. Run `git worktree add --detach <dir>` outside this checkout. Leave the current worktree untouched, and never stash its edits. In the new one, run `gh pr checkout <n> --detach`. Do each next step there.
+2. Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
+   A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
+3. When the goal holds but the code does not fit, push nothing. A clean merge does not prove fit.
+4. Update the branch with `references/refresh.md`, which merges `origin/<base>`.
+5. Compare the intent with `git diff <HEAD_SHA> HEAD`. Run the repo gates and `astack check proof` as `references/refresh.md` says.
+6. Push with `git push` after green gates. Leave the thread unsettled.
 
 Reply in 6 lines or fewer, with no commit log:
 
