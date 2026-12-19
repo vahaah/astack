@@ -1,5 +1,5 @@
 {
-	"total": 101547,
+	"total": 101576,
 	"skills": {
 		"arena": 1579,
 		"catch-up": 880,
@@ -20,7 +20,7 @@
 		"mode": 24511,
 		"no-comments": 491,
 		"plan": 7770,
-		"pr-review-hardening": 22017,
+		"pr-review-hardening": 22046,
 		"principles": 3729,
 		"setup": 4742,
 		"sol-loop": 1367,

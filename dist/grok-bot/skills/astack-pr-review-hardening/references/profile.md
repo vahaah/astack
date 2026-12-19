@@ -226,6 +226,8 @@ Add an `interrogate` extra only when the owner explicitly requests that review f
 Its `invoke` reads the file from `astack skill-path astack:pr-review-hardening references/interrogate.md`.
 Its `when` names the requested scope.
 An existing profile entry remains an explicit request until the owner changes it.
+When the `invoke` of an existing entry names the old `interrogate` skill, the entry reads `references/interrogate.md` of `astack-pr-review-hardening`.
+Its new `invoke` reads the file from `astack skill-path astack:pr-review-hardening references/interrogate.md`.
 
 ## ledger
 

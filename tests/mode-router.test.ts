@@ -713,6 +713,11 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
 	},
 	{
+		phrase:
+			"When the `invoke` of an existing entry names the old `interrogate` skill,",
+		home: "marketplace/plugins/astack/skills/pr-review-hardening/references/profile.md",
+	},
+	{
 		phrase: "This is an optional reviewer of the review step.",
 		home: "marketplace/plugins/astack/skills/pr-review-hardening/references/interrogate.md",
 	},
