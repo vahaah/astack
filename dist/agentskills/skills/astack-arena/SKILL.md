@@ -99,7 +99,10 @@ Record rejected parts and their reasons, convergence, dropouts and the verificat
 ## Coverage and race
 
 Use this mode for "swarm this", parallel coverage, a race, a gauntlet or an exploration.
-It runs swarm workers and skips Phases C, E and F.
+It uses Phase A steps 3 and 4 and Phase B, with `swarm workers` in place of `arena runners`.
+It skips the same-prompt contract, the rubric, Phases C to F and Outputs.
+Steps 1 to 7 below replace them, and step 2 below replaces the defaults of Phase A step 3.
+Its task list holds the phases Frame, Fan out, Aggregate and Report, in place of the arena list.
 
 1. Split the work into slices, race N identical briefs, or mix both. Before a race, declare `first pass`, `rank all` or `best-of`.
 2. Read `swarm workers` from `astack-models.md`. If the line is missing, use `sonnet`. In a model race, name the model of each arm before launch. Use waves when the machine or a rate limit cannot run N workers at once.

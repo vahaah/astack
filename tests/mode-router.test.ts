@@ -675,6 +675,14 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
 	},
 	{
+		phrase: "It skips the same-prompt contract, the rubric, Phases C to F",
+		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
+	},
+	{
+		phrase: "It uses Phase A steps 3 and 4 and Phase B,",
+		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
+	},
+	{
 		phrase:
 			'Also use for \\"swarm this\\", parallel coverage, races and gauntlets.',
 		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
