@@ -27,7 +27,8 @@ Take the first row that matches the owner's words. A user rule in the rules fold
 | Mobile, a device, a simulator | `astack-control-ui` and the device skills that are installed | Run the device QA matrix. Done means 2 full passes in a row |
 | "reflect", a session with corrections | The `astack-mode` Reflect playbook | Send each lesson of the session that stays true to its home. Never open a PR or push |
 | "recall", "what did we do before" | The "Recall past work" section of `astack-why`, read by path | Search the history of the last 7 days, and tag each finding with its state |
-| "sharpen", "in your own words" | `astack skill-path astack:plan references/sharpen.md` | Restate the goal, name the expert approach, then do the work. Never return only a rewritten prompt |
+| "sharpen" | `astack skill-path astack:plan references/sharpen.md` | Restate the goal, name the expert approach, then do the work. Never return only a rewritten prompt |
+| "in your own words" | `astack skill-path astack:plan references/sharpen.md` | Run only step 1. Restate the goal and the problem, then stop for the owner. Do no work |
 | "figure it out", a large migration, unattended work | The `astack-mode` Autonomous run playbook | Write a predicate that a check can prove, and keep a decision trail |
 | "architect this", "design this" | `astack skill-path astack:codebase-design references/architect.md` | Trace each system that the change touches. Sketch two shapes, and pick one with its reason |
 | "swarm this", parallel coverage, races, gauntlets | The Coverage and race part of `astack-arena`, read by path | Run N parallel workers, collect their results and return one report |

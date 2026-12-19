@@ -534,6 +534,14 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
 	},
 	{
+		phrase: 'For "in your own words", run only step 1. Then stop',
+		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
+	},
+	{
+		phrase: "Run only step 1. Restate the goal and the problem, then stop",
+		home: `${MODE}/references/routes.md`,
+	},
+	{
 		phrase: "## Performance checklist",
 		home: "marketplace/plugins/astack/skills/principles/references/explain-the-number.md",
 	},

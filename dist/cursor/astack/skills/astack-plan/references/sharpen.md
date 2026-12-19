@@ -14,6 +14,9 @@ Make the task deeper, not bigger.
 5. Prototype each choice that an experiment can settle. Recommend from what you saw. Leave product and preference choices to the owner.
 6. Keep one independent check that the result is correct.
 
-Apply the sharper ask with no narration of the preparation.
+For "sharpen" and at plan S0, apply the sharper ask with no narration of the preparation.
 Then do the work.
 Never return only a rewritten prompt.
+
+For "in your own words", run only step 1. Then stop, so that the owner can examine the restatement.
+Do no work until the owner answers.
