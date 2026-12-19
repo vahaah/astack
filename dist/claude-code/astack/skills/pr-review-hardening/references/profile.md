@@ -222,8 +222,8 @@ reviewers:
       when: always
 ```
 
-Add `astack:interrogate` only when the owner explicitly requests that review for a stated risk.
-Its `invoke` reads the SKILL.md from `astack skill-path astack:interrogate`.
+Add an `interrogate` extra only when the owner explicitly requests that review for a stated risk.
+Its `invoke` reads the file from `astack skill-path astack:pr-review-hardening references/interrogate.md`.
 Its `when` names the requested scope.
 An existing profile entry remains an explicit request until the owner changes it.
 

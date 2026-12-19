@@ -102,7 +102,7 @@ const SOURCE: Source = {
 					"Use to explain.",
 					"disable-model-invocation: true\n",
 				),
-				"skills/setup-models/SKILL.md": skill("setup-models", "Use to set up."),
+				"skills/write-docs/SKILL.md": skill("write-docs", "Use to write."),
 				"skills/grilling/SKILL.md": skill("grilling", "Use to grill."),
 				"skills/tdd/SKILL.md": skill("tdd", "Use for TDD."),
 				"agents/comment-judge.md":
@@ -316,7 +316,7 @@ describe("the dist build", () => {
 				"astack-how",
 				"astack-mode",
 				"astack-plan",
-				"astack-setup-models",
+				"astack-write-docs",
 				"astack-tdd",
 				...extra,
 			].sort(),

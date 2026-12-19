@@ -39,12 +39,7 @@ const MODE_SECTIONS = [
 const MODE_PLAYBOOKS = reference("mode", "playbooks.md");
 const MODE_ROUTES = reference("mode", "routes.md");
 
-const PLAN_STAGE_READS = [
-	"write-docs",
-	"in-your-own-words",
-	"sharpen",
-	"show-me-your-work",
-];
+const PLAN_STAGE_READS = [skill("write-docs"), reference("plan", "sharpen.md")];
 
 export function measure(text: string): Measure {
 	return {
@@ -139,7 +134,7 @@ export function scenarios(
 			name: "plan, S0 against the broad old read list",
 			entry: skill("plan"),
 			before: planBefore,
-			after: [skill("plan"), ...PLAN_STAGE_READS.map(skill)],
+			after: [skill("plan"), ...PLAN_STAGE_READS],
 		},
 		{
 			name: "plan, resume against the broad old read list",
@@ -259,6 +254,12 @@ export function scenarios(
 				skill("control-ui"),
 				reference("control-ui", "fallback-script.md"),
 			],
+		},
+		{
+			name: "control-ui, an interactive CLI or TUI",
+			entry: skill("control-ui"),
+			before: [skill("control-ui")],
+			after: [skill("control-ui"), reference("control-ui", "cli.md")],
 		},
 		{
 			name: "control-ui, raw CDP",

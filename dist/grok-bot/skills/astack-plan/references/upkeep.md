@@ -56,7 +56,7 @@ Triggers:
 - A rejected option becomes necessary, or unapproved follow-up tickets appear.
 - A premise falsifier fires, or a worker leaves the sketch.
 
-1. Before a third attempt, write the shared premise and read `astack-principles references/attack-the-premise.md` by path for its census.
+1. Before a third attempt, write the shared premise and read `astack-principles references/attack-the-premise.md` by path for its premise test.
 2. Edit `delegated`, `evidence` or `default` rows in place, and log a `diverge` row.
 3. Owner calls: re-grill a changed subtree (`Superseded by` and superseding ADR), or replace the plan with `supersedes:` and delete the old file in the same PR.
 
@@ -64,4 +64,4 @@ Triggers:
 
 "pause" is a hard stop. Commit `wip:` on the current or next session branch and push with no PR. Run `astack session handoff <plan>`, print its resume prompt, and stop. Set `status: paused` only past one session.
 
-The last session PR carries the close. Compare planned and merged sessions, count superseded rows and fired risks. Send each lesson to its home, and delete the plan. Ask the user to run `/astack-reflect`.
+The last session PR carries the close. Compare planned and merged sessions, count superseded rows and fired risks. Send each lesson to its home, and delete the plan. Run the `astack-mode` Reflect playbook, or ask the user to run it.

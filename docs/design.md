@@ -178,16 +178,17 @@ Model evidence does not establish private reasoning or full implementation corre
 | `/plan` | plan mode, concise, unresolved questions last. With "I am building", `astack:plan` runs inside plan mode (section 5.3) |
 | `/grilling` | `astack:grilling` over the frontier. One recommendation and lettered options per question |
 | "go", "do your recommendation", "use best practices and our previous decisions" | a delegation grant, `delegate: on` (section 5.2). "agree", "next" and "approve" continue |
-| "resume", "status", "where are we", "what waits on me" | session pickup from the plan, tracker and git. A status ask gets the Catch up part of mode `resume.md`, which only reads and starts no work |
+| "resume", "status", "where are we", "what waits on me" | session pickup from the plan, tracker and git. A status ask gets the Status part of mode `resume.md`, which only reads and starts no work |
 | `/goal`, "continue the board" | programme tier, `astack board`, the `astack:mode` Orchestrate playbook, 5 sessions at most. Drain open PRs first |
 | hotfix, "I need it fast" | quick tier, one grill round at most |
 | bug, a Sentry issue, a tester report | The `astack:mode` Bug fix playbook and `astack:diagnosing-bugs`. Write `Root cause: X because Y` before the fix |
 | "comments", "check github comments" | the full triage. The `astack:mode` Babysit playbook with a bugbot-triage posture. Decide who is right, fix or dismiss with a reason, resolve threads, fix CI |
-| "babysit", "watch the PR" | `astack:babysit-pr`, the entry point of the `astack:mode` Babysit playbook. One watcher, stop at merge-ready |
+| "babysit", "watch the PR" | The `astack:mode` Babysit playbook in `drive` mode. One watcher, stop at merge-ready |
 | "council", "sol loop" | `astack:council` and `astack:sol-loop`, read by path. Reviewers from the `council members` or `sol-loop reviewer` role, in rounds with a cap |
-| "modernize", "take over" | `astack:modernize` picks MODERNIZE, REWORK or CLOSE for an old PR. `astack:takeover` finishes the work of another person and keeps their credit |
+| "modernize", "take over" | "Modernize a named PR" of mode `refresh.md` picks MODERNIZE, REWORK or CLOSE for an old PR. "Take over the work of another person" of mode `session-pickup.md` finishes that work and keeps the credit |
+| "catch up", "catch me up" | `astack:catch-up`, read by path. It drops own old work with clear evidence, or updates it with a merge. It never rebases, force-pushes or merges (ADR 0038) |
 | `/pr-review-hardening` | `astack:pr-review-hardening`. Cap and minimum from the profile, default cap 2. A blocking finding names a concrete failure |
-| "create pr", "file a pr" | `astack:file-pr`. Gates, deslop, no-comments, an STE body, the profile PR rules, push. Then one hardening pass where the profile says so (Q6) |
+| "create pr", "file a pr" | mode `create-pr.md`. Gates, deslop, no-comments, an STE body, the profile PR rules, push. Then one hardening pass where the profile says so (Q6) |
 | "update from main" | mode playbook `refresh.md`. Merge origin/main, rerun gates, read new ADRs and migrations, compare the D rows with the ticket intent |
 | "merge", "merge when green" | The `astack:mode` Shipping playbook. Authority from the profile or a grant in this turn |
 | "full send", "full stop" | `astack:full-send` and `astack:full-stop`, read by path. "full send" is a merge grant for its prompt. "full stop" never merges (ADR 0009) |

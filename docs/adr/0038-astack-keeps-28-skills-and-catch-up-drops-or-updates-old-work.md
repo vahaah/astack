@@ -1,0 +1,103 @@
+# 0038. astack keeps 28 skills, catch-up drops or updates old work, and each model reference runs the newest model
+
+Status: Accepted
+Date: 2026-12-19
+Ticket: none
+Supersedes: none
+Amends: 0009 D1, 0009 D2, 0009 D5, 0013 D1, 0024 D2
+
+## Context
+
+astack shipped 43 skills with 104,764 words of skill text.
+The owner asked for fewer skills, for the tstack catch-up skill, and for the newest council and sol-loop rules of tstack.
+The owner also asked that each skill use the newest model identifiers of Anthropic, OpenAI and Google.
+
+The use count of 2026-12-19 read the history of one machine: 258 Claude and 56 Codex transcripts of 30 days.
+It counted Skill calls, `astack skill-path` reads, skill file reads, slash commands and Codex skill mentions, outside the astack repo itself.
+22 skills had 0 uses, and 6 more had 1 or 2. The positive control is coding-rules with 66 sessions.
+In 60 days, the owner typed "full send", "full stop", "council" and "sol loop" in 0 sessions.
+
+ADR 0013 D1 cuts a part with 0 use and no live dependent, and folds a wrapper skill with at most 3 uses.
+Several low-use skills were not wrappers, such as architect, reflect and setup-models. Their homes already routed their work.
+
+tstack added catch-up after the astack pin. It closes the own PRs and issues of old work, or it updates the branch and gives a short summary.
+The astack text already used the name "Catch up" for the read-only status reply of ADR 0024 D2.
+tstack also cut council and sol-loop, and added test rules, a `council N` target and a stop when review fixes grow the PR.
+
+Skill text named each Claude model by its alias, and the host maps an alias to the newest model of its family.
+No skill named an OpenAI or a Google model, and astack had no seat for the Google family.
+ADR 0009 D5 said that skill text names no vendor model, but no check enforced it, and `docs/design.md` named Fable 5.1.
+
+## Decisions
+
+### D1. astack keeps 28 skills, and each folded skill lives in the home that routes its work
+
+These 16 skills fold: babysit-pr, file-pr, takeover, modernize, figure-it-out, show-me-your-work, reflect, sharpen, in-your-own-words, benchmark-checklist, recall, architect, swarm, interrogate, setup-models and control-cli.
+Each had at most 2 uses in 30 days outside the astack repo, and each home already routed its work.
+The home holds each rule of the cut skill that it lacked, and keeps the route words of the cut skill.
+deslop, leaving-pr-comments, coding-guide and full-stop stay. Each has more use, or code reads its name.
+
+This decision extends ADR 0013 D1. A skill that is not a wrapper can fold when it has at most 2 uses in 30 days. Its home must already route its work.
+
+### D2. catch-up drops own old work or updates live work, and never merges, rebases a pushed branch or force-pushes
+
+catch-up is the tenth tstack skill. It keeps the tstack name and sets `disable-model-invocation: true`.
+
+The typed "catch up" is the owner's permission to close own PRs and issues, to post one notify comment and to clean up by recorded handle.
+An own item has the `gh api user` login as its author. catch-up never closes, edits or pushes to the item of another person.
+It updates a pushed branch with a merge, as `references/refresh.md` says. It is no merge grant.
+
+It settles the thread only with a host tool for that action, and only when each close and each comment succeeded.
+
+### D3. The read-only resume part is Status, and "catch up" routes to catch-up
+
+The part of `mode/references/resume.md` that ADR 0024 D2 names Catch up is now Status.
+"status", "where are we" and "what waits on me" stay read-only. "catch up" and "catch me up" start catch-up.
+
+### D4. council and sol-loop take the newest tstack rules and stay two skills
+
+Both skills flag a low-value or redundant test, ask for a test only for a named defect and add no test to clear a nit.
+Both run `astack check review-growth` after a round of fixes, and ask the owner when the growth stays.
+council takes a `council N` target score. Both name a seat model only as the harness or the CLI reports it.
+
+### D5. The tstack pin stays, and the registry records each adoption commit
+
+`upstream/tstack/` keeps the snapshot of ADR 0009 D1.
+`UPSTREAMS.tstack.adoptions` records catch-up, council, sol-loop, full-stop and leaving-pr-comments with the upstream commit of each.
+
+### D6. Skill text names a model by its family alias or seat value, and validate fails on a versioned model id
+
+A Claude role names `opus`, `sonnet`, `haiku` or `fable`, and the host runs the newest model of that family.
+The `codex` seat runs the Codex default, and setup offers the first model that `codex debug models` lists.
+A `gemini` seat runs the Gemini CLI, and setup offers the newest model that `gemini --list-models` lists for the login.
+`checkModelIds` of `scripts/validate.ts` fails on a versioned model id in the Markdown of the plugin and the rules.
+
+## Domain and effects
+
+Terms. none
+
+```domain
+context Install
+agg  Snapshot @ src/astack/doctor.ts: Snapshot
+inv  DR1 Snapshot: a rule file with the old pstack-models name gets one warn finding that names the live setup skill
+step diagnose : Snapshot -> Finding[]
+law  L1 DR1 the warn finding of an old model rule names astack:setup and no cut skill   check: prop doctor-model-rule-name
+rung R4
+```
+
+## Consequences
+
+- Easier: the skill list holds 28 entry points, and each rule of a folded skill has one home.
+- Easier: catch-up closes or updates old work in one request, with the astack gates.
+- Easier: no skill text goes stale at a model release, and a pinned id fails validate.
+- Harder: a person who types a folded command, such as `/astack:architect`, finds no skill. The route words still reach the home.
+- Harder: the use count read one machine. A folded skill can have use on another machine, and only its entry point goes.
+- Follow-up: the role defaults stay on `sonnet` for code roles. A move to `opus`, as upstream pstack did, changes cost, so it is an owner call.
+
+## Alternatives considered
+
+- Keep each skill until a person asks to cut it. Rejected because the owner asked for fewer skills, and 22 skills had no use.
+- Merge sol-loop into council. Rejected because the owner named both commands.
+- Fold catch-up into modernize. Rejected because modernize is a skill that the model can start, and it rebases.
+- Extend the read-only resume reply with the Drop steps. Rejected because ADR 0024 D2 keeps a status ask read-only.
+- Pin the newest model ids in skill text, as upstream pstack does. Rejected because each model release then makes the text wrong.

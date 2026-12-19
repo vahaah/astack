@@ -8,7 +8,7 @@ import {
 
 const ASTACK: FlatContext = {
 	owner: "astack",
-	astackSkills: new Set(["plan", "coding-guide", "control-cli", "grilling"]),
+	astackSkills: new Set(["plan", "coding-guide", "control-ui", "grilling"]),
 };
 const SKILL_DIR = `\${CLAUDE_SKILL_DIR}`;
 

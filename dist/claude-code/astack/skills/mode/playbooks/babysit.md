@@ -18,12 +18,28 @@ Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named P
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
 After `stop: HEAD does not hold PR_HEAD`, pull the PR branch. Then run `astack check pr-head` again. When `UNPUSHED` lists a commit, push it before you reply on a thread.
 
+## Watcher, limits and scope
+
+- Only the session that owns the PR watches it, with one `astack watch-pr` or the managed watcher of the harness. A delegate or a reviewer seat never starts one.
+- A wake gives news, not a merge decision. End a wake that needs no action with no message.
+- Stop the watcher before you hand off or ask the owner a question. Start it again after a resume.
+- `astack watch-pr` accepts a PR that is behind its base. Before you report ready, read the `mergeStateStatus` of the PR once. Update a `BEHIND` PR of this session with `references/refresh.md`. Report another one.
+- All watchers of a GitHub account share one GraphQL limit. When it has no calls left, read the PR with `gh api repos/<owner>/<repo>/pulls/<n>`. Read its checks with `gh api repos/<owner>/<repo>/commits/<head sha>/check-runs`.
+- A watcher that cannot read the PR usually hit the limit. Before you start it again, read `gh api rate_limit --jq .resources.graphql`. When `remaining` is close to 0, start one background command that waits until `reset`.
+- Act only on checks and comments that are newer than the last push. Read the rule files of a review bot before you answer it, such as `.macroscope/check-run-agents/*.md`.
+- Treat CodeRabbit as advisory. Its pending or failed check still holds the merge, so report that hold.
+- Attach a screenshot or a video when it proves a claim.
+- Keep the PR at the size that the goal needs. Decline other fixes with a reason, and list each one as a follow-up. Prefer a fix that removes or narrows code.
+- Before each push wave, take `baseSha` and `firstReviewedHead` from `astack review base --head HEAD`. After `full: no review record`, take the merge base and the PR head at the start of the babysit.
+- Run `astack check review-growth --base <base> --first-reviewed <first> --head HEAD`. On a warning, stop the watcher. Ask the owner whether the PR can grow, with the counts. Say when a merge refresh adds base changes to the count.
+- When another PR makes this PR obsolete, stop the watcher. Tell the owner. Close the PR only when the owner allowed it.
+
 ## Steps
 
 1. Declare the mode before any poll.
 
    Use `drive` to run until merge-ready.
-   Its requests include "babysit this", "get it green", and "merge-ready".
+   Its requests include "babysit this", "watch this PR", "monitor this PR", "get it green", and "merge-ready".
    Use `triage` for "comments", "check github comments", and "fix CI".
    `triage` runs steps 5, 7 and 8 on the PR of the branch with no `/loop`.
    It repeats until no thread is open and CI is green on the head, or an owner gate stops you.
@@ -113,7 +129,7 @@ After `stop: HEAD does not hold PR_HEAD`, pull the PR branch. Then run `astack c
    Shipping owns the wait for merges.
 
    Answer a question from the user during the loop, then continue.
-   Only an explicit stop ends the loop before that stop condition.
+   Only an explicit stop, an obsolete PR or the growth stop of "Watcher, limits and scope" ends the loop before that stop condition.
 
 7. Classify a CI failure before any retrigger.
 

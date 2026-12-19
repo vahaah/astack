@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: "Use when you design a module interface, place a seam, or deepen a module for testability. It gives a shared vocabulary for deep modules, deepening candidates and code that agents must navigate. Other skills use it as a design reference."
+description: "Use when you design a module interface, place a seam, or deepen a module for testability. Use it for \"architect this\" or \"design this\" before code. It gives a shared vocabulary for deep modules, deepening candidates and code that agents must navigate."
 ---
 
 # Codebase Design
@@ -148,5 +148,6 @@ Run a survey only when the owner asks for codebase upkeep.
 
 ## Going deeper
 
+- [references/architect.md](references/architect.md) sketches two shapes before code, for "architect this" or "design this".
 - [DEEPENING.md](DEEPENING.md) covers dependency categories, seam discipline and replacement of old tests for a chosen cluster.
 - [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md) compares structurally different interfaces through parallel subagents. Judge depth, locality and seam placement.

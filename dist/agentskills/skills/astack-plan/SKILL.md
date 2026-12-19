@@ -114,11 +114,11 @@ Run S3 during rounds, then S4, S5, S6, final round, S7 and S8 (`references/stage
 
 | Stage | Thread | What runs | Exit |
 |---|---|---|---|
-| S0 Intake | main | Goal, decision, `astack-in-your-own-words`, `astack-sharpen`, `astack plan attended` | One-sentence goal, decision named, done check false today |
-| S1 Facts | subagents | `astack-how`, `astack-why`, `astack-recall`, research brief | Facts brief under one page, questions sorted |
+| S0 Intake | main | Goal, decision, `references/sharpen.md`, `astack plan attended` | One-sentence goal, decision named, done check false today |
+| S1 Facts | subagents | `astack-how`, `astack-why` and its recall section, research brief | Facts brief under one page, questions sorted |
 | S2 Grill | main | `astack-grilling` over frontier (at most 7 questions) | Frontier empty and owner agrees |
 | S3 Words | main | `astack-domain-modeling` writes terms and names the `CONTEXT.md` card context | `terms:` in glossary and context named |
-| S4 Design | lead | `astack-architect` phases A and B; draft the `domain` block (`--template=domain`) | Sketch compiles, `domain` block drafted |
+| S4 Design | lead | `astack-codebase-design references/architect.md` steps 1 to 4; draft the `domain` block (`--template=domain`) | Sketch compiles, `domain` block drafted |
 | S5 Sequence | main | Sessions, steps, waves, lanes; link each block `step` to one `Files` cell `<module>#<name>` | Checker passes and `now` can start |
 | S6 Spec review | lead | `references/spec-review.md`; give each `inv` and write `cap` a `law` on code | Obligations set, no open owner choice |
 | S7 Tracker | main | Tier footprint (`astack-write-ticket` and `astack plan keys`) | Tracker matches tier |
@@ -132,18 +132,18 @@ Read each skill only when its stage starts. Non-new modes read only their refere
 
 | Stage | Load | Read by path |
 |---|---|---|
-| S0 | `astack-write-docs` (STE wins) | `astack-in-your-own-words`, `astack-sharpen`, `astack-show-me-your-work` |
-| S1 | None | `astack-how`, `astack-why`, `astack-recall` |
+| S0 | `astack-write-docs` (STE wins) | `references/sharpen.md` |
+| S1 | None | `astack-how`, `astack-why` |
 | S2, S3 | `astack-grilling`, `astack-domain-modeling` | None |
-| S4 | `astack-codebase-design` | `astack-architect`, `astack-arena`, `astack-mode playbooks/prototype.md` |
-| S5 | None | `astack-principles`, `astack-figure-it-out`, `references/programme.md` |
+| S4 | `astack-codebase-design` | `astack-codebase-design references/architect.md`, `astack-arena`, `astack-mode playbooks/prototype.md` |
+| S5 | None | `astack-principles`, `astack-mode playbooks/autonomous-run.md`, `references/programme.md` |
 | S6 | None | `references/spec-review.md`, `astack-principles references/attack-the-premise.md` |
 | S7 | `astack-write-ticket` | Map or umbrella template when needed |
 | S8 | `astack-write-docs` | None |
 
 Read by-path skills with `astack skill-path <plugin>:<skill> [<path>]`.
 Run each `astack` command as its own Bash call (never chained) so `Bash(astack:*)` covers it.
-When `astack` is off PATH, run `bunx github:vahaah/astack#v0.5.1`. On nonzero exit, say so once and use `references/fallbacks.md`. Name `/astack-reflect` when it fits.
+When `astack` is off PATH, run `bunx github:vahaah/astack#v0.5.1`. On nonzero exit, say so once and use `references/fallbacks.md`. Name the `astack-mode` Reflect playbook when it fits.
 
 ## Recover after a compaction
 

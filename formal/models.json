@@ -275,11 +275,9 @@
 			],
 			"covers": ["src/astack/cli/commands/check/pr-head.ts"],
 			"text": [
-				"marketplace/plugins/astack/skills/babysit-pr/SKILL.md",
-				"marketplace/plugins/astack/skills/file-pr/SKILL.md",
+				"marketplace/plugins/astack/skills/catch-up/SKILL.md",
 				"marketplace/plugins/astack/skills/full-send/SKILL.md",
 				"marketplace/plugins/astack/skills/full-stop/SKILL.md",
-				"marketplace/plugins/astack/skills/modernize/SKILL.md",
 				"marketplace/plugins/astack/skills/sol-loop/SKILL.md",
 				"marketplace/plugins/astack/skills/why/SKILL.md",
 				"marketplace/plugins/astack/skills/plan/references/sessions.md",
@@ -287,6 +285,7 @@
 				"marketplace/plugins/astack/skills/mode/playbooks/babysit.md",
 				"marketplace/plugins/astack/skills/mode/playbooks/shipping.md",
 				"marketplace/plugins/astack/skills/mode/references/create-pr.md",
+				"marketplace/plugins/astack/skills/mode/references/refresh.md",
 				"marketplace/plugins/astack/skills/mode/references/resume.md"
 			]
 		},

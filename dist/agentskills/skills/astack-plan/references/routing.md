@@ -4,9 +4,9 @@ Classify every open question before it reaches the owner. Facts are your job, an
 
 | Kind | Test | Settled by | Thread |
 |---|---|---|---|
-| Fact | Repo, tracker, docs or live system answers it | `astack-how`, `astack-why`, `astack-recall`, S1 research brief, explorers | subagent |
+| Fact | Repo, tracker, docs or live system answers it | `astack-how`, `astack-why` and its recall section, S1 research brief, explorers | subagent |
 | Empirical fork | Running a check answers it | `astack-mode playbooks/prototype.md` ("Person-judged prototype" when a person judges) | subagent or main |
-| Design fork | Viable shapes judged on structure | `astack-architect` phases A and B with `astack-arena` | subagent, owner ratifies |
+| Design fork | Viable shapes judged on structure | `astack-codebase-design references/architect.md` steps 1 to 4 with `astack-arena` | subagent, owner ratifies |
 | Agent call | Reversible and cheap, no product or risk preference | Decide, write `default` row, add to veto list | main |
 | Human call | Product, priority, scope, risk, deadline or unforced one-way door | `astack-grilling` round | main only |
 

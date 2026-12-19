@@ -29,8 +29,8 @@ If a configured reviewer cannot be launched, stop with principled incompletion a
 Add an extra reviewer only through the profile, never on the fly.
 
 - `astack:code-review` reviews `<BASE_SHA>...HEAD` on two axes: Standards, against the repo's rules and `astack:coding-rules`, and Spec, against the ticket the branch delivers. It is model-invocable, so `invoke` names the Skill tool and the base branch as its fixed point. Its two reports stay separate. Each finding is a candidate like any reviewer's, and it counts only after you reproduce it. It reviews committed work only, which matches the clean tree every iteration starts from.
-- `astack:interrogate` is an optional review that the user or profile must request.
-  Read its SKILL.md through `astack skill-path astack:interrogate`.
+- The interrogate review is optional, and the user or profile must request it.
+  Read it through `astack skill-path astack:pr-review-hardening references/interrogate.md`.
   Each configured reviewer runs a reproduction in an isolated worktree.
   The lead reruns each command and keeps only confirmed failures.
   Its verified findings remain candidates under the blocking rules below.

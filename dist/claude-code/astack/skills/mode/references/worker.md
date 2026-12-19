@@ -14,6 +14,7 @@ Read this card after `SKILL.md` for every delegate run.
    With no stated bar, make sure the change is no worse than its base and its scoped gates pass.
 
 3. Hold only for a red run at this head or a user bug.
+   Report a defect that the base already has in one line. It does not hold the work.
    Ask no person through a question tool.
    Make each reversible call yourself and report each choice that you can undo.
 

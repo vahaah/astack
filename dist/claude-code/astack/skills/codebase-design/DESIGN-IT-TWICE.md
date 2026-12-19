@@ -5,8 +5,7 @@ It follows Ousterhout's "Design It Twice" approach.
 The first design may not be the strongest.
 Use Module, Interface, Seam, Adapter and Leverage from [SKILL.md](SKILL.md).
 
-When `astack:architect` is available, the user can run it to compare models and screen design red flags.
-For work about to enter implementation, suggest that skill or `/astack:plan` when available.
+For work about to enter implementation, use [references/architect.md](references/architect.md) or `/astack:plan`.
 This pattern supports the Survey of [SKILL.md](SKILL.md).
 
 ## Process

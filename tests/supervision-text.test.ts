@@ -75,7 +75,7 @@ const STATUS_WORDS = ["status", "what waits on me"];
 const STARTS_NO_WORK = /only reads?\b.*starts no work/i;
 
 describe("a status ask lists each waiting item and starts no work", () => {
-	test("[control:cu-list] the card row, the routes row and the Catch up part send the status words to Catch up, which only reads and starts no work", () => {
+	test("[control:cu-list] the card row, the routes row and the Status part send the status words to Status, which only reads and starts no work", () => {
 		const card = rowFor(
 			readFileSync(join(import.meta.dir, "../rules/astack.md"), "utf8"),
 			"what waits on me",
@@ -84,18 +84,18 @@ describe("a status ask lists each waiting item and starts no work", () => {
 		for (const row of [card, route]) {
 			for (const words of STATUS_WORDS) expect(row).toContain(`"${words}"`);
 			expect(row).toMatch(/resume\.md/);
-			expect(row).toMatch(/Catch up/);
+			expect(row).toMatch(/\bStatus part\b/);
 			expect(row).toMatch(STARTS_NO_WORK);
 		}
-		const catchUp = section(read("references/resume.md"), "Catch up");
+		const status = section(read("references/resume.md"), "Status");
 		for (const words of [...STATUS_WORDS, "where are we"])
-			expect(catchUp).toContain(`"${words}"`);
-		expect(catchUp).toMatch(STARTS_NO_WORK);
-		expect(catchUp).toMatch(/astack board <index>/);
-		expect(catchUp).toMatch(/each waiting item one line/i);
-		expect(catchUp).toMatch(/failed read .* its own line/i);
-		expect(catchUp).toMatch(/\bunknown\b/);
-		expect(catchUp).toMatch(/nothing waits/i);
+			expect(status).toContain(`"${words}"`);
+		expect(status).toMatch(STARTS_NO_WORK);
+		expect(status).toMatch(/astack board <index>/);
+		expect(status).toMatch(/each waiting item one line/i);
+		expect(status).toMatch(/failed read .* its own line/i);
+		expect(status).toMatch(/\bunknown\b/);
+		expect(status).toMatch(/nothing waits/i);
 	});
 
 	test("[control:cu-checkpoint] a checkpoint reply names each waiting item up to 3, and past 3 gives their count and the status pointer, also in Orchestrate", () => {
@@ -117,7 +117,8 @@ describe("a status ask lists each waiting item and starts no work", () => {
 		).toEqual([]);
 		expect(
 			reply.some(
-				(sentence) => /status ask/i.test(sentence) && /Catch up/.test(sentence),
+				(sentence) =>
+					/status ask/i.test(sentence) && /\bStatus list\b/.test(sentence),
 			),
 		).toBe(true);
 		const skill = read("SKILL.md");

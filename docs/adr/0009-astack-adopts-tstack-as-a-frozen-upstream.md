@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-14
 Ticket: none
 Supersedes: none
+Amended by: 0038
 
 ## Context
 
@@ -25,11 +26,15 @@ No script syncs it, and only the tests read it (ADR 0001 D2 and D3).
 astack rewrites each skill in its own style.
 `SKILL_ORIGINS` in `scripts/lib/upstreams.ts` credits tstack, and `NOTICE` keeps its MIT notice (ADR 0003 D2).
 
+> Note 2026-12-19: ADR 0038 D5 keeps this pin and records the adoption commits of catch-up, council, sol-loop, full-stop and leaving-pr-comments.
+
 ### D2. The nine skills keep their tstack names
 
 `babysit-pr`, `file-pr`, `leaving-pr-comments`, `modernize` and `takeover` are skills that the model can start.
 `council`, `full-send`, `full-stop` and `sol-loop` set `disable-model-invocation: true`, so only the user starts them.
 Another skill reads a user-only skill by path with `astack skill-path`, and never through the Skill tool.
+
+> Amended 2026-12-19: ADR 0038 D2 adds catch-up as a tenth user-only skill. ADR 0038 D1 folds babysit-pr, file-pr, takeover and modernize into the mode files that they ran by path.
 
 ### D3. Each skill runs the astack machinery by path, and astack ships no second watcher
 
@@ -61,6 +66,8 @@ The typed words grant only as a bare instruction, such as "full send" or "ok, fu
 `sol-loop` takes its reviewer from the `sol-loop reviewer` role.
 Both roles accept external seats, and `arena/references/external-seats.md` runs them.
 A missing seat is a reported blocker. The skill never puts another model in its place.
+
+> Note 2026-12-19: ADR 0038 D6 adds a `gemini` seat, and `checkModelIds` of `scripts/validate.ts` now enforces this decision. setup-models folded into `setup/references/models.md`.
 
 ### D6. Each PR comment that an agent posts for the owner carries an attribution note
 

@@ -325,7 +325,7 @@ astack plan keys docs/plans/x.md < keys.json          # write filed tracker keys
 astack plan attended                  # attended, or unattended in a headless or SDK session
 astack session start docs/plans/x.md  # then checkpoint, handoff, resume
 astack board docs/plans/x/index.md    # drain first, the startable frontier, the WIP cap
-astack skill-path astack:architect    # the SKILL.md path of an installed plugin skill
+astack skill-path astack:arena        # the SKILL.md path of an installed plugin skill
 astack check-ste docs/x.md            # or - for stdin; --mode advise, --json, --profile <file>, --surface commit, --old <file>
 astack check-migrations supabase/migrations --db <url> --reset "supabase db reset" --allow-pending   # the stack against the files of the branch
 astack doctor                         # the runtime, the copies of each tool, Codex trust, duplicate skills, the profile and 7 days of hook findings

@@ -38,3 +38,4 @@
 | [0035](0035-each-pr-has-one-review-record-and-a-delta-review.md) | Each PR has one review record, a fix after a clean head gets a delta review, and the rung sizes the reviewer set | Accepted |
 | [0036](0036-the-mode-skill-routes-and-each-delegate-reads-a-worker-card.md) | The mode skill routes, and each delegate reads a worker card | Accepted |
 | [0037](0037-the-plan-skill-centers-on-the-domain-record-and-plan-export-goes.md) | The plan skill centers on the domain record, and plan export and drift go | Accepted |
+| [0038](0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md) | astack keeps 28 skills, catch-up drops or updates old work, and each model reference runs the newest model | Accepted |

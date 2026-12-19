@@ -107,7 +107,7 @@ describe("flowSupersedes", () => {
 				],
 				["prototype", "astack:mode", "not-in-flow"],
 				["research", "astack:plan", "not-in-flow"],
-				["retro", "astack:reflect", "not-in-flow"],
+				["retro", "astack:mode", "not-in-flow"],
 				["to-questionnaire", "astack:to-questionnaire", "not-in-flow"],
 				["to-spec", "astack:write-ticket", "not-in-flow"],
 				["to-tickets", "astack:plan", "not-in-flow"],

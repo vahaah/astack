@@ -1,15 +1,18 @@
 # Test Behavior, Not Implementation
 
-A test calls the code as its users do and asserts the exact result they see. Rewrite or delete any test that would still pass if every imported function returned `undefined` or a wrong value.
+A test makes a claim about what users can observe.
+That is a return value, an error, state that they can read back, or an effect on an outside system.
+Call the code as its users do, and assert the exact result.
 
-These shapes fail that check:
+Judge each test with two imagined edits.
 
-- Loose or no assertion: `toBeDefined`, `toBeTruthy`, `not.toThrow`, `toBeGreaterThan(0)`.
-- Call or absence only: `toHaveBeenCalled`, `not.toHaveBeenCalled`, `toBeUndefined`, `toEqual([])`.
-- Expected value computed by the code under test: `expect(f(a)).toBe(f(a))`.
-- Restated constant, config default, table row, or prompt string.
-- Assertions on data the test built, with no call to the subject.
+1. Break the behavior. The test must fail.
+2. Change only the internals. The test must pass.
 
-Fix: call the subject in the test body with one concrete input and assert the literal output or effect. For a mock, assert the payload it received. For an absence, also assert the presence on another input. For a constant, test the mechanism that reads it with one input instead of restating the value.
+- What an external service receives is behavior. A call to an internal helper is not.
+- Pair each assertion that a thing never happens with a case where it happens.
+- Assert the type of an error, not its message.
+- Rewrite or delete a test that still passes when each imported function returns `undefined`.
 
-Keep relation checks across table rows (a key in two tables, a parent that exists) and `*.test-d.ts` type checks.
+The shape table of `astack-coding-rules` lists the assertions that fail these edits.
+Keep relation checks across table rows, such as a key in two tables, and `*.test-d.ts` type checks.

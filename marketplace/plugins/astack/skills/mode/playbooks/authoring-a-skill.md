@@ -4,9 +4,10 @@ You own the skill's voice.
 These rules also cover `AGENTS.md`, `CLAUDE.md` and other documents that agents read.
 
 1. Use Anthropic's `skill-creator` skill, or `plugin-dev:skill-development` for a plugin skill.
-2. Validate the skill. Make sure its frontmatter has `name` and `description`. Make sure referenced files exist and links between skills resolve. For a plugin, also run `claude plugin validate <plugin dir> --strict`.
-3. Add test cases for structural changes. Skip tests for subjective changes.
-4. Run Create PR steps 1 to 8 (`references/create-pr.md`).
+2. Audit prose. Sort each claim into a restatement of code, a rule that a check can enforce, or a judgment. Delete each claim that code or a check already states. Turn each enforceable claim into a check that fails on a real violation. Then delete its prose. Keep an operational or security rule as prose until its check exists.
+3. Validate the skill. Make sure its frontmatter has `name` and `description`. Make sure referenced files exist and links between skills resolve. For a plugin, also run `claude plugin validate <plugin dir> --strict`.
+4. Add test cases for structural changes. Skip tests for subjective changes.
+5. Run Create PR steps 1 to 8 (`references/create-pr.md`).
 
 When in doubt, delete.
 Keep only prose that changes a decision.

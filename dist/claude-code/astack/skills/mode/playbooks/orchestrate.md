@@ -39,4 +39,4 @@ Do not escalate a rebase, a retry, a flaky CI run, a review thread or a format f
 #### Reply
 
 At each checkpoint, follow the checkpoint line of the mode `SKILL.md`, and add the board counts.
-A status ask gets the Catch up list of `references/resume.md`.
+A status ask gets the Status list of `references/resume.md`.

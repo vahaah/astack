@@ -352,7 +352,11 @@ describe("astack skill-path", () => {
 	test("the bundled launcher resolves this marketplace's plugin and exits 1 when missing", () => {
 		const ok = spawnSync(
 			LAUNCHER,
-			["skill-path", "astack:architect", "references/design-red-flags.md"],
+			[
+				"skill-path",
+				"astack:codebase-design",
+				"references/design-red-flags.md",
+			],
 			{
 				encoding: "utf8",
 				env: {
@@ -365,7 +369,7 @@ describe("astack skill-path", () => {
 		);
 		expect(ok.status).toBe(0);
 		expect(ok.stdout).toBe(
-			`${join(ROOT, "marketplace/plugins/astack/skills/architect/references/design-red-flags.md")}\n`,
+			`${join(ROOT, "marketplace/plugins/astack/skills/codebase-design/references/design-red-flags.md")}\n`,
 		);
 		const missing = spawnSync(
 			LAUNCHER,
