@@ -49,6 +49,9 @@ It updates a pushed branch with a merge, as `references/refresh.md` says. It is 
 
 It settles the thread only with a host tool for that action, and only when each close and each comment succeeded.
 
+Drop closes a PR with no local checkout, so it runs no head check. A close changes no code of the PR.
+Continue checks out the PR in a new worktree and runs `astack check pr-head` before it acts, as ADR 0025 says.
+
 ### D3. The read-only resume part is Status, and "catch up" routes to catch-up
 
 The part of `mode/references/resume.md` that ADR 0024 D2 names Catch up is now Status.
@@ -69,8 +72,9 @@ council takes a `council N` target score. Both name a seat model only as the har
 
 A Claude role names `opus`, `sonnet`, `haiku` or `fable`, and the host runs the newest model of that family.
 The `codex` seat runs the Codex default, and setup offers the first model that `codex debug models` lists.
-A `gemini` seat runs the Gemini CLI, and setup offers the newest model that `gemini --list-models` lists for the login.
-`checkModelIds` of `scripts/validate.ts` fails on a versioned model id in the Markdown of the plugin and the rules.
+A `gemini` seat runs the Gemini CLI. A reviewer or a judge gets plain `gemini`, because plan mode sends it to the Pro model of the CLI.
+setup offers `gemini:<model>` only for a newer Pro generation that the login lists after its login check passes.
+`checkModelIds` of `scripts/validate.ts` fails on a versioned model id in the Markdown of the plugin, the rules and the templates.
 
 ## Domain and effects
 
