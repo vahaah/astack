@@ -671,6 +671,22 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/codebase-design/SKILL.md",
 	},
 	{
+		phrase: "On a one-way door, also run step 5. Stop before step 6.",
+		home: "marketplace/plugins/astack/skills/plan/references/stages.md",
+	},
+	{
+		phrase: "Step 5 runs `astack:arena` with the `architect runners` line.",
+		home: "marketplace/plugins/astack/skills/plan/references/stages.md",
+	},
+	{
+		phrase: "steps 1 to 4, and step 5 on a one-way door",
+		home: "marketplace/plugins/astack/skills/plan/references/routing.md",
+	},
+	{
+		phrase: "steps 1 to 4, and step 5 on a one-way door",
+		home: "marketplace/plugins/astack/skills/plan/SKILL.md",
+	},
+	{
 		phrase: "## Coverage and race",
 		home: "marketplace/plugins/astack/skills/arena/SKILL.md",
 	},

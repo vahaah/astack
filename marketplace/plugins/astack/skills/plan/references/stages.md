@@ -30,7 +30,7 @@ S1 recall  subagent_type "general-purpose", model "haiku", run_in_background tru
 S1 search  subagent_type "astack:explorer", model "sonnet", run_in_background true
            prompt: Find touched files, hot files and covering tests for <work>. Return pointers only.
 S4 lead    subagent_type "astack:delegate", model "opus", isolation "worktree"
-           prompt: Run `astack skill-path astack:codebase-design references/architect.md`, Read it, run steps 1 to 4 on <fork> from <facts> and <decisions>. Stop after step 4. Return compiling branch sketch/<slug>, rationale and open questions.
+           prompt: Run `astack skill-path astack:codebase-design references/architect.md`, Read it, run steps 1 to 4 on <fork> from <facts> and <decisions>. On a one-way door, also run step 5. Stop before step 6. Return compiling branch sketch/<slug>, rationale and open questions.
 S6 lead    subagent_type "astack:delegate", model "opus"
            prompt: Read-only. Read references/spec-review.md. Review <plan> against <goal and decision>. Return criterion ID, failure scenario, property, verification obligation and open owner choices.
 ```
@@ -86,7 +86,7 @@ Exit. Each `terms:` entry is in the glossary, the card context is named, and one
 Run S4 when work crosses a function boundary or adds a module, seam or schema.
 A plan with no code path has no `domain` block.
 
-1. The lead reads `astack:codebase-design references/architect.md` by path for steps 1 to 4 and reads `astack:arena` by path on one-way doors. It examines `design-red-flags.md` and `astack:codebase-design`.
+1. The lead reads `astack:codebase-design references/architect.md` by path for steps 1 to 4, and step 5 on a one-way door. Step 5 runs `astack:arena` with the `architect runners` line. It examines `design-red-flags.md` and `astack:codebase-design`.
 2. Send testable forks to `prototype/<slug>-<topic>`. Return person-judged forks to main (`astack:mode playbooks/prototype.md`).
 3. End the lead brief with: "Run every nested agent and command in the foreground, never end your turn to wait, and make your final message the report."
 4. Draft `## Domain and effects` with one `domain` fence from `astack check-plan --template=domain`. Compose typed steps into flows. Name each capability and error. For each write, give a law and a failure test. State what a retry may repeat.

@@ -116,7 +116,7 @@ Run S3 during rounds, then S4, S5, S6, final round, S7 and S8 (`references/stage
 | S1 Facts | subagents | `astack-how`, `astack-why` and its recall section, research brief | Facts brief under one page, questions sorted |
 | S2 Grill | main | `astack-grilling` over frontier (at most 7 questions) | Frontier empty and owner agrees |
 | S3 Words | main | `astack-domain-modeling` writes terms and names the `CONTEXT.md` card context | `terms:` in glossary and context named |
-| S4 Design | lead | `astack-codebase-design references/architect.md` steps 1 to 4; draft the `domain` block (`--template=domain`) | Sketch compiles, `domain` block drafted |
+| S4 Design | lead | `astack-codebase-design references/architect.md` steps 1 to 4, and step 5 on a one-way door; draft the `domain` block (`--template=domain`) | Sketch compiles, `domain` block drafted |
 | S5 Sequence | main | Sessions, steps, waves, lanes; link each block `step` to one `Files` cell `<module>#<name>` | Checker passes and `now` can start |
 | S6 Spec review | lead | `references/spec-review.md`; give each `inv` and write `cap` a `law` on code | Obligations set, no open owner choice |
 | S7 Tracker | main | Tier footprint (`astack-write-ticket` and `astack plan keys`) | Tracker matches tier |
