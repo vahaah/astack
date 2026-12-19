@@ -187,6 +187,31 @@ describe("skill consolidation", () => {
 		]);
 	});
 
+	test.each([`${SKILLS}/council/SKILL.md`, `${SKILLS}/sol-loop/SKILL.md`])(
+		"%s records BASE_SHA and FIRST_REVIEWED as full SHAs before the review-growth command, which refuses a ref name or a short SHA",
+		(path) => {
+			const text = read(path);
+			const growth =
+				"`astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`";
+			expect(
+				text
+					.split("\n")
+					.filter((line) => line.includes("astack check review-growth")),
+			).toEqual([expect.stringContaining(growth)]);
+			const growthAt = text.indexOf(growth);
+			expect(
+				["BASE_SHA", "FIRST_REVIEWED"].filter((name) => {
+					const at = text.search(
+						new RegExp(
+							`\`git (?:rev-parse|merge-base) [^\`]+\` as \`${name}\``,
+						),
+					);
+					return at < 0 || at > growthAt;
+				}),
+			).toEqual([]);
+		},
+	);
+
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
 		const resume = read(`${SKILLS}/mode/references/resume.md`);
 		expect(resume).toMatch(/^## Status$/m);

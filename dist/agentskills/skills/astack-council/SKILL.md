@@ -70,7 +70,7 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>
 - The default cap is 3 rounds. The owner can set a different cap.
 - At the cap, report each disputed item to the owner. Show both sides in 2 or 3 lines each.
 - Add no test or helper only to clear a nit or to raise a score.
-- Before round 1, record the reviewed commit as `FIRST_REVIEWED`.
+- Before round 1, record `git rev-parse HEAD` as `FIRST_REVIEWED`.
 - After each round of fixes, run `astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`. For uncommitted work, compare `git diff --shortstat <BASE_SHA>` before and after.
 - On a warning, cut first. When the warning stays, stop. Ask the owner the scope call with a recommendation and lettered options.
 - Decline other growth with a reason, and list it as a follow-up.

@@ -41,7 +41,7 @@ Watch for scope growth, and push back with evidence.
 5. `HEAD` must be the head of the PR, or ahead of it only by this change. Then the base is `git merge-base HEAD origin/<baseRefName>`.
 6. Without a PR, the base is `git merge-base HEAD origin/<default branch>`.
 7. Without a remote, use a base that the owner names, or `HEAD` for uncommitted changes only.
-8. Record the base as `BASE_SHA`.
+8. Record `git rev-parse <base commit>` as `BASE_SHA`, so that it holds a full SHA.
 
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 
@@ -58,6 +58,7 @@ Name each missing check and each check that failed before the change in the brie
 
 ## 2. Start a round
 
+Before round 1, record `git rev-parse HEAD` as `FIRST_REVIEWED`.
 Write the brief to `<out>/brief.md`.
 Run the reviewer on it as a background Bash call.
 For round 1, the brief is this text with the values filled in:
@@ -92,7 +93,7 @@ Another path, a rare case, a small cost or an ask for a test that names no reali
 Update the ledger. Run the checks again, and run `git diff --shortstat <BASE_SHA>`. Do not agree only to end the loop.
 
 When the review made the diff larger, cut it first.
-Then run `astack check review-growth --base <BASE_SHA> --first-reviewed <round 1 commit> --head HEAD`. For uncommitted round 1 work, compare the shortstat before and after.
+Then run `astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`. For uncommitted round 1 work, compare the shortstat before and after.
 When it still warns, stop. Ask the owner the scope call with a recommendation and lettered options.
 
 ## 4. Start the next round
