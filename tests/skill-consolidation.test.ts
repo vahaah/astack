@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
 const SKILLS = "marketplace/plugins/astack/skills";
@@ -66,7 +66,18 @@ describe("skill consolidation", () => {
 	test("[control:sc-no-stale-name] no live text, code or config names a folded skill", () => {
 		const listed = spawnSync(
 			"git",
-			["ls-files", "*.md", "*.json", "*.ts", "*.allow", "*.mmd", "*.yaml"],
+			[
+				"ls-files",
+				"*.md",
+				"*.json",
+				"*.ts",
+				"*.allow",
+				"*.mmd",
+				"*.yaml",
+				"*.yml",
+				"*.sh",
+				"*.py",
+			],
 			{ cwd: ROOT, encoding: "utf8" },
 		);
 		expect(listed.status).toBe(0);
@@ -80,6 +91,10 @@ describe("skill consolidation", () => {
 					existsSync(join(ROOT, path)),
 			)
 			.map((path) => [path, read(path)] as const);
+		const kinds = new Set(files.map(([path]) => extname(path)));
+		expect([".yml", ".sh", ".py"].filter((kind) => !kinds.has(kind))).toEqual(
+			[],
+		);
 		expect(findStale(files)).toEqual([]);
 		expect(
 			findStale([
@@ -88,8 +103,12 @@ describe("skill consolidation", () => {
 				["c.allow", "astack-control-cli: tmux"],
 				["d.md", "Keep the `architect runners` and `swarm workers` roles."],
 				["e.md", "Read `astack:arena` and `astack:setup`."],
+				[
+					"f.yml",
+					"run: astack skill-path astack:architect references/design-red-flags.md",
+				],
 			]),
-		).toEqual(["a.md:1", "b.json:1", "c.allow:1"]);
+		).toEqual(["a.md:1", "b.json:1", "c.allow:1", "f.yml:1"]);
 	});
 
 	test("[control:sc-folded-gone] no skill folder of a folded skill stays", () => {

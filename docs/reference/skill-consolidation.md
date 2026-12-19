@@ -5,7 +5,7 @@
 
 ## Acceptance criteria
 
-- [criterion:SC-no-stale-name] No tracked Markdown, JSON, TypeScript, allow list, chart or YAML file outside `docs/adr/`, `docs/plans/`, `.astack/proof/`, `upstream/`, `dist/`, `tests/` and `CHANGELOG.md` names a folded skill. The names are `astack:<name>`, `astack-<name>` and `skills/<name>/`.
+- [criterion:SC-no-stale-name] No tracked Markdown, JSON, TypeScript, allow list, chart, YAML, shell or Python file outside `docs/adr/`, `docs/plans/`, `.astack/proof/`, `upstream/`, `dist/`, `tests/` and `CHANGELOG.md` names a folded skill. The names are `astack:<name>`, `astack-<name>` and `skills/<name>/`.
 - [criterion:SC-folded-gone] No skill folder of a folded skill stays under `marketplace/plugins/astack/skills/`.
 - [criterion:SC-catch-up] catch-up sets `disable-model-invocation: true` and names "catch up". It reads the own-item login with `gh api user`, updates a pushed branch through `references/refresh.md` and cleans up by recorded handle. It settles only when each close and each comment succeeded. It never merges, rebases or force-pushes. It forbids `--delete-branch` and names no `--force-with-lease`.
 - [criterion:SC-status] The read-only part of `mode/references/resume.md` is `## Status`, and it only reads and starts no work.
