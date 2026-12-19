@@ -284,6 +284,10 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
+		phrase: "Only an owner request to create, file or open a PR",
+		home: `${MODE}/references/create-pr.md`,
+	},
+	{
 		phrase: "In the title, say why the change matters and name a benefit",
 		home: "marketplace/plugins/astack/skills/write-docs/SKILL.md",
 	},

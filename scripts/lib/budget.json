@@ -1,5 +1,5 @@
 {
-	"total": 101390,
+	"total": 101402,
 	"skills": {
 		"arena": 1521,
 		"catch-up": 880,
@@ -17,10 +17,10 @@
 		"grilling": 417,
 		"how": 316,
 		"leaving-pr-comments": 533,
-		"mode": 24478,
+		"mode": 24484,
 		"no-comments": 491,
 		"plan": 7710,
-		"pr-review-hardening": 22011,
+		"pr-review-hardening": 22017,
 		"principles": 3729,
 		"setup": 4742,
 		"sol-loop": 1367,

@@ -1,7 +1,7 @@
 # Create PR
 
 Use this playbook for "create pr", "file a PR" and "open a PR". One plan is one PR. A follow-up goes into the open PR.
-Each other playbook that opens a PR runs steps 1 to 8. Only the owner's "create pr" runs steps 9 to 11.
+Each other playbook that opens a PR runs steps 1 to 8. Only an owner request to create, file or open a PR runs steps 9 to 11.
 
 ## Before step 1
 
