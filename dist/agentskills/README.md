@@ -17,9 +17,9 @@ Add the text of `AGENTS.fragment.md` to the `AGENTS.md` file of the project. It 
 The skills run the `astack` CLI. Install it from the published package:
 
 ```sh
-bunx github:vahaah/astack#v0.5.1 --help
+bunx github:vahaah/astack#v0.6.0 --help
 ```
 
 No hooks run in this format. Put the CLI checks in git hooks and CI.
 
-Version: 0.5.1.
+Version: 0.6.0.

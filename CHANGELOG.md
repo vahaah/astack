@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0
+
+- astack ships 28 skills. 16 skills with little use fold into the skill that already routes their work, and their route words still work.
+- The new user-only catch-up skill closes your own old work with clear evidence, or it updates live work with a merge. It never merges, rebases or force-pushes.
+- A status ask gets the read-only Status reply. "catch up" starts catch-up.
+- council and sol-loop take the newest tstack rules on tests, the `council N` target and a stop when review fixes grow the PR.
+- full-stop keeps a PR a draft after a pushback. leaving-pr-comments names the model as the harness reports it.
+- Each Claude role names a family alias, so it runs the newest model. setup finds the newest Codex and Gemini models of each login, and a `gemini` seat joins.
+- Validate fails on a versioned model id in skill, rule or template text.
+- The code roles and `swarm workers` default to `opus`.
+
+### Upgrade
+
+- A folded command is gone. Use its route words, or its new home:
+  - `babysit-pr`, `file-pr`, `takeover`, `modernize`, `figure-it-out`, `show-me-your-work` and `reflect`: `astack:mode`.
+  - `sharpen` and `in-your-own-words`: `astack:plan`.
+  - `recall`: `astack:why`.
+  - `benchmark-checklist`: `astack:principles`.
+  - `architect`: `astack:codebase-design`.
+  - `swarm`: `astack:arena`.
+  - `interrogate`: `astack:pr-review-hardening`.
+  - `setup-models`: `astack:setup`.
+  - `control-cli`: `astack:control-ui`.
+- Run `/astack:setup models` once when your `astack-models.md` holds a `sonnet` code role. It replaces the old default with `opus`.
+
 ## 0.5.1
 
 - The command guard follows nested package scripts and checks the executable path and version for database resets and shared branch force pushes.

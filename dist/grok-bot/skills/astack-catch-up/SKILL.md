@@ -3,7 +3,7 @@ name: "astack-catch-up"
 description: "Use for /astack-catch-up, \"catch up\" or \"catch me up\" on old work. The agent checks whether the work is still needed. It drops and cleans up the work, or it updates the branch and gives a short summary."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.5.1"
+  astack-version: "0.6.0"
 ---
 
 # Catch up
