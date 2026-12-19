@@ -30,7 +30,7 @@ Check each external CLI and record it only after a working run:
   Run `codex debug models`. The newest model is the first entry with `visibility` `list` by `priority`.
   When `~/.codex/config.toml` pins no `model`, write `codex`. Otherwise offer `codex:<slug>` with the slug of that entry.
 - Run `command -v gemini`.
-  Check login with `gemini --approval-mode plan -o text -p "Reply OK"`.
+  Check login with `gemini --approval-mode plan --skip-trust -o text -p "Reply OK"`.
   List the models of the login with `gemini --list-models`. Offer `gemini:<model>` with the newest listed model by version.
   When the login lists no model of the newest Gemini generation, tell the user.
 - Run `command -v cursor-agent`.

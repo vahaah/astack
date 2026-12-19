@@ -37,7 +37,7 @@ Use these forms for a read-only reviewer or judge:
 
 ```bash
 codex exec -s read-only -C <repo> -o <out>/result.md - < <out>/brief.md
-cd <repo> && gemini --approval-mode plan -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
+cd <repo> && gemini --approval-mode plan --skip-trust -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
 cursor-agent -p --mode ask --model <model> --workspace <repo> --output-format text "$(cat <out>/brief.md)" > <out>/result.md
 cd <repo> && claude -p --permission-mode plan --add-dir <out> < <out>/brief.md > <out>/result.md
 ```
@@ -49,11 +49,12 @@ Give a runner or worker its own worktree before it writes:
 ```bash
 git worktree add <dir> <base>
 codex exec -s workspace-write -C <dir> -o <out>/result.md - < <out>/brief.md
-cd <dir> && gemini --approval-mode yolo -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
+cd <dir> && gemini --approval-mode yolo --skip-trust -m <model> -o text -p 'Follow the instructions on stdin.' < <out>/brief.md > <out>/result.md
 cursor-agent -p --force --model <model> --workspace <dir> --output-format text "$(cat <out>/brief.md)" > <out>/result.md
 ```
 
 Use `--approval-mode yolo` only inside the worktree of that seat.
+Pass `--skip-trust` on each gemini call, because a headless gemini stops in a folder that it does not trust.
 For `codex:<model>`, add `-m <model>` to codex.
 For `gemini`, leave out `-m <model>`.
 Set codex effort with `-c model_reasoning_effort=<level>` to match the job.

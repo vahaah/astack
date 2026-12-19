@@ -151,8 +151,10 @@ describe("the seats of the sol-loop reviewer", () => {
 		expect(section(solLoop, "4. Start the next round")).toContain(rewrite);
 	});
 
-	test("[control:gemini-write] a gemini seat runs with write approval only in its own worktree, and a reviewer or judge runs it read-only", () => {
+	test("[control:gemini-write] a gemini seat runs with write approval only in its own worktree, a reviewer or judge runs it read-only, and each form trusts its folder", () => {
 		const isGemini = (form: string) => form.includes("gemini ");
+		const geminiCommands = (line: string): string[] =>
+			[...line.matchAll(/`(gemini [^`]*)`/g)].map((match) => match[1] ?? "");
 		const unsafeReaders = (text: string) =>
 			readOnlyForms(text)
 				.filter(isGemini)
@@ -174,6 +176,23 @@ describe("the seats of the sol-loop reviewer", () => {
 			),
 		).toHaveLength(1);
 		expect(seats.match(/--approval-mode yolo/g)?.length).toBe(2);
+		const forms = [
+			...readOnlyForms(seats).filter(isGemini),
+			...writer,
+			...geminiCommands(lineWith(setupModels, "Check login with `gemini")),
+			...geminiCommands(
+				lineWith(
+					read("mode/references/subagents.md"),
+					"| Cross-family reviewer |",
+				),
+			),
+		];
+		expect(forms.map((form) => form.includes(" --skip-trust "))).toEqual([
+			true,
+			true,
+			true,
+			true,
+		]);
 	});
 
 	test("[control:sl-block] sol-loop reports a blocker when no seat of another family can run, and never puts another model in its place", () => {
