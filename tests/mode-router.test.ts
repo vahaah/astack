@@ -534,6 +534,10 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
 	},
 	{
+		phrase: "Leave each owner decision open for the owner.",
+		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
+	},
+	{
 		phrase: 'For "in your own words", run only step 1. Then stop',
 		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
 	},

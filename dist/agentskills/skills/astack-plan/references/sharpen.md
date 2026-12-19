@@ -11,7 +11,7 @@ Make the task deeper, not bigger.
    3. Which methods and tools does that expert use?
    4. What shows that the result is correct, other than you or the user?
 4. Find the actual goal. Remove each constraint that does not serve it. Add a constraint only when it makes the work better. Keep each change to the approach in proportion to its benefit.
-5. Prototype each choice that an experiment can settle. Recommend from what you saw. Leave product and preference choices to the owner.
+5. Prototype each choice that an experiment can settle. Recommend from what you saw. Leave each owner decision open for the owner.
 6. Keep one independent check that the result is correct.
 
 For "sharpen" and at plan S0, apply the sharper ask with no narration of the preparation.
