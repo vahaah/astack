@@ -39,15 +39,16 @@ After a REWORK verdict, continue with no push.
 
 ## Drop
 
-1. Close each own open PR with `gh pr close <n> --comment "<reason with link>"`. Never pass `--delete-branch`.
-2. Close each obsolete own issue with `gh issue close <n> --comment "<reason>"`. Keep an issue open when the PR of a teammate replaces ours.
-3. On that PR, post one comment through `astack-leaving-pr-comments`. Link our closed PR. Ask the teammate to tell the owner when their PR does not merge.
-4. When the repo treats a PR comment as a client message, post nothing. List the comment as an item for the owner.
-5. Stop `astack watch-pr` for each closed PR. When the host watches the PR for this thread, stop that watch.
-6. Stop a process only by its recorded handle. That is its task id, or a PID after you read its command line. Never use `pkill`, `killall` or a port.
-7. Remove a worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`. Keep every branch ref.
-8. Delete no database, database branch or paid tunnel. Leave shared data and uncommitted files. Name each one.
-9. When the host has a tool that settles this thread, call it as the last tool call. Call it only when each close and each comment succeeded. Else report the blocker.
+1. Before each close of steps 2 and 3, post the reason with a link as one comment. Post it through `astack-leaving-pr-comments`, with a JSON body file and `gh api`.
+2. Close each own open PR with `gh pr close <n>`. Never pass `--delete-branch`.
+3. Close each obsolete own issue with `gh issue close <n>`. Keep an issue open when the PR of a teammate replaces ours.
+4. On that PR, post one comment through `astack-leaving-pr-comments`. Link our closed PR. Ask the teammate to tell the owner when their PR does not merge.
+5. When the repo treats a PR comment as a client message, post no comment of steps 1 and 4. List each one as an item for the owner.
+6. Stop `astack watch-pr` for each closed PR. When the host watches the PR for this thread, stop that watch.
+7. Stop a process only by its recorded handle. That is its task id, or a PID after you read its command line. Never use `pkill`, `killall` or a port.
+8. Remove a worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`. Keep every branch ref.
+9. Delete no database, database branch or paid tunnel. Leave shared data and uncommitted files. Name each one.
+10. When the host has a tool that settles this thread, call it as the last tool call. Call it only when each close and each comment succeeded. Else report the blocker.
 
 Reply in 6 lines or fewer. Say what closed and why, with links. Give the reason for each item that you kept.
 
@@ -72,4 +73,4 @@ Reply in 6 lines or fewer, with no commit log:
 ## Never
 
 - Never merge the PR, turn on auto-merge, use a merge queue or use `--admin`. Never rebase or force-push.
-- Never close, edit or push to the PR of a teammate. Post no comment other than the comment of Drop step 3.
+- Never close, edit or push to the PR of a teammate. Post no comment other than the comments of Drop steps 1 and 4.

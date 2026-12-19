@@ -153,6 +153,29 @@ describe("skill consolidation", () => {
 		).toEqual([]);
 	});
 
+	test("catch-up posts each close reason through leaving-pr-comments before the close, passes no inline comment, and holds each comment at the client gate", () => {
+		const text = read(CATCH_UP);
+		const drop = section(text, "Drop");
+		expect(drop).not.toContain("--comment");
+		const steps = drop.split("\n").filter((line) => /^\d+\. /.test(line));
+		const commentSteps = steps.flatMap((step, index) =>
+			step.includes("`astack:leaving-pr-comments`") ? [index + 1] : [],
+		);
+		const closeSteps = steps.flatMap((step, index) =>
+			/`gh (?:pr|issue) close <n>`/.test(step) ? [index + 1] : [],
+		);
+		expect([commentSteps, closeSteps]).toEqual([
+			[1, 4],
+			[2, 3],
+		]);
+		expect(steps.find((step) => step.includes("client message"))).toContain(
+			"steps 1 and 4",
+		);
+		expect(section(text, "Never")).toContain(
+			"Post no comment other than the comments of Drop steps 1 and 4.",
+		);
+	});
+
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
 		const resume = read(`${SKILLS}/mode/references/resume.md`);
 		expect(resume).toMatch(/^## Status$/m);
