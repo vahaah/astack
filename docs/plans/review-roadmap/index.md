@@ -8,7 +8,7 @@ delegate: on
 checkpoints: report
 owner-gates: [production merge, hosted migration, money, legal, accounts, secrets, client messages, destructive resets]
 execute: none
-reviewed: 2026-11-22
+reviewed: 2026-12-22
 ---
 
 # astack takes the pstack shape, and each code change carries one checked domain and effects record
@@ -91,56 +91,39 @@ Demo. A harness brief, a working-tree profile edit and an MCP merge tool each fa
 
 ### M3 Text takes the pstack shape
 
-State. now
+State. exited
 Demo. The budget gate reports at most 120,000 skill words.
-Proof. `bun run budget && bun run validate && bun test tests/hardening-consistency.test.ts`
-Depends on. M1.
-Blocks.
-- B14 Orchestrate keeps supervision rules and a catch-up route (review `G4`, `H7`, `G3`). Lane. e. Brief. done.
-- B15 Rule text fixes (review `D7`, `D8`, `H8`, `H5`, `C4`, `J6`). Lane. e. Brief. done.
-- B16 Duplicate playbooks go, and the docs match the tree (review `H10`, `H4`, `H6`, `H9`). Lane. e. Depends on. B14, B15. Brief. B16.md.
-- B21 Wrapper skills fold into their homes. Lane. e. Brief. done.
-- B22 Programme charting moves into the plan skill. Lane. e. Depends on. B21. Brief. done.
-- B23 Thinking skills take the pstack size (review `H3`). Lane. e. Brief. B23.md.
-- B24 The repo hardening stub needs the plugin. Lane. e. Brief. B24.md.
-- B25 One lexer reads TypeScript and JavaScript comments. Lane. c. Brief. B25.md.
 
 ### M4 Proof follows risk, and models meet the code
 
-State. next
+State. exited
 Demo. A docs-only diff starts no java process. A code mutation that drops the authority check fails the conformance test.
-Proof. `bun test tests/astack/proof-ladder.test.ts tests/astack/change-proof-manifest.test.ts tests/astack/session-guards-model.test.ts tests/astack/guards.test.ts tests/property && bun run check:proof`
-Depends on. M1.
-Blocks.
-- B26 `Result` gets `map`, `andThen` and `all`, with property tests for its laws. Lane. g. Brief. done.
-- B06 The risk ladder and a model registry select models by path (review `A3`, `A7`). Lane. b. Brief. done.
-- B07 Each change carries its own proof manifest (review `A2`). Lane. b. Depends on. B06. Brief. B07.md.
-- B38 A broad discard passes in a repo that this session made (review `E1`). Lane. a. Brief. B38.md.
-- B27 A conformance test drives the real guards from the SessionGuards model. Lane. a. Depends on. B38, B06. Brief. B27.md.
 
 ### M5 One domain and effects record, checked against code
 
-State. later
+State. now
 Demo. check-plan refuses a law with no check. The tsc witness fails on a wrong step type. `astack check effects` reports a pure module that writes files.
+Proof. `bun test tests/astack/plan-domain.test.ts tests/astack/domain-witness.test.ts tests/astack/check-effects-cli.test.ts`
 Depends on. M4.
 Blocks.
-- B28 The plan `domain` block, the CONTEXT.md contexts card, the parser and the tsc witness. The witness replaces the typed witness mention check, and the laws give the R2 and R3 rungs. Lane. g. Depends on. B07, B26. Brief. stub.
-- B29 `astack check effects` compares capabilities with imports, as advice, and the grant monoid gets its control when grant.ts splits. Lane. g. Depends on. B28. Brief. B29.md.
-- B35 Hook handlers reach files, git and the profile through ports. Lane. a. Depends on. B08, B10, B29. Brief. B35.md.
+- B28 The plan `domain` block, the CONTEXT.md contexts card, the parser and the tsc witness. The witness replaces the typed witness mention check, and the laws give the R2 and R3 rungs. Lane. g. Brief. done.
+- B29 `astack check effects` compares capabilities with imports, as advice, and the grant monoid gets its control when grant.ts splits. Lane. g. Depends on. B28. Brief. done.
+- B35 Hook handlers reach files, git and the profile through ports. Lane. a. Depends on. B08, B10, B29. Brief. done.
 - B36 `astack check effects` fails after its advice window. Lane. g. Depends on. B29, B35. Brief. stub.
-- B30 One ADR template with a domain part and an effects part, and `astack check adr` on the reader of src/astack/adr.ts. Lane. e. Depends on. B07. Brief. B30.md.
+- B30 One ADR template with a domain part and an effects part, and `astack check adr` on the reader of src/astack/adr.ts. Lane. e. Brief. done.
 
 ### M6 Hooks deny less, and each PR has one review budget
 
-State. later
+State. next
 Demo. A denied chained command says that nothing ran. A PR with a clean head gets a delta review.
+Proof. `bun test tests/astack/guards.test.ts tests/hardening-consistency.test.ts && bun run check`
 Depends on. M2.
 Blocks.
-- B08 Hooks read the body that the same command writes (review `B3`, `B2`, `K8`, `K6`, `K3`, `K2`, `K7`). Lane. c. Brief. B08.md.
-- B10 Public issue and PR text passes a hashed deny list (review `K5`, `K4`). Lane. a. Brief. B10.md.
+- B08 Hooks read the body that the same command writes (review `B3`, `B2`, `K8`, `K6`, `K3`, `K2`, `K7`). Lane. c. Brief. done.
+- B10 Public issue and PR text passes a hashed deny list (review `K5`, `K4`). Lane. a. Brief. done.
 - B11 The STE hooks and the comment advice soften where telemetry shows false denies (review `B5`, `B6`, `B4`, `K1`). Lane. c. Brief. stub.
-- B12 One review record and a delta review (review `D3`, `D1`, `D2`, `D6`, `D4`). Lane. e. Depends on. B07, B24. Brief. B12.md.
-- B37 The shell reader and the destructive guard close the stdin, fd and environment config forms. Lane. a. Brief. B37.md.
+- B12 One review record and a delta review (review `D3`, `D1`, `D2`, `D6`, `D4`). Lane. e. Brief. done.
+- B37 The shell reader and the destructive guard close the stdin, fd and environment config forms. Lane. a. Brief. done.
 
 ### M7 A pstack-shaped router and short hot-path text
 
@@ -148,10 +131,10 @@ State. later
 Demo. The delegate read set has at most 2,000 words, and the budget gate reports at most 98,100 skill words.
 Depends on. M3, M5.
 Blocks.
-- B31 The mode skill becomes a router of about 20,000 words, and each delegate reads a worker card of at most 300 words. Lane. e. Depends on. B14, B15, B16. Brief. B31.md.
+- B31 The mode skill becomes a router of about 20,000 words, and each delegate reads a worker card of at most 300 words. Lane. e. Brief. done.
 - B32 The coding rules get short, and the types skill holds the law rules. Lane. e. Depends on. B28. Brief. stub.
-- B33 The plan skill centers on the domain record in about 8,000 words. It cuts `plan export` and its `kind:programme` label, and the hand-off comment drops its question count. Lane. e. Depends on. B22, B28. Brief. stub.
-- B34 Sixteen zero-use skills fold into their homes, catch-up joins, and the tstack and pstack changes land. Lane. e. Depends on. B31. Brief. B34.md.
+- B33 The plan skill centers on the domain record in about 8,000 words. It cuts `plan export` and its `kind:programme` label, and the hand-off comment drops its question count. Lane. e. Depends on. B28. Brief. done.
+- B34 Sixteen zero-use skills fold into their homes, catch-up joins, and the tstack and pstack changes land. Lane. e. Depends on. B31. Brief. done.
 
 ### M8 One command updates astack
 
@@ -170,6 +153,10 @@ Blocks.
 - Which block owns the R5 kernel rung of D16. Which block cuts the `model:` law witness kind of ADR 0017.
 - Which block makes the `astack:<name>` validate check read docs/ and README.md. Which block makes the dist allow check fail on a stale name in a brace list.
 - The six findings of B37. The shell reader reads a redirect fd by number, the fd of a heredoc and an unknown `$` form. The destructive guard reads git config from the environment, the gate record folder and the `core.hooksPath` target.
+- When the `plan.team` profile key goes. No code reads it, but `profile.ts` accepts it, so a product profile that sets it still passes.
+- Which tickets hold two guards. One guard stops a process kill, and one stops the close of the PR of another person.
+- Which reading of a `*.ts` code root B36 picks. check-plan reads it in each folder, and check effects reads it only at the repo root.
+- Whether B36 keeps the advice for a module that only loses an effect class.
 
 ## Premises
 

@@ -41,3 +41,4 @@
 | [0038](0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md) | astack keeps 28 skills, catch-up drops or updates old work, and each model reference runs the newest model | Accepted |
 | [0039](0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) | A merge grant for named PRs lasts through notifications | Accepted |
 | [0040](0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md) | A reflect scan of all projects needs the exact owner words, and prints no text | Accepted |
+| [0041](0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md) | Each proof run prints every stop that it can find, and proof init writes an unfinished skeleton | Accepted |

@@ -6,7 +6,12 @@ import type { Plan, Session } from "./types.ts";
 
 export const DEFAULT_WIP = 5;
 
-export type BoardStatus = "done" | "in-review" | "in-progress" | "todo";
+export type BoardStatus =
+	| "done"
+	| "merged?"
+	| "in-review"
+	| "in-progress"
+	| "todo";
 
 export type BoardRow = {
 	readonly handle: string;
@@ -29,6 +34,7 @@ export type Board = {
 	readonly drain: readonly BoardRow[];
 	readonly active: readonly BoardRow[];
 	readonly frontier: readonly BoardRow[];
+	readonly merged: readonly BoardRow[];
 	readonly blocked: readonly BoardRow[];
 	readonly launch: readonly BoardRow[];
 	readonly briefNext: readonly string[];
@@ -61,6 +67,7 @@ function statusOf(
 	located: Located,
 	snapshot: Snapshot,
 	slug: string,
+	merged: ReadonlySet<string>,
 ): {
 	status: BoardStatus;
 	key: string | undefined;
@@ -83,7 +90,11 @@ function statusOf(
 		return { status: "in-review", key: object?.key ?? planKey, pr: pr?.number };
 	if (object?.state === "in-progress")
 		return { status: "in-progress", key: object.key, pr: pr?.number };
-	return { status: "todo", key: object?.key ?? planKey, pr: pr?.number };
+	return {
+		status: merged.has(handle) ? "merged?" : "todo",
+		key: object?.key ?? planKey,
+		pr: pr?.number,
+	};
 }
 
 function questionBlocks(set: PlanSet): Map<string, number[]> {
@@ -126,11 +137,12 @@ export function buildBoard(
 	set: PlanSet,
 	snapshot: Snapshot,
 	wip: number,
+	merged: ReadonlySet<string> = new Set(),
 ): Board {
 	const questions = questionBlocks(set);
 	const partial = sessionsOf(set).map((located) => {
 		const handle = located.session.handle ?? located.session.title;
-		const derived = statusOf(located, snapshot, set.slug);
+		const derived = statusOf(located, snapshot, set.slug, merged);
 		return {
 			handle,
 			title: stripPeriod(located.session.title),
@@ -210,6 +222,7 @@ export function buildBoard(
 		drain,
 		active,
 		frontier,
+		merged: rows.filter((row) => row.status === "merged?"),
 		blocked: rows.filter((row) => row.status === "todo" && !ready(row)),
 		launch: frontier.slice(0, slots),
 		briefNext,
@@ -258,19 +271,26 @@ export function boardText(board: Board): string {
 			"Write the brief next. Its dependencies are done or briefed.",
 			...board.briefNext.map((block) => `- ${block}`),
 		);
+	const status = new Map(board.rows.map((row) => [row.handle, row.status]));
 	const blocked = board.blocked.map((row) => {
 		const why = [
 			...(row.detailed ? [] : ["no steps yet"]),
 			...row.dependsOn
-				.filter(
-					(dep) =>
-						board.rows.find((other) => other.handle === dep)?.status !== "done",
-				)
-				.map((dep) => `waits on ${dep}`),
+				.filter((dep) => status.get(dep) !== "done")
+				.map((dep) =>
+					status.get(dep) === "merged?"
+						? `waits on ${dep} (merged?)`
+						: `waits on ${dep}`,
+				),
 			...row.questions.map((number) => `question ${number}`),
 		];
 		return `- ${row.handle} ${row.title} (${why.join(", ")})`;
 	});
 	if (blocked.length > 0) lines.push("Blocked.", ...blocked);
+	if (board.merged.length > 0)
+		lines.push(
+			"merged? A commit subject of origin/HEAD names each of these sessions. Read the PR, then set the brief to done.",
+			...board.merged.map(rowLine),
+		);
 	return `${lines.join("\n")}\n`;
 }

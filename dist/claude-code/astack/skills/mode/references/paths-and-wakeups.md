@@ -7,11 +7,11 @@ Keep no copy of it in a file of your own.
 
 ## Store
 
-The store at `~/.local/state/pstack/<repo slug>/` holds decision trails, agent records and resume notes.
-This legacy path stays.
+The store at `~/.local/state/agent-store/<repo slug>/` holds decision trails, agent records and resume notes.
+When a file is not there, read `~/.local/state/pstack/<repo slug>/`.
+Append to an old trail in place.
 Give Edit and Write its absolute path, with `~` expanded to `$HOME`.
-The store stays outside the Claude Code config directory.
-Claude Code treats files inside that directory as sensitive and prompts for each write.
+It stays outside the Claude Code config directory, where each write prompts.
 
 Build the repo slug from the main worktree's absolute path.
 Replace every character other than a letter or digit with `-`.

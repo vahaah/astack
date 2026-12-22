@@ -51,6 +51,7 @@ describe("the command registry", () => {
 			"doctor",
 			"print",
 			"init",
+			"proof",
 			"watch-pr",
 			"review",
 			"check-comments",

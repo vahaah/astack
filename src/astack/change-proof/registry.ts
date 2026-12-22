@@ -4,7 +4,7 @@ import {
 	type Fields,
 	isRepoPath,
 	MODEL_KEYS,
-	modelProblem,
+	modelProblems,
 	NEGATIVE_KEYS,
 	readDocument,
 	readModel,
@@ -102,7 +102,7 @@ function entryProblem(models: readonly RegistryModel[]): string | undefined {
 		const own = moduleName(module);
 		if (entry.name !== own)
 			return `${where}.name must be ${own}, the module name of ${module}`;
-		const problem = modelProblem(entry.model, entry.negative);
+		const [problem] = modelProblems(entry.model, entry.negative);
 		if (problem !== undefined) return `${where}: ${problem}`;
 	}
 	return undefined;

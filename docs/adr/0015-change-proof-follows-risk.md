@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Supersedes: none
+Amended by: 0041 D1
 
 ## Context
 
@@ -145,6 +146,8 @@ The key goes when each product repo moves to the per-change manifest of a later 
 A reference stop comes first, so each earlier stop keeps its output.
 `formal/ProofAdmission.tla` adds `rung` to its stages and sections, and its claim covers an admission at R4.
 A rung variable in that model multiplies its states, so the ladder rule is a separate model.
+
+> Amended 2026-12-22: D9 said "A reference stop comes first, so each earlier stop keeps its output." The reference stop still comes first. The same run now also prints the rung stop. [ADR 0041](0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md) D1 holds the rule.
 
 ## Consequences
 

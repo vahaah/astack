@@ -11,8 +11,6 @@
 			"**",
 			"!!**/node_modules",
 			"!!upstream",
-			"!!marketplace/*/pstack",
-			"!!marketplace/*/flow",
 			"!marketplace/plugins/astack/bin/astack.js",
 			"!!dist",
 			"!!tests/fixtures"

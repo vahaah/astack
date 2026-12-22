@@ -1,0 +1,425 @@
+{
+	"version": 1,
+	"change": "less-paperwork",
+	"base": "9c564a581fce717736d40c902d6d1c7e23f80c3d",
+	"scope": [
+		{
+			"path": ".astack/proof-coverage.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": ".astack/proof/less-paperwork.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": ".astack/proof/release-0.6.3.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": "README.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "biome.json",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "docs/adr/0014-each-proof-stop-names-its-cause.md",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "docs/adr/0015-change-proof-follows-risk.md",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "docs/adr/0020-plan-tools-share-one-adr-reader.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/adr/0024-orchestrate-supervises-and-a-status-ask-lists-each-waiting-item.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/adr/0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "docs/adr/README.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/design.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/github-issues/B01.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/github-issues/index.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/less-paperwork.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B07.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B08.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B10.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B12.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B16.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B23.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B24.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B25.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B27.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B28.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B29.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B30.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B31.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B33.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B34.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B35.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B37.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/B38.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/review-roadmap/index.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/reference/change-proof-contract.md",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "formal/ProofAdmission.md",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "marketplace/plugins/astack/README.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/SKILL.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/playbooks/autopilot-full.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/playbooks/fork-sync.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/references/change-proof.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/references/paths-and-wakeups.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "scripts/lib/global.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "scripts/lib/settings.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "scripts/lib/upstreams.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "scripts/validate.ts",
+			"obligation": "WB-validate"
+		},
+		{
+			"path": "src/astack/change-proof/admission.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "src/astack/change-proof/contract.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "src/astack/change-proof/registry.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "src/astack/change-proof/skeleton.ts",
+			"obligation": "CP-init"
+		},
+		{
+			"path": "src/astack/cli/commands/board.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "src/astack/cli/commands/check/proof.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "src/astack/cli/commands/index.ts",
+			"obligation": "CP-init"
+		},
+		{
+			"path": "src/astack/cli/commands/proof.ts",
+			"obligation": "CP-init"
+		},
+		{
+			"path": "src/astack/plan/board.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "src/astack/plan/merged.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/apply/global.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/apply/settings.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/change-proof-cli.test.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "tests/astack/change-proof-ratification.test.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "tests/astack/guards.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/plan-merged.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/plan-session.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/proof-all-stops.test.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "tests/astack/proof-init.test.ts",
+			"obligation": "CP-init"
+		},
+		{
+			"path": "tests/astack/registry.test.ts",
+			"obligation": "CP-init"
+		},
+		{
+			"path": "tests/supervision-text.test.ts",
+			"obligation": "OR-NO-STORE"
+		},
+		{
+			"path": "tests/upstreams.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/validate.test.ts",
+			"obligation": "WB-validate"
+		}
+	],
+	"domain": {
+		"context": "Proof",
+		"glossary": "CONTEXT.md",
+		"plan": "docs/plans/less-paperwork.md#domain-and-effects",
+		"aggregate": {
+			"path": "src/astack/change-proof/contract.ts",
+			"symbol": "ProofReading"
+		},
+		"terms": ["ChangeProof", "Change manifest", "Manifest base"],
+		"invariants": [
+			{
+				"name": "A run with any stop admits nothing",
+				"modelRef": "FailureIsTerminal"
+			},
+			{
+				"name": "The first stop names the section of the first failure",
+				"modelRef": "StopNamesSection"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md",
+				"decision": "D1"
+			},
+			{
+				"file": "docs/adr/0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md",
+				"decision": "D2"
+			},
+			{
+				"file": "docs/adr/0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md",
+				"decision": "D3"
+			},
+			{
+				"file": "docs/adr/0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md",
+				"decision": "D4"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"CP-all-stops",
+				"CP-stop-sections",
+				"CP-init",
+				"CP-manifest-held",
+				"OR-NO-STORE",
+				"WB-validate",
+				"SG-preserve",
+				"SG-generated"
+			]
+		}
+	},
+	"abstraction": {
+		"hides": "The order of the checks, the sections that each check reads, the grouping of equal gaps and the fields that a command can derive.",
+		"callersKnow": [
+			"One run prints each gap that it can find, and the first one sets the exit code.",
+			"The skeleton of a change never passes the gate.",
+			"No model starts after a stop."
+		],
+		"deletionTest": "Without the reading of all stops, an agent finds its gaps one run at a time. Without the skeleton, it writes the base, the paths and the model by hand.",
+		"alternatives": [
+			{
+				"name": "Write placeholder text into the skeleton",
+				"rejectedBecause": "The gate asks only for nonblank text, so a placeholder passes."
+			},
+			{
+				"name": "Copy the text of the earlier manifest",
+				"rejectedBecause": "It carries claims of another change."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/change-proof/contract.ts",
+					"symbol": "readChangeProof"
+				},
+				"modelAction": "ValidationFail"
+			}
+		],
+		"omitted": [
+			"The model holds only the first failure. The other printed stops are diagnostics, and the tests examine their order.",
+			"The store path, the board mark and the deletion of the briefs have no model state. Tests and review examine them."
+		]
+	},
+	"model": {
+		"module": "formal/ProofAdmission.tla",
+		"config": "formal/ProofAdmission.cfg",
+		"dependencies": [],
+		"bounds": [
+			"Three input kinds can change during the runs: a file, the index and the ratification history. Each nonempty subset is one case.",
+			"Each failure kind maps to one section of the proof contract.",
+			"Seven manifest observations: one, fallback, several, none, merged, held and beside. Only a run with --base can find none or merged.",
+			"The authority and base cases, the validation stages and the bounded positive, negative, restored and freshness results."
+		],
+		"fairness": ["WF_vars(Next)"],
+		"invariants": [
+			"TypeOK",
+			"AdmitSafe",
+			"FailureIsTerminal",
+			"StrictDefault",
+			"LandingAuthoritySafe",
+			"ProcessAuthoritySafe",
+			"HistoryBound",
+			"RatifiedAuthority",
+			"BaseAncestry",
+			"ScopeFromMergeBase",
+			"HistoryAtManifest",
+			"MovedAuthorityStops",
+			"StaleStopNamesPaths",
+			"StopNamesSection",
+			"OneManifestPerChange"
+		],
+		"properties": ["EventuallyTerminal"]
+	},
+	"negative": {
+		"file": "formal/ProofAdmission.tla",
+		"action": "RejectEvidence",
+		"original": "/\\ named' = IF firstFailure' = \"stale\" THEN changed ELSE {}",
+		"replacement": "/\\ named' = {}",
+		"defect": "Dropping the changed inputs from the stale stop hides which file changed during the runs, so the agent cannot repair the stop.",
+		"expect": {
+			"kind": "invariant",
+			"name": "StaleStopNamesPaths"
+		}
+	},
+	"limits": [
+		"A run with a schema stop does not say which later checks it skipped.",
+		"The mark merged? reads commit subjects, so a wrong subject gives a wrong mark. The mark closes nothing.",
+		"No product repo ran the skeleton command yet.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}

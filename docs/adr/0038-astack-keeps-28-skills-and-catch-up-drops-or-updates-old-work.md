@@ -70,6 +70,8 @@ council takes a `council N` target score. Both name a seat model only as the har
 
 > Amended 2026-12-22: The registry also records babysit-pr at `b4260d8`, full-send at `1a1d7b0` and sol-loop at `1a1d7b0`. It records each adopted path of pstack and mattpocock/skills too.
 
+> Note 2026-12-22: These parts of pstack and tstack stay out. As skills, they are statechart, the formal verification skill makers, ketchup-video, no-prose, reframe and teach. As behavior, they are a sharpen that only returns a prompt, a rebase or force-push default and the deletion of repro tests. The registry can still record a rule that astack took from one of these paths. The next review of the upstream repos starts from these refusals.
+
 ### D6. Skill text names a model by its family alias or seat value, and validate fails on a versioned model id
 
 A Claude role names `opus`, `sonnet`, `haiku` or `fable`, and the host runs the newest model of that family.

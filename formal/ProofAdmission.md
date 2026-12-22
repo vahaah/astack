@@ -58,13 +58,17 @@ The notation does not add a runtime monad wrapper.
 
 | Model concept | Concrete contract |
 |---|---|
-| Validation stages | `parseChangeProof` and `checkReferences` reject missing domain, category, and control evidence |
+| Validation stages | `readChangeProof` and `referenceStops` find missing domain, category, and control evidence. `inReportOrder` puts the stops in stage order. `parseChangeProof` and `checkReferences` reject at the first stop |
 | `manifest` | `chooseManifest` gives one, fallback, several, none or merged, and `staleManifests` gives held or beside |
 | `RunPositive` | `judgePositive` requires complete checked-state evidence |
 | `RunNegative` | `judgeNegative` requires the named violation and a counterexample |
 | `RunRestored` | `admitChangeProof` requires the restored run and matching state counts |
 | `current` | `admitChangeProof` compares candidate heads and input digests |
 | `Admit` | A successful admission produces the typed receipt |
+
+`firstFailure` is the first stop that a run prints.
+The run can print more stops of later stages. They are diagnostics, so the model does not hold them.
+No model run starts after a stop.
 
 These links describe the abstraction relation.
 They do not establish refinement of all TypeScript behavior.

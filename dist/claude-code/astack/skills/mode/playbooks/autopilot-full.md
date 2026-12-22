@@ -56,7 +56,7 @@ Every new head needs its own green CI.
    Assume the owner can die.
    Push soon after starting.
    Read `references/decision-trail.md`.
-   Start its decision trail in the pstack store.
+   Start its decision trail in the store.
    Read `references/paths-and-wakeups.md` for that store.
    Push each finished unit before you start the next.
    Whoever spawns an agent records its id and state in the store.

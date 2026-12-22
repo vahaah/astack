@@ -10,6 +10,7 @@ import {
 const allow = [
 	"Read(~/.claude/plugins/**)",
 	"Bash(astack:*)",
+	"Edit(~/.local/state/agent-store/**)",
 	"Edit(~/.local/state/pstack/**)",
 ];
 
@@ -49,6 +50,32 @@ describe("mergeMarketplaceWiring", () => {
 		]);
 		expect(merged.settings.permissions).toEqual({
 			allow: ["Bash(bun run *)", ...allow],
+		});
+	});
+
+	test("keeps an old store rule in its place, appends the new store rule, and changes nothing on the next merge", () => {
+		const existing = {
+			permissions: {
+				allow: ["Edit(~/.local/state/pstack/**)", "Bash(bun run *)"],
+			},
+		};
+		const first = mergeMarketplaceWiring(existing, "acme/astack");
+		if (!first.ok) throw new Error(first.reason);
+		expect(first.changed).toBe(true);
+		expect(first.settings.permissions).toEqual({
+			allow: [
+				"Edit(~/.local/state/pstack/**)",
+				"Bash(bun run *)",
+				"Read(~/.claude/plugins/**)",
+				"Bash(astack:*)",
+				"Edit(~/.local/state/agent-store/**)",
+			],
+		});
+		expect(mergeMarketplaceWiring(first.settings, "acme/astack")).toEqual({
+			ok: true,
+			settings: first.settings,
+			changed: false,
+			notes: [],
 		});
 	});
 

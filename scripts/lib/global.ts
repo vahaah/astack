@@ -352,7 +352,7 @@ function settingsStep(inputs: GlobalInputs): SettingsStep {
 	return {
 		kind: "settings",
 		title:
-			"Allow reading plugin files by path, running astack and writing the pstack store",
+			"Allow reading plugin files by path, running astack and writing the store",
 		json,
 		instructions,
 	};

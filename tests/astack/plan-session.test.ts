@@ -598,4 +598,82 @@ describe("astack board", () => {
 			"- B01/S2 The consumer fills the staging table (waits on B01/S1)",
 		);
 	});
+
+	test.each(["feat: B01 stream the events", "docs: plan B01"])(
+		"the subject %p shows merged?, starts no line and closes no dependency",
+		(subject) => {
+			const root = freshRepo(dirs);
+			const brief = fixture(`repo/${BRIEF}`).replace(
+				/### B01\/S2[\s\S]*?(?=## Proof)/,
+				"",
+			);
+			const open = brief.replaceAll("B01", "B03");
+			const dependent = brief
+				.replaceAll("B01", "B02")
+				.replace("Depends on. None.", "Depends on. B01/S1.");
+			writeFileSync(join(root, BRIEF), brief);
+			writeFileSync(join(root, "docs/plans/data-platform/B02.md"), dependent);
+			writeFileSync(join(root, "docs/plans/data-platform/B03.md"), open);
+			writeFileSync(
+				join(root, INDEX),
+				fixture(`repo/${INDEX}`).replace(
+					"Lane. b. Brief. stub.",
+					"Lane. b. Depends on. B01. Brief. B02.md.\n- B03 Alert on event lag. Lane. a. Brief. B03.md.",
+				),
+			);
+			commitAll(root, "chore: write the briefs");
+			git(root, "update-ref", "refs/remotes/origin/HEAD", "HEAD");
+			const starts = (text: string) =>
+				text.split("\n").filter((line) => line.includes("session start"));
+			expect(starts(run(board.run, [INDEX], root).out)).toEqual([
+				"- astack session start docs/plans/data-platform/B01.md B01/S1",
+				"- astack session start docs/plans/data-platform/B03.md B03/S1",
+			]);
+			git(root, "commit", "-q", "--allow-empty", "-m", subject);
+			git(root, "update-ref", "refs/remotes/origin/HEAD", "HEAD");
+			const { code, out } = run(board.run, [INDEX], root);
+			expect(code).toBe(0);
+			expect(starts(out)).toEqual([
+				"- astack session start docs/plans/data-platform/B03.md B03/S1",
+			]);
+			expect(out).toContain(
+				"Blocked.\n- B02/S1 The ingest service publishes events to the queue (waits on B01/S1 (merged?))\n",
+			);
+			expect(out).toEndWith(
+				"merged? A commit subject of origin/HEAD names each of these sessions. Read the PR, then set the brief to done.\n- B01/S1 The ingest service publishes events to the queue (lane main, tail 2)\n",
+			);
+		},
+	);
+
+	test("a tracker state wins over the merged? mark", () => {
+		const merged = new Set(["B01/S1"]);
+		const marked = buildBoard(set, EMPTY_SNAPSHOT, 5, merged);
+		expect(marked.merged.map((row) => row.handle)).toEqual(["B01/S1"]);
+		expect(marked.launch).toEqual([]);
+		const closed: Snapshot = {
+			...EMPTY_SNAPSHOT,
+			objects: [
+				{
+					key: "ABC-211",
+					type: "issue",
+					title: "B01/S1",
+					body: undefined,
+					state: "done",
+					parent: undefined,
+					milestone: undefined,
+					blockedBy: [],
+					labels: [],
+					assignee: undefined,
+					claimedAt: undefined,
+					targetDate: undefined,
+					on: undefined,
+					pr: undefined,
+					link: "data-platform/B01/S1",
+				},
+			],
+		};
+		const view = buildBoard(set, closed, 5, merged);
+		expect(view.merged).toEqual([]);
+		expect(view.launch.map((row) => row.handle)).toEqual(["B01/S2"]);
+	});
 });

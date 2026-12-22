@@ -39,6 +39,9 @@ The [installed contract](../../marketplace/plugins/astack/skills/pr-review-harde
 - [criterion:CP-adr-decision] An Accepted ordinary ADR that explains the arrows only under the cited decision passes the domain stage. A decision with only subsections passes, and an empty decision stops.
 - [criterion:CP-invariant-audit] The first record of each registered model holds one dated audit row for each invariant and property except `TypeOK`. A restating row names a control that a test holds, and an independent row gives its reason.
 - [criterion:CP-record-decision] A proof record whose D1 and D2 each hold a Category composition admits a manifest that cites D2. A D2 section with no arrow stops, also when D1 holds the arrows. A title that the D2 span lacks comes from the whole record. A record with a missing section still stops.
+- [criterion:CP-all-stops] A run prints each stop that it can find before the first model run, in stage order. The first stop sets the exit code, and no Java process starts after a stop.
+- [criterion:CP-stop-sections] A check does not run when a manifest section that it reads has a schema stop. Admission keeps the first stage of each fault.
+- [criterion:CP-init] `astack proof init` writes the base, the changed paths and one registry model. It deletes each unedited manifest of the base. Its skeleton always stops at schema, once for each empty field.
 
 ## Claim boundary
 

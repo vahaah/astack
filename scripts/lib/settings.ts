@@ -6,7 +6,9 @@ import {
 
 export const marketplaceRepoPlaceholder = `<PLACEHOLDER ${MARKETPLACE_REPO}>`;
 
-export const pstackStoreDir = "~/.local/state/pstack";
+export const storeDir = "~/.local/state/agent-store";
+
+export const oldStoreDir = "~/.local/state/pstack";
 
 export function pluginReadRule(configDir: string): string {
 	return `Read(${configDir}/plugins/**)`;
@@ -15,7 +17,8 @@ export function pluginReadRule(configDir: string): string {
 export const sharedAllowRules = [
 	pluginReadRule("~/.claude"),
 	"Bash(astack:*)",
-	`Edit(${pstackStoreDir}/**)`,
+	`Edit(${storeDir}/**)`,
+	`Edit(${oldStoreDir}/**)`,
 ] as const;
 
 function withAllowRules(

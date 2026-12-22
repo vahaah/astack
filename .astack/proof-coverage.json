@@ -31,6 +31,8 @@
 		"tests/astack/change-proof-submodules.test.ts",
 		"tests/astack/change-proof-snapshot.test.ts",
 		"tests/astack/change-proof.test.ts",
+		"tests/astack/proof-all-stops.test.ts",
+		"tests/astack/proof-init.test.ts",
 		"tests/astack/proof-contract-doc.test.ts",
 		"tests/astack/tlc-output.test.ts",
 		"tests/astack/proof-migration.test.ts",
@@ -907,6 +909,18 @@
 				"cp-record-decision",
 				"proof-ratification-requires-the-separate-proof-record-s-s"
 			]
+		},
+		{
+			"criterion": "CP-all-stops",
+			"controls": ["proof-all-stops"]
+		},
+		{
+			"criterion": "CP-stop-sections",
+			"controls": ["proof-stop-sections"]
+		},
+		{
+			"criterion": "CP-init",
+			"controls": ["proof-init-stops"]
 		},
 		{
 			"criterion": "PH-LINE",

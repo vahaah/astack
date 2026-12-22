@@ -92,6 +92,24 @@ describe("the upstream registry", () => {
 		},
 	);
 
+	test("each recorded review names a full commit and a calendar date", () => {
+		const reviews = UPSTREAM_NAMES.flatMap((name) => {
+			const { reviewed }: Upstream = UPSTREAMS[name];
+			return reviewed ? [{ name, ...reviewed }] : [];
+		});
+		expect(reviews.map(({ name }) => name).sort()).toEqual([
+			"mattpocock-skills",
+			"pstack",
+			"tstack",
+		]);
+		for (const { commit, date } of reviews) {
+			expect(commit).toMatch(/^[0-9a-f]{40}$/);
+			expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(
+				date,
+			);
+		}
+	});
+
 	test("the origin names the path of a subfolder upstream and its commit", () => {
 		const lock = frozenLock("pstack");
 		expect(upstreamOrigin("pstack")).toBe(

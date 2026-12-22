@@ -35,6 +35,8 @@ The plan file goes into the proof scope of that session.
 A milestone exit, a pause and a declined grant commit on the next session branch and push it with no PR.
 With no next session, the last session PR carries the close and deletes the plan.
 
+> Amended 2026-12-22: The board also reads the commit subjects of `origin/HEAD` from the `reviewed` date of a brief. A session that a subject names shows as `merged?`, and the board prints no start line for it. The bare block handle counts only for a brief with one session. The mark is advice, so it closes no dependency.
+
 #### Formal claim
 
 Each merged session gets at most one boundary, and the last session gets none.

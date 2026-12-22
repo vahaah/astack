@@ -1,5 +1,7 @@
 import { boardText, buildBoard, DEFAULT_WIP } from "../../plan/board.ts";
 import { planSettings } from "../../plan/edge.ts";
+import { baseSubjects, mergedSessions } from "../../plan/merged.ts";
+import { processPorts } from "../../ports.ts";
 import { positional, valueAfter } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Io, usageError } from "../io.ts";
@@ -17,7 +19,13 @@ function run(args: readonly string[], io: Io): number {
 		Number.isInteger(flag) && flag > 0
 			? flag
 			: (planSettings(loaded.root).wip ?? DEFAULT_WIP);
-	const view = buildBoard(loaded.set, snapshot, wip);
+	const { git } = processPorts();
+	const merged = new Set(
+		[...loaded.set.briefs.values()].flatMap((brief) =>
+			mergedSessions(brief.plan, (day) => baseSubjects(git, loaded.root, day)),
+		),
+	);
+	const view = buildBoard(loaded.set, snapshot, wip, merged);
 	printPlan(io, args, view, boardText(view));
 	return 0;
 }

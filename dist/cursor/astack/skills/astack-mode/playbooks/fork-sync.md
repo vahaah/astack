@@ -9,7 +9,7 @@ Use this playbook when the owner asks to sync a fork with its upstream repo.
 
 1. Record the state. Run `git status --porcelain` and `git stash list`, each as its own Bash call.
 2. Fetch the upstream remote. Fetch the release and nightly tags too when the owner asks for them.
-3. Find the last upstream commit that an earlier sync took. Read the earlier sync merges and their PR bodies.
+3. Start at the upstream commit recorded as reviewed. With none, read the earlier sync merges and their PR bodies.
 4. Read the fork policy of the repo, such as an ADR or a sync doc, and its sync script. When the repo has no fork policy, write the policy ADR in the first sync.
 5. Write a ledger. Give each new upstream commit one disposition, `take`, `adapt`, `skip` or `defer`, and a reason of one line. Follow the fork policy.
 6. Before you integrate, show the owner each skip group and each defer group. Ask them in one round, with a recommendation and lettered options for each group.
