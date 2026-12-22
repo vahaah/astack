@@ -3,7 +3,7 @@ name: "astack-setup"
 description: "Configure the issue tracker, triage labels and domain documents for astack engineering skills. Run before their first use in a repo. The user runs /astack-setup models to choose models and reasoning budgets by role."
 license: "MIT"
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
   source: "astack"
   disable-model-invocation: "true"
 ---

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.5
+
+- Antigravity has its own astack plugin in `dist/antigravity/astack`, with 28 skills, the CLI and hooks that work. The hooks block unsafe commands and add the session note.
+- In Antigravity, each `gh pr merge` gets a denial, because no event shows who wrote a message. Merge such a PR yourself, or from another client.
+- A tool call that the Antigravity hooks cannot read gets a denial with its cause.
+- `astack doctor` fails when the Antigravity plugin holds the hooks of another client. Those hooks protect nothing.
+- The terminal driver of `astack:control-ui` sets the window size before the program starts. A fast program could read a size of 0 before.
+
+### Upgrade
+
+- In Antigravity, remove the old astack plugin. Then install `dist/antigravity/astack` from a clone of the release tag with `agy plugin install`.
+- Run `astack doctor` after the install. It names the Antigravity plugin that it finds.
+
 ## 0.6.4
 
 - `astack check proof` prints each gap that it can find in one run, before a model run. It stopped at the first gap before.

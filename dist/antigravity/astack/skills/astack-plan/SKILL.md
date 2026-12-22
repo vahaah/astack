@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Use for /astack-plan, \"I am building X\", a ticket key, or /plan with new work. Plans work from one ticket in one PR to a programme of many months. It asks for the goal and the one decision that the work drives. It grills the owner on their calls. It writes one plan file that astack check-plan proves, and resumes a plan by slug, path or ticket key."
 license: "MIT"
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
   source: "astack"
 ---
 

@@ -3,7 +3,7 @@ name: "astack-code-review"
 description: "Review changes against a fixed point on two axes. Standards checks repo rules. Spec checks the originating requirements. Run parallel reviewers and report each axis separately. Use for a branch, PR, work in progress, or \"review since X\"."
 license: "MIT"
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
   source: "astack"
 ---
 
