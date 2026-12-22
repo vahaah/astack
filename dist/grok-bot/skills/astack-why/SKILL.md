@@ -3,7 +3,7 @@ name: "astack-why"
 description: "Find the reasons behind code in its written record, or recall past work. Use for why questions, design reasons, regressions, postmortems, tradeoffs, data-backed thresholds, recall, or \"what did we do before\". Use how for runtime behavior."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.2"
+  astack-version: "0.6.3"
 ---
 
 # Why

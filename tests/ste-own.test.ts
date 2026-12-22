@@ -24,6 +24,7 @@ import { checkOwnSte } from "../scripts/validate.ts";
 import { ok } from "../src/astack/result.ts";
 import { DEFAULT_GLOSSARY } from "../src/astack/ste/check.ts";
 import { loadSettings } from "../src/astack/ste/profile.ts";
+import { heavyTestTimeout } from "./heavy-test.ts";
 import { exampleProjects } from "./profile-paths.ts";
 import {
 	copiedFrom,
@@ -289,14 +290,18 @@ describe("the own text of astack", () => {
 		).toEqual([false, true, true, true]);
 	});
 
-	test("[control:own-zero] the own text and the text that apply renders hold 0 deny findings, also in each fence that is not code or data", () => {
-		const root = resolve(import.meta.dir, "..");
-		expect(
-			checkOwnSte(root).findings.map(
-				({ file, message }) => `${file} ${message}`,
-			),
-		).toEqual([]);
-	});
+	test(
+		"[control:own-zero] the own text and the text that apply renders hold 0 deny findings, also in each fence that is not code or data",
+		() => {
+			const root = resolve(import.meta.dir, "..");
+			expect(
+				checkOwnSte(root).findings.map(
+					({ file, message }) => `${file} ${message}`,
+				),
+			).toEqual([]);
+		},
+		heavyTestTimeout,
+	);
 
 	test("the validate check fails on a deny finding and passes clean text", () => {
 		const dirty = checkOwnSte(

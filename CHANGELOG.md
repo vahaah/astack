@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.3
+
+- The skills take 20 changes of the upstream repos. A code review now includes uncommitted and untracked work, and a GitHub close posts its reason first.
+- After a pushback on a draft PR, the full-stop watcher continues. A session writes the final PR body before it marks the PR ready.
+- Reflect needs an outside signal for each finding, and 2 sessions. A correction of the owner, lost data or a leaked secret counts after 1.
+- After a correction, a workaround or lost work, an agent offers reflect in one line. It starts only when you say so.
+- The transcript recipes work again, because they use the session variable that Claude Code sets.
+- The astack repo has `bun scripts/reflect.ts`, which counts blocked calls with no private text. The plugin does not ship it.
+
+### Upgrade
+
+- A repo with a copied tracker template keeps the old text until its next apply or setup.
+- A scan of all projects needs the exact message `reflect across all projects`, at most once in 14 days.
+
 ## 0.6.2
 
 - In CoCode, a message that is only a merge order, such as "merge #12 when green", now lasts through CI notifications for at most 24 hours.
