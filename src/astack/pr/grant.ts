@@ -304,10 +304,16 @@ function holdsTheMerge({ tokens }: Clause): boolean {
 	);
 }
 
+const TIME_UNIT = /^(?:sec|min|hr|second|minute|hour|day|week)s?$/;
+
 function namesPr({ tokens }: Clause, granted: ReadonlySet<number>): boolean {
-	return tokens.some((token) => {
+	return tokens.some((token, at) => {
 		const number = prNumber(token);
-		return number !== undefined && (!/^\d/.test(token) || granted.has(number));
+		if (number === undefined) return false;
+		return (
+			!/^\d/.test(token) ||
+			(granted.has(number) && !TIME_UNIT.test(tokens[at + 1] ?? ""))
+		);
 	});
 }
 

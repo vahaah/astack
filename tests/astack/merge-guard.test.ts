@@ -404,6 +404,8 @@ describe("the merge grant in a human prompt", () => {
 		"Merge #12. Actually wait",
 		"Merge #12. Wait 5 minutes for my approval",
 		"Merge #12. Wait 12 minutes for my approval",
+		"Merge #12 and #13. Wait 12 minutes for my approval.",
+		"Merge #12 and #13. Hold 13 weeks",
 		"Merge #12. You must wait for my approval.",
 		"Merge #12. I'm going to review it first",
 		"Merge #12. First let me check it",
