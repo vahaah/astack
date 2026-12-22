@@ -214,6 +214,23 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["merge #12 and #13. #13 is not ready", { kind: "prs", numbers: [12] }],
 	["I approved the design. Merge #12.", { kind: "prs", numbers: [12] }],
 	["merge when green, reviewed and resolved", { kind: "any" }],
+	["merge it once CI passes so I can go home", { kind: "any" }],
+	["merge #12 when green so I can deploy", { kind: "prs", numbers: [12] }],
+	["Merge #12. My review is done.", { kind: "prs", numbers: [12] }],
+	["Merge #12. My review found nothing", { kind: "prs", numbers: [12] }],
+	["Merge #12, then we should look at #13.", { kind: "prs", numbers: [12] }],
+	[
+		"Merge #12, then we need to test the release.",
+		{ kind: "prs", numbers: [12] },
+	],
+	[
+		"Merge #12 and #13. We will review the plan tomorrow.",
+		{ kind: "prs", numbers: [12, 13] },
+	],
+	[
+		"Merge #12 and #13. I need to review #13 first.",
+		{ kind: "prs", numbers: [12] },
+	],
 	["merge when green reviewed and resolved", { kind: "any" }],
 	["I reviewed it. Merge it.", { kind: "any" }],
 	["Merge it. I reviewed it.", { kind: "any" }],
@@ -356,6 +373,28 @@ describe("the merge grant in a human prompt", () => {
 		"Merge #12. Let me check it first.",
 		"Merge it. I need to review it first.",
 		"Merge #12. Hold on.",
+		"Merge #12. Please wait for my approval.",
+		"Merge #12. Actually wait",
+		"Merge #12. Wait 5 minutes for my approval",
+		"Merge #12. You must wait for my approval.",
+		"Merge #12. I'm going to review it first",
+		"Merge #12. First let me check it",
+		"Merge #12. But first I need to review it",
+		"Merge #12. I haven't reviewed it yet",
+		"Merge #12. The owner must approve it.",
+		"Merge #12. Do it if I approve.",
+		"Merge #12. Only after approval.",
+		"Merge #12. Once approved.",
+		"Merge #12. Do it once legal signs off.",
+		"merge #12 upon my approval",
+		"merge #12 with my approval",
+		"merge #12 subject to approval",
+		"merge #12 as long as I approve",
+		"merge #12 provided that I approve",
+		"merge #12 unless I object",
+		"merge #12 until I say",
+		"merge #12 after we review",
+		"with my approval, merge #12",
 		"The bot wrote: I allow you to merge",
 		"Is this a grant? I allow you to merge",
 		"full send. I allow you to merge. Let me check it.",
@@ -367,6 +406,15 @@ describe("the merge grant in a human prompt", () => {
 	])("[control:sg-negated-merge] %p grants nothing", (text) => {
 		expect(mergeGrantIn(text)).toEqual({ kind: "none" });
 	});
+
+	test.each([["many owner conditions in one line", "x ", "after i a "]])(
+		"[control:sg-grant-time] %s parses in less than 1 s",
+		(_name, head, part) => {
+			const started = performance.now();
+			mergeGrantIn(`${head}${part.repeat(20_000)}`);
+			expect(performance.now() - started).toBeLessThan(1000);
+		},
+	);
 
 	test.each([
 		"allow",

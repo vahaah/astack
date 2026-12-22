@@ -180,8 +180,9 @@ function prNumbers(tokens: readonly string[], plainOrder: boolean): number[] {
 
 const HELD_NUMBER = new Set([...NEGATIONS, "except", "hold", "skip", "wait"]);
 
-function refusedNumbers({ tokens }: Clause): number[] {
-	return tokens.some((token) => HELD_NUMBER.has(token))
+function refusedNumbers(clause: Clause): number[] {
+	const { tokens } = clause;
+	return tokens.some((token) => HELD_NUMBER.has(token)) || holdsTheMerge(clause)
 		? tokens.flatMap((token) => prNumber(token) ?? [])
 		: [];
 }
@@ -219,9 +220,10 @@ function isRunFiller(word: string): boolean {
 }
 
 const APPROVAL_CONDITION =
-	/(?:^| )(?:after|if|once|only|pending|soon|wait|when)(?= |$)/;
+	/(?:^| )(?:after|assuming|following|if|long|once|only|pending|provided|soon|subject|till|unless|until|upon|wait|when|with(?= (?:my )?approval))(?= |$)/;
 const APPROVAL =
-	/ (?:i(?:'\w+)?|owner|approv(?:e|es|ed|als?)|lgtm|reviewed by|sign(?:s|ed)?[ -]off|my (?:go|go-ahead|ok|okay|review|word))(?= (?!comments?\b)|$)|\bwait for me\b/;
+	/ (?:(?<! so )i(?:'\w+)?|owner|approv(?:e|es|ed|als?)|lgtm|reviewed by|sign(?:s|ed)?[ -]off|my (?:go|go-ahead|ok|okay|review|word))(?= (?!comments?\b)|$)|\bwait for me\b/;
+const APPROVED = /(?:^| )(?:approv(?:es|ed|als?)|signs? off)(?= |$)/;
 
 function awaitsApproval(tokens: readonly string[]): boolean {
 	const text = tokens.join(" ");
@@ -229,17 +231,71 @@ function awaitsApproval(tokens: readonly string[]): boolean {
 	return condition !== null && APPROVAL.test(text.slice(condition.index));
 }
 
+const LEAD_INS = new Set([
+	"actually",
+	"and",
+	"but",
+	"first",
+	"hmm",
+	"just",
+	"must",
+	"now",
+	"oh",
+	"ok",
+	"okay",
+	"please",
+	"so",
+	"you",
+]);
 const OWNER_CHECK =
-	/^(?:let me|(?:i|we)(?:'ll| (?:have|must|need|should|still|want|will))|my) (?:.* )?(?:approv\w*|check|confirm|look|read|review|see|test|verify)(?= |$)/;
-const OWNER_CONDITION =
-	/(?:^| )(?:after|before|once|till|unless|until|when) (?:i|my|the owner|we) (?:.* )?(?:agree|approv\w*|check|confirm|go|lgtm|look|ok|okay|review|say|test|verify)(?= |$)/;
+	/^(?:let me|i'm going to|i am going to|i'd like to|i haven't|(?:i|we)(?:'ll| (?:have to|must|need to|should|still have to|still need to|want to|will))|the owner must) (?:approve|check|confirm|look at|review|reviewed|see|test|verify)(?: (?:first|it|that|them|this|the (?:change|code|diff|pr))\b| #?\d|$)/;
+const OWNER_REVIEW =
+	/^my (?:approval|check|review)\b(?!.* (?:clean|complete|done|finished|found|passed)\b)/;
+const CHECK_OPENERS = new Set([
+	"after",
+	"before",
+	"if",
+	"once",
+	"till",
+	"unless",
+	"until",
+	"when",
+]);
+const CHECKERS = new Set(["i", "my", "owner", "we"]);
+const CHECKS =
+	/^(?:agree|approv\w*|check|confirm|go|lgtm|look|object|ok|okay|review|say|test|verify)$/;
+
+function awaitsOwnerCheck(tokens: readonly string[]): boolean {
+	const opener = tokens.findIndex((token, at) => {
+		const next = tokens[at + 1] ?? "";
+		const subject = next === "the" ? (tokens[at + 2] ?? "") : next;
+		return CHECK_OPENERS.has(token) && CHECKERS.has(subject);
+	});
+	return (
+		opener >= 0 && tokens.slice(opener + 2).some((token) => CHECKS.test(token))
+	);
+}
 
 function holdsTheMerge({ tokens }: Clause): boolean {
-	const text = tokens.join(" ");
+	const said = tokens.slice(
+		Math.max(
+			0,
+			tokens.findIndex((token) => !LEAD_INS.has(token)),
+		),
+	);
+	const text = said.join(" ");
 	return (
-		/^(?:hold|pause|wait)(?= (?!#?\d)|$)/.test(text) ||
+		/^(?:hold|pause|wait)(?= |$)/.test(text) ||
 		OWNER_CHECK.test(text) ||
-		OWNER_CONDITION.test(text)
+		OWNER_REVIEW.test(text) ||
+		awaitsOwnerCheck(tokens) ||
+		(awaitsApproval(tokens) && APPROVED.test(text))
+	);
+}
+
+function namesPr({ tokens }: Clause): boolean {
+	return tokens.some(
+		(token, at) => prNumber(token, tokens[at + 1]) !== undefined,
 	);
 }
 
@@ -370,7 +426,9 @@ export function clausesOf(prompt: string): readonly Clause[] {
 			const parts = sentence
 				.split(/[!?;,\n]+|[.:](?=\s|$)|\s+(?:but|then)\s+/)
 				.map(words);
-			const held = parts.some(awaitsApproval);
+			const held = parts.some(
+				(tokens) => awaitsApproval(tokens) || awaitsOwnerCheck(tokens),
+			);
 			return parts.map((tokens) => ({
 				tokens,
 				question: sentence.trimEnd().endsWith("?"),
@@ -410,7 +468,9 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 			refusedNumbers(clause).map((number) => [number, at] as const),
 		),
 	);
-	const lastHold = clauses.findLastIndex(holdsTheMerge);
+	const lastHold = clauses.findLastIndex(
+		(clause) => holdsTheMerge(clause) && !namesPr(clause),
+	);
 	return clauses
 		.map((clause, at) =>
 			at < lastHold

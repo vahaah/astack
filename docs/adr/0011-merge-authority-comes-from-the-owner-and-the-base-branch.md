@@ -185,8 +185,12 @@ The next prompt of a person sets the grant again, or ends it.
 
 > Amended 2026-12-22: A sentence gives no merge grant when a condition in it waits for the owner or for an approval.
 > So "merge once I approve", "merge #12 when approved" and "Once approved, merge it" give none.
-> A later clause also takes the grant back when it orders a wait or names a check that the owner still has to do.
+> A later clause also takes the grant back in these fixed forms, after lead-in words such as "please" or "but first":
+> `hold`, `pause` or `wait`, a check that `I`, `we` or `the owner` must still do, and `my review` with no result word.
+> A condition on a check of the owner, such as "Do it after I review.", is one of these forms too.
 > Examples are "Merge #12. Wait for my approval." and "Merge it. I need to review it first."
+> When such a clause names a PR, only that PR leaves the grant.
+> Limit: the parser reads fixed forms, not the meaning. Another wording of a later hold can keep the grant, as before.
 > "merge when green", "merge after CI passes" and "I reviewed it. Merge it." still give a grant.
 
 ## Consequences
