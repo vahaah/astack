@@ -184,7 +184,7 @@ const HELD_NUMBER = new Set([...NEGATIONS, "except", "hold", "skip", "wait"]);
 function refusedNumbers(clause: Clause): number[] {
 	const { tokens } = clause;
 	return tokens.some((token) => HELD_NUMBER.has(token)) || holdsTheMerge(clause)
-		? tokens.flatMap((token) => prNumber(token) ?? [])
+		? tokens.flatMap((token, at) => prNumber(token, tokens[at + 1]) ?? [])
 		: [];
 }
 

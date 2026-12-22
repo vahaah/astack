@@ -213,6 +213,10 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["merge #12 and #13. Hold #13.", { kind: "prs", numbers: [12] }],
 	["merge #12 and #13. #13 is not ready", { kind: "prs", numbers: [12] }],
 	["I approved the design. Merge #12.", { kind: "prs", numbers: [12] }],
+	[
+		"Merge #12. All 12 tests pass with no failures.",
+		{ kind: "prs", numbers: [12] },
+	],
 	["merge when green, reviewed and resolved", { kind: "any" }],
 	["merge it once CI passes so I can go home", { kind: "any" }],
 	["merge #12 when green so I can deploy", { kind: "prs", numbers: [12] }],
