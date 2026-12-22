@@ -341,10 +341,10 @@ export const PINS = {
 		'StartsFullStop(p, source) == source # "frame" /\\ ModeOf(p) = "fullStop"',
 	ProfileCovers:
 		'ProfileCovers(authority, n) == \\/ authority = "standing" \\/ authority = "base" /\\ n = 1',
-	EndsLasting:
-		'EndsLasting(p) == p \\cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}',
 	NamedPRs:
-		'NamedPRs(p) == IF p \\cap {"merge", "fullSend"} = {} THEN UNION {ClauseGrant(c) : c \\in p} ELSE {}',
+		'NamedPRs(p) == IF "mergeOne" \\in p /\\ p \\subseteq {"merge", "mergeOne"} THEN {1} ELSE {}',
+	EndsLasting:
+		'EndsLasting(p) == \\/ p \\cap {"negatedMerge", "negatedFullSend", "fullStop"} # {} \\/ "mergeOne" \\in p /\\ NamedPRs(p) = {}',
 	LastingAfter:
 		'LastingAfter(held, p, source) == IF source # "verified" \\/ EndsLasting(p) THEN {} ELSE held \\cup NamedPRs(p)',
 	Prompt:
@@ -442,30 +442,30 @@ export const MERGE_START: MergeState = {
 	stale: false,
 };
 
+export function namedPrs(p: readonly string[]): readonly number[] {
+	return p.includes("mergeOne") &&
+		p.every((c) => c === "merge" || c === "mergeOne")
+		? [1]
+		: [];
+}
+
 export function endsLasting(p: readonly string[]): boolean {
-	return p.some((c) =>
-		["negatedMerge", "negatedFullSend", "fullStop"].includes(c),
+	return (
+		p.some((c) =>
+			["negatedMerge", "negatedFullSend", "fullStop"].includes(c),
+		) ||
+		(p.includes("mergeOne") && namedPrs(p).length === 0)
 	);
 }
 
-export function namedPrs(
-	model: SessionGuardsModel,
-	p: readonly string[],
-): readonly number[] {
-	return p.includes("merge") || p.includes("fullSend")
-		? []
-		: p.flatMap((c) => clauseGrant(model, c));
-}
-
 export function lastingAfter(
-	model: SessionGuardsModel,
 	held: readonly number[],
 	p: readonly string[],
 	source: string,
 ): readonly number[] {
 	return source !== "verified" || endsLasting(p)
 		? []
-		: [...new Set([...held, ...namedPrs(model, p)])];
+		: [...new Set([...held, ...namedPrs(p)])];
 }
 
 export function wake(state: MergeState): MergeState {
@@ -487,7 +487,7 @@ export function prompt(
 		return {
 			grant: promptGrant(model, p),
 			mode: modeOf(p),
-			lasting: lastingAfter(model, state.stale ? [] : state.lasting, p, source),
+			lasting: lastingAfter(state.stale ? [] : state.lasting, p, source),
 			run: source === "verified" ? "owner" : "other",
 			stale: false,
 		};

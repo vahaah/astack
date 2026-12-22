@@ -290,6 +290,7 @@ const wakeCommands = [
 		.map((clause) => new Prompt([clause], "verified")),
 	fc.constant(new Prompt(["mergeOne"], "verified")),
 	fc.constant(new Prompt(["mergeOne"], "automatic")),
+	fc.constantFrom(...PROMPTS).map((clauses) => new Prompt(clauses, "verified")),
 	fc.constant(new Wake()),
 	fc.constant(new Wake()),
 	fc

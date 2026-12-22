@@ -30,8 +30,9 @@ PromptGrant(p) == UNION {ClauseGrant(c) : c \in IF Withholds(p) THEN p \ {"fullS
 ModeOf(p) == IF p = {"fullStop"} THEN "fullStop"
              ELSE IF "fullSend" \in p THEN "fullSend" ELSE "plain"
 StartsFullStop(p, source) == source # "frame" /\ ModeOf(p) = "fullStop"
-EndsLasting(p) == p \cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}
-NamedPRs(p) == IF p \cap {"merge", "fullSend"} = {} THEN UNION {ClauseGrant(c) : c \in p} ELSE {}
+NamedPRs(p) == IF "mergeOne" \in p /\ p \subseteq {"merge", "mergeOne"} THEN {1} ELSE {}
+EndsLasting(p) == \/ p \cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}
+                  \/ "mergeOne" \in p /\ NamedPRs(p) = {}
 LastingAfter(held, p, source) == IF source # "verified" \/ EndsLasting(p) THEN {} ELSE held \cup NamedPRs(p)
 
 Files == [inProject : BOOLEAN, inTemp : BOOLEAN, git : BOOLEAN, marked : BOOLEAN]

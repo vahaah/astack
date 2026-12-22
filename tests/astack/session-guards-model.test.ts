@@ -121,7 +121,7 @@ describe("the SessionGuards model reader", () => {
 			["Merge", '/\\ mode # "fullStop"\n', ""],
 			["Wake", "/\\ grant' = {}\n", ""],
 			["Lapse", "/\\ ~stale\n", ""],
-			["NamedPRs", 'IF p \\cap {"merge", "fullSend"}', 'IF p \\cap {"merge"}'],
+			["NamedPRs", 'p \\subseteq {"merge", "mergeOne"}', "TRUE"],
 			["LastingAfter", 'source # "verified" \\/ ', ""],
 			["Push", "recorded /\\ ~edited)", "recorded)"],
 			["GatesRun", "green \\/ edited)", "green)"],

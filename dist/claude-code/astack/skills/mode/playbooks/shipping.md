@@ -70,7 +70,7 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 
 4. Hold each deployment for the owner's words.
 
-   Land a deployment only when the owner's words in this turn or in the live merge grant name it.
+   Land a deployment only when the owner's words in this turn name that release or deployment.
    Otherwise report the jobs and stop.
 
 5. Land one PR at a time from bottom to top.

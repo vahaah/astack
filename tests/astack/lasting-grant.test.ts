@@ -235,6 +235,12 @@ describe("[control:sg-lasting-grant] nextLasting", () => {
 		);
 	});
 
+	const HOLDS =
+		"actually after back before except first instead later leave meant mind minute moment myself neither nevermind none nope nor nothing nvm off only rather till tomorrow unless until waiting holding hanging pausing stopped canceled reverting aborted halt freeze delay postponed defer undo skipping closing dropping scrap scratch forget forgot withdraw withdrew revoked disregard ignore draft rollback rethink reconsider redesign rework broken blocked wrong mistake doubt unsure";
+	test.each(HOLDS.split(" "))("the word %p ends the grant", (word) => {
+		expect(numbers(nextLasting(HELD, say(`so ${word} ok`)))).toEqual([]);
+	});
+
 	test.each([
 		"I will merge #12 by hand. merge #13 when green",
 		"close #12 and merge #13 when green",
