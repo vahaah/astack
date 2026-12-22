@@ -214,6 +214,19 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["merge #12 and #13. #13 is not ready", { kind: "prs", numbers: [12] }],
 	["I approved the design. Merge #12.", { kind: "prs", numbers: [12] }],
 	[
+		"Merge 12 and 13. Wait on 13 tests are failing",
+		{ kind: "prs", numbers: [12] },
+	],
+	[
+		"Merge 12 and 13. Skip 13 tests are failing",
+		{ kind: "prs", numbers: [12] },
+	],
+	[
+		"Merge 12 and 13. Don't merge 13 tests are failing",
+		{ kind: "prs", numbers: [12] },
+	],
+	["Merge 12 and 13. 13 checks are not green", { kind: "prs", numbers: [12] }],
+	[
 		"Merge #12. All 12 tests pass with no failures.",
 		{ kind: "prs", numbers: [12] },
 	],
@@ -390,6 +403,7 @@ describe("the merge grant in a human prompt", () => {
 		"Merge #12. Do it when the owner says.",
 		"Merge #12. Actually wait",
 		"Merge #12. Wait 5 minutes for my approval",
+		"Merge #12. Wait 12 minutes for my approval",
 		"Merge #12. You must wait for my approval.",
 		"Merge #12. I'm going to review it first",
 		"Merge #12. First let me check it",

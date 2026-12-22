@@ -181,11 +181,21 @@ function prNumbers(tokens: readonly string[], plainOrder: boolean): number[] {
 
 const HELD_NUMBER = new Set([...NEGATIONS, "except", "hold", "skip", "wait"]);
 
+const REPORTS_ABSENCE = new Set(["no", "without"]);
+
 function refusedNumbers(clause: Clause): number[] {
 	const { tokens } = clause;
-	return tokens.some((token) => HELD_NUMBER.has(token)) || holdsTheMerge(clause)
-		? tokens.flatMap((token, at) => prNumber(token, tokens[at + 1]) ?? [])
-		: [];
+	const held = tokens.filter((token) => HELD_NUMBER.has(token));
+	const holds = holdsTheMerge(clause);
+	if (held.length === 0 && !holds) return [];
+	const reportsStatus =
+		!holds &&
+		held.every((token) => REPORTS_ABSENCE.has(token)) &&
+		!tokens.some((token) => MERGE_WORD.test(token));
+	return tokens.flatMap(
+		(token, at) =>
+			prNumber(token, reportsStatus ? tokens[at + 1] : undefined) ?? [],
+	);
 }
 
 function withoutRefused(
