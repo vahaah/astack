@@ -145,11 +145,11 @@ The guard also reads the items of each array as one path, and a method after `-X
 A method in a longer text counts only in upper case, so the word post in a note is not a method.
 A value that is only a method counts in each case.
 
-> Amended 2026-12-22: The guard walks an MCP input once, with no recursion, so its work grows linearly with the input. It joins the strings of the outermost array as one path, which also holds the path of each array inside it. Before this change, 30 nested arrays made the guard run out of memory and the merge passed.
+> Amended 2026-12-22: The guard walks an MCP input once, with no recursion, so its work grows linearly with the input. It joins the strings of the outermost array as one path.
 
-> Amended 2026-12-22: An MCP input that names `gh` and holds a step that the guard cannot read gets a deny, because a shell can run it. A closed list of text tools is the exception. It holds a delegated task, a thread message, a comment, an issue and a document. There, a brief or a ticket with a variable at the start of a line passes, when the input has no script key such as `command`, `script`, `args`, `code` or `input`. An unknown tool can type into a terminal or start a process, so it keeps the deny. A readable `gh pr merge`, a merge mutation and a merge path with a write method still get a deny in a text tool, because a delegated task can carry a merge order. The CoCode `send_to_user` tool starts no work, so a `gh pr merge` command in it passes and the owner can copy it. In that list, a step whose text holds `pr merge` keeps the deny. The message to the owner is the one exception.
+> Amended 2026-12-22: An MCP input that names `gh` and holds a step that the guard cannot read gets a deny. A closed list of text tools is the exception: a delegated task, a thread message, a comment, an issue and a document. Their input must have no script key, such as `command` or `args`. In that list, a readable merge and a step whose text holds `pr merge` keep the deny, because a task can carry a merge order. The CoCode `send_to_user` tool starts no work, so a `gh pr merge` command in it passes.
 
-> Amended 2026-12-22: A `gh api` write passes with a variable when one static endpoint is its only positional word. The endpoint holds only plain path characters and the placeholders `{owner}` and `{repo}`. `{branch}` keeps the deny, because a branch can have the name merge. It holds no `merg` text, no `..` and no empty segment, and it is not `graphql`. Each variable is then a separate value of `--input`, `--field`, `--raw-field` or `--jq`, or of a short form, and it cannot split. An unquoted variable keeps the deny, because a split can bring a second endpoint and a method. An unquoted glob in a word keeps the deny with its own message, because the shell can expand it.
+> Amended 2026-12-22: A `gh api` write passes with a variable when one static endpoint is its only positional word. The endpoint holds only plain path characters, `{owner}` and `{repo}`. `{branch}` keeps the deny, because a branch can have the name merge. The endpoint is no merge path and no `graphql` call. Each variable is one quoted value of `--input`, `-f`, `-F` or `--jq`.
 
 ### D5. An error of the merge guard on a merge gives a deny
 
@@ -157,7 +157,7 @@ A handler can name a failure verdict, and the dispatcher uses it when the handle
 When the merge guard throws, it denies each MCP merge call and each merge command that its shell parse finds. The deny names the error.
 Each other handler still fails open.
 
-> Amended 2026-12-22: The failure verdict of a guard can throw too, for example on text that nests too deep to parse. The dispatcher then denies the call, names the guard and the error, and keeps the verdicts of the other handlers. Before this change, one such error replaced each verdict with an allow. A quality check still fails open, and so does a handler with no failure verdict.
+> Amended 2026-12-22: The failure verdict of a guard can throw too. The dispatcher then denies the call, names the guard and the error, and keeps the verdicts of the other handlers. A quality check still fails open, and so does a handler with no failure verdict.
 
 ### D6. The merge guard guards against mistakes
 
@@ -165,7 +165,7 @@ The merge guard stops an agent that merges by mistake.
 It is not a security boundary against a hostile agent, which can write the grant file or call the REST API with its own tool.
 Branch protection and required reviews are the control for a hostile agent.
 
-> Amended 2026-12-22: A step whose program a variable gives is a possible merge when a merge word can reach it. Each word, substitution, redirect target and heredoc body of each step can reach it, because a folder name, a file name and `$PWD` also hand a word on. The subcommand word of `git merge-base` is the one exception. A printed word counts, because `exec`, an open descriptor or the command text can hand it on. A command that reads a variable of the shell itself, such as `$_` or `$PWD`, or that holds `!`, counts in full. So does a command with `$0`, `$$`, `case`, `coproc`, `repeat` or `time`, because the parse hides a word there. A comment does not count, and neither does a longer file name of the hidden program itself, such as `red-merge.sh`. Limit: a hidden step that reads its own command through `fc`, `history` or `ps` can still get a word of a comment. An assignment with a glob still counts, and so does `gh` or `pr merge` in any place of a command that holds a merge word. `eval`, `source` and a shell with an unreadable script keep the search of the full text.
+> Amended 2026-12-22: A step whose program a variable gives is a possible merge when a merge word can reach it. Each word, substitution, redirect target and heredoc body of each step can reach it. The subcommand word of `git merge-base` is the one exception. A comment does not count, and neither does a longer file name of the hidden program itself, such as `red-merge.sh`. A command counts in full when it reads a variable of the shell itself, or holds `!`, `case`, `coproc`, `repeat` or `time`. Limit: a hidden step that reads its own command through `fc`, `history` or `ps` can still get a word of a comment.
 
 ### D7. A turn grant stays until the next prompt of a person
 
