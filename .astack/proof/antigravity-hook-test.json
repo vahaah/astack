@@ -1,35 +1,35 @@
 {
 	"version": 1,
-	"change": "release-0.6.4",
-	"base": "938858601287aeb289df836149ba9521c9e426dc",
+	"change": "antigravity-hook-test",
+	"base": "96f3d3505bdefb34109431370aaef68da031b6c0",
 	"scope": [
 		{
-			"path": "CHANGELOG.md",
-			"obligation": "SG-preserve"
+			"path": ".astack/proof/antigravity-hook-test.json",
+			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": "docs/adr/0013-astack-keeps-a-part-only-on-measured-use.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/plans/**",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "marketplace/plugins/astack/.claude-plugin/plugin.json",
-			"obligation": "CLI-VERSION"
-		},
-		{
-			"path": "package.json",
-			"obligation": "CLI-VERSION"
-		},
-		{
-			"path": ".astack/**",
+			"path": ".astack/proof/release-0.6.4.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
 			"path": "dist/**",
 			"obligation": "SG-generated"
+		},
+		{
+			"path": "docs/plans/review-roadmap/index.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/reference/antigravity-hooks.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/control-ui/scripts/pty_session.py",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/pty-session.test.ts",
+			"obligation": "SG-preserve"
 		}
 	],
 	"domain": {
@@ -66,12 +66,7 @@
 		],
 		"controls": {
 			"matrix": ".astack/proof-coverage.json",
-			"criteria": [
-				"CLI-VERSION",
-				"CP-manifest-held",
-				"SG-preserve",
-				"SG-generated"
-			]
+			"criteria": ["CP-manifest-held", "SG-preserve", "SG-generated"]
 		}
 	},
 	"category": {
@@ -118,15 +113,15 @@
 			"Only R4 runs TLC. The manifest model runs first, then each model that a path or a tla law selects.",
 			"The proof.minRung floor only raises the rung."
 		],
-		"deletionTest": "This change adds no code. Without the version step, the plugin and the CLI report 0.6.3 for a tree with new skill text, and the release check rejects a v0.6.4 tag, because the tag must match the package version.",
+		"deletionTest": "Without the script change, a fast program in a PTY session reads the size 0 0. Without the page, the next build repeats the Antigravity tests.",
 		"alternatives": [
 			{
-				"name": "Release the changes as 0.7.0",
-				"rejectedBecause": "The owner named 0.6.4, and the release removes no command."
+				"name": "Give the size test a longer time limit",
+				"rejectedBecause": "The test hangs on a wrong size, so more time does not help."
 			},
 			{
-				"name": "Keep the word goal of 98,100",
-				"rejectedBecause": "The owner accepted 101,555 words, the count of today, on 2026-12-22."
+				"name": "Build all Antigravity hooks now",
+				"rejectedBecause": "The owner asked for one test before a full build."
 			}
 		],
 		"relation": [
@@ -139,7 +134,7 @@
 			}
 		],
 		"omitted": [
-			"The release version and the changelog have no model state. The cli-version controls and review examine them.",
+			"The terminal size of a PTY session has no model state. A test with a slow parent examines it.",
 			"The model takes the glob match and the registry parse as true observations. The rl-rung control examines them."
 		]
 	},
@@ -179,9 +174,8 @@
 		}
 	},
 	"limits": [
-		"The rung of this change is R1, so no TLC run checks it. The finite model and its claims stay as the last R4 run left them.",
-		"The model does not check the words of the changelog. Review examines them.",
-		"The tag v0.6.4 is signed on the release machine after the merge. The release workflow verifies that signature, and this proof does not.",
+		"The rung of this change starts no TLC run. The finite model and its claims stay as the last R4 run left them.",
+		"The Antigravity facts come from two live sessions of agy 1.6.2. No test in this repo repeats them.",
 		"Exact-head CI, review, Shipping and every ordinary gate stay required."
 	]
 }

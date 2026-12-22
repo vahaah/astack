@@ -123,6 +123,32 @@ describe("pty_session.py", () => {
 		).toBe(0);
 	});
 
+	test("the program reads the given size also when the parent is slow after the fork", () => {
+		const dir = mkdtempSync(join(tmpdir(), "pty-session-"));
+		const slowParent = [
+			"import pty, runpy, sys, time",
+			"fork = pty.fork",
+			"def slow():",
+			"    pid, master = fork()",
+			"    if pid: time.sleep(0.3)",
+			"    return pid, master",
+			"pty.fork = slow",
+			"sys.argv = sys.argv[1:]",
+			"runpy.run_path(sys.argv[0], run_name='__main__')",
+		].join("\n");
+		const size = ["--rows", "30", "--cols", "100"];
+		const result = Bun.spawnSync(
+			[
+				...["python3", "-c", slowParent, script, "start", "--dir", dir],
+				...[...size, "--", "stty", "size"],
+			],
+			{ stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+		);
+		const output = readFileSync(join(dir, "output.log"), "utf8");
+		rmSync(dir, { recursive: true, force: true });
+		expect([result.exitCode, output]).toEqual([0, "30 100\r\n"]);
+	});
+
 	test("stop ends a session that ignores its input", async () => {
 		const { dir, process } = start(["sleep", "60"]);
 		expect(run("send", "--dir", dir, "--text", "").code).toBe(0);
