@@ -20,6 +20,14 @@
 			"obligation": "HR-tracker-write"
 		},
 		{
+			"path": "src/astack/hook/handlers/pr-body.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
+			"path": "tests/astack/pr-body.test.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
 			"path": "tests/astack/mcp-text.test.ts",
 			"obligation": "HR-tracker-write"
 		},
@@ -86,7 +94,12 @@
 		],
 		"controls": {
 			"matrix": ".astack/proof-coverage.json",
-			"criteria": ["HR-tracker-write", "CP-manifest-held", "SG-generated"]
+			"criteria": [
+				"HR-tracker-write",
+				"HR-host-pr",
+				"CP-manifest-held",
+				"SG-generated"
+			]
 		}
 	},
 	"category": {
@@ -107,6 +120,20 @@
 					"path": "src/astack/mcp-tool.ts",
 					"symbol": "LinearWrite"
 				}
+			},
+			{
+				"name": "ToolName",
+				"link": {
+					"path": "src/astack/hook/events.ts",
+					"symbol": "EventOf"
+				}
+			},
+			{
+				"name": "PrAction",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "PrAction"
+				}
 			}
 		],
 		"arrows": [
@@ -117,6 +144,16 @@
 				"link": {
 					"path": "src/astack/mcp-tool.ts",
 					"symbol": "linearWrite"
+				},
+				"effects": []
+			},
+			{
+				"name": "prAction",
+				"from": "ToolName",
+				"to": "PrAction",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "prAction"
 				},
 				"effects": []
 			}
@@ -131,7 +168,8 @@
 		"callersKnow": [
 			"A tool that is no tracker write gives undefined, and the hook then passes it.",
 			"The update flag selects advice, and its absence selects a deny.",
-			"The body is raw text, and each caller decides what a blank body means."
+			"The body is raw text, and each caller decides what a blank body means.",
+			"A PR action is create or update. Only the GitHub servers and the cocode server give one."
 		],
 		"deletionTest": "Without the shared reader, the STE target and the ticket handler each hold a name pattern. A rename of the tracker tools then turns both checks off.",
 		"alternatives": [

@@ -1210,6 +1210,10 @@
 			]
 		},
 		{
+			"criterion": "HR-host-pr",
+			"controls": ["host-pr-text", "host-pr-body"]
+		},
+		{
 			"criterion": "HR-pr-length",
 			"controls": ["pr-length-tables"]
 		},

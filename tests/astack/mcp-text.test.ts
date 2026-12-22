@@ -112,6 +112,27 @@ describe("a Linear write tool", () => {
 	});
 });
 
+describe("an MCP PR tool", () => {
+	test.each([
+		["plugin_github_github", "create_pull_request"],
+		["plugin_github_github", "update_pull_request"],
+		["cocode", "pull_request_create"],
+		["cocode", "pull_request_update"],
+	])(
+		"[control:host-pr-text] %s %s gives its title and body to the STE check at deny",
+		(server, tool) => {
+			expect(checked(server, tool, { title: "Export", body: TEXT })).toEqual([
+				["the title of this PR body", "Export", "deny"],
+				["this PR body", TEXT, "deny"],
+			]);
+		},
+	);
+
+	test("a read tool of the host gets no check", () => {
+		expect(checked("cocode", "pull_request_read", { body: TEXT })).toEqual([]);
+	});
+});
+
 describe("the headings of a Linear issue", () => {
 	test.each(["create_issue", "CreateIssue"])(
 		"[control:tracker-write-headings] %s with no headings is denied, and a complete issue passes",

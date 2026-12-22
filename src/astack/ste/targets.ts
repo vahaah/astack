@@ -5,6 +5,7 @@ import {
 	fieldsOf,
 	type LinearWrite,
 	linearWrite,
+	prAction,
 } from "../mcp-tool.ts";
 import type { ShellStep, Word } from "../shell.ts";
 import type { LineRange } from "./check.ts";
@@ -250,9 +251,6 @@ function githubTargets(tool: string, input: Fields): readonly Target[] {
 				undefined,
 				body,
 			);
-		case "create_pull_request":
-		case "update_pull_request":
-			return fieldTargets("this PR body", "pr", "deny", title, body);
 		case "pull_request_review_write":
 		case "create_pull_request_review":
 		case "add_comment_to_pending_review":
@@ -270,6 +268,15 @@ export function mcpTargets(
 ): readonly Target[] {
 	const linear = linearWrite(server, tool, input);
 	if (linear) return linearTargets(linear);
-	if (/github/i.test(server)) return githubTargets(tool, fieldsOf(input));
+	const fields = fieldsOf(input);
+	if (prAction(server, tool) !== undefined)
+		return fieldTargets(
+			"this PR body",
+			"pr",
+			"deny",
+			text(fields.title),
+			text(fields.body),
+		);
+	if (/github/i.test(server)) return githubTargets(tool, fields);
 	return [];
 }

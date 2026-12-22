@@ -61,3 +61,19 @@ export function linearWrite(
 			writtenText(fields.content),
 	};
 }
+
+export type PrAction = "create" | "update";
+
+export function prAction(server: string, tool: string): PrAction | undefined {
+	const github = /github/i.test(server);
+	const host = server === "cocode";
+	if (
+		(github && tool === "create_pull_request") ||
+		(host && tool === "pull_request_create")
+	)
+		return "create";
+	return (github && tool === "update_pull_request") ||
+		(host && tool === "pull_request_update")
+		? "update"
+		: undefined;
+}

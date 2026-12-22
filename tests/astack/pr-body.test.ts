@@ -105,8 +105,13 @@ describe("closing words", () => {
 	});
 });
 
-describe("the GitHub MCP PR tools", () => {
-	function mcp(tool: string, input: unknown, cwd: string): Verdict {
+describe("the MCP PR tools of GitHub and the host", () => {
+	function mcp(
+		tool: string,
+		input: unknown,
+		cwd: string,
+		server = "plugin_github_github",
+	): Verdict {
 		const context: Context = {
 			tool: "claude-code",
 			event: "PreToolUse",
@@ -116,10 +121,7 @@ describe("the GitHub MCP PR tools", () => {
 			today: "2026-10-16",
 			ports: processPorts(),
 		};
-		return handler.run(
-			{ kind: "mcp", server: "plugin_github_github", tool, input },
-			context,
-		);
+		return handler.run({ kind: "mcp", server, tool, input }, context);
 	}
 
 	test("create_pull_request gets the link and heading rules of the repo", () => {
@@ -162,6 +164,40 @@ describe("the GitHub MCP PR tools", () => {
 			strict,
 		);
 		expect(foreign.kind).toBe("note");
+	});
+
+	test("[control:host-pr-body] the host create gets the link and heading rules of the repo, and a complete body passes", () => {
+		const create = (body: string) =>
+			mcp(
+				"pull_request_create",
+				{ title: "Speed up the page", body, base: "main", draft: true },
+				strict,
+				"cocode",
+			);
+		const text = reason(create("## Why\n\nThe page is slow. Closes ABC-12."));
+		expect(text).toContain('must be "Part of <key>"');
+		expect(text).toContain('"Closes ABC-12"');
+		expect(text).toContain("is missing");
+		expect(create(`Part of ABC-12\n\n${HEADINGS}`)).toEqual({ kind: "allow" });
+	});
+
+	test("the host update denies a closing word, needs no headings and skips the Part of line for another repo", () => {
+		const update = (input: object) =>
+			mcp("pull_request_update", { number: 12, ...input }, strict, "cocode");
+		expect(reason(update({ body: "Fixes #40" }))).toContain('"Fixes #40"');
+		expect(update({ body: "Part of ABC-12\n\nA note." })).toEqual({
+			kind: "allow",
+		});
+		expect(update({ body: "A note.", repository: "o/r" })).toEqual({
+			kind: "allow",
+		});
+		expect(update({ ready: true })).toEqual({ kind: "allow" });
+	});
+
+	test("the same tool name on another server gets no check", () => {
+		expect(
+			mcp("pull_request_create", { title: "t", body: "x" }, strict, "other"),
+		).toEqual({ kind: "allow" });
 	});
 });
 
