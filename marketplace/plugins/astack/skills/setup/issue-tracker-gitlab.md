@@ -13,7 +13,7 @@ Inside a clone, `glab` identifies it automatically.
 - Post a comment with `glab issue note <number> --message "..."`. GitLab calls comments notes.
 - Add labels with `glab issue update <number> --label "..."`. Remove them with `--unlabel "..."`. Separate multiple labels with commas or repeat the flag.
 - Close an issue with `glab issue close <number>`. That command accepts no closing comment. Post the reason first with `glab issue note <number> --message "..."`.
-- GitLab calls PRs merge requests. Use commands such as `glab mr create`, `glab mr view` and `glab mr note`. They follow the `gh pr ...` command structure. Replace `pr` with `mr`, `comment` with `note`, and `--body` with `--message`.
+- GitLab calls PRs merge requests. Use commands such as `glab mr create`, `glab mr view` and `glab mr note create`. They follow the `gh pr ...` command structure. Replace `pr` with `mr`, and `comment --body` with `note create --resolvable=false --message`.
 
 ## Merge requests as a triage surface
 
@@ -25,7 +25,7 @@ When enabled, MRs use the same labels and states as issues.
 - Read an MR with `glab mr view <number> --comments`.
 - Read its diff with `glab mr diff <number>`.
 - Discover external MRs with `glab mr list -F json`. Keep only requests whose author is neither a project member nor its owner. Exclude maintainers' ongoing work.
-- Comment with `glab mr note`.
+- Comment with `glab mr note create --resolvable=false`.
 - Add or remove labels with `glab mr update --label` and `--unlabel`.
 - Close with `glab mr close`.
 
@@ -39,10 +39,9 @@ Create a GitLab issue.
 ## When a skill says "fetch the relevant ticket"
 
 Run `glab issue view <number> --comments`.
+Also read the parent spec that the ticket names.
 
 ## Wayfinding operations
-
-`/astack:plan` uses one map issue and child issues for its tickets.
 
 ### Map
 
@@ -82,4 +81,4 @@ Run `glab issue update <n> --assignee @me` as the session's first write.
 
 Post the answer with `glab issue note <n> --message "<answer>"`.
 Then run `glab issue close <n>`.
-Append a short summary and link to the map's Decisions so far.
+Add a short summary and link under the map's `## Decisions so far` heading.

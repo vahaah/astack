@@ -18,9 +18,6 @@ Configure the repo's engineering skills with three kinds of information:
 - The label strings for the five triage roles.
 - The glossary and ADR layout, with rules for reading domain documents.
 
-This skill uses an interview rather than a deterministic script.
-Explore the repo.
-Present the findings.
 Confirm the choices with the user before writing.
 
 ## Process
@@ -33,13 +30,14 @@ Inspect the repo's existing configuration:
 - Read `git remote -v` and `.git/config` to identify the repository host and repo.
 - Inspect root `AGENTS.md` and `CLAUDE.md`. Check for an existing `## Agent skills` section.
 - Inspect root `CONTEXT.md` and `CONTEXT-MAP.md`. A repo that already has `GLOSSARY.md` and `GLOSSARY-MAP.md` instead keeps those names.
+- Use `CONTEXT.md` as the glossary only when it holds domain terms. If it holds agent context, ask for another glossary name. Draft `docs/agents/domain.md` with that name, and set `plan.glossary` in `.astack/profile.json` to it.
 - Inspect `docs/adr/` and `src/*/docs/adr/`.
 - Inspect `docs/agents/` for earlier setup output.
 - Inspect `.scratch/` for an existing local Markdown tracker convention.
-- Check for monorepo evidence. Examples are `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or populated `packages/*` folders with their own `src/`.
+- Look for bounded contexts. Two parts of the repo are separate contexts when one word correctly means different things in them.
 
-Monorepo evidence must identify a substantial multi-package repo.
-Without it, use one context.
+Count contexts, not packages.
+Without such a word, use one context.
 
 ### 2. Present findings and ask
 
@@ -49,14 +47,11 @@ Wait for one answer before the next section.
 Start each section with your recommendation.
 Add a one-line explanation only when a choice needs one.
 Skip choices that the inspection has already settled.
-Skip the Section C question when no monorepo evidence exists.
+Skip the Section C question for one context.
 
 #### Section A: Issue tracker
 
-The tracker is where this repo records work.
 `/astack-plan` and `astack-write-ticket` read and write this tracker.
-They need its commands or workflow.
-For example, they can call `gh issue create` or write files under `.scratch/`.
 Ask the user to choose where they actually track this repo's work.
 
 Recommend GitHub when a remote points there.
@@ -90,9 +85,9 @@ An existing label such as `bug:triage` can replace `needs-triage` without creati
 
 #### Section C: Domain docs
 
-Use one root `CONTEXT.md` and `docs/adr/` by default.
+Use one root glossary and `docs/adr/` by default.
 Write that choice without asking.
-Offer multiple contexts only when the inspection found monorepo evidence.
+Offer multiple contexts only when the inspection found more than one.
 That layout uses a root `CONTEXT-MAP.md` with links to per-context `CONTEXT.md` files.
 Confirm the layout when you offer that choice.
 
@@ -114,8 +109,7 @@ Select the instruction file with these rules:
 - Otherwise edit an existing `AGENTS.md`.
 - If neither exists, ask which file to create.
 
-When one instruction file exists, edit that file.
-Never create the other one.
+Never create a second one.
 Update an existing `## Agent skills` block in place.
 Preserve user edits in the surrounding sections.
 
@@ -156,6 +150,6 @@ For another tracker, write `docs/agents/issue-tracker.md` from the user's workfl
 
 ### 5. Done
 
-Report completion and which engineering skills read the new files.
+Report completion.
 Explain that the user can edit `docs/agents/*.md` directly.
 Run setup again only to switch trackers or start over.

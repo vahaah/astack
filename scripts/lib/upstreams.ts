@@ -58,6 +58,78 @@ export const UPSTREAMS = {
 				path: "pstack/skills/architect",
 				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
 			},
+			{
+				path: "pstack/skills/ketchup",
+				commit: "16541c6bc1ed6c8d808b2f78a33364003e82b967",
+			},
+			{
+				path: "pstack/skills/maintain-formal-verification-skill",
+				commit: "7b353f78f6ec193bdbe48ed8059444eb09b6878e",
+			},
+			{
+				path: "pstack/skills/sharpen",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/agents/comment-sicko.md",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/skills/arena",
+				commit: "ab1f702ce8e8b6557edb56b09f52cde8bfb83f17",
+			},
+			{
+				path: "pstack/skills/poteto-mode/playbooks/autopilot-full.md",
+				commit: "ab1f702ce8e8b6557edb56b09f52cde8bfb83f17",
+			},
+			{
+				path: "pstack/skills/poteto-mode/playbooks/hillclimb.md",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/skills/poteto-mode/playbooks/investigation.md",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/skills/poteto-mode/playbooks/refactoring.md",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/skills/setup-pstack",
+				commit: "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+			},
+			{
+				path: "pstack/skills/poteto-mode/worker.md",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/principle-explain-the-number",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/principle-fix-root-causes",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/principle-test-behavior-not-implementation",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/unslop",
+				commit: "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7",
+			},
+			{
+				path: "pstack/skills/reframe",
+				commit: "9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc",
+			},
+			{
+				path: "pstack/skills/no-prose",
+				commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+			},
+			{
+				path: "pstack/skills/poteto-mode/playbooks/eval.md",
+				commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+			},
 		],
 	},
 	"mattpocock-skills": {
@@ -66,6 +138,44 @@ export const UPSTREAMS = {
 		repo: "https://github.com/mattpocock/skills",
 		path: ".",
 		commit: "49dd158d1076134a641b33efb035946536778336",
+		adoptions: [
+			{
+				path: "skills/engineering/domain-modeling",
+				commit: "2b7ab8c9471fad3fca0a9c0c9e1f52153408172b",
+			},
+			{
+				path: "skills/engineering/code-review",
+				commit: "665a2d04a818b88e57e5f535f958794134857c25",
+			},
+			{
+				path: "skills/engineering/implement-spec",
+				commit: "bc50b96f580a93cca116eb00f8ccba17e9c97ab4",
+			},
+			{
+				path: "skills/engineering/implement",
+				commit: "f56ededbf47d58775d2f18985744a6b0b7b06cb9",
+			},
+			{
+				path: "skills/productivity/handoff",
+				commit: "4536c43243015826ff5a107fa6379f3f2419ae6c",
+			},
+			{
+				path: "skills/productivity/grilling",
+				commit: "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+			},
+			{
+				path: "skills/engineering/tdd",
+				commit: "5bcbabacf49c8158152a05ce361e0b5b846dd888",
+			},
+			{
+				path: "skills/engineering/wayfinder",
+				commit: "61703f8f71d668e40369940cc95e0d758d02e67b",
+			},
+			{
+				path: "skills/engineering/setup-matt-pocock-skills",
+				commit: "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+			},
+		],
 	},
 	"cursor-team-kit": {
 		label: "cursor-team-kit",
@@ -100,6 +210,18 @@ export const UPSTREAMS = {
 			{
 				path: "skills/leaving-pr-comments",
 				commit: "680a65b151827c0844366a1aa03ef419d977dacf",
+			},
+			{
+				path: "skills/babysit-pr",
+				commit: "b4260d887cf22bd26617cdf86847138577d46414",
+			},
+			{
+				path: "skills/sol-loop",
+				commit: "1a1d7b076a633d31a33b2f3b984b7f9a9351246d",
+			},
+			{
+				path: "skills/full-send",
+				commit: "1a1d7b076a633d31a33b2f3b984b7f9a9351246d",
 			},
 		],
 	},

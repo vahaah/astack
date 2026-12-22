@@ -39,6 +39,7 @@
 		"tests/astack/governing-authority.test.ts",
 		"tests/astack/cocode-merge.test.ts",
 		"tests/astack/lasting-grant.test.ts",
+		"tests/upstream-adoptions.test.ts",
 		"tests/astack/merge-guard.test.ts",
 		"tests/astack/ste.test.ts",
 		"tests/astack/doctor.test.ts",
@@ -980,6 +981,15 @@
 		{
 			"criterion": "FORK-LINK",
 			"controls": ["fork-link"]
+		},
+		{
+			"criterion": "UP-recipes",
+			"controls": [
+				"gh-close-reason",
+				"review-worktree",
+				"pushback-watcher",
+				"final-pr-body"
+			]
 		},
 		{
 			"criterion": "DR-plan-rules",

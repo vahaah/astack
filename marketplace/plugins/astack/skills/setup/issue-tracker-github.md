@@ -16,7 +16,7 @@ If it does not print the repo of `origin`, add `--repo <owner>/<name>` of `origi
 - If sub-issues are unavailable, start the child body with `Part of #<parent>`.
 - Comment with `gh issue comment <number> --body "..."`.
 - Add a label with `gh issue edit <number> --add-label "..."`. Remove it with `--remove-label "..."`.
-- Close an issue with `gh issue close <number> --comment "..."`.
+- To close an issue, post the reason with `gh issue comment <number> --body "..."` first. Then run `gh issue close <number>`.
 
 Use the ticket headings from `astack:write-ticket`:
 `## Problem`, `## Outcome`, `## Acceptance criteria`, `## Scope` and `## Verification`.
@@ -57,10 +57,9 @@ Create a GitHub issue.
 ## When a skill says "fetch the relevant ticket"
 
 Use the issue-reading command under Conventions.
+Also read the parent spec that the ticket names.
 
 ## Wayfinding operations
-
-`/astack:plan` uses one map issue and child issues for its tickets.
 
 ### Map
 
@@ -81,15 +80,13 @@ Use GitHub's native issue dependencies as the canonical representation visible i
 Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`.
 Get the numeric database ID with `gh api repos/<owner>/<repo>/issues/<n> --jq .id`.
 Use neither the `#number` nor `node_id` as `<blocker-db-id>`.
-`issue_dependencies_summary.blocked_by` counts open blockers and supplies the current gate.
 If dependencies are unavailable, start the body with `Blocked by: #<n>, #<n>`.
 A ticket becomes unblocked when every blocker is closed.
 
 ### Frontier query
 
-List the map's open children with `gh issue list --state open`, scoped to its sub-issues or task list.
-Exclude assigned children.
-Exclude a child with `issue_dependencies_summary.blocked_by > 0`.
+List the open, unassigned and unblocked sub-issues in map order with `gh api --paginate 'repos/{owner}/{repo}/issues/<map>/sub_issues' --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and (.issue_dependencies_summary.blocked_by // 0) == 0) | {number, title, labels: [.labels[].name]}'`.
+Without sub-issues, read the task list and exclude closed, assigned or blocked children.
 For a fallback body relation, exclude a child while any issue in its `Blocked by` line remains open.
 Choose the first eligible ticket in map order.
 
@@ -101,4 +98,4 @@ Run `gh issue edit <n> --add-assignee @me` as the session's first write.
 
 Post the answer with `gh issue comment <n> --body "<answer>"`.
 Then run `gh issue close <n>`.
-Append a short summary and link to the map's Decisions so far.
+Add a short summary and link under the map's `## Decisions so far` heading.

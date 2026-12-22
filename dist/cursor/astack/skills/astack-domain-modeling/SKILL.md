@@ -8,8 +8,6 @@ description: "Build a project domain model. Use when you discuss terminology, ch
 Build the domain model during design work.
 A code plan names its context, caps, steps and laws in one `domain` block, which a ChangeProof cites with `domain.plan`.
 The contexts card maps each context to its code globs.
-Challenge unclear terms.
-Test relationships with concrete edge cases.
 Record each resolved term and qualifying decision when the discussion settles it.
 Reading an existing glossary for vocabulary does not require this skill.
 
@@ -47,7 +45,7 @@ The map links each context to its files:
 Create `docs/adr/` when the first decision needs an ADR.
 Do not create empty files in advance.
 
-Use `CONTEXT.md` for the glossary.
+Use `CONTEXT.md` for the glossary, or the name that `docs/agents/domain.md` gives.
 If the repo already has a `GLOSSARY.md` and no `CONTEXT.md`, keep `GLOSSARY.md`. In that case, use `GLOSSARY-MAP.md` wherever this skill names `CONTEXT-MAP.md`.
 
 ## During the session
@@ -79,7 +77,6 @@ For example, "The code cancels whole Orders. Does the model also permit partial 
 
 Update `CONTEXT.md` as soon as a term is resolved.
 Use [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
-Do not collect resolved terms for a later batch.
 
 Keep `CONTEXT.md` as a glossary with its contexts card.
 Exclude specifications, scratch notes and implementation decisions.

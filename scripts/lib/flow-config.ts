@@ -88,7 +88,7 @@ function linearTracker(
 		"",
 		'## When a skill says "fetch the relevant ticket"',
 		"",
-		`Read it as in "Read an issue". Accept a key such as \`${team}-123\` or a Linear URL.`,
+		`Read it as in "Read an issue". Accept a key such as \`${team}-123\` or a Linear URL. Also read the parent spec that the ticket names.`,
 		"",
 		"## Wayfinding operations",
 		"",
@@ -101,6 +101,9 @@ function linearTracker(
 	);
 }
 
+const frontierQuery =
+	"`gh api --paginate 'repos/{owner}/{repo}/issues/<map>/sub_issues' --jq '.[] | select(.state == \"open\" and (.assignees | length) == 0 and (.issue_dependencies_summary.blocked_by // 0) == 0) | {number, title, labels: [.labels[].name]}'`";
+
 function githubTracker(
 	tracker: Extract<TrackerConfig, { kind: "github" }>,
 ): string {
@@ -108,7 +111,7 @@ function githubTracker(
 	return lines(
 		"# Issue tracker: GitHub",
 		"",
-		"Issues and specs live as GitHub issues in this repo. Use the `gh` CLI. Run `gh repo set-default --view` before the first `gh` command. If it does not print the repo of `origin`, add `--repo <owner>/<name>` of `origin` to each `gh` command.",
+		"Issues and specs live as GitHub issues in this repo. Use the `gh` CLI. Run `gh repo set-default --view` before the first `gh` command. If it does not print the repo of `origin`, add `--repo <owner>/<name>` of `origin` to each `gh` command except `gh api`. `gh api` paths take that name for `{owner}/{repo}`.",
 		"",
 		"## Conventions",
 		"",
@@ -118,7 +121,7 @@ function githubTracker(
 		"- Make a sub-issue: `gh issue create --parent <parent>`, or `gh issue edit <child> --parent <parent>` afterwards.",
 		"- Comment: `gh issue comment <number> --body-file <file>`.",
 		"- Apply or remove labels: `gh issue edit <number> --add-label <label>` or `--remove-label <label>`.",
-		"- Close: `gh issue close <number> --comment <reason>`.",
+		"- Close: `gh issue comment <number> --body-file <file>` with the reason, then `gh issue close <number>`.",
 		"- Blocking: `gh issue create --blocked-by <numbers>`, or `gh issue edit <number> --add-blocked-by <numbers>`. These are native issue dependencies.",
 		"",
 		...prSection("#123", tracker.requirePartOf),
@@ -129,24 +132,22 @@ function githubTracker(
 		"",
 		'## When a skill says "fetch the relevant ticket"',
 		"",
-		'Read it as in "Read an issue". Accept `#123` or an issue URL.',
+		'Read it as in "Read an issue". Accept `#123` or an issue URL. Also read the parent spec that the ticket names.',
 		"",
 		"## Wayfinding operations",
 		"",
 		"- Map: one issue labelled `wayfinder:map`, in the wayfinder map template.",
 		"- Child ticket: a sub-issue of the map with one `wayfinder:<type>` label. Once claimed, the ticket is assigned to the driving developer.",
 		"- Blocking: native dependencies, as above. A ticket is unblocked when every issue in its `blockedBy` is closed.",
-		`- Frontier query: \`gh issue view <map> --json subIssues\`, keep the open children, then drop any with an assignee${
-			skipped === undefined
-				? " or an open issue in `blockedBy`"
-				: `, an open issue in \`blockedBy\`, or ${skipped}`
-		}. First in map order wins.`,
+		`- Frontier query: ${frontierQuery}. It lists the open, unassigned and unblocked children in map order.${
+			skipped === undefined ? "" : ` Skip a child with ${skipped}.`
+		} The first one wins.`,
 		`- Claim: \`gh issue edit <number> --add-assignee @me\`, as the session's first write.${
 			tracker.researchClaimComment === undefined
 				? ""
 				: ` On a \`wayfinder:research\` ticket, then post the comment \`${tracker.researchClaimComment}\` with \`gh issue comment <number>\`.`
 		}`,
-		"- Resolve: `gh issue comment <number>` with the answer, `gh issue close <number>`, then add a one-line pointer to the map's Decisions so far.",
+		"- Resolve: `gh issue comment <number>` with the answer, `gh issue close <number>`, then add a one-line pointer under the map's `## Decisions so far` heading.",
 		...otherClaimsSection(tracker.otherClaims ?? [], skipped),
 	);
 }
@@ -198,7 +199,7 @@ function localTracker(
 		"",
 		'## When a skill says "fetch the relevant ticket"',
 		"",
-		"Read the file at the path or number the user gives.",
+		"Read the file at the path or number the user gives. Also read the `spec.md` of its feature.",
 		"",
 		"## Wayfinding operations",
 		"",
@@ -207,7 +208,7 @@ function localTracker(
 		"- Blocking: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file it lists is `resolved`.",
 		"- Frontier query: the open, unblocked, unclaimed files in `issues/`. The lowest number wins.",
 		"- Claim: set `Status: claimed` and save before any other work.",
-		"- Resolve: append the answer under `## Answer`, set `Status: resolved`, then add a one-line pointer to the map's Decisions so far.",
+		"- Resolve: append the answer under `## Answer`, set `Status: resolved`, then add a one-line pointer under the map's `## Decisions so far` heading.",
 	);
 }
 

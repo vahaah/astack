@@ -7,7 +7,6 @@ disable-model-invocation: true
 # Full stop
 
 Do the work of `astack:full-send`, but stop with the PR ready for the owner to merge.
-Never merge it.
 
 Read `astack:full-send` by path with `astack skill-path astack:full-send`.
 Follow its steps, its proof rules, its review and its babysit.
@@ -15,7 +14,6 @@ The rules below win over it.
 
 A "full stop" request is the permission for that work and for the test methods of the proof. That holds also when a project rule says to ask first.
 The merge grant of full-send does not apply.
-The astack merge guard never reads "full stop" as a merge grant.
 
 Start only on `/astack:full-stop` or on a prompt whose only instruction is "full stop".
 When the prompt also says "stop" or "pause", follow the Pause safely playbook of `astack:mode` instead.
@@ -46,8 +44,8 @@ After a hand-off, the next prompt of the owner can push back on the open PR.
 4. When the draft step fails, warn the owner that the PR can still merge.
 5. Keep the PR a draft while you iterate, and when you hand back with an open question.
 6. In the pushback turn, the merge guard holds no full-stop record, so it does not block a merge. Never run `gh pr merge` in this turn, other than with `--disable-auto`.
-7. After you push the fix, start the watcher again. Then stop at the gate.
-8. Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply, so that CI and the bots run on the new head.
+7. After you push the fix, start `astack watch-pr --pr <n> --allow-draft`. Then stop at the gate.
+8. Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply, so that CI and the bots run on the new head. Report each check or bot that skips drafts as not run.
 
 ## Stop at the gate
 

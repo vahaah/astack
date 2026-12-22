@@ -60,7 +60,6 @@ It covers only the tests that this task needs.
 Stay active from step 1 to step 8.
 When you end the turn while checks or bots run, the work stops, because nobody prompts you again.
 Wait with the watcher of "Watcher, limits and scope" in that Babysit playbook, so that a change of the PR wakes you.
-Stop the watcher before you stop short of the merge.
 Keep a decision trail with `references/decision-trail.md` of `astack-mode`. Read it by path.
 
 ## Proof
@@ -70,14 +69,12 @@ Use the most direct proof that the change allows.
 
 - Reproduce the original failure. Apply the fix. Then watch the same reproduction pass.
 - Run the checks that the CI of the repo runs, such as typecheck, lint and tests.
-- When the behavior has no test and the repo has a test setup, add one focused test.
+- Add one focused test only when it guards a realistic regression that types, lint and the current tests miss.
 - That test must fail without the fix.
+- With no such regression or no test setup, put the run output in `## Verification`. Say that you added no test.
 - For UI and runtime behavior, run the app and look at the change. Use `astack-control-ui`, or its `references/cli.md` for a CLI.
 - Green mocked tests do not prove that the user experience works.
 - Attach screenshots to the PR when they help and you can upload them.
-
-When you cannot prove a change, you do not have full confidence.
-Ask the owner.
 
 ## Merge gate
 

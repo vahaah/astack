@@ -31,10 +31,9 @@ Create an issue in team <TEAM> with the convention above.
 
 Read the issue and comments with the convention above.
 Accept a key such as `<TEAM>-123` or a Linear URL.
+Also read the parent spec that the ticket names.
 
 ## Wayfinding operations
-
-`/astack:plan` uses one map issue and child issues for its tickets.
 
 ### Map
 

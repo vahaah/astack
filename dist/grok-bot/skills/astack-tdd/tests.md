@@ -42,7 +42,6 @@ Watch for these patterns:
 - Assertions require call counts or ordering.
 - A refactor breaks a test without a behavior change.
 - The test name describes implementation rather than its result.
-- Verification bypasses the interface.
 
 Compare direct database verification with verification through the public interface:
 

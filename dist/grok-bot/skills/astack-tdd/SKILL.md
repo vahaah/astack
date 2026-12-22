@@ -9,7 +9,6 @@ metadata:
 
 Use the red then green loop to build tests worth keeping.
 Apply every section before and during each cycle.
-These rules define useful tests, their seams, bad patterns and the loop itself.
 
 Before code exploration, read the domain glossary when present.
 Use `CONTEXT.md`, or `GLOSSARY.md` where the repo already uses that name.
@@ -45,6 +44,7 @@ Consult it as a reference rather than run it as a separate work session.
 
 - An implementation-coupled test mocks internal collaborators, calls private methods or verifies through a side channel. Direct database queries can bypass the tested interface. If behavior is unchanged but a refactor breaks the test, inspect that coupling.
 - A tautological assertion computes its expectation the same way as production. Examples include `expect(add(a, b)).toBe(a + b)`, a manually derived equivalent snapshot, or a constant compared with itself. Use an independent known-good literal, worked example or specification as the expected result.
+- Mock drift makes a mock return, raise or write something that the real dependency never does. The test then passes against false behavior. Take mock behavior from a recorded response, the dependency's docs or types, or a contract test.
 - Horizontal slicing writes all tests before all implementation. It commits to imagined structure before feedback from real behavior. Use vertical slices instead. Write one test, implement it, then use that result to choose the next test.
 
 ## Rules of the loop

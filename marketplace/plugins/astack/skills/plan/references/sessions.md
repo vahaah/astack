@@ -36,7 +36,6 @@ astack session checkpoint <plan> [<session>] --summary <file|-> [--steps 3,4 | -
 ```
 
 - `--summary` takes 10 lines or fewer. `--proof` embeds the last 20 lines of the red-green-red log, never its path.
-- Default cadence is per step for 8 steps or fewer and per wave above 8. Chat gets 6 lines or fewer.
 - Open one draft PR at the first checkpoint. Put `Part of <keys>` first for tickets. Post all checkpoints there.
 - Push before posting.
   Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
@@ -61,5 +60,5 @@ astack session resume <plan> [<session>] [--tracker <file|->]
 
 1. Run the whole-work proof from `## Proof` on the session branch.
 2. Move durable facts to ADRs or tests.
-3. Mark the PR ready. The merge needs the grant of the profile or the owner.
+3. Rewrite the PR body for the final state, and keep its `Part of` line. Run `astack check-pr <file>`, then `gh pr edit <n> --body-file <file>`. Mark the PR ready. The merge needs the grant of the profile or the owner.
 4. After each merge except the last, run `/astack:plan <slug>` once for the session boundary in `upkeep.md`.

@@ -54,7 +54,7 @@ Classify each question before asking it:
 - Send an empirical choice to a prototype.
 - Ask the user only for a decision that belongs to them.
 
-Finish when the frontier is empty and every branch has been examined.
+Finish when the frontier is empty, every branch has been examined and every fact has been looked up.
 Leave no assumption unstated.
 Wait for the user's confirmation of shared understanding before acting on the decisions.
 
@@ -62,7 +62,6 @@ Wait for the user's confirmation of shared understanding before acting on the de
 
 Use this mode to refine a plan or design in chat.
 Write no documents during the rounds.
-Continue until the frontier is empty.
 
 ## Grill with docs
 
