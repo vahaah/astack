@@ -225,12 +225,15 @@ function refusedNumbers({ tokens }: Clause): number[] {
 		.flatMap((token) => prNumber(token) ?? []);
 }
 
-function withoutNumbers(
+function withoutRefused(
 	grant: MergeGrant,
-	refused: readonly number[],
+	at: number,
+	lastRefusal: ReadonlyMap<number, number>,
 ): MergeGrant {
 	if (grant.kind !== "prs") return grant;
-	const numbers = grant.numbers.filter((number) => !refused.includes(number));
+	const numbers = grant.numbers.filter(
+		(number) => (lastRefusal.get(number) ?? -1) <= at,
+	);
 	return numbers.length > 0 ? { kind: "prs", numbers } : NO_GRANT;
 }
 
@@ -428,11 +431,17 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 		)
 	)
 		return NO_GRANT;
+	const lastRefusal = new Map(
+		clauses.flatMap((clause, at) =>
+			refusedNumbers(clause).map((number) => [number, at] as const),
+		),
+	);
 	return clauses
-		.map((clause, index) =>
-			withoutNumbers(
+		.map((clause, at) =>
+			withoutRefused(
 				clauseGrant(clause, clauses, fullSendAllowed),
-				clauses.slice(index + 1).flatMap(refusedNumbers),
+				at,
+				lastRefusal,
 			),
 		)
 		.reduce(joinGrants, NO_GRANT);
