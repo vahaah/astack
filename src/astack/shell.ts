@@ -1641,20 +1641,25 @@ const GIT_READ_VERBS = new Set([
 const GIT_WRITES_OR_RUNS = /^--(?:ou|op|ext(?:$|-)|textc)/;
 const GREP_OPENS_PAGER = /^-[A-Za-z0-9]*O/;
 
-function gitReadsOnly(args: readonly Word[]): boolean {
+function gitVerb(args: readonly Word[]): Word | undefined {
 	let at = 0;
 	for (;;) {
 		const flag = args[at];
-		if (flag === undefined || !isPlainArgument(flag)) return false;
+		if (flag === undefined || !isPlainArgument(flag)) return undefined;
 		if (flag.value === "-C") {
 			const folder = args[at + 1];
-			if (folder === undefined || !isOneArgument(folder)) return false;
+			if (folder === undefined || !isOneArgument(folder)) return undefined;
 			at += 2;
 		} else if (flag.value === "--no-pager") at++;
-		else break;
+		else return flag;
 	}
-	const verb = args[at]?.value ?? "";
-	const rest = args.slice(at + 1);
+}
+
+function gitReadsOnly(args: readonly Word[]): boolean {
+	const found = gitVerb(args);
+	if (found === undefined) return false;
+	const verb = found.value;
+	const rest = args.slice(args.indexOf(found) + 1);
 	const dashes = rest.findIndex((arg) => arg.value === "--" && !arg.dynamic);
 	return (
 		GIT_READ_VERBS.has(verb) &&
@@ -2068,36 +2073,53 @@ export function literalVariables(command: string): LiteralVariables {
 	return literals;
 }
 
-function setsShellState(words: readonly Word[]): boolean {
+const HANDS_ON_EACH_WORD = /\$\{?_(?!\w)|!|\bexec\b/;
+const CHANGES_SHELL = new Set(["cd", "export"]);
+
+function onlyPrints(words: readonly Word[]): boolean {
 	const [program] = words;
-	return (
-		program === undefined ||
-		program.dynamic ||
-		program.expands === true ||
-		program.value === "set" ||
-		program.value === "printf" ||
-		RUNS_IN_THIS_SHELL.has(program.value) ||
-		SETS_VARIABLES.has(program.value)
-	);
+	if (program === undefined || CHANGES_SHELL.has(program.value)) return false;
+	return isWord(program, "printf")
+		? !hidesVariableName(words)
+		: writesNoOperand(words);
+}
+
+function carriedWords(
+	simple: SimpleCommand,
+	shownToTerminal: boolean,
+): readonly Word[] {
+	const { env, words, unreadable } = plainForm(simple.words);
+	if (unreadable !== undefined) return simple.words;
+	const [program, ...args] = words;
+	const verb = isWord(program, "git") ? gitVerb(args) : undefined;
+	if (isWord(verb, "merge-base"))
+		return simple.words.filter((word) => word !== verb);
+	return shownToTerminal && onlyPrints(words) ? env : simple.words;
+}
+
+function carriedFrom(src: string, substituted: boolean): readonly string[] {
+	const simples = parseShell(src);
+	return simples.flatMap((simple, at) => {
+		const shownToTerminal =
+			!substituted &&
+			simple.nested !== true &&
+			simples[at + 1]?.piped !== true &&
+			!opensOutput(simple);
+		return [
+			...carriedWords(simple, shownToTerminal).map((word) => word.value),
+			...simple.redirects.map((redirect) => redirect.target.value),
+			...(simple.stdin === undefined ? [] : [simple.stdin]),
+			...(simple.substitutions ?? []).flatMap((body) =>
+				carriedFrom(body, true),
+			),
+		];
+	});
 }
 
 export function carriedTexts(command: string): readonly string[] {
-	const text = withoutNoteBodies(command);
-	if (!definesNoCommand(text)) return [text];
-	const simples = parseShell(text);
-	return simples.flatMap((simple, at) => {
-		const { env, words, unreadable } = plainForm(simple.words);
-		const carries =
-			unreadable !== undefined ||
-			setsShellState(words) ||
-			opensOutput(simple) ||
-			simples[at + 1]?.piped === true;
-		return [
-			...(carries ? simple.words : env).map((word) => word.value),
-			...(simple.stdin === undefined ? [] : [simple.stdin]),
-			...(simple.substitutions ?? []),
-		];
-	});
+	return definesNoCommand(command) && !HANDS_ON_EACH_WORD.test(command)
+		? carriedFrom(command, false)
+		: [command];
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {

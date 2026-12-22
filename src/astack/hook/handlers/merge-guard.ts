@@ -363,13 +363,8 @@ function mergeVerdict(
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
-const MERGE_BASE = /\bmerge-base\b/gi;
 const MERGE_WORD = /^merges?$/i;
 const GLOB_CHARACTER = /[*?[{]/;
-
-function givesMergeWord(text: string): boolean {
-	return MERGE_TEXT.test(text.replace(MERGE_BASE, ""));
-}
 
 function folderOfProgram(program: string): string {
 	const slash = program.lastIndexOf("/");
@@ -379,21 +374,14 @@ function folderOfProgram(program: string): string {
 }
 
 function reachesHiddenProgram(step: ShellStep, source: string): boolean {
-	const [program = "", ...args] = step.values;
-	const carried = carriedTexts(source).map((text) =>
-		text === program ? folderOfProgram(text) : text,
-	);
-	return (
-		[
-			folderOfProgram(program),
-			...args,
-			...(step.simple.substitutions ?? []),
-			...carried,
-		].some(givesMergeWord) ||
-		carried.some(
-			(text) => ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text),
-		)
-	);
+	const [program = ""] = step.values;
+	return carriedTexts(source)
+		.map((text) => (text === program ? folderOfProgram(text) : text))
+		.some(
+			(text) =>
+				MERGE_TEXT.test(text) ||
+				(ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text)),
+		);
 }
 
 function mayMerge(step: ShellStep, source: string): boolean {
