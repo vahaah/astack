@@ -23,7 +23,7 @@ Pass absolute store paths to agents.
 
 ## Transcripts
 
-This session's transcript is `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/${CLAUDE_SESSION_ID}.jsonl`.
+This session's transcript is `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/${CLAUDE_CODE_SESSION_ID}.jsonl`.
 Its slug comes from the session's working directory.
 Subagents write `<session id>/subagents/agent-<id>.jsonl` beside it.
 Each `agent-<id>.meta.json` names the agent type, model, and depth.

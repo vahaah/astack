@@ -45,7 +45,7 @@ Never edit or remove a row.
 ## Audit the log
 
 Before the final report, compare the rows of this run with its transcript.
-`ls ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/*/${CLAUDE_SESSION_ID}.jsonl` finds it, and `${CLAUDE_SESSION_ID}/subagents/` is next to it.
+`ls ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/*/${CLAUDE_CODE_SESSION_ID}.jsonl` finds it, and `${CLAUDE_CODE_SESSION_ID}/subagents/` is next to it.
 Read no other transcript.
 
 The rows of this run can be in more than one stretch.

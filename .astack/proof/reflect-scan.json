@@ -1,22 +1,34 @@
 {
 	"version": 1,
-	"change": "upstream-adoptions",
-	"base": "bbc55bc871080bc30b126424116bd0e5f65561ff",
+	"change": "reflect-scan",
+	"base": "d970b237d1fde4953906038e271b5842ee8dd1e9",
 	"scope": [
+		{
+			"path": "scripts/reflect.ts",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "scripts/lib/reflect-grant.ts",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "scripts/lib/reflect-scan.ts",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "tests/reflect-grant.test.ts",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "tests/reflect-scan.test.ts",
+			"obligation": "RS-scan"
+		},
 		{
 			"path": "marketplace/plugins/astack/skills/**",
 			"obligation": "UP-recipes"
 		},
 		{
-			"path": "scripts/lib/flow-config.ts",
-			"obligation": "UP-recipes"
-		},
-		{
 			"path": "scripts/lib/upstreams.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "scripts/lib/budget.json",
 			"obligation": "SG-preserve"
 		},
 		{
@@ -26,10 +38,6 @@
 		{
 			"path": "docs/reference/pr-recipes.md",
 			"obligation": "UP-recipes"
-		},
-		{
-			"path": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
-			"obligation": "SG-preserve"
 		},
 		{
 			"path": "docs/plans/**",
@@ -50,14 +58,34 @@
 		{
 			"path": "dist/**",
 			"obligation": "SG-generated"
+		},
+		{
+			"path": "docs/adr/0010-session-guards-skip-scratch-writes-and-deny-broad-work-loss.md",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "docs/adr/README.md",
+			"obligation": "RS-scan"
+		},
+		{
+			"path": "scripts/lib/budget.json",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "rules/astack.md",
+			"obligation": "SG-generated"
 		}
 	],
 	"domain": {
 		"context": "Astack delivery assurance",
 		"glossary": "CONTEXT.md",
 		"aggregate": {
-			"path": "scripts/lib/flow-config.ts",
-			"symbol": "FlowArtifact"
+			"path": "scripts/lib/reflect-grant.ts",
+			"symbol": "ScanGrant"
 		},
 		"terms": ["Session guard", "Merge grant"],
 		"invariants": [
@@ -72,6 +100,22 @@
 		],
 		"adrs": [
 			{
+				"file": "docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md",
+				"decision": "D1"
+			},
+			{
+				"file": "docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md",
+				"decision": "D2"
+			},
+			{
+				"file": "docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md",
+				"decision": "D3"
+			},
+			{
+				"file": "docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md",
+				"decision": "D4"
+			},
+			{
 				"file": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
 				"decision": "D5"
 			},
@@ -83,6 +127,7 @@
 		"controls": {
 			"matrix": ".astack/proof-coverage.json",
 			"criteria": [
+				"RS-scan",
 				"UP-recipes",
 				"GH-READ",
 				"SG-full-stop",
@@ -98,53 +143,53 @@
 		},
 		"objects": [
 			{
-				"name": "ProjectConfig",
+				"name": "GrantFacts",
 				"link": {
-					"path": "scripts/lib/projects.ts",
-					"symbol": "ProjectConfig"
+					"path": "scripts/lib/reflect-grant.ts",
+					"symbol": "GrantFacts"
 				}
 			},
 			{
-				"name": "FlowArtifact",
+				"name": "ScanGrant",
 				"link": {
-					"path": "scripts/lib/flow-config.ts",
-					"symbol": "FlowArtifact"
+					"path": "scripts/lib/reflect-grant.ts",
+					"symbol": "ScanGrant"
 				}
 			}
 		],
 		"arrows": [
 			{
-				"name": "renderFlowConfig",
-				"from": "ProjectConfig",
-				"to": "FlowArtifact",
+				"name": "scanGrant",
+				"from": "GrantFacts",
+				"to": "ScanGrant",
 				"link": {
-					"path": "scripts/lib/flow-config.ts",
-					"symbol": "renderFlowConfig"
+					"path": "scripts/lib/reflect-grant.ts",
+					"symbol": "scanGrant"
 				},
 				"effects": []
 			}
 		],
 		"composites": [],
-		"equality": "Two flow artifacts are equal when their path, their kind and their content are equal.",
+		"equality": "Two scan grants are equal when their kind and their reason are equal.",
 		"laws": [],
-		"typedWitness": "tests/apply/flow-config.test.ts"
+		"typedWitness": "tests/reflect-grant.test.ts"
 	},
 	"abstraction": {
-		"hides": "The order of the gh calls of a close, the filter of the frontier query, the merge base of a review and the draft flag of the watcher.",
+		"hides": "The session formats of the clients, the class patterns, the owner proof and the date of the last scan.",
 		"callersKnow": [
-			"A close recipe posts its reason first.",
-			"A code review includes uncommitted and untracked work.",
-			"The registry names each adopted upstream path with its commit."
+			"A scan of the workspace needs no words, and a scan of all projects needs the exact ones.",
+			"The output holds counts and ids only.",
+			"Zero readable calls is an error."
 		],
-		"deletionTest": "Without these edits, gh drops the reason of a close on a closed issue, a review misses uncommitted work and the watcher stops on a draft after a pushback.",
+		"deletionTest": "Without the script, an agent reads raw transcripts of all projects with a filter that misses secrets, and nothing enforces the owner words.",
 		"alternatives": [
 			{
-				"name": "Use git diff --merge-base in the review",
-				"rejectedBecause": "It stops when the branch and the base merged each other, and astack updates branches with merges."
+				"name": "Print redacted excerpts",
+				"rejectedBecause": "The filter of the first run missed 8 of 10 test secrets."
 			},
 			{
-				"name": "Read the frontier with gh issue view --json subIssues",
-				"rejectedBecause": "Its rows hold no assignee and no blocker, so each child needs one more read."
+				"name": "Accept the words inside a longer message",
+				"rejectedBecause": "A quote or a question can hold them."
 			}
 		],
 		"relation": [
@@ -157,7 +202,7 @@
 			}
 		],
 		"omitted": [
-			"No model reads the words of a skill. The tests run the commands of the texts, and review examines the other sentences.",
+			"The model has no state for a scan. The tests run the command on a synthetic home folder with planted text.",
 			"The model text stays as it was, because no guard rule changes."
 		]
 	},
@@ -203,9 +248,9 @@
 		}
 	},
 	"limits": [
-		"No agent run measured the effect of the new skill sentences.",
-		"glab marks the note create command as experimental, and no test runs it.",
-		"A repo that already holds a copy of a tracker template keeps the old text until its next apply or setup.",
+		"The script is a mistake guard. An agent can still open a transcript with its own tools.",
+		"The tests use synthetic session files. A new client format shows as unknown records or as zero calls.",
+		"No scan of all projects ran yet with this script, because it needs the owner words.",
 		"Exact-head CI, review and every ordinary gate stay required."
 	]
 }
