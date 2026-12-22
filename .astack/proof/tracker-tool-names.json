@@ -20,6 +20,10 @@
 			"obligation": "HR-tracker-write"
 		},
 		{
+			"path": "src/astack/gh.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
 			"path": "src/astack/hook/handlers/pr-body.ts",
 			"obligation": "HR-host-pr"
 		},
