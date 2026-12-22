@@ -1,0 +1,248 @@
+{
+	"version": 1,
+	"change": "guard-false-denials",
+	"base": "8b828aa8ac17cb13b7a5f5c35f3f814fb1f92699",
+	"scope": [
+		{
+			"path": "src/astack/shell.ts",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": "src/astack/git-command.ts",
+			"obligation": "SG-dynamic-word"
+		},
+		{
+			"path": "src/astack/hook/handlers/destructive.ts",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": "src/astack/hook/handlers/merge-guard.ts",
+			"obligation": "SG-api-merge"
+		},
+		{
+			"path": "tests/astack/guards.test.ts",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": "tests/astack/shell.test.ts",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": "tests/astack/merge-guard.test.ts",
+			"obligation": "SG-mcp-merge"
+		},
+		{
+			"path": "docs/adr/0029-the-guards-read-each-stdin-fd-dollar-and-environment-config-form.md",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": "docs/adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md",
+			"obligation": "SG-mcp-merge"
+		},
+		{
+			"path": "docs/reference/session-guards.md",
+			"obligation": "SG-gate-folder"
+		},
+		{
+			"path": ".astack/**",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "src/astack/shell.ts",
+			"symbol": "ShellStep"
+		},
+		"terms": [
+			"Session guard",
+			"Plain form",
+			"Gate record",
+			"Hook skip",
+			"Merge grant"
+		],
+		"invariants": [
+			{
+				"name": "A merge needs the authority of the owner",
+				"modelRef": "MergeNeedsAuthority"
+			},
+			{
+				"name": "No merge goes through an MCP tool",
+				"modelRef": "McpMergeDenied"
+			},
+			{
+				"name": "A hook skip needs a green gate record",
+				"modelRef": "HookSkipNeedsGates"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0029-the-guards-read-each-stdin-fd-dollar-and-environment-config-form.md",
+				"decision": "D6"
+			},
+			{
+				"file": "docs/adr/0029-the-guards-read-each-stdin-fd-dollar-and-environment-config-form.md",
+				"decision": "D8"
+			},
+			{
+				"file": "docs/adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md",
+				"decision": "D4"
+			},
+			{
+				"file": "docs/adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md",
+				"decision": "D6"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"SG-gate-folder",
+				"SG-mcp-merge",
+				"SG-api-merge",
+				"SG-dynamic-word",
+				"SG-hook-skip",
+				"SG-conformance",
+				"SG-preserve",
+				"SG-generated"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "pure"
+		},
+		"objects": [
+			{
+				"name": "ShellStep",
+				"link": {
+					"path": "src/astack/shell.ts",
+					"symbol": "ShellStep"
+				}
+			},
+			{
+				"name": "StepWrites",
+				"link": {
+					"path": "src/astack/shell.ts",
+					"symbol": "StepWrites"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "stepWrites",
+				"from": "ShellStep",
+				"to": "StepWrites",
+				"link": {
+					"path": "src/astack/shell.ts",
+					"symbol": "stepWrites"
+				},
+				"effects": []
+			}
+		],
+		"composites": [],
+		"equality": "Two step writes are equal when their redirect targets and their operand kind are equal.",
+		"laws": [],
+		"typedWitness": "tests/astack/shell.test.ts"
+	},
+	"abstraction": {
+		"hides": "The one literal value of a shell variable, the data body of a quoted heredoc, the reader rules of tr, uniq, rg, git and astack check, and the text that can reach a hidden program.",
+		"callersKnow": [
+			"A parse failure names the unreadable word and asks for a literal. Only a proven gate or a visible skip or force flag asks for the owner.",
+			"A record folder name counts in each place of a command except the data body of a quoted heredoc that goes to a file.",
+			"A hidden program is a possible merge when a merge word can reach it."
+		],
+		"deletionTest": "Without the literal value and the data body, each note text with the word gates blocks a write to a variable path. Without the reach rule, a brace and git merge-base block each hidden program.",
+		"alternatives": [
+			{
+				"name": "Match a record folder name only in the words of the write step",
+				"rejectedBecause": "A loop list, a read, a pipe or a substitution then carries the name into a dynamic redirect with no deny."
+			},
+			{
+				"name": "Pass each text tool by its name",
+				"rejectedBecause": "A delegated or scheduled task then carries a merge order to an agent that can have no astack hook."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/hook/handlers/merge-guard.ts",
+					"symbol": "mergeGuard"
+				},
+				"modelAction": "Merge"
+			},
+			{
+				"concrete": {
+					"path": "src/astack/hook/handlers/destructive.ts",
+					"symbol": "handler"
+				},
+				"modelAction": "Push"
+			},
+			{
+				"concrete": {
+					"path": "src/astack/shell.ts",
+					"symbol": "shellSteps"
+				},
+				"modelAction": "Shell"
+			}
+		],
+		"omitted": [
+			"The model takes the parsed step as a true observation. It has no state for a record folder write, a denial text or a hidden program. The twin tables of the guard tests and the merge guard tests examine them.",
+			"The model text stays as it was, because no action, guard or invariant of it changes."
+		]
+	},
+	"model": {
+		"module": "formal/SessionGuards.tla",
+		"config": "formal/SessionGuards.cfg",
+		"dependencies": [],
+		"bounds": [
+			"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, two channels, a guard error or none, and prompts of one or two of seven clause classes from six sources.",
+			"Each combination of four path facts for one write and an optional commit.",
+			"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
+			"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
+			"A HEAD whose gates pass or fail under the base profile or an edited profile, one gate run, and one push or commit with or without a hook skip to three targets."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"GrantFromWords",
+			"GrantFromPerson",
+			"MergeNeedsAuthority",
+			"McpMergeDenied",
+			"GuardErrorDenies",
+			"FullStopNeverMerges",
+			"WriteChecksKept",
+			"ScratchSkipped",
+			"CommitSurfaceChecked",
+			"BroadLossDenied",
+			"DenialNeedsLoss",
+			"HookSkipNeedsGates",
+			"SessionRepoPasses"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/SessionGuards.tla",
+		"action": "Push",
+		"original": "/\\ ~skips \\/ (target = \"head\" /\\ recorded /\\ ~edited)",
+		"replacement": "/\\ ~skips \\/ (target = \"head\" /\\ recorded)",
+		"defect": "The destructive guard passes a hook-skip push whose gate record holds another profile blob than the source and its merge base, so a push under an edited profile skips the git hooks.",
+		"expect": {
+			"kind": "invariant",
+			"name": "HookSkipNeedsGates"
+		}
+	},
+	"limits": [
+		"The guards stay mistake guards. A variable from a file or a tool that the hook does not read can still hide a path.",
+		"The replay of past denials is local evidence, and the repo holds none of its text.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}

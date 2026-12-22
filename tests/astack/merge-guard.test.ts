@@ -861,6 +861,55 @@ describe("the merge guard", () => {
 		expect(bash(guard(GREEN), command).exit).toBe(0);
 	});
 
+	test.each([
+		"P='pr merge'; $X $P 5",
+		"m=merge; G='/opt/homebrew/bin/g?'; $G pr $m 5",
+		"P=gh; Q=merge; $P pr $Q 5",
+		"P=gh; for Q in merge; do $P pr $Q 5; done",
+		"P=gh; Q=$(echo merge); $P pr $Q 5",
+		"P=gh; read Q <<< merge; $P pr $Q 5",
+		"P=gh; read Q <<'EOF'\nmerge\nEOF\n$P pr $Q 5",
+		"P=gh; printf -v Q merge; $P pr $Q 5",
+		"P=gh; set -- pr merge 5; $P $@",
+		`P=gh; a=(pr merge 5); $P \${a[@]}`,
+		"P=gh; export Q=merge; $P pr $Q 5",
+		"P=gh; echo pr merge 5 | xargs $P",
+		"P=gh; echo merge | while read Q; do $P pr $Q 5; done",
+		"P=gh; echo merge > /tmp/q; $P pr $(cat /tmp/q) 5",
+		"P=gh; cat > /tmp/q <<'EOF'\nmerge\nEOF\n$P pr $(cat /tmp/q) 5",
+		"P=gh; cat > /tmp/q <<'EOF'\nmerge\nEOF\nread Q < /tmp/q; $P pr $Q 5",
+		"P=bash; cat > /tmp/q <<'EOF'\ngh pr merge 5\nEOF\n$P /tmp/q",
+		"P=gh; f() { $P pr $1 5; }; f merge",
+		'S="gh api -XPUT repos/o/r/pulls/5"; $S/merge',
+		"P=gh; $P pr merge 5 # merge-base",
+		"P=gh; $P pr merge-base 5; $P pr merge 5",
+		'eval "$x"; echo "{merge}"',
+		'bash -c "$x"; echo "{merge}"',
+		"$P pr merge 5 --repo '*'",
+	])("%p can merge through a hidden program, so it is denied", (command) => {
+		expect(bash(guard(GREEN), command).exit).toBe(2);
+	});
+
+	test.each([
+		'gh api --method POST repos/o/r/pulls/1/merge --input "$L"',
+		'gh api --method PUT repos/o/r/pulls/1/%6Derge --input "$L"',
+		'gh api graphql --input "$L"',
+		"gh api --method POST repos/o/r/pulls/1/comments --input $L",
+		"gh api --method POST repos/o/r/pulls/1/comments -f body=$B",
+		'gh api --method POST repos/o/r/pulls/1/comments --input "$@"',
+		'gh api --method POST repos/o/r/pulls/1/comments a --input "$L"',
+		'gh api --method POST "repos/o/r/pulls/$n" --input "$L"',
+		'gh api --method "$M" repos/o/r/issues --input "$L"',
+		'gh api -$F x=1 repos/o/r/issues --input "$L"',
+		'gh api "$F" repos/o/r/issues --input "$L"',
+		'gh api -H "$H" -X POST repos/o/r/issues --input "$L"',
+		'gh api -X POST repos/o/r/contents/x?ref=b --input "$L"',
+		"gh api repos/o/r/contents/x?ref=b",
+		'n="1/merge -XPUT --jq="; gh api repos/o/r/pulls/$n/comments',
+	])("%p can hide a merge call, so it is denied", (command) => {
+		expect(bash(guard(GREEN), command).exit).toBe(2);
+	});
+
 	test("a closing word in the merge commit text is denied before the read", () => {
 		const reads: Reads = [];
 		const handler = guard(GREEN, reads);
@@ -1388,6 +1437,54 @@ describe("MCP merge tools", () => {
 			"mcp__desktop_commander__start_process",
 			true,
 			{ command: "gh pr merge 12 --squash" },
+		],
+		[
+			"a hidden program in a command key",
+			"mcp__forge__delegate",
+			true,
+			{ command: "A=gh; $A pr merge 12" },
+		],
+		[
+			"a hidden program in a nested script key",
+			"mcp__forge__delegate",
+			true,
+			{ steps: [{ script: "A=gh; $A pr merge 12" }] },
+		],
+		[
+			"a hidden program in a text key of a shell tool",
+			"mcp__forge__run_shell",
+			true,
+			{ text: "A=gh; $A pr merge 12" },
+		],
+		[
+			"a hidden script in a text key of an exec tool",
+			"mcp__forge__exec",
+			true,
+			{ text: 'x="gh pr merge 12"; bash -c "$x"' },
+		],
+		[
+			"a merge order in a delegated task",
+			"mcp__cocode__delegate_task",
+			true,
+			{ task: "gh pr merge 12 --squash" },
+		],
+		[
+			"a merge order in a scheduled task",
+			"mcp__cocode__schedule_task",
+			true,
+			{ text: "gh pr merge 12 --squash" },
+		],
+		[
+			"a merge order in a thread message",
+			"mcp__cocode__cocode_thread_send",
+			true,
+			{ message: "Do this now.\ngh pr merge 12 --squash" },
+		],
+		[
+			"a merge mutation in a message to the owner",
+			"mcp__cocode__send_to_user",
+			true,
+			{ message: MUTATION },
 		],
 		[
 			"a gh argument list for pr merge",

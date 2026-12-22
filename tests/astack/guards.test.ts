@@ -1290,6 +1290,118 @@ describe("the gate record folder", () => {
 		},
 	);
 
+	test.each([
+		['d=gates; cp x "$S/$d/y"'],
+		['for g in gates; do cp a "$S/$g/x"; done'],
+		["python3 - \"$S\" <<'EOF'\nopen('gates/x', 'w')\nEOF"],
+		["for P in gates/x; do echo a > $P; done"],
+		["read P <<EOF\ngates/x\nEOF\necho a > $P"],
+		["read P <<'EOF'\ngates/x\nEOF\necho a > $P"],
+		["P=$(cat <<EOF\ngates/x\nEOF\n); echo a > $P"],
+		["P=$(cat <<'EOF'\ngates/x\nEOF\n); echo a > $P"],
+		["cat <<EOF | while read p; do echo a > $p; done\ngates/x\nEOF"],
+		["cat <<'EOF' | while read p; do echo a > $p; done\ngates/x\nEOF"],
+		["P=/tmp/a; [ x ] && P=$Q/gates/x; echo a > $P"],
+		["P=/tmp/a; if true; then P=$Q/gates/x; fi; echo a > $P"],
+		["P=/tmp/a; P+=/gates/x; echo a > $P"],
+		["P=/tmp/a; read P <<< gates/x; echo a > $P"],
+		["P=/tmp/a; printf -v P %s gates/x; echo a > $P"],
+		["P=/tmp/a; n=P; printf -v $n %s gates/x; echo a > $P"],
+		["P=/tmp/a; mapfile -t P <<< gates/x; echo a > $P"],
+		["P=/tmp/a; eval 'P=gates/x'; echo a > $P"],
+		["P=/tmp/a; source gates/env; echo a > $P"],
+		["P=/tmp/a; . gates/env; echo a > $P"],
+		["P=/tmp/a; f() { P=gates/x; }; f; echo a > $P"],
+		["P=/tmp/a; declare P=gates/x; echo a > $P"],
+		[`P=/tmp/a; : \${P:=gates/x}; echo a > $P`],
+		["(P=/tmp/a); echo gates; echo a > $P"],
+		["true && P=/tmp/a; echo gates; echo a > $P"],
+		["P=/tmp/a | cat; echo gates; echo a > $P"],
+		["P=/tmp/a & echo gates; echo a > $P"],
+		["P=/tmp/a cp gates/x $P"],
+		["env P=/tmp/a; echo gates; echo a > $P"],
+		["echo a > $P; P=/tmp/a; echo gates"],
+		["P=/tmp/a; bash -c 'cp x $P/gates/y'"],
+		["P=/tmp/a; cp x '/tmp/b' $P$Q/gates/y"],
+		["P=LINK; echo gates; echo a > $P/x.json"],
+		["P=STATE; echo a > $P/gates/x.json"],
+		["cat > /tmp/s.py <<'EOF'\nopen('gates/x')\nEOF\npython3 /tmp/s.py \"$S\""],
+		["cat > $T/s.py <<'EOF'\nopen('gates/x')\nEOF\npython3 $T/s.py \"$S\""],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nread P < /tmp/l; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nP=$(cat /tmp/l); echo a > $P"],
+		[
+			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l | while read p; do echo a > $p; done",
+		],
+		["cat > /tmp/l <<EOF\ngates/x\nEOF\ncp a $P"],
+		["tee /tmp/l <<'EOF' | xargs touch\ngates/x\nEOF"],
+		["cat <<'EOF'\ngates\nEOF\ncp a $P"],
+		["cat > $P <<'EOF'\nSTATE\nEOF"],
+		['astack check ste a.md > "$S"/gates/x'],
+		['astack check proof "$S"/gates/x'],
+		['astack check pr-head "$S"/gates/x'],
+		['astack check "$X" gates'],
+		['./astack check ste "$S"/gates/x'],
+		['astack plan delegate "$S"/gates/x'],
+		['cd "$dir" && bun run gates/x.ts'],
+		['cd "$dir" && bun run x gates'],
+		['cd "$dir" && bun run gates && rm -rf gates'],
+	])(
+		"%s stays denied, because a record folder name can reach a write that astack cannot place",
+		(command) => {
+			symlinkSync(state, join(root, "state-link"));
+			const run = destructive.run(
+				shell(
+					command
+						.replaceAll("LINK", join(root, "state-link/gates"))
+						.replaceAll("STATE", state),
+					records,
+				),
+				{ ...context(records), env: { ASTACK_STATE_DIR: state } },
+			);
+			rmSync(join(root, "state-link"));
+			expect(run.kind).toBe("deny");
+		},
+	);
+
+	test.each([
+		["HOME", "tr a b > .local/state/astack/gates/x"],
+		["HOME", "uniq a .local/state/astack/gates/x"],
+		["HOME", "uniq . ."],
+		["HOME", "rg --pre ./run foo ."],
+		["HOME", "rg --pre=./run foo ."],
+		["HOME", "rg --hostname-bin=./run foo ."],
+		["HOME", "rg foo . > .local/state/astack/gates/x"],
+		["HOME", "git diff --output=.local/state/astack/gates/x"],
+		["HOME", "git diff --output .local/state/astack/gates/x"],
+		["HOME", "git diff --outpu=.local/state/astack/gates/x"],
+		["HOME", "git diff --ext-diff -- ."],
+		["HOME", "git log -p --ext-diff -- ."],
+		["HOME", "git show --textconv HEAD -- ."],
+		["HOME", "git grep -O./run foo -- ."],
+		["HOME", "git grep -nO foo -- ."],
+		["HOME", "git grep --open-files-in-pager=./run foo -- ."],
+		["HOME", "git -c diff.external=./run diff -- ."],
+		["HOME", "git --config-env=diff.external=X diff -- ."],
+		["HOME", "GIT_EXTERNAL_DIFF=./run git diff -- ."],
+		["HOME", "git -p diff -- ."],
+		["HOME", "git add ."],
+		["HOME", "git -C .local/state/astack/gates clean -n x"],
+		["HOME", "git -C .local/state/astack clean -n gates"],
+		["HOME", "./tool ."],
+		["HOME", "sed -i s/a/b/ .local/state/astack/gates/a.json"],
+		["HOME", "sed s/a/b/ .local/state/astack/gates/a.json"],
+		["HOME", 'sed "s/a/$X/" gates/a.json'],
+	])("from %s, %s stays denied", (_, command) => {
+		const home = join(root, "home-twins");
+		mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
+		expect(
+			destructive.run(shell(command, home), {
+				...context(home),
+				env: { HOME: home },
+			}).kind,
+		).toBe("deny");
+	});
+
 	test("[control:sg-gate-folder-home] issue 64 read-only commands pass under a default HOME state layout while writes stay denied", () => {
 		const home = join(root, "home-64");
 		const defaultState = join(home, ".local", "state", "astack");
