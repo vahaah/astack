@@ -194,6 +194,26 @@ describe("the MCP PR tools of GitHub and the host", () => {
 		expect(update({ ready: true })).toEqual({ kind: "allow" });
 	});
 
+	test.each([
+		["create_pull_request", "github"],
+		["update_pull_request", "github"],
+		["pull_request_create", "cocode"],
+	])(
+		"[control:repository-field] a repository field does not lift the Part of rule of %s on %s",
+		(tool, server) => {
+			expect(
+				reason(
+					mcp(
+						tool,
+						{ title: "Speed up the page", body: HEADINGS, repository: "o/r" },
+						strict,
+						server,
+					),
+				),
+			).toContain('must be "Part of <key>"');
+		},
+	);
+
 	test("the same tool name on another server gets no check", () => {
 		expect(
 			mcp("pull_request_create", { title: "t", body: "x" }, strict, "other"),

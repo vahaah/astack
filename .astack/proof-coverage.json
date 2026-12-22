@@ -1216,7 +1216,7 @@
 		},
 		{
 			"criterion": "HR-host-pr",
-			"controls": ["host-pr-text", "host-pr-body"]
+			"controls": ["host-pr-text", "host-pr-body", "repository-field"]
 		},
 		{
 			"criterion": "HR-pr-length",

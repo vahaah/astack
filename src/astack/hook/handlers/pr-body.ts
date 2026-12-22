@@ -112,12 +112,14 @@ function shellPr(
 	};
 }
 
-function namedRepo(input: unknown): string | undefined {
+function namedRepo({ tool, input }: EventOf<"mcp">): string | undefined {
+	if (tool === "pull_request_update") return inputString(input, "repository");
+	if (tool === "pull_request_create") return undefined;
 	const owner = inputString(input, "owner");
 	const repo = inputString(input, "repo");
 	return owner !== undefined && repo !== undefined
 		? `${owner}/${repo}`.toLowerCase()
-		: inputString(input, "repository");
+		: undefined;
 }
 
 function mcpPr(event: EventOf<"mcp">, context: Context): PrText | undefined {
@@ -129,7 +131,7 @@ function mcpPr(event: EventOf<"mcp">, context: Context): PrText | undefined {
 		create: action === "create",
 		title: inputString(event.input, "title"),
 		body: inputString(event.input, "body"),
-		foreign: foreignRepo(namedRepo(event.input), originOf(context.ports, root)),
+		foreign: foreignRepo(namedRepo(event), originOf(context.ports, root)),
 		root,
 	};
 }
