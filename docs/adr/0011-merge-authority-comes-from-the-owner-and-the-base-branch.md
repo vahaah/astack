@@ -145,6 +145,8 @@ The guard also reads the items of each array as one path, and a method after `-X
 A method in a longer text counts only in upper case, so the word post in a note is not a method.
 A value that is only a method counts in each case.
 
+> Amended 2026-12-22: An MCP input that names `gh` and holds a step that the guard cannot read gets a deny only when a shell can run it. That is an input with a script key, such as `command`, `script`, `args`, `code` or `input`, or a tool name such as `run`, `exec` or `shell`. In each other tool, a brief or a ticket with a variable at the start of a line passes. A readable `gh pr merge`, a merge mutation and a merge path with a write method still get a deny there, because a delegated task can carry a merge order. The CoCode `send_to_user` tool starts no work, so a `gh pr merge` command in it passes and the owner can copy it.
+
 ### D5. An error of the merge guard on a merge gives a deny
 
 A handler can name a failure verdict, and the dispatcher uses it when the handler throws.

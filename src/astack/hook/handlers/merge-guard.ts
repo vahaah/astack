@@ -546,6 +546,59 @@ function isMcpMergeTool({ server, tool }: EventOf<"mcp">): boolean {
 	return tokens.some((token) => token.includes(MERGE_STEM)) && !onlyReads;
 }
 
+type InputReader = "shell" | "agent" | "owner";
+
+const SCRIPT_KEYS = new Set([
+	"arguments",
+	"args",
+	"argv",
+	"cmd",
+	"code",
+	"command",
+	"commands",
+	"input",
+	"script",
+	"scripts",
+]);
+const SHELL_NAMES = new Set([
+	"bash",
+	"command",
+	"console",
+	"eval",
+	"evaluate",
+	"exec",
+	"execute",
+	"process",
+	"run",
+	"sandbox",
+	"script",
+	"sh",
+	"shell",
+	"ssh",
+	"term",
+	"terminal",
+	"zsh",
+]);
+
+function holdsScriptKey(value: unknown): boolean {
+	if (Array.isArray(value)) return value.some(holdsScriptKey);
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		Object.entries(value).some(
+			([key, item]) =>
+				SCRIPT_KEYS.has(key.toLowerCase()) || holdsScriptKey(item),
+		)
+	);
+}
+
+function inputReader({ server, tool, input }: EventOf<"mcp">): InputReader {
+	const names = [server, tool].flatMap(nameTokens);
+	if (holdsScriptKey(input) || names.some((name) => SHELL_NAMES.has(name)))
+		return "shell";
+	return server === "cocode" && tool === "send_to_user" ? "owner" : "agent";
+}
+
 function inputStrings(value: unknown): readonly string[] {
 	if (typeof value === "string") return [value];
 	if (Array.isArray(value)) {
@@ -566,14 +619,17 @@ function decodedEscapes(text: string): string {
 	);
 }
 
-function runsGhMerge(value: string): boolean {
+function runsGhMerge(value: string, reader: InputReader): boolean {
 	return (
 		NAMES_GH.test(value) &&
-		shellSteps(value, "").some((step) =>
-			step.words[0]?.expands === true
-				? mayMerge(step, value)
-				: examinesMerge(step, value, READS_NO_FILE),
-		)
+		shellSteps(value, "").some((step) => {
+			if (step.words[0]?.expands === true) return mayMerge(step, value);
+			return (
+				(reader === "shell" ||
+					mergeCommand(step, READS_NO_FILE).kind !== "unreadable") &&
+				examinesMerge(step, value, READS_NO_FILE)
+			);
+		})
 	);
 }
 
@@ -598,11 +654,16 @@ function ghCommands(value: unknown): readonly string[] {
 		: [];
 }
 
-function holdsMerge(input: unknown): boolean {
+function holdsMerge(event: EventOf<"mcp">): boolean {
+	const { input } = event;
+	const reader = inputReader(event);
 	const values = inputStrings(input).map(decodedEscapes);
 	const text = values.join("\n");
 	return (
-		[...values, ...ghCommands(input)].some(runsGhMerge) ||
+		(reader !== "owner" &&
+			[...values, ...ghCommands(input)].some((value) =>
+				runsGhMerge(value, reader),
+			)) ||
 		MERGE_MUTATION_IN_INPUT.test(text) ||
 		(MERGE_PATH.test(text) &&
 			(WRITE_METHOD_IN_TEXT.test(text) ||
@@ -620,7 +681,7 @@ function clicksMerge({ server, tool, input }: EventOf<"mcp">): boolean {
 }
 
 function isMcpMerge(event: EventOf<"mcp">): boolean {
-	return isMcpMergeTool(event) || holdsMerge(event.input) || clicksMerge(event);
+	return isMcpMergeTool(event) || holdsMerge(event) || clicksMerge(event);
 }
 
 function mcpVerdict(event: EventOf<"mcp">): Verdict {
