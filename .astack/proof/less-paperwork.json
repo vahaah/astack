@@ -294,6 +294,10 @@
 		{
 			"path": "tests/formal-registry.test.ts",
 			"obligation": "CP-init"
+		},
+		{
+			"path": "src/astack/glob.ts",
+			"obligation": "CP-all-stops"
 		}
 	],
 	"domain": {

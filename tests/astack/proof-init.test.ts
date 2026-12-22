@@ -344,6 +344,20 @@ describe("[control:proof-init-stops] proof init writes derived values, and its s
 		expect(status()).toBe(before);
 	});
 
+	test("a staged edit of the base manifest stops with no write, also when the working file is the one of the base", () => {
+		const root = initRepo({ [OLD]: "{}\n" });
+		git(root, "add", OLD);
+		writeFiles(root, { [OLD]: OLD_MANIFEST });
+		const run = astack(root, "proof", "init", "gate", "--base", "main");
+		expect(run).toEqual({
+			code: 1,
+			out: "",
+			err: `astack proof: ${OLD} differs from the base. Restore it, or delete it\n`,
+		});
+		expect(existsSync(join(root, NEW))).toBe(false);
+		expect(readFileSync(join(root, OLD), "utf8")).toBe(OLD_MANIFEST);
+	});
+
 	test("a manifest folder that is a symbolic link stops with no write", () => {
 		const root = initRepo({});
 		const outside = mkdtempSync(join(scratch, "outside-"));

@@ -119,7 +119,10 @@ function manifestProblem(
 		const tree = readRepoFile(root, path);
 		const base = readCommittedFile(root, commit, path);
 		return (
-			tree.kind !== "text" || base.kind !== "text" || tree.text !== base.text
+			changed.includes(path) ||
+			tree.kind !== "text" ||
+			base.kind !== "text" ||
+			tree.text !== base.text
 		);
 	});
 	return edited === undefined
