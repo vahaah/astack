@@ -21,15 +21,15 @@ The rule about transcripts of other projects stood only in the playbook. No ADR 
 
 `bun scripts/reflect.ts --all-projects` runs in CoCode only when the newest input is the owner message `reflect across all projects`, with no other text.
 `ownerInput` proves that message, as ADR 0010 D4 says for a merge grant. This is a second use of that proof.
-Outside CoCode, only a person in a terminal can start it.
-Such a scan runs at most once in 14 days. The state folder holds the date of the last one.
-A scan of the astack workspace needs no words and has no limit.
+Outside CoCode, only a person in a terminal can start it. A shell with a variable of an agent, such as `CLAUDECODE`, is no terminal of a person.
+Such a scan runs at most once in 14 days, also when it finds no call. The state folder holds the date, and the script writes it before the first read.
+A scan of the astack workspace needs no words and has no limit. It reads only sessions whose folder is a worktree of the repo.
 
 ### D2. The scan prints counts and ids, and no text
 
 The output holds a class name from a closed list, the client, the calls, the sessions and up to three ids of the form `<session>:<event>`.
 It holds no path, command, message or project name. An id with an unsafe character counts as an unknown record.
-`--show <session>:<event>` prints the records of one id. It runs only for a person in a terminal, so the owner can label a class.
+`--show <session>:<event>` prints the records of one id. It takes only full ids, and it runs only for a person in a terminal, so the owner can label a class.
 An agent never opens a transcript of another project itself.
 
 ### D3. The script stays in the astack repo

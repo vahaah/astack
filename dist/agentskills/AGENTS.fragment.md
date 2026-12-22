@@ -38,7 +38,7 @@ A user rule in the rules folder can add routes, and it never removes one. Read a
 - State. The plan, the tracker and git hold the state, never a transcript. Record `git status --porcelain` and `git stash list` before a fan-out.
 - Replies. Write every reply in ASD-STE100 Simplified Technical English, also a short one. Give the result first. Do not repeat agreed items. A checkpoint reply has 6 lines or fewer.
 - STE. Use 20 words or fewer in an instruction and 25 or fewer in a description. Use the active voice and one instruction in each sentence. Do not use contractions, semicolons, long dashes, "e.g.", "i.e.", "etc." or "and/or". Write "make sure", not "ensure", and "use", not "utilize". Keep code, paths and names as they are. Quote text that is not yours. Put a cited title, a log line, a header value and the user's words in backticks or double quotes. When no astack hook runs, run `astack check ste <file> --surface <reply|commit|pr|ticket>` on each draft first.
-- Repair. Fix a skill or rule in astack, never in a project copy or an installed copy.
+- Repair. Fix a skill or rule in astack, never in a project copy or an installed copy. After a correction, workaround or lost work, only offer "reflect" once.
 
 # Coding
 

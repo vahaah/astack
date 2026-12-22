@@ -114,6 +114,41 @@ function denialIn(text: string): ClassId | undefined {
 	return at >= 0 && at < DENIAL_HEAD ? denialClass(text) : undefined;
 }
 
+export function isId(value: string): boolean {
+	return SAFE_ID.test(value);
+}
+
+export function claudeFolder(text: string): string | undefined {
+	for (const line of text.split("\n")) {
+		if (!line.includes('"cwd"')) continue;
+		try {
+			const { cwd } = fieldsOf(JSON.parse(line));
+			if (typeof cwd === "string") return cwd;
+		} catch {}
+	}
+	return undefined;
+}
+
+export function holdsEvent(
+	line: string,
+	session: string,
+	event: string,
+): boolean {
+	try {
+		const record = fieldsOf(JSON.parse(line));
+		const payload = fieldsOf(record.payload);
+		if (payload.call_id === event) return true;
+		return (
+			record.sessionId === session &&
+			listOf(fieldsOf(record.message).content)
+				.map(fieldsOf)
+				.some(({ id, tool_use_id }) => id === event || tool_use_id === event)
+		);
+	} catch {
+		return false;
+	}
+}
+
 export function claudeCalls(text: string, window: Window): Parsed {
 	const calls = new Map<string, ToolCall>();
 	const denied = new Map<string, ClassId>();
@@ -167,15 +202,24 @@ const CODEX_OUTPUT = new Set([
 	"function_call_output",
 ]);
 
-export function codexFolder(firstLine: string): string | undefined {
+export type CodexHead = {
+	readonly session: string | undefined;
+	readonly folder: string | undefined;
+};
+
+export function codexHead(text: string): CodexHead {
 	try {
-		const record = fieldsOf(JSON.parse(firstLine));
-		const { cwd } = fieldsOf(record.payload);
-		return record.type === "session_meta" && typeof cwd === "string"
-			? cwd
-			: undefined;
+		const end = text.indexOf("\n");
+		const record = fieldsOf(JSON.parse(end < 0 ? text : text.slice(0, end)));
+		const { id, cwd } = fieldsOf(record.payload);
+		return record.type === "session_meta"
+			? {
+					session: safeId(id),
+					folder: typeof cwd === "string" ? cwd : undefined,
+				}
+			: { session: undefined, folder: undefined };
 	} catch {
-		return undefined;
+		return { session: undefined, folder: undefined };
 	}
 }
 

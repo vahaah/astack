@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	agentShell,
 	type GrantFacts,
 	OWNER_WORDS,
 	scanGrant,
@@ -11,7 +12,7 @@ const facts = (more: Partial<GrantFacts> = {}): GrantFacts => ({
 	allProjects: true,
 	coCode: true,
 	ownerSaid: true,
-	terminal: false,
+	person: false,
 	lastScan: undefined,
 	...more,
 });
@@ -22,12 +23,12 @@ describe("[control:reflect-scan-grant] scanGrant", () => {
 		["other words or a wake", { ownerSaid: false }, "refused"],
 		[
 			"a terminal flag does not replace the owner words in CoCode",
-			{ ownerSaid: false, terminal: true },
+			{ ownerSaid: false, person: true },
 			"refused",
 		],
 		[
 			"a person in a terminal",
-			{ coCode: false, ownerSaid: false, terminal: true },
+			{ coCode: false, ownerSaid: false, person: true },
 			"all",
 		],
 		[
@@ -59,5 +60,32 @@ describe("[control:reflect-scan-grant] scanGrant", () => {
 		expect(
 			scanGrant(facts({ lastScan: NOW.getTime() - DAY }), NOW),
 		).toMatchObject({ reason: expect.stringContaining("2027-01-04") });
+	});
+});
+
+describe("[control:reflect-person] agentShell", () => {
+	test.each([
+		"CLAUDECODE",
+		"CLAUDE_CODE_SESSION_ID",
+		"COCODE_THREAD_ID",
+		"CODEX_THREAD_ID",
+		"CODEX_SANDBOX",
+		"CURSOR_AGENT",
+		"GEMINI_CLI",
+		"AI_AGENT",
+	])("%s marks the shell of an agent", (name) => {
+		expect(agentShell({ HOME: "/h", [name]: "1" })).toBe(true);
+	});
+
+	test("a plain terminal is no agent", () => {
+		expect(
+			agentShell({
+				HOME: "/h",
+				TERM: "xterm",
+				COCODE_CLI_PATH: "/x",
+				CLAUDECODE: undefined,
+				AI_AGENT: "",
+			}),
+		).toBe(false);
 	});
 });

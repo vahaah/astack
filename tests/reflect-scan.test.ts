@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+	chmodSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -14,7 +15,7 @@ import {
 	classTable,
 	claudeCalls,
 	codexCalls,
-	codexFolder,
+	codexHead,
 	denialClass,
 	type ToolCall,
 } from "../scripts/lib/reflect-scan.ts";
@@ -36,11 +37,11 @@ astack blocked a destructive command:
 
 const jsonl = (rows: readonly object[]) =>
 	`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`;
-const use = (id: string, session = "s1", timestamp = DAY) => ({
+const use = (id: string, session = "s1", timestamp = DAY, cwd = PLACE) => ({
 	type: "assistant",
 	sessionId: session,
 	timestamp,
-	cwd: PLACE,
+	cwd,
 	message: {
 		content: [
 			{ type: "tool_use", id, name: "Bash", input: { command: SECRET } },
@@ -102,7 +103,7 @@ describe("[control:reflect-parse] the session readers", () => {
 			}),
 			codex("response_item", { type: "custom_tool_call", call_id: "b" }),
 		]);
-		expect(codexFolder(text.split("\n")[0] ?? "")).toBe(PLACE);
+		expect(codexHead(text)).toEqual({ session: "x1", folder: PLACE });
 		expect(codexCalls(text, WINDOW)).toEqual({
 			calls: [
 				{ client: "codex", session: "x1", id: "a", denied: "write-unreadable" },
@@ -180,7 +181,7 @@ describe("[control:reflect-no-text] the scan command", () => {
 		};
 		put(
 			`.claude/projects/${slug}/s1.jsonl`,
-			jsonl([use("a"), result("a", DENIAL)]),
+			jsonl([use("a", "s1", DAY, ROOT), result("a", DENIAL)]),
 		);
 		put(
 			".claude-hub/projects/-planted-client-folder/s2/subagents/agent-1.jsonl",
@@ -218,7 +219,7 @@ describe("[control:reflect-no-text] the scan command", () => {
 					env: { HOME: home, PATH: process.env.PATH ?? "", ...env },
 				},
 			);
-		return { home, run };
+		return { home, run, put, slug };
 	}
 
 	test("a workspace scan reads only the sessions of this repo and prints no text of them", () => {
@@ -251,8 +252,8 @@ describe("[control:reflect-no-text] the scan command", () => {
 		).toThrow();
 	});
 
-	test("the owner words start one scan of all projects, and a second one stops", () => {
-		const { home, run } = machine("granted");
+	function granted(name: string) {
+		const { home, run } = machine(name);
 		const folder = join(home, ".cocode/userdata");
 		mkdirSync(folder, { recursive: true });
 		const script = join(TEMP, "db.ts");
@@ -283,6 +284,11 @@ INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creat
 			CLAUDE_CODE_ENTRYPOINT: "cocode",
 			CLAUDE_CODE_SESSION_ID: "native",
 		};
+		return { home, run, env };
+	}
+
+	test("the owner words start one scan of all projects, and a second one stops", () => {
+		const { run, env } = granted("granted");
 		const first = run(["--all-projects"], env);
 		expect(first.stderr).toBe("");
 		expect(JSON.parse(first.stdout)).toMatchObject({
@@ -298,12 +304,112 @@ INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creat
 		expect(second.stderr).toContain("less than 14 days old");
 	});
 
-	test("an agent shell cannot print a record", () => {
-		const { run } = machine("show");
-		const shown = run(["--show", "s1:a"]);
-		expect(shown.status).toBe(1);
-		expect(shown.stdout).toBe("");
-		expect(shown.stderr).not.toContain(SECRET);
+	test("a scan with zero calls and a scan that runs now each use the grant", () => {
+		const zero = granted("zero");
+		expect(
+			zero.run(["--all-projects", "--since", "2026-12-21"], zero.env).stderr,
+		).toContain("0 tool calls");
+		expect(zero.run(["--all-projects"], zero.env).stderr).toContain(
+			"less than 14 days old",
+		);
+		const busy = granted("busy");
+		const folder = join(busy.home, ".local/state/astack/reflect");
+		mkdirSync(folder, { recursive: true });
+		writeFileSync(join(folder, "last-scan.lock"), "");
+		const scan = busy.run(["--all-projects"], busy.env);
+		expect(scan.status).toBe(1);
+		expect(scan.stdout).toBe("");
+		expect(scan.stderr).toContain("another scan");
+	});
+
+	const underTerminal = (home: string, args: string[], env: object = {}) =>
+		spawnSync(
+			"python3",
+			[
+				"-c",
+				"import pty,sys,os; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
+				process.execPath,
+				join(ROOT, "scripts/reflect.ts"),
+				...args,
+			],
+			{
+				encoding: "utf8",
+				input: "",
+				env: { HOME: home, PATH: process.env.PATH ?? "", ...env },
+			},
+		);
+
+	test("a person in a terminal reads one exact record, and an agent with a terminal reads none", () => {
+		const { home, run } = machine("show");
+		const person = underTerminal(home, ["--show", "s1:a"]);
+		expect(person.status).toBe(0);
+		expect(person.stdout).toContain(SECRET);
+		for (const env of [{ CLAUDECODE: "1" }, { COCODE_THREAD_ID: "t" }]) {
+			for (const args of [["--show", "s1:a"], ["--all-projects"]]) {
+				const agent = underTerminal(home, args, env);
+				expect(agent.status).toBe(1);
+				expect(agent.stdout).not.toContain(SECRET);
+				expect(agent.stdout).not.toContain("scope");
+			}
+		}
+		for (const example of ["s:a", "s1:x", "s1:tool_use", "s1", "../s1:a"]) {
+			const other = underTerminal(home, ["--show", example]);
+			expect(other.status).toBe(1);
+			expect(other.stdout).not.toContain(SECRET);
+		}
+		expect(run(["--show", "s1:a"]).stdout).toBe("");
+	});
+
+	test("a folder that refuses a read counts as failed, and its name stays out of the output", () => {
+		const { home, run, slug } = machine("locked");
+		const folder = join(home, `.claude/projects/${slug}-planted-client-folder`);
+		mkdirSync(folder);
+		chmodSync(folder, 0o000);
+		try {
+			const scan = run([]);
+			expect(scan.status).toBe(0);
+			expect(JSON.parse(scan.stdout).failed).toBe(1);
+			expect(scan.stdout + scan.stderr).not.toContain("client-folder");
+		} finally {
+			chmodSync(folder, 0o755);
+		}
+	});
+
+	test("a wrong flag or date prints no value of it", () => {
+		const { run } = machine("flags");
+		for (const args of [[`--${SECRET}`], ["--since", SECRET], [SECRET]]) {
+			const scan = run(args);
+			expect(scan.status).toBe(1);
+			expect(scan.stdout + scan.stderr).not.toContain(SECRET);
+		}
+	});
+
+	test("a workspace scan leaves out a project with the same slug, and GIT_DIR changes nothing", () => {
+		const { home, run, put, slug } = machine("slug");
+		put(
+			`.claude/projects/${slug}/twin.jsonl`,
+			jsonl([
+				use("t", "twin", DAY, ROOT.replaceAll("-", "/")),
+				result("t", DENIAL, "twin"),
+			]),
+		);
+		const other = join(home, "other-repo");
+		mkdirSync(other);
+		spawnSync("git", ["init", "-q", other]);
+		put(
+			`.claude/projects/${other.replace(/[^A-Za-z0-9]/g, "-")}/o.jsonl`,
+			jsonl([use("o", "other", DAY, other), result("o", DENIAL, "other")]),
+		);
+		const places: readonly Record<string, string>[] = [
+			{},
+			{ GIT_DIR: join(other, ".git") },
+		];
+		for (const env of places) {
+			const scan = run([], env);
+			expect(JSON.parse(scan.stdout)).toMatchObject({ files: 2, sessions: 2 });
+			expect(scan.stdout).not.toContain("twin");
+			expect(scan.stdout).not.toContain("other");
+		}
 	});
 
 	test("no readable call is an error, not an empty table", () => {

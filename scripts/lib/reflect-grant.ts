@@ -2,11 +2,23 @@ export const OWNER_WORDS = "reflect across all projects";
 export const SCAN_DAYS = 14;
 const DAY_MS = 86_400_000;
 
+const AGENT_VARIABLES =
+	/^(?:CLAUDECODE|CLAUDE_CODE_.+|COCODE_THREAD_ID|CODEX_.+|CURSOR_AGENT|CURSOR_TRACE_ID|GEMINI_CLI|OPENCODE.*|GROK_.+|AI_AGENT)$/;
+
+export function agentShell(
+	env: Readonly<Record<string, string | undefined>>,
+): boolean {
+	return Object.entries(env).some(
+		([name, value]) =>
+			value !== undefined && value !== "" && AGENT_VARIABLES.test(name),
+	);
+}
+
 export type GrantFacts = {
 	readonly allProjects: boolean;
 	readonly coCode: boolean;
 	readonly ownerSaid: boolean;
-	readonly terminal: boolean;
+	readonly person: boolean;
 	readonly lastScan: number | undefined;
 };
 
@@ -22,11 +34,11 @@ export function scanGrant(facts: GrantFacts, now: Date): ScanGrant {
 			kind: "refused",
 			reason: `The newest input is not the owner message "${OWNER_WORDS}". Ask the owner to send exactly these words.`,
 		};
-	if (!facts.coCode && !facts.terminal)
+	if (!facts.coCode && !facts.person)
 		return {
 			kind: "refused",
 			reason:
-				"Outside CoCode, only a person in a terminal can start a scan of all projects.",
+				"Outside CoCode, only a person in a terminal with no agent can start a scan of all projects.",
 		};
 	const next =
 		facts.lastScan === undefined

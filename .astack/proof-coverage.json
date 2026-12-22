@@ -986,7 +986,12 @@
 		},
 		{
 			"criterion": "RS-scan",
-			"controls": ["reflect-scan-grant", "reflect-parse", "reflect-no-text"]
+			"controls": [
+				"reflect-scan-grant",
+				"reflect-person",
+				"reflect-parse",
+				"reflect-no-text"
+			]
 		},
 		{
 			"criterion": "UP-recipes",

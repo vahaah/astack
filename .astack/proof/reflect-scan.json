@@ -74,6 +74,10 @@
 		{
 			"path": "scripts/lib/budget.json",
 			"obligation": "SG-preserve"
+		},
+		{
+			"path": "rules/astack.md",
+			"obligation": "SG-generated"
 		}
 	],
 	"domain": {
