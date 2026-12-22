@@ -3,7 +3,7 @@ name: "astack-write-ticket"
 description: "Write, refine or split Linear and GitHub issues. Use the shared templates and a ten-point rubric before filing."
 license: "MIT"
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
   source: "astack"
 ---
 

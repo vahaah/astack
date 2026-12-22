@@ -2,7 +2,7 @@
 name: "astack-rules"
 description: "Use at the start of every task. The astack standing rules for plans, code, comments, tickets, PRs and replies."
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
   astack-skills: "astack-arena,astack-catch-up,astack-code-review,astack-codebase-design,astack-coding-guide,astack-coding-rules,astack-control-ui,astack-council,astack-deslop,astack-diagnosing-bugs,astack-domain-modeling,astack-full-send,astack-full-stop,astack-grilling,astack-how,astack-leaving-pr-comments,astack-mode,astack-no-comments,astack-plan,astack-pr-review-hardening,astack-principles,astack-rules,astack-setup,astack-sol-loop,astack-sync,astack-tdd,astack-types,astack-why,astack-write-docs,astack-write-ticket"
 ---
 

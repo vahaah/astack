@@ -36,9 +36,9 @@ ln -s <repository root>/rules/postgres.md ~/.claude/rules/astack-postgres.md
 The hooks and many skills run the `astack` CLI. It needs Node 22 or later, or Bun. The Claude Code, Cursor and Antigravity plugins hold a copy in `bin/`. For CI, git hooks and other tools, run the package of this repository at a release tag:
 
 ```sh
-bunx github:vahaah/astack#v0.6.4 --help
+bunx github:vahaah/astack#v0.6.5 --help
 ```
 
 Run `astack doctor` after an install. It reports the runtime, the installed copies, duplicate skills, untrusted Codex hooks and output-style plugins that conflict with astack.
 
-Version: 0.6.4.
+Version: 0.6.5.

@@ -2,7 +2,7 @@
 name: "astack-no-comments"
 description: "Use before opening or updating a PR, after added code comments, or to remove, audit or review comments. Run Comment Sicko, delete accepted failures and fix their causes. Offer constraint enforcement and report constraints that remain open."
 metadata:
-  astack-version: "0.6.4"
+  astack-version: "0.6.5"
 ---
 
 # No comments
