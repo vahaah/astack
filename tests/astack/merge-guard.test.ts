@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import fc from "fast-check";
+import { ownerWake } from "../../src/astack/cocode.ts";
 import { mcpParts } from "../../src/astack/hook/decode/claude-code.ts";
 import { runHook } from "../../src/astack/hook/dispatch.ts";
 import {
@@ -25,6 +27,8 @@ import { readOptional } from "../../src/astack/paths.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 import {
 	type BaseAuthority,
+	branchPrFrom,
+	branchPrWithGh,
 	type PrTarget,
 	type PullRequestState,
 	pullRequestFrom,
@@ -76,6 +80,10 @@ const GREEN: PullRequestState = {
 	checks: "success",
 	checkedHead: HEAD,
 	authority: committed({}),
+	life: {
+		createdAt: Date.parse("2026-12-01T00:00:00Z"),
+		closedOrReopenedAt: undefined,
+	},
 };
 
 const MUTATION =
@@ -98,6 +106,20 @@ beforeAll(() => {
 	mkdirSync(join(standing, ".astack"), { recursive: true });
 	git(standing, "init", "-q");
 	git(standing, "remote", "add", "origin", "https://github.com/o/r.git");
+	git(
+		standing,
+		"-c",
+		"user.name=T",
+		"-c",
+		"user.email=t@example.com",
+		"-c",
+		"commit.gpgsign=false",
+		"commit",
+		"-q",
+		"--allow-empty",
+		"-m",
+		"base",
+	);
 	writeFileSync(
 		join(standing, ".astack/profile.json"),
 		JSON.stringify({ merge: { authority: "standing", requireChecks: false } }),
@@ -2230,6 +2252,42 @@ describe("the GitHub read", () => {
 		expect(pullRequestFrom(view, graph(null, []))?.checks).toBe("none");
 	});
 
+	test("[control:sg-pr-life] the read gives when the PR opened, closed and opened again", () => {
+		const life = (createdAt: unknown, timelineItems: unknown) => {
+			const reply = graph("SUCCESS", []);
+			Object.assign(reply.data.repository.pullRequest, {
+				createdAt,
+				timelineItems,
+			});
+			return pullRequestFrom(view, reply)?.life;
+		};
+		const opened = "2026-12-01T00:00:00Z";
+		const again = "2026-12-02T00:00:00Z";
+		expect(life(opened, { nodes: [] })).toEqual({
+			createdAt: Date.parse(opened),
+			closedOrReopenedAt: undefined,
+		});
+		expect(life(opened, { nodes: [{ createdAt: again }] })).toEqual({
+			createdAt: Date.parse(opened),
+			closedOrReopenedAt: Date.parse(again),
+		});
+		expect(life(opened, undefined)).toBeUndefined();
+		expect(life(opened, { nodes: [{}] })).toBeUndefined();
+		expect(life(undefined, { nodes: [] })).toBeUndefined();
+	});
+
+	test("[control:sg-branch-pr] only one open PR of the same repo is the PR of the branch", () => {
+		const own = { number: 12, isCrossRepository: false };
+		const fork = { number: 13, isCrossRepository: true };
+		expect(branchPrFrom([own])).toBe(12);
+		expect(branchPrFrom([fork, own])).toBe(12);
+		expect(branchPrFrom([fork])).toBeUndefined();
+		expect(branchPrFrom([own, { ...own, number: 14 }])).toBeUndefined();
+		expect(branchPrFrom([{ number: 12 }])).toBeUndefined();
+		expect(branchPrFrom([])).toBeUndefined();
+		expect(branchPrFrom(undefined)).toBeUndefined();
+	});
+
 	test("a reply of the wrong shape gives no state", () => {
 		expect(pullRequestFrom(view, { data: null })).toBeUndefined();
 		expect(pullRequestFrom({}, graph("SUCCESS", []))).toBeUndefined();
@@ -2311,6 +2369,7 @@ describe("the GitHub read", () => {
 			});
 			expect(pr?.checks).toBe("success");
 			expect(pr?.openThreads).toBe(0);
+			branchPrWithGh(project, "topic", "o/r");
 		} finally {
 			process.env.PATH = path;
 		}
@@ -2323,28 +2382,57 @@ describe("the GitHub read", () => {
 		expect(log).toContain(
 			"owner=o -f name=r -F number=12 -f profile=refs/heads/v2:.astack/profile.json",
 		);
+		expect(log).toContain("      createdAt\n");
+		expect(log).toContain(
+			"timelineItems(last: 1, itemTypes: [CLOSED_EVENT, REOPENED_EVENT])",
+		);
+		expect(log).toContain(
+			"pr list --repo o/r --head topic --state open --json number,isCrossRepository",
+		);
 	});
 });
 
 describe("[control:sg-cocode-owner] CoCode owner input", () => {
-	function fixture() {
+	const T0 = Date.parse("2026-12-12T12:00:00Z");
+	type Host = {
+		cwd: string;
+		now: number;
+		pr: PullRequestState;
+		branchPr: number | undefined;
+		realGit: boolean;
+	};
+	function fixture(more: Partial<Host> = {}) {
+		const host: Host = {
+			cwd: project,
+			now: T0,
+			pr: GREEN,
+			branchPr: undefined,
+			realGit: false,
+			...more,
+		};
 		const home = mkdtempSync(join(root, "home-"));
 		const folder = join(home, ".cocode/userdata");
 		mkdirSync(folder, { recursive: true });
 		const db = new DatabaseSync(join(folder, "statev2.sqlite"));
 		const prefix = "orchestration_v2_projection_";
 		db.exec(`
+			PRAGMA synchronous = OFF;
+			PRAGMA journal_mode = MEMORY;
 			CREATE TABLE ${prefix}threads (thread_id, payload_json);
 			CREATE TABLE ${prefix}runs (thread_id, run_id, status, payload_json);
 			CREATE TABLE ${prefix}run_attempts (thread_id, run_id, attempt_id, status, payload_json);
 			CREATE TABLE ${prefix}turn_items (thread_id, run_id, ordinal, type, payload_json);
-			CREATE TABLE ${prefix}messages (thread_id, run_id, message_id, role, payload_json);
+			CREATE TABLE ${prefix}messages (thread_id, run_id, message_id, role, payload_json, created_at DEFAULT '2026-12-12T12:00:00.000Z');
 			INSERT INTO ${prefix}threads VALUES ('parent', '{"lineage":{"parentThreadId":null,"relationshipToParent":null}}');
 			INSERT INTO ${prefix}runs VALUES ('parent','r','running','{"activeAttemptId":"a"}');
 			INSERT INTO ${prefix}run_attempts VALUES ('parent','r','a','running','{"nativeThreadId":"owner"}');
 			INSERT INTO ${prefix}turn_items VALUES ('parent','r',1,'user_message','{"messageId":"m"}');
-			INSERT INTO ${prefix}messages VALUES ('parent','r','m','user','{"createdBy":"user","creationSource":"mobile","text":"merge #12"}');
+			INSERT INTO ${prefix}messages (thread_id, run_id, message_id, role, payload_json) VALUES ('parent','r','m','user','{"createdBy":"user","creationSource":"mobile","text":"merge #12"}');
 		`);
+		db.exec(
+			`INSERT INTO ${prefix}messages VALUES ('second','x','later','user','{"createdBy":"user","creationSource":"web","text":"wait"}','2027-01-01T00:00:00.000Z')`,
+		);
+		const branchReads: string[][] = [];
 		const env = {
 			HOME: home,
 			COCODE_THREAD_ID: "parent",
@@ -2352,30 +2440,125 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			CLAUDE_CODE_SESSION_ATTENDED: "0",
 		};
 		const deps = {
-			cwd: project,
+			cwd: host.cwd,
 			today: "2026-12-12",
-			ports: processPorts,
-			handlers: [turn, guard(GREEN)],
+			ports: () => {
+				const ports = processPorts();
+				return host.realGit
+					? ports
+					: {
+							...ports,
+							git: {
+								...ports.git,
+								gitRoot: (dir: string) => dir,
+								gitOrigin: (dir: string) =>
+									dir === standing ? "o/r" : undefined,
+								gitBranch: () => "topic",
+							},
+						};
+			},
+			handlers: [
+				turn,
+				mergeGuard(
+					({ selector, repo }) => ({
+						...host.pr,
+						number: Number(selector),
+						url: `https://github.com/${repo ?? "o/r"}/pull/${selector}`,
+					}),
+					(...args) => {
+						branchReads.push(args);
+						return host.branchPr;
+					},
+					() => host.now,
+				),
+			],
 		};
 		function send(event: "UserPromptSubmit" | "PreToolUse", fields: object) {
 			return runHook(
 				"claude-code",
 				event,
-				JSON.stringify({ session_id: "owner", cwd: project, ...fields }),
+				JSON.stringify({ session_id: "owner", cwd: host.cwd, ...fields }),
 				env,
 				deps,
 			);
 		}
 		const submit = (fields: object = {}) =>
 			send("UserPromptSubmit", { prompt: "merge #12", ...fields });
-		const merge = () =>
+		const merge = (number = 12, flags = "") =>
 			send("PreToolUse", {
 				tool_name: "Bash",
 				tool_input: {
-					command: `gh pr merge 12 --squash --match-head-commit ${HEAD}`,
+					command: `gh pr merge ${number} --squash --match-head-commit ${HEAD}${flags}`,
 				},
 			});
-		return { submit, merge, send, db, prefix };
+		const tool = (more: object = {}) =>
+			send("PreToolUse", {
+				tool_name: "mcp__cocode__pull_request_merge",
+				tool_input: {
+					number: 12,
+					repository: "o/r",
+					expectedHeadSha: HEAD,
+					...more,
+				},
+			});
+		let runs = 1;
+		function start(type: string, messageId?: string) {
+			const run = `run-${++runs}`;
+			db.exec(`UPDATE ${prefix}runs SET status='completed';
+			UPDATE ${prefix}run_attempts SET status='completed';`);
+			db.prepare(
+				`INSERT INTO ${prefix}runs VALUES ('parent',?,'running',?)`,
+			).run(run, JSON.stringify({ activeAttemptId: `at-${run}` }));
+			db.prepare(
+				`INSERT INTO ${prefix}run_attempts VALUES ('parent',?,?,'running','{"nativeThreadId":"owner"}')`,
+			).run(run, `at-${run}`);
+			db.prepare(
+				`INSERT INTO ${prefix}turn_items VALUES ('parent',?,?,?,?)`,
+			).run(run, runs, type, JSON.stringify({ messageId }));
+			return run;
+		}
+		function message(run: string, text: string, fields: object = {}) {
+			const id = `msg-${run}`;
+			db.prepare(
+				`INSERT INTO ${prefix}messages VALUES ('parent',?,?,'user',?,?)`,
+			).run(
+				run,
+				id,
+				JSON.stringify({
+					createdBy: "user",
+					creationSource: "web",
+					text,
+					...fields,
+				}),
+				new Date(T0 + runs * 60_000).toISOString(),
+			);
+			return id;
+		}
+		const wake = (text = "All checks passed on #12.") => {
+			start("notification");
+			return send("UserPromptSubmit", { prompt: text });
+		};
+		const say = (text: string, fields: object = {}, hook = true) => {
+			const run = `run-${runs + 1}`;
+			start("user_message", `msg-${run}`);
+			message(run, text, fields);
+			if (hook) send("UserPromptSubmit", { prompt: text });
+		};
+		const queue = (text: string) => message(`queued-${++runs}`, text);
+		return {
+			submit,
+			merge,
+			tool,
+			send,
+			db,
+			prefix,
+			host,
+			wake,
+			say,
+			queue,
+			branchReads,
+			env,
+		};
 	}
 
 	test("a second owner message needs its own grant even when the text matches", () => {
@@ -2384,7 +2567,7 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			submit();
 			expect(merge().exit).toBe(0);
 			db.exec(`INSERT INTO ${prefix}turn_items VALUES ('parent','r',2,'user_message','{"messageId":"new"}');
-			INSERT INTO ${prefix}messages VALUES ('parent','r','new','user','{"createdBy":"user","creationSource":"web","text":"merge #12"}');`);
+			INSERT INTO ${prefix}messages VALUES ('parent','r','new','user','{"createdBy":"user","creationSource":"web","text":"merge #12"}','2026-12-12T12:01:00.000Z');`);
 			expect(merge().exit).toBe(2);
 			submit();
 			expect(merge().exit).toBe(0);
@@ -2412,6 +2595,389 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 		} finally {
 			db.close();
 		}
+	});
+
+	describe("[control:sg-lasting-wake] a grant for a named PR", () => {
+		type Fixture = ReturnType<typeof fixture>;
+		function inRepo(run: (f: Fixture) => void, more: Partial<Host> = {}) {
+			const f = fixture({ cwd: standing, ...more });
+			try {
+				run(f);
+			} finally {
+				f.db.close();
+			}
+		}
+		const PASS: ReturnType<Fixture["merge"]> = {
+			exit: 0,
+			stdout: "",
+			stderr: "",
+		};
+
+		test("lasts through notifications, for that PR only", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				expect(merge()).toEqual(PASS);
+				for (let count = 0; count < 3; count++) {
+					wake();
+					expect(merge()).toEqual(PASS);
+					expect(merge(13).exit).toBe(2);
+					expect(merge(12, " --repo o/other").exit).toBe(2);
+				}
+			}));
+
+		test("lasts through a harmless question, in its turn and after it", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				wake();
+				say("what is the status?");
+				expect(merge()).toEqual(PASS);
+				wake();
+				expect(merge()).toEqual(PASS);
+			}));
+
+		test("ends at a hold, and no later message gives it back", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				say("wait");
+				expect(merge().exit).toBe(2);
+				wake();
+				expect(merge().stderr).toContain(
+					'A later message of the owner ended the merge grant. Ask the owner before you merge #12. The owner can answer "merge #12 when green".',
+				);
+				say("what is the status?");
+				wake();
+				expect(merge().exit).toBe(2);
+				say("merge #12 when green");
+				wake();
+				expect(merge()).toEqual(PASS);
+			}));
+
+		test("ends at an owner message that no hook read, also after a later harmless one", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				say("wait", {}, false);
+				wake();
+				expect(merge().stderr).toContain("did not read");
+				say("what is the status?");
+				expect(merge().exit).toBe(2);
+				wake();
+				expect(merge().stderr).toContain("did not read");
+			}));
+
+		test("ends while an owner message waits in the queue of the thread", () =>
+			inRepo(({ say, merge, wake, queue }) => {
+				say("merge #12 when green");
+				wake();
+				expect(merge()).toEqual(PASS);
+				queue("wait");
+				expect(merge().exit).toBe(2);
+			}));
+
+		test.each([
+			["a relay", { createdBy: "agent", senderThreadId: "x" }],
+			["a delegate", { createdBy: "agent", delegatedCompletion: {} }],
+			["a scheduled prompt", { scheduledTaskId: "s" }],
+			["a server message", { creationSource: "server" }],
+		])("%s gets no merge from it", (_, fields) =>
+			inRepo(({ say, merge }) => {
+				say("merge #12 when green");
+				say("merge #12 when green", fields);
+				expect(merge().stderr).toContain("This turn is neither");
+			}),
+		);
+
+		test("a wake after a relay keeps it", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				say("ready", { createdBy: "agent" });
+				wake();
+				expect(merge()).toEqual(PASS);
+			}));
+
+		test("ends when the owner stops a run, also after a later harmless message", () =>
+			inRepo(({ say, merge, wake, db, prefix }) => {
+				say("merge #12 when green");
+				wake();
+				expect(merge()).toEqual(PASS);
+				db.prepare(
+					`INSERT INTO ${prefix}turn_items VALUES ('parent','run-3',9,'run_interrupt_request',?)`,
+				).run(
+					JSON.stringify({
+						id: "stop",
+						startedAt: new Date(T0 + 150_000).toISOString(),
+					}),
+				);
+				wake();
+				expect(merge().stderr).toContain("The owner stopped a run");
+				say("what is the status?");
+				wake();
+				expect(merge().exit).toBe(2);
+			}));
+
+		test("ends when a machine prompt comes in the turn of the owner", () =>
+			inRepo(({ say, merge, send }) => {
+				say("merge #12 when green");
+				send("UserPromptSubmit", { prompt: "go", agent_id: "child" });
+				expect(merge().stderr).toContain("not from the owner");
+			}));
+
+		test("ends at the full-stop run", () =>
+			inRepo(({ say, merge, wake }) => {
+				say("merge #12 when green");
+				wake("full stop");
+				expect(merge().exit).toBe(2);
+				say("what is the status?");
+				expect(merge().exit).toBe(2);
+			}));
+
+		test("ends after 24 hours", () =>
+			inRepo(({ say, merge, wake, host }) => {
+				say("merge #12 when green");
+				host.now = T0 + 24 * 3_600_000 - 1;
+				wake();
+				expect(merge()).toEqual(PASS);
+				host.now += 1;
+				expect(merge().stderr).toContain("older than 24 hours");
+			}));
+
+		test("ends when the PR closes and opens again, and needs the PR times", () =>
+			inRepo(({ say, merge, wake, host }) => {
+				say("merge #12 when green");
+				wake();
+				host.pr = {
+					...GREEN,
+					life: { createdAt: 0, closedOrReopenedAt: T0 + 1 },
+				};
+				expect(merge().stderr).toContain("closed or opened again");
+				host.pr = { ...GREEN, life: undefined };
+				expect(merge().stderr).toContain("could not read when");
+			}));
+
+		test("a wake keeps each other check of the PR", () =>
+			inRepo(({ say, merge, wake, host }) => {
+				say("merge #12 when green");
+				wake();
+				host.pr = { ...GREEN, checks: "pending" };
+				expect(merge().stderr).toContain("CI still runs");
+				host.pr = { ...GREEN, openThreads: 1 };
+				expect(merge().stderr).toContain("1 review thread is open");
+			}));
+
+		test("a grant with no number covers the one open PR of the branch", () => {
+			inRepo(
+				({ say, merge, wake }) => {
+					say("merge when green");
+					wake();
+					expect(merge()).toEqual(PASS);
+					expect(merge(13).exit).toBe(2);
+				},
+				{ branchPr: 12, realGit: true },
+			);
+			inRepo(({ say, merge, wake }) => {
+				say("merge when green");
+				expect(merge()).toEqual(PASS);
+				wake();
+				expect(merge().exit).toBe(2);
+			});
+		});
+
+		test("reads the PR of the branch only for an order with no number", () =>
+			inRepo(({ say, wake, branchReads }) => {
+				for (const text of ["what is the status?", "merge #12", "full send"])
+					say(text);
+				wake();
+				expect(branchReads).toEqual([]);
+				say("merge when green");
+				expect(branchReads).toEqual([[standing, "topic", "o/r"]]);
+			}));
+
+		test("takes the repo from the project folder, not from the current folder", () =>
+			inRepo(
+				({ say, merge, wake, env }) => {
+					Object.assign(env, { CLAUDE_PROJECT_DIR: standing });
+					say("merge #12 when green");
+					wake();
+					expect(merge()).toEqual(PASS);
+				},
+				{ cwd: project },
+			));
+
+		test("ends when the owner writes in the session outside CoCode", () =>
+			inRepo(({ say, merge, wake, env, send }) => {
+				say("merge #12 when green");
+				const { COCODE_THREAD_ID: thread } = env;
+				Object.assign(env, {
+					COCODE_THREAD_ID: undefined,
+					CLAUDE_CODE_SESSION_ATTENDED: undefined,
+					CLAUDE_CODE_ENTRYPOINT: "cli",
+				});
+				send("UserPromptSubmit", { prompt: "wait" });
+				Object.assign(env, {
+					COCODE_THREAD_ID: thread,
+					CLAUDE_CODE_ENTRYPOINT: "cocode",
+				});
+				wake();
+				expect(merge().exit).toBe(2);
+			}));
+
+		test("a session with no origin keeps the grant in its turn", () =>
+			inRepo(
+				({ say, merge, wake }) => {
+					say("merge #12 when green");
+					expect(merge()).toEqual(PASS);
+					wake();
+					expect(merge().exit).toBe(2);
+				},
+				{ cwd: project },
+			));
+
+		test("another session of the thread gets no merge from it", () =>
+			inRepo(({ say, wake, send }) => {
+				say("merge #12 when green");
+				wake();
+				expect(
+					send("PreToolUse", {
+						session_id: "second",
+						tool_name: "Bash",
+						tool_input: { command: "gh pr merge 12" },
+					}).exit,
+				).toBe(2);
+			}));
+
+		describe("[control:sg-cocode-merge] the CoCode merge tool", () => {
+			test("merges with the grant of the turn and after a wake", () =>
+				inRepo(({ say, tool, wake }) => {
+					expect(tool().exit).toBe(2);
+					say("merge #12 when green");
+					expect(tool()).toEqual(PASS);
+					wake();
+					expect(tool({ method: "squash" })).toEqual(PASS);
+					expect(tool({ number: 13 }).exit).toBe(2);
+					expect(tool({ repository: "o/other" }).exit).toBe(2);
+					say("wait");
+					expect(tool().exit).toBe(2);
+				}));
+
+			test.each([
+				["auto", { auto: true }],
+				["auto false", { auto: false }],
+				["stack", { stack: true }],
+				["environmentId", { environmentId: "x" }],
+				["an unknown key", { admin: true }],
+				["no number", { number: undefined }],
+				["no repo", { repository: undefined }],
+				["a short head", { expectedHeadSha: HEAD.slice(0, 7) }],
+				["another head", { expectedHeadSha: BASE_TIP }],
+			])("%s gets a deny with a valid grant", (_, more) =>
+				inRepo(({ say, tool }) => {
+					say("merge #12 when green");
+					expect(tool()).toEqual(PASS);
+					expect(tool(more).exit).toBe(2);
+				}),
+			);
+
+			test("each other merge tool keeps its deny with a valid grant", () =>
+				inRepo(({ say, send }) => {
+					say("merge #12 when green");
+					for (const name of [
+						"mcp__github__merge_pull_request",
+						"mcp__cocode2__pull_request_merge",
+						"mcp__cocode__pull_request_merge_all",
+					])
+						expect(
+							send("PreToolUse", {
+								tool_name: name,
+								tool_input: {
+									number: 12,
+									repository: "o/r",
+									expectedHeadSha: HEAD,
+								},
+							}).exit,
+						).toBe(2);
+				}));
+
+			test.each([1, 2, 3])(
+				"[control:cocode-merge-parity] each denial of gh pr merge is a denial of the tool, part %p of 3",
+				() => {
+					const texts = [
+						"merge #12 when green",
+						"merge #13",
+						"merge when green",
+						"wait",
+						"what is the status?",
+						"full stop",
+						"full send",
+					];
+					const step = fc.oneof(
+						fc.constantFrom(...texts).map((text) => ({ kind: "say", text })),
+						fc.constant({ kind: "wake", text: "" }),
+						fc.constantFrom(...texts).map((text) => ({ kind: "queue", text })),
+					);
+					let passed = 0;
+					fc.assert(
+						fc.property(
+							fc.array(step, { minLength: 1, maxLength: 5 }),
+							fc.constantFrom<PullRequestState["checks"]>(
+								"success",
+								"pending",
+								"failure",
+								"none",
+							),
+							fc.integer({ min: 0, max: 1 }),
+							(steps, checks, openThreads) =>
+								inRepo(
+									({ say, wake, queue, merge, tool }) => {
+										for (const { kind, text } of steps) {
+											if (kind === "say") say(text);
+											else if (kind === "wake") wake();
+											else queue(text);
+											const gh = merge().exit;
+											expect(tool().exit).toBe(gh);
+											if (gh === 0) passed++;
+										}
+									},
+									{ pr: { ...GREEN, checks, openThreads } },
+								),
+						),
+						{
+							numRuns: 20,
+							examples: [
+								[
+									[
+										{ kind: "say", text: "merge #12 when green" },
+										{ kind: "wake", text: "" },
+									],
+									"success",
+									0,
+								],
+							],
+						},
+					);
+					expect(passed).toBeGreaterThan(0);
+				},
+			);
+		});
+
+		test("[control:cocode-owner-read] the read changes no byte of the database", () =>
+			inRepo(({ say, wake, db, prefix }) => {
+				const rows = () =>
+					["threads", "runs", "run_attempts", "turn_items", "messages"].map(
+						(table) => db.prepare(`SELECT * FROM ${prefix}${table}`).all(),
+					);
+				say("merge #12 when green");
+				const before = rows();
+				const env = {
+					HOME: String(
+						db.prepare("SELECT file FROM pragma_database_list").get()?.file,
+					).replace("/.cocode/userdata/statev2.sqlite", ""),
+					COCODE_THREAD_ID: "parent",
+				};
+				expect(ownerWake(env, "owner")?.active).toBe("owner");
+				expect(rows()).toEqual(before);
+				wake();
+				expect(ownerWake(env, "owner")?.active).toBe("notification");
+				expect(ownerWake(env, "another")).toBeUndefined();
+			}));
 	});
 
 	test.each([

@@ -3,19 +3,35 @@ import { unattendedReason } from "../../attended.ts";
 import { coCodeSession } from "../../cocode.ts";
 import { inputNodes } from "../../mcp-input.ts";
 import type { FilePorts } from "../../ports.ts";
+import { coCodeMergeCall } from "../../pr/cocode-merge.ts";
 import {
+	branchPrWithGh,
+	type PrTarget,
+	type ReadBranchPr,
 	type ReadPullRequest,
 	readPullRequestWithGh,
+	repoOfUrl,
 } from "../../pr/github.ts";
 import { mergeGrantIn, NO_GRANT, startsFullStop } from "../../pr/grant.ts";
 import {
 	grantStore,
 	loadFullStop,
 	loadGrant,
+	loadLasting,
 	saveFullStop,
 	saveGrant,
+	saveLasting,
 } from "../../pr/grant-store.ts";
 import {
+	endLasting,
+	NO_LASTING,
+	nextLasting,
+	refusal,
+	wantsBranchPr,
+} from "../../pr/lasting-grant.ts";
+import {
+	type MergeCall,
+	type MergeInputs,
 	mergeDenial,
 	parseMergeCall,
 	preflightReasons,
@@ -325,12 +341,80 @@ function mergeCommand(step: ShellStep, readFile: ReadFile): MergeCommand {
 		: prMerge(args, step.env.length > 0 || step.unsetsEnv.length > 0);
 }
 
+type GuardReads = {
+	readonly pullRequest: ReadPullRequest;
+	readonly branchPr: ReadBranchPr;
+	readonly now: () => number;
+};
+
+type ExaminedMerge = {
+	readonly call: MergeCall;
+	readonly chained: boolean;
+	readonly setsEnv: boolean;
+	readonly target: PrTarget;
+	readonly head?: string;
+};
+
+function slugOf(url: string): string | undefined {
+	const repo = repoOfUrl(url);
+	return repo && url.startsWith("https://github.com/")
+		? `${repo.owner}/${repo.name}`
+		: undefined;
+}
+
+function examinedMerge(
+	{ call, chained, setsEnv, target, head }: ExaminedMerge,
+	context: Context,
+	reads: GuardReads,
+): Verdict {
+	const store = grantStore(context.env, context.session);
+	const coCode = coCodeSession(context.env);
+	const ownerInput = coCode
+		? context.ports.files.ownerInput?.(context.env, context.session ?? "")
+		: undefined;
+	const loaded = loadGrant(store, ownerInput);
+	const wake = coCode
+		? context.ports.files.ownerWake?.(context.env, context.session ?? "")
+		: undefined;
+	const lasting = coCode ? loadLasting(store) : NO_LASTING;
+	const inputs: MergeInputs = {
+		call,
+		chained,
+		setsEnv,
+		lasting: (pr) =>
+			refusal(lasting, {
+				number: pr.number,
+				repo: slugOf(pr.url),
+				woken: wake !== undefined,
+				newest: wake?.newest,
+				now: reads.now(),
+				life: pr.life,
+			}),
+		grant: loaded.ok && (!coCode || ownerInput) ? loaded.value : NO_GRANT,
+		fullStop: loadFullStop(store),
+		coCode,
+		unattendedReason: unattendedReason(context.env),
+	};
+	const preflight = preflightReasons(inputs);
+	if (preflight.length > 0) return deny(mergeDenial(preflight));
+	const pr = reads.pullRequest(target);
+	const reasons = [
+		...stateReasons(inputs, pr),
+		...(pr && head !== undefined && pr.head !== head
+			? [
+					`The head of #${pr.number} is ${pr.head}, not ${head}. Read the PR again, and give its head.`,
+				]
+			: []),
+	];
+	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
+}
+
 function mergeVerdict(
 	step: ShellStep,
 	merge: GhMerge,
 	chained: boolean,
 	context: Context,
-	read: ReadPullRequest,
+	reads: GuardReads,
 ): Verdict {
 	const call = parseMergeCall(
 		step.simple,
@@ -339,28 +423,16 @@ function mergeVerdict(
 		context.ports.files.readText,
 	);
 	if (call.disableAuto) return ALLOW;
-	const store = grantStore(context.env, context.session);
-	const coCode = coCodeSession(context.env);
-	const ownerInput = coCode
-		? context.ports.files.ownerInput?.(context.env, context.session ?? "")
-		: undefined;
-	const loaded = loadGrant(store, ownerInput);
-	const inputs = {
-		call,
-		chained,
-		setsEnv: merge.setsEnv,
-		grant: loaded.ok && (!coCode || ownerInput) ? loaded.value : NO_GRANT,
-		fullStop: loadFullStop(store),
-		coCode,
-		unattendedReason: unattendedReason(context.env),
-	};
-	const preflight = preflightReasons(inputs);
-	if (preflight.length > 0) return deny(mergeDenial(preflight));
-	const reasons = stateReasons(
-		inputs,
-		read({ selector: call.selector, repo: call.repo, dir: step.dir }),
+	return examinedMerge(
+		{
+			call,
+			chained,
+			setsEnv: merge.setsEnv,
+			target: { selector: call.selector, repo: call.repo, dir: step.dir },
+		},
+		context,
+		reads,
 	);
-	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
 const MERGE_WORD = /^merges?$/i;
@@ -442,7 +514,7 @@ function stepVerdict(
 	source: Source,
 	chained: boolean,
 	context: Context,
-	read: ReadPullRequest,
+	reads: GuardReads,
 ): Verdict {
 	const merge = mergeCommand(step, fileReader(step, context.ports.files));
 	switch (merge.kind) {
@@ -487,21 +559,21 @@ function stepVerdict(
 					)
 				: ALLOW;
 		case "merge":
-			return mergeVerdict(step, merge, chained, context, read);
+			return mergeVerdict(step, merge, chained, context, reads);
 	}
 }
 
 function shellVerdict(
 	event: EventOf<"shell">,
 	context: Context,
-	read: ReadPullRequest,
+	reads: GuardReads,
 ): Verdict {
 	if (!MAY_MERGE.test(event.command)) return ALLOW;
 	const steps = shellSteps(event.command, event.cwd, context.env.HOME);
 	const chained = steps.length > 1;
 	const source = sourceOf(event.command);
 	return combineAll(
-		steps.map((step) => stepVerdict(step, source, chained, context, read)),
+		steps.map((step) => stepVerdict(step, source, chained, context, reads)),
 	);
 }
 
@@ -725,8 +797,49 @@ function isMcpMerge(event: EventOf<"mcp">): boolean {
 	return isMcpMergeTool(event) || holdsMerge(event) || clicksMerge(event);
 }
 
-function mcpVerdict(event: EventOf<"mcp">): Verdict {
+function coCodeMergeVerdict(
+	input: unknown,
+	context: Context,
+	reads: GuardReads,
+): Verdict {
+	const parsed = coCodeMergeCall(input);
+	if (!parsed.ok) return deny(mergeDenial([parsed.error]));
+	const { number, repo, head } = parsed.value;
+	const selector = String(number);
+	return examinedMerge(
+		{
+			call: {
+				selector,
+				repo,
+				subject: undefined,
+				body: undefined,
+				dynamic: false,
+				disableAuto: false,
+				admin: false,
+			},
+			chained: false,
+			setsEnv: false,
+			target: { selector, repo, dir: context.cwd },
+			head,
+		},
+		context,
+		reads,
+	);
+}
+
+function mcpVerdict(
+	event: EventOf<"mcp">,
+	context: Context,
+	reads: GuardReads,
+): Verdict {
 	if (!isMcpMerge(event)) return ALLOW;
+	if (
+		event.server === "cocode" &&
+		event.tool === "pull_request_merge" &&
+		context.tool === "claude-code" &&
+		coCodeSession(context.env)
+	)
+		return coCodeMergeVerdict(event.input, context, reads);
 	return deny(
 		mergeDenial([
 			"astack cannot examine a merge through an MCP tool. Merge a PR with gh pr merge in a Bash call, or ask the owner.",
@@ -759,7 +872,52 @@ function failedVerdict(
 	);
 }
 
-export function mergeGuard(read: ReadPullRequest): Handler {
+function rememberLasting(
+	event: EventOf<"prompt">,
+	fullStop: boolean,
+	context: Context,
+	reads: GuardReads,
+): void {
+	const store = grantStore(context.env, event.session);
+	if (!coCodeSession(context.env)) {
+		if (event.human || fullStop) saveLasting(NO_LASTING, store);
+		return;
+	}
+	const held = loadLasting(store);
+	const { files, git } = context.ports;
+	const wake = files.ownerWake?.(context.env, event.session);
+	if (!event.human || wake?.active !== "owner") {
+		if (fullStop || wake?.active === "owner")
+			saveLasting(endLasting(held, "machine"), store);
+		return;
+	}
+	const root = git.gitRoot(context.projectDir ?? context.cwd);
+	const repo = root && git.gitOrigin(root);
+	const prompt = {
+		text: event.text,
+		grant: mergeGrantIn(event.text),
+		message: wake.message,
+		repo,
+		branchPr: undefined,
+		readBefore: wake.previous === held.message,
+		fullStop,
+		now: reads.now(),
+	};
+	const branch =
+		root && repo && !fullStop && wantsBranchPr(prompt)
+			? git.gitBranch(root)
+			: undefined;
+	const branchPr =
+		root && repo && branch ? reads.branchPr(root, branch, repo) : undefined;
+	saveLasting(nextLasting(held, { ...prompt, branchPr }), store);
+}
+
+export function mergeGuard(
+	pullRequest: ReadPullRequest,
+	branchPr: ReadBranchPr = () => undefined,
+	now: () => number = Date.now,
+): Handler {
+	const reads: GuardReads = { pullRequest, branchPr, now };
 	return defineHandler({
 		id: "merge-guard",
 		on: ["prompt", "shell", "mcp"],
@@ -770,6 +928,7 @@ export function mergeGuard(read: ReadPullRequest): Handler {
 					if (!event.session) return ALLOW;
 					const store = grantStore(context.env, event.session);
 					const fullStop = startsFullStop(event.text);
+					rememberLasting(event, fullStop, context, reads);
 					if (event.human || fullStop) {
 						const marked = saveFullStop(fullStop, store);
 						if (!marked.ok) return ALLOW;
@@ -780,12 +939,12 @@ export function mergeGuard(read: ReadPullRequest): Handler {
 					return ALLOW;
 				}
 				case "shell":
-					return shellVerdict(event, context, read);
+					return shellVerdict(event, context, reads);
 				case "mcp":
-					return mcpVerdict(event);
+					return mcpVerdict(event, context, reads);
 			}
 		},
 	});
 }
 
-export const handler = mergeGuard(readPullRequestWithGh);
+export const handler = mergeGuard(readPullRequestWithGh, branchPrWithGh);

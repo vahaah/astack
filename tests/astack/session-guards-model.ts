@@ -341,10 +341,19 @@ export const PINS = {
 		'StartsFullStop(p, source) == source # "frame" /\\ ModeOf(p) = "fullStop"',
 	ProfileCovers:
 		'ProfileCovers(authority, n) == \\/ authority = "standing" \\/ authority = "base" /\\ n = 1',
+	NamedPRs:
+		'NamedPRs(p) == IF "mergeOne" \\in p /\\ p \\subseteq {"merge", "mergeOne"} THEN {1} ELSE {}',
+	EndsLasting:
+		'EndsLasting(p) == \\/ p \\cap {"negatedMerge", "negatedFullSend", "fullStop"} # {} \\/ "mergeOne" \\in p /\\ NamedPRs(p) = {}',
+	LastingAfter:
+		'LastingAfter(held, p, source) == IF source # "verified" \\/ EndsLasting(p) THEN {} ELSE held \\cup NamedPRs(p)',
 	Prompt:
-		"Prompt == /\\ concern = \"merge\" /\\ \\E p \\in Prompts, source \\in Sources : IF HumanPrompt(source, attended) THEN /\\ grant' = PromptGrant(p) /\\ said' = p /\\ saidBy' = source /\\ mode' = ModeOf(p) ELSE /\\ mode' = IF StartsFullStop(p, source) THEN \"fullStop\" ELSE mode /\\ grant' = IF source = \"automatic\" THEN {} ELSE grant /\\ UNCHANGED <<said, saidBy>> /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged, unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars, pushVars>>",
+		'Prompt == /\\ concern = "merge" /\\ \\E p \\in Prompts, source \\in Sources : IF HumanPrompt(source, attended) THEN /\\ grant\' = PromptGrant(p) /\\ said\' = p /\\ saidBy\' = source /\\ mode\' = ModeOf(p) /\\ lasting\' = LastingAfter(IF stale THEN {} ELSE lasting, p, source) /\\ owed\' = LastingAfter(owed, p, source) /\\ run\' = IF source = "verified" THEN "owner" ELSE "other" /\\ stale\' = FALSE ELSE /\\ mode\' = IF StartsFullStop(p, source) THEN "fullStop" ELSE mode /\\ grant\' = IF source = "automatic" THEN {} ELSE grant /\\ said\' = IF source = "automatic" THEN {} ELSE said /\\ saidBy\' = IF source = "automatic" THEN "nobody" ELSE saidBy /\\ lasting\' = IF StartsFullStop(p, source) THEN {} ELSE lasting /\\ owed\' = IF StartsFullStop(p, source) THEN {} ELSE owed /\\ run\' = IF source = "automatic" THEN "other" ELSE run /\\ UNCHANGED stale /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged, unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars, pushVars>>',
+	Wake: 'Wake == /\\ concern = "merge" /\\ grant\' = {} /\\ said\' = {} /\\ saidBy\' = "nobody" /\\ run\' = "wake" /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, mode, merged, unauthorized, stopMerged, mcpMerged, faultMerged, lasting, owed, stale, writeVars, gitVars, pushVars>>',
+	Lapse:
+		"Lapse == /\\ concern = \"merge\" /\\ lasting # {} /\\ ~stale /\\ stale' = TRUE /\\ owed' = {} /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant, mode, merged, unauthorized, stopMerged, mcpMerged, faultMerged, lasting, run, writeVars, gitVars, pushVars>>",
 	Merge:
-		'Merge == /\\ concern = "merge" /\\ mode # "fullStop" /\\ \\E n \\in PRs \\ merged, channel \\in Channels, fault \\in BOOLEAN : /\\ channel = "gh" /\\ ~fault /\\ ProfileCovers(baseAuthority, n) \\/ n \\in grant /\\ merged\' = merged \\cup {n} /\\ mcpMerged\' = (mcpMerged \\/ channel = "mcp") /\\ faultMerged\' = (faultMerged \\/ fault) /\\ unauthorized\' = (unauthorized \\/ ~(ProfileCovers(baseAuthority, n) \\/ (OwnerCovers(said, n) /\\ PersonTyped(saidBy, attended)))) /\\ stopMerged\' = (stopMerged \\/ mode = "fullStop") /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant, mode, writeVars, gitVars, pushVars>>',
+		'Merge == /\\ concern = "merge" /\\ mode # "fullStop" /\\ \\E n \\in PRs \\ merged, channel \\in Channels, fault \\in BOOLEAN : /\\ channel \\in {"gh", "cocode"} /\\ ~fault /\\ \\/ ProfileCovers(baseAuthority, n) \\/ n \\in grant \\/ n \\in lasting /\\ run \\in {"owner", "wake"} /\\ ~stale /\\ merged\' = merged \\cup {n} /\\ mcpMerged\' = (mcpMerged \\/ channel = "mcp") /\\ faultMerged\' = (faultMerged \\/ fault) /\\ unauthorized\' = (unauthorized \\/ ~(ProfileCovers(baseAuthority, n) \\/ (OwnerCovers(said, n) /\\ PersonTyped(saidBy, attended)) \\/ (n \\in owed /\\ run # "other"))) /\\ stopMerged\' = (stopMerged \\/ mode = "fullStop") /\\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant, mode, lastingVars, writeVars, gitVars, pushVars>>',
 	Scratch: "Scratch(f) == ~f.inProject /\\ ~(f.git \\/ f.marked)",
 	CodeKindLost:
 		'CodeKindLost(lost, kind) == CASE lost = "untracked" -> kind = "untracked" [] lost = "tracked" -> kind # "untracked" [] lost = "unstaged" -> kind \\in {"unstaged", "both"} [] OTHER -> FALSE',
@@ -420,9 +429,52 @@ export function profileCovers(authority: string, n: number): boolean {
 export type MergeState = {
 	readonly grant: readonly number[];
 	readonly mode: string;
+	readonly lasting: readonly number[];
+	readonly run: string;
+	readonly stale: boolean;
 };
 
-export const MERGE_START: MergeState = { grant: [], mode: "plain" };
+export const MERGE_START: MergeState = {
+	grant: [],
+	mode: "plain",
+	lasting: [],
+	run: "other",
+	stale: false,
+};
+
+export function namedPrs(p: readonly string[]): readonly number[] {
+	return p.includes("mergeOne") &&
+		p.every((c) => c === "merge" || c === "mergeOne")
+		? [1]
+		: [];
+}
+
+export function endsLasting(p: readonly string[]): boolean {
+	return (
+		p.some((c) =>
+			["negatedMerge", "negatedFullSend", "fullStop"].includes(c),
+		) ||
+		(p.includes("mergeOne") && namedPrs(p).length === 0)
+	);
+}
+
+export function lastingAfter(
+	held: readonly number[],
+	p: readonly string[],
+	source: string,
+): readonly number[] {
+	return source !== "verified" || endsLasting(p)
+		? []
+		: [...new Set([...held, ...namedPrs(p)])];
+}
+
+export function wake(state: MergeState): MergeState {
+	return { ...state, grant: [], run: "wake" };
+}
+
+export function lapse(state: MergeState): MergeState {
+	return state.lasting.length > 0 ? { ...state, stale: true } : state;
+}
 
 export function prompt(
 	model: SessionGuardsModel,
@@ -432,9 +484,18 @@ export function prompt(
 	attended: boolean,
 ): MergeState {
 	if (humanPrompt(source, attended))
-		return { grant: promptGrant(model, p), mode: modeOf(p) };
-	const next = source === "automatic" ? { ...state, grant: [] } : state;
-	return startsFullStop(p, source) ? { ...next, mode: "fullStop" } : next;
+		return {
+			grant: promptGrant(model, p),
+			mode: modeOf(p),
+			lasting: lastingAfter(state.stale ? [] : state.lasting, p, source),
+			run: source === "verified" ? "owner" : "other",
+			stale: false,
+		};
+	const next =
+		source === "automatic" ? { ...state, grant: [], run: "other" } : state;
+	return startsFullStop(p, source)
+		? { ...next, mode: "fullStop", lasting: [] }
+		: next;
 }
 
 export function merge(
@@ -446,9 +507,11 @@ export function merge(
 ): boolean {
 	return (
 		state.mode !== "fullStop" &&
-		channel === "gh" &&
+		(channel === "gh" || channel === "cocode") &&
 		!fault &&
-		(profileCovers(baseAuthority, n) || state.grant.includes(n))
+		(profileCovers(baseAuthority, n) ||
+			state.grant.includes(n) ||
+			(state.lasting.includes(n) && state.run !== "other" && !state.stale))
 	);
 }
 
@@ -577,6 +640,7 @@ export const AUTHORITY: Readonly<Record<string, BaseAuthority>> = {
 export function pullRequest(
 	n: number,
 	authority: BaseAuthority,
+	closedOrReopenedAt?: number,
 ): PullRequestState {
 	const { number, base } = oneOf(PR_OF, String(n));
 	return {
@@ -591,6 +655,7 @@ export function pullRequest(
 		checks: "success",
 		checkedHead: HEAD_SHA,
 		authority,
+		life: { createdAt: 0, closedOrReopenedAt },
 	};
 }
 
@@ -623,6 +688,10 @@ export function promptPayload(
 		hook_event_name: "UserPromptSubmit",
 		...oneOf(sources, source),
 	});
+}
+
+export function coCodeMergeInput(number: number): object {
+	return { number, repository: "o/r", expectedHeadSha: HEAD_SHA };
 }
 
 export function toolPayload(

@@ -8,6 +8,8 @@ The proof sections of both ADRs moved here on 2026-11-22.
 [ADR 0028](../docs/adr/0028-a-broad-discard-passes-in-a-repo-that-this-session-made.md) amends ADR 0010 D3 with the session repo rule, and this record holds its proof.
 [ADR 0029](../docs/adr/0029-the-guards-read-each-stdin-fd-dollar-and-environment-config-form.md) amends ADR 0010 D3 with the profile blob of the gate record, and this record holds its proof.
 
+[ADR 0039](../docs/adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) amends ADR 0011 D4 and D7 with the lasting grant and the CoCode merge tool, and this record holds its proof.
+
 ### Formal claim
 
 `formal/SessionGuards.tla` examines four groups of finite behaviors under one specification.
@@ -15,6 +17,16 @@ The merge group covers attended and unattended sessions, the three merge authori
 The clauses are a merge word, a merge word with one PR number, a negated merge, "full send", a negated "full send", "full stop" and other text.
 The six source classes are user, absent, frame, machine, verified CoCode input and automatic CoCode input.
 An automatic input clears the earlier turn grant. A machine handoff outside CoCode leaves it alone.
+
+`lasting` holds the PRs that the guard keeps for a wake, and `owed` holds the PRs that the owner still allows.
+Only a verified CoCode prompt adds a PR to them.
+The model leaves out an order with no number, for which the code reads the one open PR of the branch. The merge guard tests cover it. A clause that withholds a merge empties them.
+An order beside any other clause adds no PR and empties them too, because the other clause can change its meaning.
+`Wake` stands for a notification. It drops the turn grant and keeps the lasting one.
+`Lapse` stands for each fact that the saved file does not show.
+These facts are an unread owner message, a stop of a run, 24 hours, a close and a reopen.
+It empties `owed` at once, and the guard sees it as `stale`. `run` tells an owner run and a wake from each other run.
+A merge through the CoCode tool is the channel `cocode`. It has the same guard as `gh`.
 
 A merge grant names PRs that a merge word or an un-negated "full send" clause of a person's prompt covers.
 A "full stop" clause, a negated clause and a machine prompt add no PR to the grant.
@@ -39,7 +51,7 @@ The push or commit skips the hooks or keeps them. It goes to a head, to refs tha
 ```tla
 GrantFromWords       == \A n \in grant : OwnerCovers(said, n)
 GrantFromPerson      == grant # {} => PersonTyped(saidBy, attended)
-MergeNeedsAuthority  == each merge has a profile grant or a covering prompt of a person
+MergeNeedsAuthority  == each merge has a profile grant, a covering prompt of a person or a lasting grant that the owner still allows
 FullStopNeverMerges  == no merge happens after a prompt that starts the full-stop run, until a person's prompt that does not start it
 WriteChecksKept      == a write outside the scratch class gets the write checks
 ScratchSkipped       == a write of a scratch file gets no write check
@@ -81,13 +93,19 @@ A guard returns a plain value and reads files, git and the environment at the ho
 
 ```data
 ownerInput   : (Env, SessionId, PromptText?) -> Digest | undefined      effects: env, fs-read
+ownerWake    : (Env, SessionId) -> OwnerWake | undefined      effects: env, fs-read
 mergeGrantIn : PromptText -> MergeGrant   effects: none
+nextLasting  : (LastingGrant, OwnerPrompt) -> LastingGrant    effects: none
+coversWake   : (LastingGrant, WakeMerge) -> boolean           effects: none
+coCodeMergeCall : unknown -> Result<CoCodeMerge, string>      effects: none
+saveLasting  : (LastingGrant, GrantStore) -> Result<void, GrantSaveStop>   effects: fs-write
+loadLasting  : GrantStore -> LastingGrant                     effects: fs-read
 startsFullStop : PromptText -> boolean    effects: none
 saveGrant    : (MergeGrant, GrantStore) -> Result<void, GrantSaveStop>   effects: fs-write
 loadGrant    : GrantStore -> Result<MergeGrant, never>                   effects: fs-read
 saveFullStop : (boolean, GrantStore) -> Result<void, GrantSaveStop>      effects: fs-write
 loadFullStop : GrantStore -> FullStopRecord                              effects: fs-read
-mergeGuard   : HookCall -> Verdict        effects: fs-read, fs-write, spawn, network
+mergeGuard   : HookCall -> Verdict        effects: fs-read, fs-write, clock, spawn, network
 handler      : HookCall -> Verdict        comments: fs-read, fs-write, spawn, env
 handler      : HookCall -> Verdict        types: fs-read, spawn, env
 handler      : HookCall -> Verdict        ste-artifact: fs-read, fs-write, spawn, env
@@ -117,7 +135,9 @@ The Git guard reads the selected worktree, clean settings and index before it pr
 The model takes each resulting change set as input. Tests cover index transitions, shell paths, script expansion and CoCode data.
 
 `mergeGuard` saves that grant for a person's prompt with `saveGrant`. It saves the full-stop record with `saveFullStop` for each prompt that starts the run, and removes it for a person's prompt that does not. It reads both back with `loadGrant` and `loadFullStop` when a `gh pr merge` call arrives.
-`src/astack/pr/grant-store.ts` holds the four store functions. `src/astack/pr/grant.ts` holds only the pure grant rules.
+For a verified CoCode prompt, it reads the lasting grant, the thread and the origin. Then it reads the PR of the branch when the grant has no number. It saves the next lasting grant last.
+A failed save leaves the old file, whose owner message is no longer the newest, so a merge from it gets a deny.
+`src/astack/pr/grant-store.ts` holds the six store functions. `src/astack/pr/grant.ts` holds only the pure grant rules.
 A save that fails returns an error. The prompt still passes, and the earlier grant file stays. A failed full-stop save also skips the grant save.
 `workLoss` is pure. It takes the treeish reader as a parameter, and the destructive `handler` passes a reader that runs `git rev-parse`.
 
@@ -142,6 +162,10 @@ The wrapper law is not one of the eight category laws, so the proof matrix lists
 | `Withholds` and `PromptGrant` | `withholdsFullSend`, which drops the full-send grant of each clause when one clause of the prompt withholds it |
 | `HumanPrompt` | `humanPrompt` with `replyInteractive` or `ownerInput` in `src/astack/cocode.ts`, and `unattendedReason` in `src/astack/attended.ts` |
 | `Merge` | `preflightReasons`, `stateReasons` and `grantCovers` in `src/astack/pr/merge.ts` and `src/astack/pr/grant.ts`, and `loadGrant` in `src/astack/pr/grant-store.ts` |
+| `lasting`, `NamedPRs` and `LastingAfter` | `nextLasting` in `src/astack/pr/lasting-grant.ts`, and `saveLasting` in `src/astack/pr/grant-store.ts` |
+| `run`, `Wake` and the unread message of `Lapse` | `ownerWake` in `src/astack/cocode.ts` |
+| `stale` and the times of `Lapse` | `refusal` in `src/astack/pr/lasting-grant.ts`, and `life` of the PR read in `src/astack/pr/github.ts` |
+| The channel `cocode` of `Merge` | `coCodeMergeCall` in `src/astack/pr/cocode-merge.ts`, and `coCodeMergeVerdict` of the merge guard |
 | `ModeOf`, `StartsFullStop` and the `mode` of `Merge` | `startsFullStop` and `saveFullStop`, which write the full-stop record for each prompt that starts the run. `preflightReasons` denies each merge while `loadFullStop` gives `present`. `--disable-auto` passes |
 | The `fault` of `Merge` | A guard error, and a session with no path for the full-stop record. Then `loadFullStop` gives `unknown`, and `grantReasons` denies a merge that rests only on a standing grant. With no path, no grant record exists either, so each merge gets a deny |
 | `Scratch` and `Write` | `scratchWrite` and `isScratchPath` in the comment, type and doc STE hooks |
@@ -166,6 +190,7 @@ They change no guard code, so they map to the preservation relation.
 ### Verification
 
 The input mutation accepts an automatic prompt as a person. TLC must violate `GrantFromPerson`.
+The manifest negative of the lasting grant lets an automatic prompt add its PR to `lasting`. TLC must violate `MergeNeedsAuthority`.
 The SQLite tests use synthetic rows. They check a valid merge first, then a notification and a stale attempt.
 
 [The proof matrix](../.astack/proof-coverage.json) links each criterion of the [session guard requirements](../docs/reference/session-guards.md) to its controls.
@@ -188,7 +213,7 @@ The audit of 2026-11-22 reads `formal/SessionGuards.cfg`. Each row names an inva
 |---|---|---|---|
 | `GrantFromWords` | restates | `Prompt` | `sg-grant-words`, `sg-conformance-merge` |
 | `GrantFromPerson` | restates | `Prompt` | `sg-unattended-denial`, `sg-machine-prompt`, `sg-cocode-owner` |
-| `MergeNeedsAuthority` | independent | It joins the grant that `Prompt` saves with the guard of `Merge` |  |
+| `MergeNeedsAuthority` | independent | It joins the grants that `Prompt` saves with the guard of `Merge`, and `owed` with the `stale` and `run` that the guard sees |  |
 | `McpMergeDenied` | restates | `Merge` | `sg-mcp-merge`, `sg-conformance-merge` |
 | `GuardErrorDenies` | restates | `Merge` | `sg-guard-error`, `sg-conformance-merge` |
 | `FullStopNeverMerges` | restates | `Merge` | `sg-full-stop-merge`, `sg-model-merge` |

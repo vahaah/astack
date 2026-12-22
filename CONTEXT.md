@@ -16,7 +16,7 @@ context Plan : src/astack/plan/**, src/astack/cli/commands/check/plan.ts, src/as
 context Delivery : src/astack/watch-pr/**, src/astack/ci-pins.ts, src/astack/stack-config.ts, src/astack/stack-edge.ts, src/astack/migrations.ts, src/astack/review-growth.ts, src/astack/review-record.ts, src/astack/review-store.ts, src/astack/pr-review-profile.ts, src/astack/cli/commands/check/ci-pins.ts, src/astack/cli/commands/check/stack-config.ts, src/astack/cli/commands/check/migrations.ts, src/astack/cli/commands/check/review-growth.ts, src/astack/cli/commands/check/hardening-profile.ts
 context Install : src/astack/cli/*.ts, src/astack/cli/commands/*.ts, src/astack/cli/commands/check/index.ts, src/astack/codex-hooks.ts, src/astack/codex-trust.ts, src/astack/commit-style.ts, src/astack/doctor.ts, src/astack/hook-profile.ts, src/astack/init.ts, src/astack/managed.ts, src/astack/marketplace.ts, src/astack/profile.ts, src/astack/public-repo.ts, src/astack/repo-facts.ts, src/astack/rules.ts, src/astack/skill-path.ts
 cap  TypeCheck [fs-read, fs-write, spawn, env] @ src/astack/domain/witness-run.ts: typeCheck(write)
-cap  GrantStore [fs-read, fs-write] @ src/astack/pr/grant-store.ts: loadGrant(read), saveGrant(write), loadFullStop(read), saveFullStop(write)
+cap  GrantStore [fs-read, fs-write] @ src/astack/pr/grant-store.ts: loadGrant(read), saveGrant(write), loadLasting(read), saveLasting(write), loadFullStop(read), saveFullStop(write)
 cap  Sources [fs-read, spawn] @ src/astack/domain/sources.ts: moduleSources(read)
 cap  ReviewStore [fs-read, fs-write] @ src/astack/review-store.ts: loadRecord(read), saveRecord(write)
 cap  DenyStore [fs-read, fs-write] @ src/astack/deny-store.ts: readDenyList(read), writeDenyList(write)
@@ -253,9 +253,16 @@ It also comes from merge words or an un-negated "full send" clause in a person's
 _Avoid_: Approval, green light
 _Code_: `MergeGrant`
 
+### Lasting grant
+
+A merge grant for named PRs of one repo that a CoCode notification wake can use.
+It ends at a hold of the owner, a close or reopen of the PR, an unread owner message or after 24 hours.
+_Avoid_: Standing grant, auto-merge
+_Code_: `LastingGrant`
+
 ### Grant store
 
-The state files that keep the merge grant and the full-stop record of one session between hook calls.
+The state files that keep the merge grant, the lasting grant and the full-stop record of one session between hook calls.
 `saveGrant` returns an error with the grant path, and the merge guard still allows the prompt.
 A store with no state folder or no session id saves nothing and loads no grant.
 _Avoid_: Grant cache, grant file
