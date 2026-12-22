@@ -376,14 +376,10 @@ function handsMergeToAgent(
 	);
 }
 
-const ORDER_LEADS = new Set([
-	...RUN_FILLER,
-	"and",
-	"can",
-	"could",
-	"let's",
-	"you",
-]);
+const POLITE = "(?:please|ok|okay|yes|just|now|go ahead|go|and)";
+const ORDER_LEAD = new RegExp(
+	`^(?:${POLITE} )*(?:(?:can|could) you (?:${POLITE} )*)?$`,
+);
 
 function clauseGrant(
 	clause: Clause,
@@ -431,7 +427,12 @@ function clauseGrant(
 		const listOrder =
 			plainOrder &&
 			(refused ||
-				tokens.slice(0, index).every((word) => ORDER_LEADS.has(word)));
+				ORDER_LEAD.test(
+					tokens
+						.slice(0, index)
+						.map((word) => `${word} `)
+						.join(""),
+				));
 		const numbers = prNumbers(after, listOrder);
 		if (numbers.length > 0) return { kind: "prs", numbers };
 		if (
