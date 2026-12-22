@@ -2,7 +2,7 @@
 name: "astack-principles"
 description: "Use when you need an engineering principle for core design, architecture, verification, delegation or meta structure. Read the reference file of each principle that applies."
 metadata:
-  astack-version: "0.6.3"
+  astack-version: "0.6.4"
 ---
 
 # Principles

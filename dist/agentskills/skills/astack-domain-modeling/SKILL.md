@@ -3,7 +3,7 @@ name: "astack-domain-modeling"
 description: "Build a project domain model. Use when you discuss terminology, change CONTEXT.md, or record or edit an ADR."
 license: "MIT"
 metadata:
-  astack-version: "0.6.3"
+  astack-version: "0.6.4"
   source: "astack"
 ---
 

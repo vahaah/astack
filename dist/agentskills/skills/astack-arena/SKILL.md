@@ -3,7 +3,7 @@ name: "astack-arena"
 description: "Run parallel candidates on one task. Use for /astack-arena, \"arena this\", \"throw it in the arena\", or substantial work that needs alternative designs. Also use for \"swarm this\", parallel coverage, races and gauntlets. Choose a base, graft useful parts, and verify the result."
 license: "MIT"
 metadata:
-  astack-version: "0.6.3"
+  astack-version: "0.6.4"
   source: "astack"
   disable-model-invocation: "true"
 ---

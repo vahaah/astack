@@ -3,7 +3,7 @@ name: "astack-full-stop"
 description: "Use for /astack-full-stop or \"full stop\". The agent does the full-send work but never merges. It stops with the PR ready for the owner to merge."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.3"
+  astack-version: "0.6.4"
 ---
 
 # Full stop
