@@ -23,7 +23,6 @@ import {
 	settledRepos,
 } from "../../session-repos.ts";
 import {
-	bunScriptNames,
 	literalVariables,
 	SCRIPT_FLAG,
 	type ShellStep,
@@ -1826,14 +1825,7 @@ function expandStatePaths(command: string, env: Env): string {
 		: withVars;
 }
 
-const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/gi;
-const SCRIPT_NAME = /^(?:gates|session-repos)$/i;
-
-function namesRecord(text: string): boolean {
-	const scripts = bunScriptNames(text).filter((name) => SCRIPT_NAME.test(name));
-	return [...text.matchAll(RECORD_NAME)].length > scripts.length;
-}
-
+const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/i;
 function namesRecordFolder(
 	command: string,
 	env: Env,
@@ -1841,7 +1833,7 @@ function namesRecordFolder(
 ): boolean {
 	const state = stateDir(env);
 	return (
-		namesRecord(withoutNoteBodies(command)) ||
+		RECORD_NAME.test(withoutNoteBodies(command)) ||
 		(state !== undefined &&
 			(command.includes(state) ||
 				command.includes(files.realPath(state) ?? state)))
@@ -1875,7 +1867,7 @@ function recordFolderReasons(
 	const names = namesRecordFolder(expanded, env, files);
 	const literals = literalVariables(expanded);
 	return shellSteps(expanded, cwd, undefined, literals).flatMap((step) => {
-		const writes = stepWrites(step, expanded);
+		const writes = stepWrites(step);
 		const words = [
 			...writes.redirects,
 			...(writes.operands.kind === "none" ? [] : step.words),

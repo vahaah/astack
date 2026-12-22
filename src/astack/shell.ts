@@ -1601,9 +1601,6 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	["find", { kind: "check", allows: findReadsOnly }],
 	["file", { kind: "check", allows: fileReadsOnly }],
 	["astack", { kind: "check", allows: astackReadsOnly }],
-	["git", { kind: "check", allows: gitReadsOnly }],
-	["rg", { kind: "check", allows: rgReadsOnly }],
-	["uniq", { kind: "check", allows: uniqReadsOnly }],
 ]);
 
 function isOneArgument(word: Word): boolean {
@@ -1613,33 +1610,6 @@ function isOneArgument(word: Word): boolean {
 function isPlainArgument(word: Word): boolean {
 	return !word.dynamic && isOneArgument(word);
 }
-
-function uniqReadsOnly(args: readonly Word[]): boolean {
-	return (
-		args.every(isStatic) &&
-		args.filter((arg) => !/^-./.test(arg.value) || arg.value === "--").length <=
-			1
-	);
-}
-
-const RG_RUNS_PROGRAM = /^--(?:pre|hostname-bin)(?:=|$)/;
-
-function rgReadsOnly(args: readonly Word[]): boolean {
-	return args.every(
-		(arg) => isPlainArgument(arg) && !RG_RUNS_PROGRAM.test(arg.value),
-	);
-}
-
-const GIT_READ_VERBS = new Set([
-	"diff",
-	"grep",
-	"log",
-	"rev-parse",
-	"show",
-	"status",
-]);
-const GIT_WRITES_OR_RUNS = /^--(?:ou|op|ext(?:$|-)|textc)/;
-const GREP_OPENS_PAGER = /^-[A-Za-z0-9]*O/;
 
 function gitVerb(args: readonly Word[]): Word | undefined {
 	let at = 0;
@@ -1653,23 +1623,6 @@ function gitVerb(args: readonly Word[]): Word | undefined {
 		} else if (flag.value === "--no-pager") at++;
 		else return flag;
 	}
-}
-
-function gitReadsOnly(args: readonly Word[]): boolean {
-	const found = gitVerb(args);
-	if (found === undefined) return false;
-	const verb = found.value;
-	const rest = args.slice(args.indexOf(found) + 1);
-	const dashes = rest.findIndex((arg) => arg.value === "--" && !arg.dynamic);
-	return (
-		GIT_READ_VERBS.has(verb) &&
-		(dashes < 0 ? rest : rest.slice(0, dashes)).every(
-			(arg) =>
-				isPlainArgument(arg) &&
-				!GIT_WRITES_OR_RUNS.test(arg.value) &&
-				!(verb === "grep" && GREP_OPENS_PAGER.test(arg.value)),
-		)
-	);
 }
 
 const READS_ONLY_CHECKS = new Set([
@@ -1736,34 +1689,19 @@ function writesNoOperand(words: readonly Word[]): boolean {
 	}
 }
 
-const PROGRAM_SETTINGS: ReadonlyMap<string, RegExp> = new Map([
-	["git", /\b(?:GIT_\w+|PAGER|(?:git)?config)\b/],
-	["rg", /\bRIPGREP_CONFIG_PATH\b/],
-]);
-
-function settingRunsProgram(
-	words: readonly Word[],
-	texts: readonly string[],
-): boolean {
-	const setting = PROGRAM_SETTINGS.get(words[0]?.value ?? "");
-	return setting !== undefined && texts.some((text) => setting.test(text));
-}
-
-export function stepWrites(step: ShellStep, line = ""): StepWrites {
-	const texts = [line, ...step.env.map((word) => word.value)];
+export function stepWrites(step: ShellStep): StepWrites {
 	return {
 		redirects: step.simple.redirects
 			.filter(opensFile)
 			.map((redirect) => redirect.target),
-		operands:
-			!settingRunsProgram(step.words, texts) && writesNoOperand(step.words)
-				? NO_OPERANDS
-				: {
-						kind: "any",
-						script: step.words
-							.slice(1)
-							.some((arg) => SCRIPT_FLAG.test(arg.value)),
-					},
+		operands: writesNoOperand(step.words)
+			? NO_OPERANDS
+			: {
+					kind: "any",
+					script: step.words
+						.slice(1)
+						.some((arg) => SCRIPT_FLAG.test(arg.value)),
+				},
 	};
 }
 
@@ -1862,7 +1800,6 @@ function dataBodies(simples: readonly SimpleCommand[]): readonly DataBody[] {
 function onlyShowsFiles(
 	simples: readonly SimpleCommand[],
 	at: number,
-	command: string,
 ): boolean {
 	const simple = simples[at];
 	if (
@@ -1873,8 +1810,7 @@ function onlyShowsFiles(
 		opensOutput(simple)
 	)
 		return false;
-	const { words } = plainForm(simple.words);
-	return !settingRunsProgram(words, [command]) && writesNoOperand(words);
+	return writesNoOperand(plainForm(simple.words).words);
 }
 
 function definesNoCommand(text: string): boolean {
@@ -1888,25 +1824,9 @@ export function withoutNoteBodies(command: string): string {
 	const text = withoutSpans(command, spans);
 	const writers = new Set(bodies.map((body) => body.at));
 	return definesNoCommand(text) &&
-		simples.every(
-			(_, at) => writers.has(at) || onlyShowsFiles(simples, at, command),
-		)
+		simples.every((_, at) => writers.has(at) || onlyShowsFiles(simples, at))
 		? text
 		: command;
-}
-
-export function bunScriptNames(command: string): readonly string[] {
-	if (HANDS_ON_EACH_WORD.test(command) || command.includes("\\\n")) return [];
-	return parseShell(command).flatMap((simple) => {
-		const [program, run, name] = plainForm(simple.words).words;
-		return isKeyword(program, "bun") &&
-			isKeyword(run, "run") &&
-			name !== undefined &&
-			name.quoted !== true &&
-			isStatic(name)
-			? [name.value]
-			: [];
-	});
 }
 
 const RUNS_IN_THIS_SHELL = new Set([".", "alias", "eval", "source", "trap"]);
@@ -2033,53 +1953,35 @@ export function literalVariables(command: string): LiteralVariables {
 	return literals;
 }
 
-const HANDS_ON_EACH_WORD = /\$\{?_(?!\w)|!|\bexec\b/;
-const CHANGES_SHELL = new Set(["cd", "export"]);
-
-function onlyPrints(words: readonly Word[]): boolean {
-	const [program] = words;
-	if (program === undefined || CHANGES_SHELL.has(program.value)) return false;
-	return isWord(program, "printf")
-		? !hidesVariableName(words)
-		: writesNoOperand(words);
+function readsShellOwned(command: string): boolean {
+	return (
+		command.includes("!") ||
+		[...command.matchAll(/\$\{?(\w+)/g)].some(([, name = ""]) =>
+			SHELL_OWNED.test(name),
+		)
+	);
 }
 
-function carriedWords(
-	simple: SimpleCommand,
-	shownToTerminal: boolean,
-): readonly Word[] {
-	const { env, words, unreadable } = plainForm(simple.words);
-	if (unreadable !== undefined) return simple.words;
-	const [program, ...args] = words;
-	const verb = isWord(program, "git") ? gitVerb(args) : undefined;
-	if (isWord(verb, "merge-base"))
-		return simple.words.filter((word) => word !== verb);
-	return shownToTerminal && onlyPrints(words) ? env : simple.words;
-}
-
-function carriedFrom(src: string, substituted: boolean): readonly string[] {
-	const simples = parseShell(src);
-	return simples.flatMap((simple, at) => {
-		const shownToTerminal =
-			!substituted &&
-			simple.nested !== true &&
-			simples[at + 1]?.piped !== true &&
-			!opensOutput(simple);
-		return [
-			...carriedWords(simple, shownToTerminal).map((word) => word.value),
-			...simple.redirects.map((redirect) => redirect.target.value),
-			...(simple.stdin === undefined ? [] : [simple.stdin]),
-			...(simple.substitutions ?? []).flatMap((body) =>
-				carriedFrom(body, true),
-			),
-		];
-	});
+function carriedWords({ words }: SimpleCommand): readonly Word[] {
+	const plain = plainForm(words);
+	const [program, ...args] = plain.words;
+	const verb =
+		plain.unreadable === undefined && isWord(program, "git")
+			? gitVerb(args)
+			: undefined;
+	return isWord(verb, "merge-base")
+		? words.filter((word) => word !== verb)
+		: words;
 }
 
 export function carriedTexts(command: string): readonly string[] {
-	return definesNoCommand(command) && !HANDS_ON_EACH_WORD.test(command)
-		? carriedFrom(command, false)
-		: [command];
+	if (!definesNoCommand(command) || readsShellOwned(command)) return [command];
+	return parseShell(command).flatMap((simple) => [
+		...carriedWords(simple).map((word) => word.value),
+		...simple.redirects.map((redirect) => redirect.target.value),
+		...(simple.stdin === undefined ? [] : [simple.stdin]),
+		...(simple.substitutions ?? []).flatMap(carriedTexts),
+	]);
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {

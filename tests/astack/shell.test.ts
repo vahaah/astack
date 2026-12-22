@@ -329,7 +329,7 @@ describe("[control:sg-step-writes] the operand writes of a step", () => {
 		["less -o out f", ["any"]],
 		[
 			"tr a b && uniq a && rg x && git diff && git -C r status",
-			Array(5).fill("none"),
+			["none", "any", "any", "any", "any"],
 		],
 		[
 			"uniq a b && rg --pre c x && git diff --output=o && git -c a=b diff && git grep -Oc x",

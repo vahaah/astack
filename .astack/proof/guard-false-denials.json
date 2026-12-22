@@ -180,7 +180,7 @@
 		"typedWitness": "tests/astack/shell.test.ts"
 	},
 	"abstraction": {
-		"hides": "The one literal value of a shell variable, the data body of a quoted heredoc, the reader rules of tr, uniq, rg, git and astack check, and the text that can reach a hidden program.",
+		"hides": "The one literal value of a shell variable, the data body of a quoted heredoc, the reader rules of tr and astack check, and the text that can reach a hidden program.",
 		"callersKnow": [
 			"A parse failure names the unreadable word and asks for a literal. Only a proven gate or a visible skip or force flag asks for the owner.",
 			"A record folder name counts in each place of a command except the data body of a quoted heredoc that goes to a file.",

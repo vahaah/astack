@@ -955,6 +955,10 @@ describe("the merge guard", () => {
 		"echo merge; $X pr $_ 5; ls *",
 		"echo merge; $X pr !$ 5; ls *",
 		"exec > /tmp/q; echo merge; $X pr $(cat /tmp/q) 5; ls *",
+		"ex''ec > /tmp/q; echo merge; xargs $X pr < /tmp/q; ls *",
+		"echo merge >&3; xargs $X pr < /tmp/q; ls *",
+		'$A check ste $M; echo "{merge}"',
+		`git merge-base a b; $X pr \${BASH_EXECUTION_STRING:4:5} 5`,
 		"echo merge > /tmp/q; $X pr $(cat /tmp/q) 5; ls *",
 		"{ echo merge; } > /tmp/q; $X pr $(cat /tmp/q) 5; ls *",
 		"printf -v m merge; $X pr $m 5; ls *",
@@ -974,12 +978,9 @@ describe("the merge guard", () => {
 
 	test.each([
 		`\${S}/red-merge.sh`,
-		'$A check ste $M; echo "{merge}"',
 		"$A check ste a.md; git merge-base HEAD main | cut -c1-9; ls *.md",
 		"$A x $(git merge-base HEAD main) [a]",
-		"$A check ste a.md; jq . journal.merged.json; ls *",
 		"$A x *.md # after the merge",
-		"echo 'No merge yet'; printf '%s\\n' 'no merge'; grep merge a.md; rg merge; $A x 'a*'",
 		'B=$(git -C "$d" merge-base HEAD origin/main); $A x "$B"; ls *',
 	])(
 		"[control:sg-hidden-read] %p gives no merge word to its hidden program, so it passes",
