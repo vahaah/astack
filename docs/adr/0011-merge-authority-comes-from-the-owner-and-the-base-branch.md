@@ -171,6 +171,11 @@ The next prompt of a person sets the grant again, or ends it.
 > Then `you to merge` or `merge to you` must follow with no word between.
 > A question gives no grant in this form. A later `after`, `until`, `till`, `wait`, `nothing`, `I` or `me` also gives none.
 
+> Amended 2026-12-22: Spaces can separate the PR numbers of a grant, so "merge 12 13 14" covers all three.
+> A number after a space must have the form of the number before it, with or without `#`.
+> After it comes the end of the clause, one more number or a list word, such as `and`, `now` or `when`.
+> Each other number ends the list, such as a count or a year after a shorter number.
+
 ## Consequences
 
 - Easier: the owner can give standing authority and trust that a session write does not widen it.

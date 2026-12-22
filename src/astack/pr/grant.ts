@@ -134,17 +134,53 @@ function prNumber(token: string, next?: string): number | undefined {
 	return Number(token);
 }
 
+const LIST_ENDS = new Set([
+	"after",
+	"and",
+	"as",
+	"if",
+	"into",
+	"now",
+	"once",
+	"please",
+	"thanks",
+	"today",
+	"when",
+]);
+const YEAR = /^20\d\d$/;
+
+function listedNumber(
+	previous: string,
+	token: string,
+	next?: string,
+): number | undefined {
+	const number = prNumber(token, next);
+	const sameForm = /^\d/.test(previous) === /^\d/.test(token);
+	const strayYear = YEAR.test(token) && previous.length < token.length;
+	const staysInList =
+		next === undefined || LIST_ENDS.has(next) || prNumber(next) !== undefined;
+	return sameForm && !strayYear && staysInList ? number : undefined;
+}
+
 function prNumbers(tokens: readonly string[]): number[] {
 	const numbers: number[] = [];
 	let index = 0;
 	while (index < tokens.length) {
 		const label = tokens[index];
 		if (label === "pr" || label === "prs") index++;
-		const number = prNumber(tokens[index] ?? "", tokens[index + 1]);
+		let number = prNumber(tokens[index] ?? "", tokens[index + 1]);
 		if (number === undefined) break;
-		numbers.push(number);
-		if (tokens[index + 1] !== "and") break;
-		index += 2;
+		while (number !== undefined) {
+			numbers.push(number);
+			index++;
+			number = listedNumber(
+				tokens[index - 1] ?? "",
+				tokens[index] ?? "",
+				tokens[index + 1],
+			);
+		}
+		if (tokens[index] !== "and") break;
+		index++;
 	}
 	return numbers;
 }
