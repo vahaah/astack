@@ -221,12 +221,26 @@ function isRunFiller(word: string): boolean {
 const APPROVAL_CONDITION =
 	/(?:^| )(?:after|if|once|only|pending|soon|wait|when)(?= |$)/;
 const APPROVAL =
-	/ (?:i(?:'\w+)?|owner|approv(?:e|es|ed|als?)|sign(?:s|ed)? off|my (?:go|go-ahead|ok|okay|review|word))(?= (?!comments?\b)|$)|\bwait for me\b/;
+	/ (?:i(?:'\w+)?|owner|approv(?:e|es|ed|als?)|lgtm|reviewed by|sign(?:s|ed)?[ -]off|my (?:go|go-ahead|ok|okay|review|word))(?= (?!comments?\b)|$)|\bwait for me\b/;
 
 function awaitsApproval(tokens: readonly string[]): boolean {
 	const text = tokens.join(" ");
 	const condition = APPROVAL_CONDITION.exec(text);
 	return condition !== null && APPROVAL.test(text.slice(condition.index));
+}
+
+const OWNER_CHECK =
+	/^(?:let me|(?:i|we)(?:'ll| (?:have|must|need|should|still|want|will))|my) (?:.* )?(?:approv\w*|check|confirm|look|read|review|see|test|verify)(?= |$)/;
+const OWNER_CONDITION =
+	/(?:^| )(?:after|before|once|till|unless|until|when) (?:i|my|the owner|we) (?:.* )?(?:agree|approv\w*|check|confirm|go|lgtm|look|ok|okay|review|say|test|verify)(?= |$)/;
+
+function holdsTheMerge({ tokens }: Clause): boolean {
+	const text = tokens.join(" ");
+	return (
+		/^(?:hold|pause|wait)(?= (?!#?\d)|$)/.test(text) ||
+		OWNER_CHECK.test(text) ||
+		OWNER_CONDITION.test(text)
+	);
 }
 
 function addsNoCondition(tokens: readonly string[]): boolean {
@@ -396,13 +410,16 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 			refusedNumbers(clause).map((number) => [number, at] as const),
 		),
 	);
+	const lastHold = clauses.findLastIndex(holdsTheMerge);
 	return clauses
 		.map((clause, at) =>
-			withoutRefused(
-				clauseGrant(clause, plainOrders.has(clause), fullSendAllowed),
-				at,
-				lastRefusal,
-			),
+			at < lastHold
+				? NO_GRANT
+				: withoutRefused(
+						clauseGrant(clause, plainOrders.has(clause), fullSendAllowed),
+						at,
+						lastRefusal,
+					),
 		)
 		.reduce(joinGrants, NO_GRANT);
 }

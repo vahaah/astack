@@ -185,6 +185,8 @@ The next prompt of a person sets the grant again, or ends it.
 
 > Amended 2026-12-22: A sentence gives no merge grant when a condition in it waits for the owner or for an approval.
 > So "merge once I approve", "merge #12 when approved" and "Once approved, merge it" give none.
+> A later clause also takes the grant back when it orders a wait or names a check that the owner still has to do.
+> Examples are "Merge #12. Wait for my approval." and "Merge it. I need to review it first."
 > "merge when green", "merge after CI passes" and "I reviewed it. Merge it." still give a grant.
 
 ## Consequences
