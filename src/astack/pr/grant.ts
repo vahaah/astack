@@ -52,6 +52,26 @@ const BLOCKERS = new Set([
 	"would",
 ]);
 
+const HANDS_OVER = new Set([
+	"allow",
+	"approve",
+	"authorise",
+	"authorize",
+	"delegate",
+	"give",
+	"want",
+]);
+
+const HOLDS_BACK = new Set([
+	"after",
+	"i",
+	"me",
+	"nothing",
+	"till",
+	"until",
+	"wait",
+]);
+
 const NOT_A_PR_MERGE = new Set([
 	"base",
 	"branch",
@@ -173,6 +193,22 @@ export interface Clause {
 	readonly opensPrompt: boolean;
 }
 
+function handsMergeToAgent(
+	before: readonly string[],
+	after: readonly string[],
+): boolean {
+	const [owner, verb, ...agent] = before;
+	const youToMerge = agent.join(" ") === "you to";
+	const mergeToYou =
+		agent.length === 0 && after[0] === "to" && after[1] === "you";
+	return (
+		owner === "i" &&
+		HANDS_OVER.has(verb ?? "") &&
+		(youToMerge || mergeToYou) &&
+		!after.some((word) => HOLDS_BACK.has(word))
+	);
+}
+
 function clauseGrant(
 	{ tokens, question, opensPrompt }: Clause,
 	fullSendAllowed: boolean,
@@ -198,8 +234,12 @@ function clauseGrant(
 			continue;
 		}
 		if (asksForFacts) continue;
-		if (before.some((word) => OWNER_MERGES.has(word))) continue;
-		if (before.slice(-3).some((word) => BLOCKERS.has(word))) continue;
+		const handedOver =
+			!question && handsMergeToAgent(before, tokens.slice(index + 1));
+		const refused =
+			before.some((word) => OWNER_MERGES.has(word)) ||
+			before.slice(-3).some((word) => BLOCKERS.has(word));
+		if (refused && !handedOver) continue;
 		if (
 			tokens
 				.slice(index + 1)

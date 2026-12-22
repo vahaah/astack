@@ -166,6 +166,11 @@ The next prompt of a person sets the grant again, or ends it.
 > The fact words are `when`, `why`, `what`, `how`, `who`, `which` and `are`. So "When will we merge?" gives no grant.
 > "can you merge it?" and "When green, merge it" still give one.
 
+> Amended 2026-12-22: "I allow you to merge" and "I delegate merge to you" give a grant.
+> The clause must open with `I` and one of `allow`, `approve`, `authorise`, `authorize`, `delegate`, `give` or `want`.
+> Then `you to merge` or `merge to you` must follow with no word between.
+> A question gives no grant in this form. A later `after`, `until`, `till`, `wait`, `nothing`, `I` or `me` also gives none.
+
 ## Consequences
 
 - Easier: the owner can give standing authority and trust that a session write does not widen it.
