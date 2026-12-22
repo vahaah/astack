@@ -208,7 +208,7 @@ describe("renderIssueTracker", () => {
 			`${claimLine} On a \`wayfinder:research\` ticket, then post the comment \`AFK research started\` with \`gh issue comment <number>\`.\n`,
 		);
 		expect(doc).toContain(
-			"drop any with an assignee or an open issue in `blockedBy`",
+			"It lists the open, unassigned and unblocked children in map order. The first one wins.",
 		);
 		expect(doc.slice(doc.indexOf("\n## Claim other work\n"))).toBe(
 			[
@@ -234,13 +234,13 @@ describe("renderIssueTracker", () => {
 			frontierSkipLabels: ["decision", "portal-only"],
 		});
 		expect(doc).toContain(
-			"- Frontier query: `gh issue view <map> --json subIssues`, keep the open children, then drop any with an assignee, an open issue in `blockedBy`, or the `decision` or `portal-only` label. First in map order wins.\n",
+			"It lists the open, unassigned and unblocked children in map order. Skip a child with the `decision` or `portal-only` label. The first one wins.\n",
 		);
 		expect(doc).toContain(
 			"The frontier query reads only the children of the map, and it skips a child with the `decision` or `portal-only` label. Claim each other kind of work as its line says.\n",
 		);
 		expect(renderIssueTracker(githubWithClaims)).toContain(
-			"drop any with an assignee or an open issue in `blockedBy`. First in map order wins.\n",
+			"It lists the open, unassigned and unblocked children in map order. The first one wins.\n",
 		);
 	});
 

@@ -7,6 +7,7 @@ These criteria hold the PR recipes of the GitHub tracker seed and of the mode pl
 
 - [criterion:GH-READ] The GitHub tracker seed reads a PR with `gh pr view <number> --json number,title,body,comments,reviews,headRefOid`, never with `--comments`. The seed and the flow-config render run `gh repo set-default --view` first. If it does not print the repo of `origin`, they pass `--repo` with the owner and name of `origin` to each gh command except `gh api`. `gh api` has no `--repo` flag.
 - [criterion:FORK-LINK] create-pr holds each fork rule. These are the stop on a fork with no edits from maintainers, the push to the head repository and its URL. Each other mode playbook that pushes to a PR holds those rules or links to steps 1 and 7 of create-pr. A text with neither fails.
+- [criterion:UP-recipes] The GitHub tracker texts post the reason before they close an issue, and their frontier query keeps only open, unassigned and unblocked children. The commands of the code review skill show committed, staged, unstaged and untracked work. The full-stop watcher after a pushback accepts a draft. A session writes and checks the final PR body before it marks the PR ready.
 
 ## Claim boundary
 

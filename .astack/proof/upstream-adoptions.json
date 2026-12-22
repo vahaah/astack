@@ -1,0 +1,211 @@
+{
+	"version": 1,
+	"change": "upstream-adoptions",
+	"base": "bbc55bc871080bc30b126424116bd0e5f65561ff",
+	"scope": [
+		{
+			"path": "marketplace/plugins/astack/skills/**",
+			"obligation": "UP-recipes"
+		},
+		{
+			"path": "scripts/lib/flow-config.ts",
+			"obligation": "UP-recipes"
+		},
+		{
+			"path": "scripts/lib/upstreams.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "scripts/lib/budget.json",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/**",
+			"obligation": "UP-recipes"
+		},
+		{
+			"path": "docs/reference/pr-recipes.md",
+			"obligation": "UP-recipes"
+		},
+		{
+			"path": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/plans/**",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": ".astack/**",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": "NOTICE",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "marketplace/plugins/astack/NOTICE",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "scripts/lib/flow-config.ts",
+			"symbol": "FlowArtifact"
+		},
+		"terms": ["Session guard", "Merge grant"],
+		"invariants": [
+			{
+				"name": "A merge needs a live authority of the owner",
+				"modelRef": "MergeNeedsAuthority"
+			},
+			{
+				"name": "The full-stop run never merges",
+				"modelRef": "FullStopNeverMerges"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
+				"decision": "D5"
+			},
+			{
+				"file": "docs/adr/0013-astack-keeps-a-part-only-on-measured-use.md",
+				"decision": "D2"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"UP-recipes",
+				"GH-READ",
+				"SG-full-stop",
+				"SG-preserve",
+				"SG-generated",
+				"CP-manifest-held"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "pure"
+		},
+		"objects": [
+			{
+				"name": "ProjectConfig",
+				"link": {
+					"path": "scripts/lib/projects.ts",
+					"symbol": "ProjectConfig"
+				}
+			},
+			{
+				"name": "FlowArtifact",
+				"link": {
+					"path": "scripts/lib/flow-config.ts",
+					"symbol": "FlowArtifact"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "renderFlowConfig",
+				"from": "ProjectConfig",
+				"to": "FlowArtifact",
+				"link": {
+					"path": "scripts/lib/flow-config.ts",
+					"symbol": "renderFlowConfig"
+				},
+				"effects": []
+			}
+		],
+		"composites": [],
+		"equality": "Two flow artifacts are equal when their path, their kind and their content are equal.",
+		"laws": [],
+		"typedWitness": "tests/apply/flow-config.test.ts"
+	},
+	"abstraction": {
+		"hides": "The order of the gh calls of a close, the filter of the frontier query, the merge base of a review and the draft flag of the watcher.",
+		"callersKnow": [
+			"A close recipe posts its reason first.",
+			"A code review includes uncommitted and untracked work.",
+			"The registry names each adopted upstream path with its commit."
+		],
+		"deletionTest": "Without these edits, gh drops the reason of a close on a closed issue, a review misses uncommitted work and the watcher stops on a draft after a pushback.",
+		"alternatives": [
+			{
+				"name": "Use git diff --merge-base in the review",
+				"rejectedBecause": "It stops when the branch and the base merged each other, and astack updates branches with merges."
+			},
+			{
+				"name": "Read the frontier with gh issue view --json subIssues",
+				"rejectedBecause": "Its rows hold no assignee and no blocker, so each child needs one more read."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/hook/handlers/merge-guard.ts",
+					"symbol": "mergeGuard"
+				},
+				"modelAction": "Merge"
+			}
+		],
+		"omitted": [
+			"No model reads the words of a skill. The tests run the commands of the texts, and review examines the other sentences.",
+			"The model text stays as it was, because no guard rule changes."
+		]
+	},
+	"model": {
+		"module": "formal/SessionGuards.tla",
+		"config": "formal/SessionGuards.cfg",
+		"dependencies": [],
+		"bounds": [
+			"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, three channels, a guard error or none, prompts of one or two of seven clause classes from six sources, notification wakes, and one lapse of a lasting grant between owner prompts.",
+			"Each combination of four path facts for one write and an optional commit.",
+			"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
+			"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
+			"A HEAD whose gates pass or fail under the base profile or an edited profile, one gate run, and one push or commit with or without a hook skip to three targets."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"GrantFromWords",
+			"GrantFromPerson",
+			"MergeNeedsAuthority",
+			"McpMergeDenied",
+			"GuardErrorDenies",
+			"FullStopNeverMerges",
+			"WriteChecksKept",
+			"ScratchSkipped",
+			"CommitSurfaceChecked",
+			"BroadLossDenied",
+			"DenialNeedsLoss",
+			"HookSkipNeedsGates",
+			"SessionRepoPasses"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/SessionGuards.tla",
+		"action": "Push",
+		"original": "/\\ ~skips \\/ (target = \"head\" /\\ recorded /\\ ~edited)",
+		"replacement": "/\\ ~skips \\/ (target = \"head\" /\\ recorded)",
+		"defect": "The destructive guard passes a hook-skip push whose gate record holds another profile blob than the source and its merge base, so a push under an edited profile skips the git hooks.",
+		"expect": {
+			"kind": "invariant",
+			"name": "HookSkipNeedsGates"
+		}
+	},
+	"limits": [
+		"No agent run measured the effect of the new skill sentences.",
+		"glab marks the note create command as experimental, and no test runs it.",
+		"A repo that already holds a copy of a tracker template keeps the old text until its next apply or setup.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}

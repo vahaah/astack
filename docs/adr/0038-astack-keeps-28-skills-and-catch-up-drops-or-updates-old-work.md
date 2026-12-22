@@ -68,6 +68,8 @@ council takes a `council N` target score. Both name a seat model only as the har
 `upstream/tstack/` keeps the snapshot of ADR 0009 D1.
 `UPSTREAMS.tstack.adoptions` records catch-up, council, sol-loop, full-stop and leaving-pr-comments with the upstream commit of each.
 
+> Amended 2026-12-22: The registry also records babysit-pr at `b4260d8`, full-send at `1a1d7b0` and sol-loop at `1a1d7b0`. It records each adopted path of pstack and mattpocock/skills too.
+
 ### D6. Skill text names a model by its family alias or seat value, and validate fails on a versioned model id
 
 A Claude role names `opus`, `sonnet`, `haiku` or `fable`, and the host runs the newest model of that family.

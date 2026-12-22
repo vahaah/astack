@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: "Review committed changes against a fixed point on two axes. Standards checks repo rules. Spec checks the originating requirements. Run parallel reviewers and report each axis separately. Use for a branch, PR, work in progress, or \"review since X\"."
+description: "Review changes against a fixed point on two axes. Standards checks repo rules. Spec checks the originating requirements. Run parallel reviewers and report each axis separately. Use for a branch, PR, work in progress, or \"review since X\"."
 ---
 
 # Code review
 
-Review the diff between `HEAD` and a fixed point from the user on two separate axes:
+Review the changes since a fixed point from the user on two separate axes:
 
 - "Standards" asks whether the code follows this repo's documented standards.
 - "Spec" asks whether the code meets the originating issue or specification.
@@ -21,15 +21,13 @@ If no issue tracker was supplied, tell the user to run `/astack:setup`.
 Use the commit, branch or tag that the user named.
 If none was given, ask for it.
 
-Capture `git diff <fixed-point>...HEAD` once.
-The three-dot comparison uses the merge base.
+The diff is `git diff $(git merge-base <fixed-point> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard :/`.
 Also capture `git log <fixed-point>..HEAD --oneline`.
 
-This diff includes commits only.
-If `git status` shows uncommitted changes, ask the user to commit them or state that the review excludes them.
+Uncommitted work is part of the review.
+Name uncommitted edits that look unrelated in the final report.
 Before you start reviewers, confirm the ref with `git rev-parse <fixed-point>`.
-Confirm that the diff is nonempty.
-Stop here for an invalid ref or empty diff.
+Stop here for an invalid ref, or when the diff is empty and no untracked file exists.
 
 ### 2. Identify the spec source
 
@@ -85,16 +83,16 @@ It runs Standards, then Spec, and keeps two reports.
 
 Give the Standards reviewer:
 
-- The full diff command and commit list.
+- Both diff commands and the commit list. Tell the reviewer to read each untracked file.
 - Every standards-source path from step 3.
 - The full smell baseline from step 3. The reviewer has no other access to it.
-- This brief: "Report every documented-standard violation by file or hunk. Cite its source file and rule. Report baseline smells with their names and quoted hunks. Separate hard violations from judgment calls. Smells are always judgments, and documented repo standards override them. Skip checks that tooling enforces. Use fewer than 400 words."
+- This brief: "Report every documented-standard violation by file or hunk. Cite its source file and rule. Report baseline smells with their names and quoted hunks. Separate hard violations from judgment calls. Smells are always judgments, and documented repo standards override them. Skip checks that tooling enforces."
 
 Give the Spec reviewer:
 
-- The diff command and commit list.
+- The same commands, commit list and instruction.
 - The specification path or fetched content.
-- This brief: "Report missing or partial requirements, behavior outside the requested scope, and requirements whose implementation appears wrong. Quote the specification line for each finding. Use fewer than 400 words."
+- This brief: "Report missing or partial requirements, behavior outside the requested scope, and requirements whose implementation appears wrong. Quote the specification line for each finding."
 
 If no specification is available, skip that reviewer and say so in the final report.
 

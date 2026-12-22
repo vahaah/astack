@@ -1,7 +1,5 @@
 # Long-term upkeep
 
-This page covers resume, the session boundary, milestone exit, diverge, and pause and close.
-
 ## Resume
 
 The plan, trail, tracker and git hold state, never a transcript. Never ask a settled question again.
@@ -24,7 +22,7 @@ Update `reviewed` to today when a resume edits the plan.
 
 ## Session boundary
 
-Run it once when the PR of the `now` session merged. Skip it after the last session.
+Skip it after the last session.
 
 1. Run the session proof on the real artifact and log a `boundary` trail row.
 2. Compare what merged with the steps and Exit. Read `astack-how` by path if the shape moved.

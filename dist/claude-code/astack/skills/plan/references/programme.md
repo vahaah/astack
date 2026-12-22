@@ -55,7 +55,7 @@ Never answer for a person. Assign an issue before work, add dependencies only af
 
 For a `wayfinder:map` issue with no plan (otherwise run `/astack:plan <slug>`):
 
-1. Read the map body and claim the named issue or first unblocked frontier issue.
+1. Read the map body and claim the named issue or first unblocked frontier issue. When no open issue remains but Not yet specified has lines, ask the owner how to turn them into issues.
 2. Do the work its label names, post the answer, close the issue, and add one line under Decisions so far.
 3. File newly concrete issues and clear their fog lines. Take one non-research issue per session.
 

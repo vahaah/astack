@@ -9,7 +9,6 @@ Use a real isolated test database and temporary files.
 Do not mock the database or file system.
 
 Do not mock your own classes, modules or internal collaborators.
-Do not mock anything you control.
 
 ## Designing for Mockability
 
@@ -47,5 +46,3 @@ const api = {
 ```
 
 The SDK form gives each mock one result shape.
-It removes conditional setup logic and makes exercised endpoints clear.
-Each endpoint also has its own type safety.
