@@ -1,4 +1,4 @@
-<!-- astack 0.6.1 -->
+<!-- astack 0.6.2 -->
 # astack
 
 These rules apply in every session. A stricter repo rule wins, then astack. `/astack-mode` routes the work and does the next step.
@@ -112,4 +112,4 @@ Plan migrations around table locks and rollout order.
 Test tenant access with the affected roles.
 Use the PostgreSQL checklist in `astack-code-review` for reviews.
 
-<!-- /astack 0.6.1 -->
+<!-- /astack 0.6.2 -->
