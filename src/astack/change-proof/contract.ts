@@ -57,15 +57,12 @@ const REPORT_ORDER: Readonly<Record<Stage, number>> = {
 export function inReportOrder(
 	stops: readonly Rejection[],
 ): readonly Rejection[] {
-	return stops
-		.filter(
-			(stop, index) =>
-				stops.findIndex(
-					(other) =>
-						other.stage === stop.stage && other.message === stop.message,
-				) === index,
-		)
-		.sort((a, b) => REPORT_ORDER[a.stage] - REPORT_ORDER[b.stage]);
+	const first = new Map<string, Rejection>();
+	for (const stop of [...stops].sort(
+		(a, b) => REPORT_ORDER[a.stage] - REPORT_ORDER[b.stage],
+	))
+		if (!first.has(stop.message)) first.set(stop.message, stop);
+	return [...first.values()];
 }
 
 function indexText(indexes: readonly number[]): string {

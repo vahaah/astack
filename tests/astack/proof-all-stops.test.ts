@@ -477,3 +477,51 @@ describe("groupedMessages", () => {
 		);
 	});
 });
+
+describe("inReportOrder", () => {
+	test("one fault that two stages report prints once, at the earlier stage", () => {
+		const fault = "docs/plans/gate.md:7: the block has a bad step";
+		expect(
+			inReportOrder([
+				{ stage: "category", message: fault },
+				{ stage: "domain", message: fault },
+				{ stage: "stale", message: "another fault" },
+			]),
+		).toEqual([
+			{ stage: "stale", message: "another fault" },
+			{ stage: "domain", message: fault },
+		]);
+	});
+});
+
+describe("the scope check", () => {
+	test("a record with 3000 scope rows stops fast, and it names each hole and idle row", () => {
+		const paths = Array.from({ length: 3000 }, (_, at) => `src/f${at}.ts`);
+		const proof = {
+			...readChangeProof(JSON.stringify(validProof("a".repeat(40)))).proof,
+			scope: [...paths, "idle/**", "docs/*.md"].map((path) => ({
+				path,
+				obligation: "P1",
+			})),
+		};
+		const view: RepoView = {
+			files: new Map(),
+			modelFiles: new Map(),
+			changed: [...paths, "docs/a.md", "hole.md"].map((path) => ({
+				path,
+				present: true,
+			})),
+			base: { manifest: "a", diff: "a" },
+		};
+		const started = performance.now();
+		const stops = referenceStops(
+			proof,
+			view,
+			new Set(["domain", "category", "abstraction", "model", "negative"]),
+		);
+		expect(performance.now() - started).toBeLessThan(3000);
+		expect(stops.map(({ message }) => message)).toEqual([
+			"no scope row covers the changed path hole.md; scope row idle/** covers no changed path",
+		]);
+	});
+});

@@ -87,6 +87,10 @@ function options(args: readonly string[]): Result<Options, string> {
 	});
 }
 
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
 function folderProblem(root: string): string | undefined {
 	return [".astack", ".astack/proof"]
 		.filter(
@@ -268,9 +272,20 @@ function run(args: readonly string[], io: Io): number {
 	});
 	const criteria = criteriaLines(root, names.matrix, changedNames);
 
-	mkdirSync(join(root, PROOF_MANIFEST_FOLDER), { recursive: true });
-	writeFileSync(join(root, manifest), skeleton.text, { flag: "wx" });
-	for (const path of held.value.paths) rmSync(join(root, path));
+	try {
+		mkdirSync(join(root, PROOF_MANIFEST_FOLDER), { recursive: true });
+		writeFileSync(join(root, manifest), skeleton.text, { flag: "wx" });
+	} catch (error) {
+		return refuse(`could not write ${manifest}: ${messageOf(error)}`);
+	}
+	try {
+		for (const path of held.value.paths)
+			rmSync(join(root, path), { force: true });
+	} catch (error) {
+		return refuse(
+			`wrote ${manifest}, but could not delete each manifest of the base: ${messageOf(error)}`,
+		);
+	}
 	io.out(
 		[
 			`wrote: ${manifest}`,
@@ -287,7 +302,7 @@ function run(args: readonly string[], io: Io): number {
 
 export const command: Command = {
 	name: "proof",
-	summary: `Writes the manifest skeleton ${PROOF_MANIFEST_FOLDER}<change>.json of one change, and deletes each unedited manifest that its base holds. The base is the merge base of --base, else of origin/HEAD, and HEAD. The skeleton holds the base, one scope row for each changed path, and the glossary and matrix paths of the earlier manifest. It also holds the registry model that the changed paths select, or the one that --model names. --plan cites the domain block of a plan in place of the category record. Each field that needs judgment stays empty and prints as a fill line, so astack check proof still stops. It also prints the allowed effect names and the candidate criteria of each changed spec or test. It writes nothing when the manifest exists, when the change holds another manifest, or when a manifest of the base has an edit. Exits 0 when written, 1 for a refusal, and 2 for wrong arguments.`,
+	summary: `Writes the manifest skeleton ${PROOF_MANIFEST_FOLDER}<change>.json of one change, and deletes each unedited manifest that its base holds. The base is the merge base of --base, else of origin/HEAD, and HEAD. The skeleton holds the base, one scope row for each changed path, and the glossary and matrix paths of the earlier manifest. It also holds the registry model that the changed paths select, or the one that --model names. --plan cites the domain block of a plan in place of the category record. Each field that needs judgment stays empty and prints as a fill line, so astack check proof still stops. It also prints the allowed effect names and the candidate criteria of each changed spec or test. It writes nothing when the manifest exists, when the change holds another manifest, or when a manifest of the base has an edit. Exits 0 when written, 1 for a refusal or a failed write, and 2 for wrong arguments.`,
 	usage: USAGE,
 	run,
 };

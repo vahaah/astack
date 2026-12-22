@@ -66,6 +66,7 @@ const NAME_COLLISIONS = new Set([
 	"failed src/astack/doctor.ts",
 	"all src/astack/codex-hooks.ts",
 	"combine src/astack/comments/suppressions.ts",
+	"proof.ts src/astack/cli/commands/proof.ts",
 ]);
 
 function sourceDeclarations(): ReadonlyMap<string, ReadonlySet<string>> {

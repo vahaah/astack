@@ -290,6 +290,10 @@
 		{
 			"path": "tests/validate.test.ts",
 			"obligation": "WB-validate"
+		},
+		{
+			"path": "tests/formal-registry.test.ts",
+			"obligation": "CP-init"
 		}
 	],
 	"domain": {

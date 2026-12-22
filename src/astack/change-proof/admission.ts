@@ -6,7 +6,7 @@ import {
 	type FilesCell,
 } from "../domain/rules.ts";
 import type { WitnessStop, WitnessVerdict } from "../domain/witness-run.ts";
-import { anyGlob, globMatches } from "../glob.ts";
+import { globToRegExp } from "../glob.ts";
 import { all, andThen, err, map, ok, type Result } from "../result.ts";
 import { checkDrift, parseMatrix, type Source } from "../spec-drift.ts";
 import {
@@ -740,19 +740,26 @@ function categoryRows(
 
 function scopeCheck(proof: ChangeProof, view: RepoView): Check {
 	const { changed } = view;
-	const patterns = proof.scope.map((row) => row.path);
+	const rows = new Set(proof.scope.map((row) => row.path));
+	const names = new Set(changed.map((entry) => entry.path));
+	const matchers = [...rows]
+		.filter((path) => !names.has(path))
+		.map(globToRegExp);
 	if (changed.length === 0)
 		return fail(`the candidate has no change from base ${view.base.diff}`);
 	const problems = [
 		...changed
-			.filter((entry) => !anyGlob(patterns, entry.path))
+			.filter(
+				({ path }) =>
+					!rows.has(path) && !matchers.some((matcher) => matcher.test(path)),
+			)
 			.map((hole) => `no scope row covers the changed path ${hole.path}`),
 		...proof.scope
-			.filter(
-				(row) =>
-					!isManifestPath(row.path) &&
-					!changed.some((entry) => globMatches(row.path, entry.path)),
-			)
+			.filter((row) => {
+				if (isManifestPath(row.path) || names.has(row.path)) return false;
+				const matcher = globToRegExp(row.path);
+				return !changed.some(({ path }) => matcher.test(path));
+			})
 			.map((idle) => `scope row ${idle.path} covers no changed path`),
 	];
 	return problems.length === 0 ? PASS : fail(problems.join("; "));

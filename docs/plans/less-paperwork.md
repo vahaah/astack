@@ -25,7 +25,7 @@ Merged roadmap blocks still show as live work in each new session.
 
 ## Goal
 
-Goal. An agent reaches an admitted proof in fewer runs, and a new session sees only live plans.
+Goal. An agent reaches an admitted proof in fewer runs, and the finished plans of this repo go.
 Decision. Which parts of the paperwork can a command write, and which ones need judgment?
 Done when. A fixture with gaps in several sections prints all of them in one run, and `astack check-plan --brief` names no merged block. Today it prints one gap and 19 merged blocks.
 
@@ -69,7 +69,7 @@ Exit.
 - Given a record with gaps in several sections, when the check runs, then it prints each gap in stage order and starts no model.
 - Given a change with no record, when `astack proof init` runs, then the record holds the base and the paths, and the check still stops.
 - Given an old trail, when a session continues it, then it appends in place, and new work uses the new store.
-- Given a merged block, when a session starts, then no line offers it as live work.
+- Given a merged block whose brief stays, when a person reads the board, then it shows `merged?` and gives no start line.
 Proof. `bun run check`
 
 | # | Step | Wave | Lane | Files | Covers | Exit | Proof | Checkpoint |

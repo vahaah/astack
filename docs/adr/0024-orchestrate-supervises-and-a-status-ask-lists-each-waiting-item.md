@@ -36,7 +36,7 @@ A stable order goes into the brief template, the repo profile or an ADR.
 `paths-and-wakeups.md` names the plan, the board, the tracker and git as the programme state.
 The store path stays for decision trails, the agent records of Autopilot-full and resume notes, because two playbooks and the install settings use it.
 
-> Amended 2026-12-22: The store moves to `~/.local/state/agent-store/<repo slug>/`. New work writes there. A resume reads that path first, and then `~/.local/state/pstack/<repo slug>/`. A run with an old trail appends to it in place. astack moves and deletes no store data. Apply adds the new permission rule and keeps the old rule.
+> Amended 2026-12-22: The store moves to `~/.local/state/agent-store/<repo slug>/`. New work writes there. A resume reads that path first, and then `~/.local/state/pstack/<repo slug>/`. A run with an old trail or agent record appends to it in place. astack moves and deletes no store data. Apply adds the new permission rule and keeps the old rule.
 
 ### D2. A status ask goes to a Catch up part that only reads and lists each waiting item
 

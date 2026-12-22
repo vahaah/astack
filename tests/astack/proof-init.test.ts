@@ -356,4 +356,19 @@ describe("[control:proof-init-stops] proof init writes derived values, and its s
 		]);
 		expect(existsSync(join(outside, "gate.json"))).toBe(false);
 	});
+
+	test("a write that fails gives a message with no stack trace, and the old manifest stays", () => {
+		const root = initRepo({});
+		const run = astack(
+			root,
+			"proof",
+			"init",
+			"x".repeat(260),
+			"--base",
+			"main",
+		);
+		expect(run.code).toBe(1);
+		expect(run.err).toMatch(/^astack proof: .*could not write[^\n]*\n$/);
+		expect(existsSync(join(root, OLD))).toBe(true);
+	});
 });

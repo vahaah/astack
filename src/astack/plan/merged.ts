@@ -26,7 +26,7 @@ export function mergedSessions(
 	const day = frontmatterValue(plan, "reviewed");
 	if (day === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
 	const words = new Set(
-		since(day).flatMap((subject) => subject.split(/[\s():,]+/)),
+		since(day).flatMap((subject) => subject.split(/[^\w/-]+/)),
 	);
 	return plan.sessions.flatMap((session) => {
 		const handle = stripPeriod(session.handle ?? "");

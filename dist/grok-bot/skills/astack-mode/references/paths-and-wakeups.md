@@ -9,7 +9,7 @@ Keep no copy of it in a file of your own.
 
 The store at `~/.local/state/agent-store/<repo slug>/` holds decision trails, agent records and resume notes.
 When a file is not there, read `~/.local/state/pstack/<repo slug>/`.
-Append to an old trail in place.
+Append to an old file in place.
 Give Edit and Write its absolute path, with `~` expanded to `$HOME`.
 It stays outside the Claude Code config directory, where each write prompts.
 
