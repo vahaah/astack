@@ -182,6 +182,10 @@ The next prompt of a person sets the grant again, or ends it.
 > When one rule fails, only the first number and the numbers that `and` or a comma joins to it count.
 > So "merge 12 2 and 3 are blocked" covers only 12. A later "not 13" removes 13 from the grant.
 
+> Amended 2026-12-22: A sentence gives no merge grant when a condition in it waits for the owner or for an approval.
+> So "merge once I approve", "merge #12 when approved" and "Once approved, merge it" give none.
+> "merge when green" and "merge after CI passes" still give a grant.
+
 ## Consequences
 
 - Easier: the owner can give standing authority and trust that a session write does not widen it.

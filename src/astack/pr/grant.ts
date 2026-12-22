@@ -254,6 +254,17 @@ function isRunFiller(word: string): boolean {
 	return RUN_FILLER.has(word) || prNumber(word) !== undefined;
 }
 
+const APPROVAL_CONDITION =
+	/(?:^| )(?:after|if|once|only|pending|soon|wait|when)(?= |$)/;
+const APPROVAL =
+	/ (?:i(?:'\w+)?|owner|approv(?:e|es|ed|als?)|sign(?:s|ed)? off|my (?:go|go-ahead|ok|okay|review|word))(?= (?!comments?\b)|$)|\bwait for me\b/;
+
+function awaitsApproval(tokens: readonly string[]): boolean {
+	const text = tokens.join(" ");
+	const condition = APPROVAL_CONDITION.exec(text);
+	return condition !== null && APPROVAL.test(text.slice(condition.index));
+}
+
 function addsNoCondition(tokens: readonly string[]): boolean {
 	const said = tokens.filter((word) => !FILLER.has(word));
 	const opener = said.findIndex((word) => CONDITION_OPENERS.has(word));
@@ -289,6 +300,7 @@ export interface Clause {
 	readonly question: boolean;
 	readonly opensPrompt: boolean;
 	readonly sentence: number;
+	readonly awaitsApproval: boolean;
 }
 
 function handsMergeToAgent(
@@ -343,7 +355,7 @@ function clauseGrant(
 			if (invoked || bare) return { kind: "any" };
 			continue;
 		}
-		if (asksForFacts) continue;
+		if (asksForFacts || clause.awaitsApproval) continue;
 		const refused =
 			before.some((word) => OWNER_MERGES.has(word)) ||
 			before.slice(-3).some((word) => BLOCKERS.has(word));
@@ -385,15 +397,18 @@ export function clausesOf(prompt: string): readonly Clause[] {
 			"$1 and ",
 		)
 		.split(/(?<=[!?\n])|(?<=[.:])(?=\s|$)/)
-		.flatMap((sentence, position) =>
-			sentence
+		.flatMap((sentence, position) => {
+			const parts = sentence
 				.split(/[!?;,\n]+|[.:](?=\s|$)|\s+(?:but|then)\s+/)
-				.map((text) => ({
-					tokens: words(text),
-					question: sentence.trimEnd().endsWith("?"),
-					sentence: position,
-				})),
-		)
+				.map(words);
+			const held = parts.some(awaitsApproval);
+			return parts.map((tokens) => ({
+				tokens,
+				question: sentence.trimEnd().endsWith("?"),
+				sentence: position,
+				awaitsApproval: held,
+			}));
+		})
 		.filter(({ tokens }) => tokens.length > 0)
 		.map((clause, index) => ({ ...clause, opensPrompt: index === 0 }));
 }
