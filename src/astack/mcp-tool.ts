@@ -59,7 +59,11 @@ export function linearWrite(
 	const levels = isFields(outer.input) ? [outer, outer.input] : [outer];
 	return {
 		noun,
-		update: updates || (typeof outer.id === "string" && outer.id !== ""),
+		update:
+			updates ||
+			(verb === "save" &&
+				typeof outer.id === "string" &&
+				outer.id.trim() !== ""),
 		levels,
 		texts: levels.flatMap((fields) =>
 			TEXT_FIELDS[noun].flatMap((name) => writtenText(fields[name])),

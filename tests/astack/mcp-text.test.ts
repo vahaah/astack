@@ -155,6 +155,21 @@ describe("a Linear write tool", () => {
 		},
 	);
 
+	test.each([
+		["save_comment", " ", "deny"],
+		["save_comment", ID, "advise"],
+		["PostComment", ID, "deny"],
+		["CreateIssue", ID, "deny"],
+		["create_issue", ID, "deny"],
+	])(
+		"[control:tracker-save-id] %s with the id %j gives its text at %s",
+		(tool, id, enforcement) => {
+			expect(
+				checked(LINEAR, tool, { id, body: TEXT }).map(([, , level]) => level),
+			).toEqual([enforcement]);
+		},
+	);
+
 	test("a nested title gets the check beside an outer title", () => {
 		expect(
 			checked(LINEAR, "save_issue", {

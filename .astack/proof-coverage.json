@@ -1210,6 +1210,7 @@
 				"tracker-both-levels",
 				"tracker-deep-labels",
 				"tracker-verb-place",
+				"tracker-save-id",
 				"tracker-write-headings"
 			]
 		},
