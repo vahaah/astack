@@ -169,7 +169,11 @@ The next prompt of a person sets the grant again, or ends it.
 > Amended 2026-12-22: "I allow you to merge" and "I delegate merge to you" give a grant.
 > The clause must open with `I` and one of `allow`, `approve`, `authorise`, `authorize`, `delegate`, `give` or `want`.
 > Then `you to merge` or `merge to you` must follow with no word between.
-> A question gives no grant in this form. A later `after`, `until`, `till`, `wait`, `nothing`, `I` or `me` also gives none.
+> A question gives no grant in this form, and each word after the form must be known.
+> The known words are a PR number or link, `and`, `prs` and filler such as `it`, `this`, `now` or `please`.
+> One condition can end the clause: `when`, `once`, `if` or `after`, then green CI, such as `green` or `CI is green`.
+> Each other clause of the sentence must obey the same rule. So "I want you to merge, after my review" gives none.
+> Another sentence with a word that holds the merge back, such as `wait`, `until` or `approval`, also gives none.
 
 > Amended 2026-12-22: Spaces can separate the PR numbers of a grant, so "merge 12 13 14" covers all three.
 > A number after a space must have the form of the number before it, with or without `#`.

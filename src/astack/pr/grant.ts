@@ -64,13 +64,28 @@ const HANDS_OVER = new Set([
 
 const HOLDS_BACK = new Set([
 	"after",
-	"i",
-	"me",
-	"nothing",
+	"approval",
+	"approve",
+	"approved",
+	"ask",
+	"before",
+	"first",
+	"hold",
+	"if",
+	"let",
+	"my",
+	"once",
+	"only",
+	"pending",
 	"till",
+	"unless",
 	"until",
 	"wait",
+	"when",
 ]);
+
+const CONDITION_OPENERS = new Set(["after", "if", "once", "when"]);
+const GREEN_CI = /^(?:green|(?:ci|checks) (?:(?:is|are) )?(?:pass|green))$/;
 
 const NOT_A_PR_MERGE = new Set([
 	"base",
@@ -205,18 +220,30 @@ function isRunFiller(word: string): boolean {
 	return RUN_FILLER.has(word) || prNumber(word) !== undefined;
 }
 
+function addsNoCondition(tokens: readonly string[]): boolean {
+	const said = tokens.filter((word) => !FILLER.has(word));
+	const opener = said.findIndex((word) => CONDITION_OPENERS.has(word));
+	const plain = opener < 0 ? said : said.slice(0, opener);
+	return (
+		plain.every(
+			(word) => isRunFiller(word) || word === "and" || word === "prs",
+		) &&
+		(opener < 0 || GREEN_CI.test(said.slice(opener + 1).join(" ")))
+	);
+}
+
 const FULL_STOP_COMMAND = /^[/$]?(?:astack[:-])?full-stop$/;
 const FULL_STOP_INVOKED = /^[/$](?:astack[:-])?full-stop$/;
 const MERGE_WORD = /^(?:squash-)?merg(?:e|es|ing)$/;
 
-function withholdsFullSend(clause: Clause): boolean {
+function withholdsFullSend(clause: Clause, prompt: readonly Clause[]): boolean {
 	const { tokens } = clause;
 	const stops = tokens.some(
 		(token, index) =>
 			FULL_STOP_COMMAND.test(token) ||
 			(token === "full" && tokens[index + 1] === "stop"),
 	);
-	const grantsNoMerge = clauseGrant(clause, false).kind === "none";
+	const grantsNoMerge = clauseGrant(clause, prompt, false).kind === "none";
 	const keepsTheMerge =
 		grantsNoMerge && tokens.some((token) => MERGE_WORD.test(token));
 	const refuses = grantsNoMerge && tokens.some((token) => NEGATIONS.has(token));
@@ -227,28 +254,41 @@ export interface Clause {
 	readonly tokens: readonly string[];
 	readonly question: boolean;
 	readonly opensPrompt: boolean;
+	readonly sentence: number;
 }
 
 function handsMergeToAgent(
-	before: readonly string[],
-	after: readonly string[],
+	clause: Clause,
+	mergeAt: number,
+	prompt: readonly Clause[],
 ): boolean {
-	const [owner, verb, ...agent] = before;
+	const [owner, verb, ...agent] = clause.tokens.slice(0, mergeAt);
+	const after = clause.tokens.slice(mergeAt + 1);
 	const youToMerge = agent.join(" ") === "you to";
 	const mergeToYou =
 		agent.length === 0 && after[0] === "to" && after[1] === "you";
 	return (
+		!clause.question &&
 		owner === "i" &&
 		HANDS_OVER.has(verb ?? "") &&
 		(youToMerge || mergeToYou) &&
-		!after.some((word) => HOLDS_BACK.has(word))
+		addsNoCondition(mergeToYou ? after.slice(2) : after) &&
+		prompt.every(
+			(other) =>
+				other === clause ||
+				addsNoCondition(other.tokens) ||
+				(other.sentence !== clause.sentence &&
+					!other.tokens.some((word) => HOLDS_BACK.has(word))),
+		)
 	);
 }
 
 function clauseGrant(
-	{ tokens, question, opensPrompt }: Clause,
+	clause: Clause,
+	prompt: readonly Clause[],
 	fullSendAllowed: boolean,
 ): MergeGrant {
+	const { tokens, question, opensPrompt } = clause;
 	const asksForFacts = question && ASKS_FOR_FACTS.test(tokens[0] ?? "");
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index] ?? "";
@@ -270,12 +310,10 @@ function clauseGrant(
 			continue;
 		}
 		if (asksForFacts) continue;
-		const handedOver =
-			!question && handsMergeToAgent(before, tokens.slice(index + 1));
 		const refused =
 			before.some((word) => OWNER_MERGES.has(word)) ||
 			before.slice(-3).some((word) => BLOCKERS.has(word));
-		if (refused && !handedOver) continue;
+		if (refused && !handsMergeToAgent(clause, index, prompt)) continue;
 		if (
 			tokens
 				.slice(index + 1)
@@ -313,12 +351,13 @@ export function clausesOf(prompt: string): readonly Clause[] {
 			"$1 and ",
 		)
 		.split(/(?<=[!?\n])|(?<=[.:])(?=\s|$)/)
-		.flatMap((sentence) =>
+		.flatMap((sentence, position) =>
 			sentence
 				.split(/[!?;,\n]+|[.:](?=\s|$)|\s+(?:but|then)\s+/)
 				.map((text) => ({
 					tokens: words(text),
 					question: sentence.trimEnd().endsWith("?"),
+					sentence: position,
 				})),
 		)
 		.filter(({ tokens }) => tokens.length > 0)
@@ -327,7 +366,9 @@ export function clausesOf(prompt: string): readonly Clause[] {
 
 export function mergeGrantIn(prompt: string): MergeGrant {
 	const clauses = clausesOf(prompt);
-	const fullSendAllowed = !clauses.some(withholdsFullSend);
+	const fullSendAllowed = !clauses.some((clause) =>
+		withholdsFullSend(clause, clauses),
+	);
 	if (
 		clauses.some(
 			({ tokens }, index) =>
@@ -339,7 +380,7 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 	)
 		return NO_GRANT;
 	return clauses
-		.map((clause) => clauseGrant(clause, fullSendAllowed))
+		.map((clause) => clauseGrant(clause, clauses, fullSendAllowed))
 		.reduce(joinGrants, NO_GRANT);
 }
 
