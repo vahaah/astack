@@ -803,6 +803,7 @@ export interface ShellStep {
 	values: string[];
 	dir: string;
 	unreadable: Unreadable | undefined;
+	folderWord?: Word;
 }
 
 type Wrapper = {
@@ -1191,12 +1192,15 @@ function scriptBody(
 	return command ? undefined : stdinScript(simple, earlier, state);
 }
 
-type Folder = { readonly dir: string; readonly known: boolean };
+type Folder = {
+	readonly dir: string;
+	readonly unread: Word | undefined;
+};
 
 type Move =
 	| { readonly kind: "none" }
 	| { readonly kind: "to"; readonly dir: string }
-	| { readonly kind: "unknown" };
+	| { readonly kind: "unknown"; readonly word: Word };
 
 function folderMove(dir: string, words: readonly Word[]): Move {
 	const [name, ...args] = words;
@@ -1218,7 +1222,7 @@ function folderMove(dir: string, words: readonly Word[]): Move {
 					? absoluteIn(dir, target.value)
 					: resolve(dir, target.value),
 			}
-		: { kind: "unknown" };
+		: { kind: "unknown", word: target ?? name };
 }
 
 function bodyMark(
@@ -1302,13 +1306,15 @@ function scriptSteps(
 			words: plain.words,
 			values: plain.words.map((word) => word.value),
 			dir: folder.dir,
-			unreadable: folder.known
-				? bodyMark(plain, body, !nested && bodies.length > 0)
-				: "folder",
+			unreadable:
+				folder.unread === undefined
+					? bodyMark(plain, body, !nested && bodies.length > 0)
+					: "folder",
+			...(folder.unread === undefined ? {} : { folderWord: folder.unread }),
 		});
 		if (move.kind === "to") {
 			if (opensOutput(simple)) steps.push(step(undefined));
-			folder = { dir: move.dir, known: folder.known };
+			folder = { dir: move.dir, unread: folder.unread };
 			stack[stack.length - 1] = folder;
 			continue;
 		}
@@ -1340,7 +1346,7 @@ function scriptSteps(
 		if (plain.env.length > 0 || plain.words.length > 0 || opensOutput(simple))
 			steps.push(step(body));
 		if (move.kind === "unknown") {
-			folder = { dir: folder.dir, known: false };
+			folder = { dir: folder.dir, unread: move.word };
 			stack[stack.length - 1] = folder;
 		}
 	}
@@ -1352,7 +1358,7 @@ export function shellSteps(
 	cwd: string,
 	home?: string,
 ): ShellStep[] {
-	return scriptSteps(command, { dir: cwd, known: true }, 0, {
+	return scriptSteps(command, { dir: cwd, unread: undefined }, 0, {
 		home,
 		env: [],
 		unsetsEnv: [],
@@ -1557,7 +1563,7 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	["file", { kind: "check", allows: fileReadsOnly }],
 ]);
 
-const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
+export const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
 const NO_OPERANDS: OperandWrites = { kind: "none" };
 
 function isStatic(word: Word): boolean {

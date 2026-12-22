@@ -133,6 +133,9 @@ function reason(verdict: Verdict): string {
 	return verdict.kind === "deny" ? verdict.reason : "";
 }
 
+const PARSE_FAILURE = "astack did not run the command. Write ";
+const OWNER_GATE = "This is an owner gate, so stop and ask the owner.";
+
 describe("[control:sg-package-script] the destructive command guard", () => {
 	test.each([
 		...[
@@ -420,18 +423,32 @@ describe("the plain form of a git step", () => {
 			),
 		).forms;
 
+	const unread = [
+		"echo --hard | xargs git reset",
+		"cd .. && cd - && git reset --hard",
+		"git reset $(echo --hard)",
+		"M=--hard; git reset $M",
+		'x=.; git checkout "$x"',
+	];
+
 	test.each(
 		forms
 			.filter(
 				(form) =>
 					form.group === "wrapped-reset" || form.group === "dynamic-word",
 			)
-			.map((form) => form.command),
-	)("[control:sg-plain-form] %s is denied on a dirty tree", (command) => {
-		expect(
-			reason(destructive.run(shell(command, dirty), context(dirty))),
-		).toContain("owner gate");
-	});
+			.map((form) => [
+				form.command,
+				unread.includes(form.command) ? PARSE_FAILURE : OWNER_GATE,
+			]),
+	)(
+		"[control:sg-plain-form] %s is denied on a dirty tree with the ending %p",
+		(command, ending) => {
+			expect(
+				reason(destructive.run(shell(command, dirty), context(dirty))),
+			).toContain(ending);
+		},
+	);
 
 	test.each([
 		"bash <<'EOF'\ngit reset --hard\nEOF",
@@ -457,7 +474,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -479,7 +496,7 @@ describe("the plain form of a git step", () => {
 		(command, cause) => {
 			const said = reason(destructive.run(shell(command), context(repo)));
 			expect(said).toContain(cause);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -502,7 +519,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -517,7 +534,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -659,7 +676,7 @@ describe("the plain form of a git step", () => {
 		(command, cause) => {
 			const said = reason(destructive.run(shell(command), context(repo)));
 			expect(said).toContain(cause);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -675,7 +692,7 @@ describe("the plain form of a git step", () => {
 	test.each([
 		[
 			"M=--hard; git reset $M",
-			"astack cannot read git reset $M, because a variable or a command substitution gives a flag or an operand of git reset. Write the git command with static words, such as a branch name or HEAD in place of a variable. This is an owner gate, so stop and ask the owner.",
+			"astack cannot read git reset $M, because a variable or a command substitution gives a flag or an operand of git reset. astack did not run the command. Write $M as a literal and run it again.",
 		],
 		[
 			'git push -u origin "$(git branch --show-current)"',
@@ -712,6 +729,92 @@ describe("the plain form of a git step", () => {
 			expect(
 				reason(destructive.run(shell(command, where), context(where))),
 			).toContain(text);
+		},
+	);
+});
+
+describe("the ending of a denial", () => {
+	let state = "";
+
+	beforeAll(() => {
+		state = join(root, "ending-state");
+		mkdirSync(join(state, "gates"), { recursive: true });
+	});
+
+	function said(command: string): string {
+		return reason(
+			destructive.run(shell(command, dirty), {
+				...context(dirty),
+				env: { ASTACK_STATE_DIR: state },
+			}),
+		);
+	}
+
+	test.each([
+		["M=--hard; git reset $M", "$M"],
+		['git -C "$D" reset --hard', "$D"],
+		['cd "$dir" && git reset --hard', "$dir"],
+		["cd - && git reset --hard", "-"],
+		["popd && git reset --hard", "popd"],
+		["G=git; $G reset --hard", "$G"],
+		['bash -c "$X git reset --hard"', "$X git reset --hard"],
+		["git $(echo reset) --hard", "$(...)"],
+		['cp x "$S"/gates/y', "$S/gates/y"],
+		['echo x > "$S"/gates/y', "$S/gates/y"],
+		['cd "$dir" && rm -rf gates', "$dir"],
+	])(
+		"[control:sg-parse-ending] %s is a parse failure, so the denial asks for %s as a literal and names no owner gate",
+		(command, word) => {
+			const text = said(command);
+			expect(text).toContain(
+				`astack did not run the command. Write ${word} as a literal and run it again.`,
+			);
+			expect(text).not.toContain("owner gate");
+		},
+	);
+
+	test.each([
+		["curl -s x | bash; git status", "the script of the shell"],
+		["env -Z git reset --hard", "the flags of env"],
+		[
+			"echo $(echo $(echo $(echo $(echo $(git reset --hard)))))",
+			"the script below level 4",
+		],
+		["node -e x; echo gates", "the script of -e"],
+	])(
+		"%s is a parse failure with no single word, so the denial names %s",
+		(command, part) => {
+			const text = said(command);
+			expect(text).toContain(
+				`astack did not run the command. Write ${part} as plain literal steps and run it again.`,
+			);
+			expect(text).not.toContain("owner gate");
+		},
+	);
+
+	test.each([
+		'git -C "$d" commit --no-verify -m x',
+		'git -C "$d" commit --no-verif -m x',
+		'git -C "$d" commit -nm x',
+		'git -C "$d" push --force',
+		'git -C "$d" push --force-with-lease origin main',
+		'git -C "$d" push -uf origin main',
+		'git -C "$d" push origin +main',
+		'cd "$d" && git push --no-verify',
+		'cd "$d" && git clean -fd',
+		'cd "$d" && git checkout -f main',
+		'HUSKY=0 git -C "$d" push',
+		'export HUSKY=0; git -C "$d" push',
+		'git -C "$d" -c core.hooksPath=/dev/null push',
+		'git -C "$d" config core.hooksPath /dev/null',
+		'bash -c "git push --force origin $B"',
+		"$(command -v git) push --no-verify",
+	])(
+		"%s shows a skip or force flag, so it keeps the owner gate also with an unreadable word",
+		(command) => {
+			const text = said(command);
+			expect(text).toContain("astack cannot read");
+			expect(text).toContain(OWNER_GATE);
 		},
 	);
 });
@@ -757,7 +860,9 @@ describe("the whole-tree discard forms", () => {
 				destructive.run(shell(command, dirty), context(dirty)),
 			);
 			expect(said).toContain(text);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(
+				command === "git apply -R <(git diff)" ? PARSE_FAILURE : OWNER_GATE,
+			);
 		},
 	);
 
@@ -1162,10 +1267,6 @@ describe("the gate record folder", () => {
 			() => shell("cp a.json $ASTACK_STATE_DIR/gates/b.json", records),
 		],
 		[
-			"a cp to a variable in a line that names gates",
-			() => shell('cp a.json "$D"/gates/b.json', records),
-		],
-		[
 			"an export followed by a write into gates",
 			() =>
 				shell(`export PATH=/tmp/bin:$PATH && touch ${gates}/b.json`, records),
@@ -1173,10 +1274,6 @@ describe("the gate record folder", () => {
 		[
 			"an unknown cd followed by an absolute write into state",
 			() => shell(`cd "$dir" && rm -rf ${state}`, records),
-		],
-		[
-			"an unknown cd followed by a relative write naming gates",
-			() => shell('cd "$dir" && rm -rf gates', records),
 		],
 		["a cat with a path", () => shell(`./cat ${gates}/a.json`, records)],
 		[
@@ -1254,6 +1351,15 @@ describe("the gate record folder", () => {
 			const said = reason(run(event()));
 			expect(said).toContain("gate record folder");
 			expect(said).toContain("owner gate");
+		},
+	);
+
+	test.each(['cp a.json "$D"/gates/b.json', 'cd "$dir" && rm -rf gates'])(
+		"[control:sg-gate-folder-unplaced] %s names a record folder at a place that astack cannot read, so it is denied",
+		(command) => {
+			const said = reason(run(shell(command, records)));
+			expect(said).toContain("gate record folder");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 

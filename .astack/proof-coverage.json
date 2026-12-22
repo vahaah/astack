@@ -454,7 +454,7 @@
 		},
 		{
 			"criterion": "SG-dynamic-word",
-			"controls": ["sg-dynamic-word"]
+			"controls": ["sg-dynamic-word", "sg-parse-ending"]
 		},
 		{
 			"criterion": "SG-api-merge",
@@ -479,7 +479,8 @@
 				"sg-gate-folder-reads",
 				"sg-gate-folder-home",
 				"sg-output-redirects",
-				"sg-step-writes"
+				"sg-step-writes",
+				"sg-gate-folder-unplaced"
 			]
 		},
 		{

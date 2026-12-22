@@ -22,6 +22,7 @@ import {
 	settledRepos,
 } from "../../session-repos.ts";
 import {
+	SCRIPT_FLAG,
 	type ShellStep,
 	shellSteps,
 	stepWrites,
@@ -1470,6 +1471,52 @@ function shown(words: readonly Word[]): string {
 		.join(" ");
 }
 
+function rewriteAs(part: string, form: string): string {
+	return `astack did not run the command. Write ${part} as ${form} and run it again.`;
+}
+
+function unreadPart(step: ShellStep): string {
+	switch (step.unreadable) {
+		case "stdin":
+			return "the script of the shell";
+		case "depth":
+			return "the script below level 4";
+		case "wrapper":
+			return `the flags of ${step.values[0]}`;
+		case "folder":
+		case "body":
+		case "program":
+		case undefined:
+			return shown(step.words);
+	}
+}
+
+const FORCE_FLAG = /^(?:--force\S*|-[A-Za-z]*f[A-Za-z]*|\+\S+)$/;
+const COMMIT_SKIP_FLAG = /^-[A-Za-z]*n[A-Za-z]*$/;
+
+function showsSkipOrForce(
+	step: ShellStep,
+	verb: string | undefined,
+	exported: readonly Word[],
+): boolean {
+	const tokens = [...step.values, ...(step.simple.substitutions ?? [])].flatMap(
+		(value) => value.split(/\s+/),
+	);
+	return (
+		[...exported, ...step.env].some(
+			(word) => isSkipVariable(word) || CONFIG_NAME.test(word.value),
+		) ||
+		tokens.some(
+			(token) =>
+				isLongForm(token, "--no-verify") ||
+				HOOKS_PATH_KEY.test(token.split("=")[0] ?? "") ||
+				(verb === "commit"
+					? COMMIT_SKIP_FLAG.test(token)
+					: FORCE_FLAG.test(token)),
+		)
+	);
+}
+
 function unreadableReasons(
 	step: ShellStep,
 	read: Extract<GitRead, { kind: "unreadable" }>,
@@ -1488,8 +1535,13 @@ function unreadableReasons(
 		).length === 0
 	)
 		return [];
+	const ending = showsSkipOrForce(step, read.verb, shell.exported)
+		? OWNER_GATE
+		: read.word === undefined
+			? rewriteAs(unreadPart(step), "plain literal steps")
+			: rewriteAs(shown([read.word]), "a literal");
 	return [
-		`astack cannot read ${shown(step.words)}, because ${read.cause}. Write the git command with static words, such as a branch name or HEAD in place of a variable. ${OWNER_GATE}`,
+		`astack cannot read ${shown(step.words)}, because ${read.cause}. ${ending}`,
 	];
 }
 
@@ -1760,6 +1812,21 @@ function namesRecordFolder(
 	);
 }
 
+function unplacedEnding(
+	step: ShellStep,
+	words: readonly Word[],
+	locations: readonly Location[],
+): string {
+	const unplaced = words.find((_, at) => locations[at]?.unknown === true);
+	const word = unplaced?.dynamic === false ? step.folderWord : unplaced;
+	return word === undefined
+		? rewriteAs(
+				`the script of ${step.values.find((value) => SCRIPT_FLAG.test(value))}`,
+				"plain literal steps",
+			)
+		: rewriteAs(shown([word]), "a literal");
+}
+
 function recordFolderReasons(
 	command: string,
 	cwd: string,
@@ -1782,16 +1849,18 @@ function recordFolderReasons(
 			!isGit(step.words[0]);
 		const locations = words.map((word) => located(step, word, env));
 		const label = shown(step.words) || "A redirect";
-		if (names && (runsScript || locations.some((location) => location.unknown)))
-			return [
-				`astack cannot read where ${label} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${OWNER_GATE}`,
-			];
 		const paths = locations.flatMap((location) => location.paths);
-		return folders.flatMap((folder) =>
-			paths.some((path) => reaches(files, folder.path, path))
-				? [folderReason(label, folder)]
-				: [],
+		const reached = folders.filter((folder) =>
+			paths.some((path) => reaches(files, folder.path, path)),
 		);
+		if (reached.length > 0)
+			return reached.map((folder) => folderReason(label, folder));
+		return names &&
+			(runsScript || locations.some((location) => location.unknown))
+			? [
+					`astack cannot read where ${label} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${unplacedEnding(step, words, locations)}`,
+				]
+			: [];
 	});
 }
 
