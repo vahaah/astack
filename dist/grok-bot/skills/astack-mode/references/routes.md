@@ -25,7 +25,7 @@ Take the first row that matches the owner's words. A user rule in the rules fold
 | "don't merge" | Stop at ready to merge | Report the PR as ready and stop |
 | "merged", "clean after yourself", "clean and settle" | The Settle step of the `astack-mode` Shipping playbook | Remove the worktrees, temporary folders and dev servers that the run made for the merged PR. Keep every branch ref |
 | Mobile, a device, a simulator | `astack-control-ui` and the device skills that are installed | Run the device QA matrix. Done means 2 full passes in a row |
-| "reflect", a session with corrections | The `astack-mode` Reflect playbook | Send each lesson of the session that stays true to its home. Never open a PR or push |
+| "reflect", a session with corrections or friction | The `astack-mode` Reflect playbook | Send each lesson of the session that stays true to its home. Never open a PR or push |
 | "recall", "what did we do before" | The "Recall past work" section of `astack-why`, read by path | Search the history of the last 7 days, and tag each finding with its state |
 | "sharpen" | `astack skill-path astack:plan references/sharpen.md` | Restate the goal, name the expert approach, then do the work. Never return only a rewritten prompt |
 | "in your own words" | `astack skill-path astack:plan references/sharpen.md` | Run only step 1. Restate the goal and the problem, then stop for the owner. Do no work |

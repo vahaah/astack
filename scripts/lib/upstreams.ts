@@ -140,6 +140,10 @@ export const UPSTREAMS = {
 		commit: "49dd158d1076134a641b33efb035946536778336",
 		adoptions: [
 			{
+				path: "skills/in-progress/chief-of-staff",
+				commit: "419dac71f1dfe95e378bc1009f0b0fad2a3cb6ed",
+			},
+			{
 				path: "skills/engineering/domain-modeling",
 				commit: "2b7ab8c9471fad3fca0a9c0c9e1f52153408172b",
 			},

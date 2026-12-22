@@ -1,10 +1,5 @@
 # Shipping
 
-You own what lands.
-Verify each PR independently.
-Land only the contiguous verified run from the root.
-Leave the remaining stack unchanged during that landing.
-
 ## PR head checks
 
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
@@ -26,8 +21,7 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 
 1. Verify each PR independently before it lands.
 
-   Use GitHub CLI (`gh`) for every PR operation.
-   Never require Graphite (`gt`).
+   Use GitHub CLI (`gh`) for every PR operation, never Graphite (`gt`).
    Assign one background verifier per PR with `isolation: "worktree"`.
    It must use a different model from the author.
    It must not have written the code.
@@ -64,8 +58,7 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    Noise must also occur between two builds of the verdict SHA, or be an embedded commit SHA.
    Report each noise kind with its files so a reader can examine the proof.
    Give the changed tests, documentation, or lint configuration fresh checks and review.
-   A lane with no build output cannot prove that alternative equivalence.
-   Rerun it when carrying its verdict requires that proof.
+   Rerun a lane with no build output when carrying its verdict requires that proof.
    Verify any other changed behavior again.
 
 4. Hold each deployment for the owner's words.
@@ -94,7 +87,6 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    It does not merge into trunk.
    In the next Bash call, read back the result with `gh pr view <pr> --json state,mergedAt,baseRefName`.
    A successful merge command can mean that a merge queue accepted the PR.
-   Requested auto-merge also leaves the PR unmerged until it lands.
    Confirm that the PR is merged and its base is trunk.
    Arm `--auto` only when the verdict covers the current PR head.
    Auto-merge lands whichever head is ready.

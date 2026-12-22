@@ -39,6 +39,8 @@
 		"tests/astack/governing-authority.test.ts",
 		"tests/astack/cocode-merge.test.ts",
 		"tests/astack/lasting-grant.test.ts",
+		"tests/reflect-grant.test.ts",
+		"tests/reflect-scan.test.ts",
 		"tests/upstream-adoptions.test.ts",
 		"tests/astack/merge-guard.test.ts",
 		"tests/astack/ste.test.ts",
@@ -981,6 +983,10 @@
 		{
 			"criterion": "FORK-LINK",
 			"controls": ["fork-link"]
+		},
+		{
+			"criterion": "RS-scan",
+			"controls": ["reflect-scan-grant", "reflect-parse", "reflect-no-text"]
 		},
 		{
 			"criterion": "UP-recipes",

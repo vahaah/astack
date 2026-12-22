@@ -40,3 +40,4 @@
 | [0037](0037-the-plan-skill-centers-on-the-domain-record-and-plan-export-goes.md) | The plan skill centers on the domain record, and plan export and drift go | Accepted |
 | [0038](0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md) | astack keeps 28 skills, catch-up drops or updates old work, and each model reference runs the newest model | Accepted |
 | [0039](0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) | A merge grant for named PRs lasts through notifications | Accepted |
+| [0040](0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md) | A reflect scan of all projects needs the exact owner words, and prints no text | Accepted |

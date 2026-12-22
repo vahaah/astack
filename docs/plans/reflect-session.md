@@ -7,7 +7,7 @@ tracker: none
 delegate: off
 checkpoints: report
 owner-gates: [production merge, hosted migration, money, legal, accounts, secrets, client messages, destructive resets]
-execute: [S1]
+execute: [S2]
 reviewed: 2026-12-22
 ---
 
@@ -36,6 +36,7 @@ Done when. `bun scripts/reflect.ts scan --all-projects` prints the class table a
 - In. The accepted upstream changes in skills, setup templates and the tracker renderer, and the origin registry.
 - In. The reflect playbook, a repo script with a scan, one ADR and the session id fix.
 - Out. A hook, a schedule, a shipped CLI command, a replay command and an eval suite.
+- Out. Antigravity, until it runs astack hooks on each machine.
 - Out. The full-stop guard change and the glossary choice of `astack init`. Each one gets a ticket draft.
 
 ## Decisions
@@ -68,24 +69,11 @@ rung R4
 
 ### S1 The skills hold each accepted upstream change
 
-State. now
-Depends on. None.
-Exit.
-- Given a closed GitHub issue, when an agent follows the close recipe, then the agent posts the comment before the close.
-- Given uncommitted work, when an agent runs the code review skill, then the review includes tracked and untracked edits.
-- Given a pushback on a draft PR, when an agent follows full-stop, then the watcher accepts the draft.
-- Given the registry, when a reader looks for an adopted change, then each path names its upstream commit.
-Proof. `bun run check`
-
-| # | Step | Wave | Lane | Files | Covers | Exit | Proof | Checkpoint |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Correct the tracker recipes in the templates and the renderer | W1 | integrator | marketplace/plugins/astack/skills/setup/issue-tracker-github.md, marketplace/plugins/astack/skills/setup/issue-tracker-gitlab.md, marketplace/plugins/astack/skills/setup/issue-tracker-linear.md, marketplace/plugins/astack/skills/setup/issue-tracker-local.md, scripts/lib/flow-config.ts, tests/apply/flow-config.test.ts | none | The recipe tests fail first and then pass | `bun test tests/apply/flow-config.test.ts` | report |
-| 2 | Change the review, setup, glossary, delivery and thinking skills | W1 | integrator | marketplace/plugins/astack/skills/code-review/SKILL.md, marketplace/plugins/astack/skills/setup/SKILL.md, marketplace/plugins/astack/skills/domain-modeling/GLOSSARY-FORMAT.md, marketplace/plugins/astack/skills/full-stop/SKILL.md, marketplace/plugins/astack/skills/mode/playbooks/eval.md, tests/skill-consolidation.test.ts, tests/plan-skill-text.test.ts | none | The budget passes with no higher cap | `bun run budget` | report |
-| 3 | Record each adopted commit | W1 | integrator | scripts/lib/upstreams.ts, tests/upstreams.test.ts, docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md | none | The registry names each held change and no other one | `bun test tests/upstreams.test.ts` | report |
+State. done
 
 ### S2 The owner starts one run and sees the repeated classes
 
-State. next
+State. now
 Depends on. S1.
 Exit.
 - Given the exact words in CoCode, when the scan runs, then it prints classes with sessions, calls and ids.
@@ -98,7 +86,7 @@ Proof. `bun run check`
 |---|---|---|---|---|---|---|---|---|
 | 1 | Write the ADR for the grant, the output and the removal date | W1 | integrator | docs/adr/0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md, docs/adr/README.md | D1, D2, D3 | The ADR check passes | `bun run check:adr` | report |
 | 2 | Add the grant rule | W1 | integrator | scripts/lib/reflect-grant.ts#scanGrant, tests/reflect-grant.test.ts | D1 | Each refusal has a row that failed first | `bun test tests/reflect-grant.test.ts` | report |
-| 3 | Read the sessions of the three clients and count the classes | W2 | integrator | scripts/lib/reflect-scan.ts#classTable, scripts/reflect.ts, tests/reflect-scan.test.ts | D2, D7 | Planted text never reaches the output | `bun test tests/reflect-scan.test.ts` | report |
+| 3 | Read the sessions of Claude Code and Codex and count the classes | W2 | integrator | scripts/lib/reflect-scan.ts#classTable, scripts/reflect.ts, tests/reflect-scan.test.ts | D2, D7 | Planted text never reaches the output | `bun test tests/reflect-scan.test.ts` | report |
 | 4 | Change the playbook and the session id recipe | W3 | integrator | marketplace/plugins/astack/skills/mode/playbooks/reflect.md, marketplace/plugins/astack/skills/mode/references/routes.md, marketplace/plugins/astack/skills/mode/references/decision-trail.md, marketplace/plugins/astack/skills/mode/references/paths-and-wakeups.md | D4, D6 | The mode skill stays at its cap | `bun run budget` | report |
 
 ## Proof

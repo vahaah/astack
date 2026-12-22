@@ -1,0 +1,315 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { zstdCompressSync } from "node:zlib";
+import {
+	classTable,
+	claudeCalls,
+	codexCalls,
+	codexFolder,
+	denialClass,
+	type ToolCall,
+} from "../scripts/lib/reflect-scan.ts";
+
+const ROOT = join(import.meta.dir, "..");
+const TEMP = mkdtempSync(join(tmpdir(), "astack-reflect-"));
+afterAll(() => rmSync(TEMP, { recursive: true, force: true }));
+
+const DAY = "2026-12-20T10:00:00.000Z";
+const WINDOW = {
+	since: Date.parse("2026-12-01"),
+	until: Date.parse("2026-12-22"),
+};
+const SECRET = "planted-secret-value";
+const PLACE = "/planted/client-folder";
+const DENIAL = `PreToolUse:Bash hook error: [x]: Nothing in this command ran.
+astack blocked a destructive command:
+- astack cannot read where cp ${SECRET} ${PLACE} writes.`;
+
+const jsonl = (rows: readonly object[]) =>
+	`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`;
+const use = (id: string, session = "s1", timestamp = DAY) => ({
+	type: "assistant",
+	sessionId: session,
+	timestamp,
+	cwd: PLACE,
+	message: {
+		content: [
+			{ type: "tool_use", id, name: "Bash", input: { command: SECRET } },
+		],
+	},
+});
+const result = (id: string, content: unknown, session = "s1") => ({
+	type: "user",
+	sessionId: session,
+	timestamp: DAY,
+	message: {
+		content: [
+			{ type: "tool_result", tool_use_id: id, is_error: true, content },
+		],
+	},
+});
+const codex = (type: string, payload: object, timestamp: string = DAY) => ({
+	type,
+	timestamp,
+	payload,
+});
+
+describe("[control:reflect-parse] the session readers", () => {
+	test("Claude calls hold the class of a denial and no other error", () => {
+		const text = jsonl([
+			use("a"),
+			result("a", DENIAL),
+			use("b"),
+			result("b", [{ type: "text", text: DENIAL }]),
+			use("c"),
+			result(
+				"c",
+				`exit 1: a test printed: ${DENIAL}`.replace("hook error", "x"),
+			),
+			use("d", "s1", "2026-11-01T00:00:00Z"),
+			{
+				type: "api-request-blob",
+				sessionId: "s1",
+				message: use("z").message,
+			},
+		]);
+		const { calls, unknown } = claudeCalls(text, WINDOW);
+		expect(calls.map(({ id, denied }) => [id, denied])).toEqual([
+			["a", "write-unreadable"],
+			["b", "write-unreadable"],
+			["c", undefined],
+		]);
+		expect(unknown).toBe(0);
+	});
+
+	test("Codex calls take the session of the first record", () => {
+		const text = jsonl([
+			codex("session_meta", { id: "x1", cwd: PLACE }),
+			codex("response_item", { type: "function_call", call_id: "a" }),
+			codex("response_item", {
+				type: "function_call_output",
+				call_id: "a",
+				output: DENIAL,
+			}),
+			codex("response_item", { type: "custom_tool_call", call_id: "b" }),
+		]);
+		expect(codexFolder(text.split("\n")[0] ?? "")).toBe(PLACE);
+		expect(codexCalls(text, WINDOW)).toEqual({
+			calls: [
+				{ client: "codex", session: "x1", id: "a", denied: "write-unreadable" },
+				{ client: "codex", session: "x1", id: "b", denied: undefined },
+			],
+			unknown: 0,
+		});
+	});
+
+	test("a broken record, a new shape and an unsafe id count as unknown", () => {
+		const text = [
+			'{"type":"tool_use"',
+			JSON.stringify({ ...use("a"), sessionId: undefined }),
+			JSON.stringify({ ...use("a"), sessionId: `${PLACE} ${SECRET}` }),
+			JSON.stringify({ ...use("a"), timestamp: undefined }),
+		].join("\n");
+		expect(claudeCalls(text, WINDOW)).toEqual({ calls: [], unknown: 4 });
+	});
+
+	test("each denial heading of astack has a class", () => {
+		expect(denialClass("astack STE blocked this commit")).toBe("ste-text");
+		expect(denialClass("astack blocked something new")).toBe("other");
+		expect(denialClass("a plain error")).toBeUndefined();
+	});
+});
+
+describe("classTable", () => {
+	const call = (
+		id: string,
+		session: string,
+		denied?: ToolCall["denied"],
+	): ToolCall => ({ client: "claude", session, id, denied });
+
+	test("counts sessions first, and a copied record only once", () => {
+		const rows = classTable([
+			call("1", "s1", "work-loss"),
+			call("1", "s1", "work-loss"),
+			call("2", "s1", "work-loss"),
+			call("3", "s1", "work-loss"),
+			call("4", "s2", "merge-ci"),
+			call("5", "s3", "merge-ci"),
+			call("6", "s4"),
+			call("7", "s4", "ste-text"),
+			call("8", "s4", "code-comment"),
+		]);
+		expect(rows).toEqual([
+			{
+				class: "merge-ci",
+				client: "claude",
+				calls: 2,
+				sessions: 2,
+				sessionShare: 50,
+				examples: ["s2:4", "s3:5"],
+			},
+			{
+				class: "work-loss",
+				client: "claude",
+				calls: 3,
+				sessions: 1,
+				sessionShare: 25,
+				examples: ["s1:1"],
+			},
+		]);
+	});
+});
+
+describe("[control:reflect-no-text] the scan command", () => {
+	function machine(name: string) {
+		const home = join(TEMP, name);
+		const slug = ROOT.replace(/[^A-Za-z0-9]/g, "-");
+		const put = (path: string, body: string | Uint8Array) => {
+			const file = join(home, path);
+			mkdirSync(join(file, ".."), { recursive: true });
+			writeFileSync(file, body);
+		};
+		put(
+			`.claude/projects/${slug}/s1.jsonl`,
+			jsonl([use("a"), result("a", DENIAL)]),
+		);
+		put(
+			".claude-hub/projects/-planted-client-folder/s2/subagents/agent-1.jsonl",
+			jsonl([use("b", "s2"), result("b", DENIAL, "s2")]),
+		);
+		const rollout = (id: string, cwd: string) =>
+			jsonl([
+				codex("session_meta", { id, cwd }),
+				codex("response_item", { type: "function_call", call_id: id }),
+				codex("response_item", {
+					type: "function_call_output",
+					call_id: id,
+					output: DENIAL,
+				}),
+			]);
+		put(".codex/sessions/2026/r1.jsonl", rollout("x1", ROOT));
+		put(
+			".codex/archived_sessions/r2.jsonl.zst",
+			zstdCompressSync(Buffer.from(rollout("x2", PLACE))),
+		);
+		const run = (args: readonly string[], env: Record<string, string> = {}) =>
+			spawnSync(
+				process.execPath,
+				[
+					join(ROOT, "scripts/reflect.ts"),
+					"--since",
+					"2026-12-01",
+					"--until",
+					"2026-12-22",
+					"--json",
+					...args,
+				],
+				{
+					encoding: "utf8",
+					env: { HOME: home, PATH: process.env.PATH ?? "", ...env },
+				},
+			);
+		return { home, run };
+	}
+
+	test("a workspace scan reads only the sessions of this repo and prints no text of them", () => {
+		const { run } = machine("workspace");
+		const scan = run([]);
+		expect(scan.stderr).toBe("");
+		const out = JSON.parse(scan.stdout);
+		expect(out).toMatchObject({ scope: "workspace", files: 2, sessions: 2 });
+		expect(
+			out.classes.map((row: { examples: string[] }) => row.examples),
+		).toEqual([["s1:a"], ["x1:x1"]]);
+		for (const planted of [SECRET, PLACE, "client-folder", ROOT])
+			expect(scan.stdout).not.toContain(planted);
+	});
+
+	test("a scan of all projects stops with no owner words and leaves no date", () => {
+		const { home, run } = machine("refused");
+		const machines: readonly Record<string, string>[] = [
+			{},
+			{ COCODE_THREAD_ID: "t", CLAUDE_CODE_ENTRYPOINT: "cocode" },
+		];
+		for (const env of machines) {
+			const scan = run(["--all-projects"], env);
+			expect(scan.status).toBe(1);
+			expect(scan.stdout).toBe("");
+			expect(scan.stderr).toContain("No session was read.");
+		}
+		expect(() =>
+			readFileSync(join(home, ".local/state/astack/reflect/last-scan")),
+		).toThrow();
+	});
+
+	test("the owner words start one scan of all projects, and a second one stops", () => {
+		const { home, run } = machine("granted");
+		const folder = join(home, ".cocode/userdata");
+		mkdirSync(folder, { recursive: true });
+		const script = join(TEMP, "db.ts");
+		writeFileSync(
+			script,
+			`import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync(process.argv[2]);
+const p = "orchestration_v2_projection_";
+db.exec(\`CREATE TABLE \${p}threads (thread_id, payload_json);
+CREATE TABLE \${p}runs (thread_id, run_id, status, payload_json);
+CREATE TABLE \${p}run_attempts (thread_id, run_id, attempt_id, status, payload_json);
+CREATE TABLE \${p}turn_items (thread_id, run_id, ordinal, type, payload_json);
+CREATE TABLE \${p}messages (thread_id, run_id, message_id, role, payload_json, created_at);
+INSERT INTO \${p}threads VALUES ('t','{"lineage":{"parentThreadId":null}}');
+INSERT INTO \${p}runs VALUES ('t','r','running','{"activeAttemptId":"a"}');
+INSERT INTO \${p}run_attempts VALUES ('t','r','a','running','{"nativeThreadId":"native"}');
+INSERT INTO \${p}turn_items VALUES ('t','r',1,'user_message','{"messageId":"m"}');
+INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creationSource":"web","text":"reflect across all projects"}','2026-12-22');\`);`,
+		);
+		const made = spawnSync(
+			process.execPath,
+			[script, join(folder, "statev2.sqlite")],
+			{ encoding: "utf8" },
+		);
+		expect(made.stderr).toBe("");
+		const env = {
+			COCODE_THREAD_ID: "t",
+			CLAUDE_CODE_ENTRYPOINT: "cocode",
+			CLAUDE_CODE_SESSION_ID: "native",
+		};
+		const first = run(["--all-projects"], env);
+		expect(first.stderr).toBe("");
+		expect(JSON.parse(first.stdout)).toMatchObject({
+			scope: "all",
+			files: 4,
+			sessions: 4,
+			calls: 4,
+		});
+		for (const planted of [SECRET, PLACE, "client-folder"])
+			expect(first.stdout).not.toContain(planted);
+		const second = run(["--all-projects"], env);
+		expect(second.status).toBe(1);
+		expect(second.stderr).toContain("less than 14 days old");
+	});
+
+	test("an agent shell cannot print a record", () => {
+		const { run } = machine("show");
+		const shown = run(["--show", "s1:a"]);
+		expect(shown.status).toBe(1);
+		expect(shown.stdout).toBe("");
+		expect(shown.stderr).not.toContain(SECRET);
+	});
+
+	test("no readable call is an error, not an empty table", () => {
+		const { run } = machine("empty");
+		const scan = run(["--since", "2026-12-21"]);
+		expect(scan.status).toBe(1);
+		expect(scan.stderr).toContain("0 tool calls");
+	});
+});
