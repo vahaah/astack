@@ -751,13 +751,29 @@ describe("the ending of a denial", () => {
 	}
 
 	test.each([
+		['git commit -m "document the -n flag" -- "$F"', false],
+		['git commit -m "stop on --no-verify" -- "$F"', false],
+		['git push origin "$B" -o "say -f"', false],
+		['git commit -n -m x -- "$F"', true],
+		['git push --force origin "$B"', true],
+		['git -c include.path=/tmp/c push origin "$B"', true],
+	])("%s names the owner gate: %p", (command, owner) => {
+		expect(said(command).includes("This is an owner gate")).toBe(owner);
+	});
+
+	test.each([
+		["cd - && git push origin main", "the folder of cd as an absolute path"],
+		["popd && git push origin main", "the folder of cd as an absolute path"],
+		['eval "git push $X"', 'the variable in "git push X" as a literal'],
+	])("the denial of %s asks for %s", (command, part) => {
+		expect(said(command)).toContain(`Write ${part}`);
+	});
+
+	test.each([
 		["M=--hard; git reset $M", "$M"],
 		['git -C "$D" reset --hard', "$D"],
 		['cd "$dir" && git reset --hard', "$dir"],
-		["cd - && git reset --hard", "-"],
-		["popd && git reset --hard", "popd"],
 		["G=git; $G reset --hard", "$G"],
-		['bash -c "$X git reset --hard"', "$X git reset --hard"],
 		["git $(echo reset) --hard", "$(...)"],
 		['cp x "$S"/gates/y', "$S/gates/y"],
 		['echo x > "$S"/gates/y', "$S/gates/y"],

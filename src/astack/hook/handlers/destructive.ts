@@ -11,6 +11,7 @@ import {
 	madeRepoTarget,
 	movesPlace,
 	readGit,
+	VERB_VALUE_FLAGS,
 } from "../../git-command.ts";
 import { realFile, toPosix } from "../../paths.ts";
 import type { FilePorts, GitPorts, Ports } from "../../ports.ts";
@@ -1479,6 +1480,14 @@ function rewriteAs(part: string, form: string): string {
 	return `astack did not run the command. Write ${part} as ${form} and run it again.`;
 }
 
+function rewriteWord(word: Word): string {
+	if (!word.dynamic) return rewriteAs("the folder of cd", "an absolute path");
+	return rewriteAs(
+		/\s/.test(word.value) ? `the variable in "${word.value}"` : shown([word]),
+		"a literal",
+	);
+}
+
 function unreadPart(step: ShellStep): string {
 	switch (step.unreadable) {
 		case "stdin":
@@ -1503,9 +1512,15 @@ function showsSkipOrForce(
 	verb: string | undefined,
 	exported: readonly Word[],
 ): boolean {
-	const tokens = [...step.values, ...(step.simple.substitutions ?? [])].flatMap(
-		(value) => value.split(/\s+/),
-	);
+	const valued = VERB_VALUE_FLAGS.get(verb ?? "") ?? [];
+	const readable = step.unreadable === undefined && verb !== undefined;
+	const words = readable
+		? step.values.filter((_, at) => !valued.includes(step.values[at - 1] ?? ""))
+		: step.values.flatMap((value) => value.split(/\s+/));
+	const tokens = [
+		...words,
+		...(step.simple.substitutions ?? []).flatMap((body) => body.split(/\s+/)),
+	];
 	return (
 		[...exported, ...step.env].some(
 			(word) => isSkipVariable(word) || CONFIG_NAME.test(word.value),
@@ -1514,6 +1529,7 @@ function showsSkipOrForce(
 			(token) =>
 				isLongForm(token, "--no-verify") ||
 				HOOKS_PATH_KEY.test(token.split("=")[0] ?? "") ||
+				INCLUDE_KEY.test(token.split("=")[0] ?? "") ||
 				(verb === "commit"
 					? COMMIT_SKIP_FLAG.test(token)
 					: FORCE_FLAG.test(token)),
@@ -1543,7 +1559,7 @@ function unreadableReasons(
 		? OWNER_GATE
 		: read.word === undefined
 			? rewriteAs(unreadPart(step), "plain literal steps")
-			: rewriteAs(shown([read.word]), "a literal");
+			: rewriteWord(read.word);
 	return [
 		`astack cannot read ${shown(step.words)}, because ${read.cause}. ${ending}`,
 	];
@@ -1852,7 +1868,7 @@ function unplacedEnding(
 				`the script of ${step.values.find((value) => SCRIPT_FLAG.test(value))}`,
 				"plain literal steps",
 			)
-		: rewriteAs(shown([word]), "a literal");
+		: rewriteWord(word);
 }
 
 function recordFolderReasons(

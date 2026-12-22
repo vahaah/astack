@@ -318,21 +318,23 @@ const COMMIT_VALUE_FLAGS = new Set([
 	"--cleanup",
 ]);
 
-const VERB_VALUE_FLAGS: ReadonlyMap<string, readonly string[]> = new Map([
-	["apply", ["-p", "-C", "--directory", "--exclude", "--include"]],
-	["checkout", ["-b", "-B", "--orphan"]],
-	["checkout-index", ["--prefix", "--stage"]],
+export const VERB_VALUE_FLAGS: ReadonlyMap<string, readonly string[]> = new Map(
 	[
-		"config",
-		["-f", "--blob", "--comment", "--default", "--file", "--type", "--value"],
+		["apply", ["-p", "-C", "--directory", "--exclude", "--include"]],
+		["checkout", ["-b", "-B", "--orphan"]],
+		["checkout-index", ["--prefix", "--stage"]],
+		[
+			"config",
+			["-f", "--blob", "--comment", "--default", "--file", "--type", "--value"],
+		],
+		["clean", ["-e", "--exclude"]],
+		["commit", [...COMMIT_VALUE_FLAGS]],
+		["push", ["-o", "--push-option"]],
+		["read-tree", ["--prefix", "--index-output"]],
+		["restore", ["-s", "--source"]],
+		["switch", ["-c", "-C", "--orphan", "--create", "--force-create"]],
 	],
-	["clean", ["-e", "--exclude"]],
-	["commit", [...COMMIT_VALUE_FLAGS]],
-	["push", ["-o", "--push-option"]],
-	["read-tree", ["--prefix", "--index-output"]],
-	["restore", ["-s", "--source"]],
-	["switch", ["-c", "-C", "--orphan", "--create", "--force-create"]],
-]);
+);
 
 const CAUSES: Readonly<Record<Unreadable, string>> = {
 	folder: "an earlier cd goes to a folder that astack cannot read",
