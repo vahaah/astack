@@ -233,7 +233,7 @@
 	},
 	"limits": [
 		"The rung comes from the changed paths, so a TLC run occurs only when a path selects a model.",
-		"A Linear write whose name holds none of the five verbs as a separate word gets no check, such as recreate_issue. Doctor cannot report such a tool.",
+		"A Linear write whose name holds none of the five verbs gets no check. Doctor cannot report such a tool.",
 		"Shapes come from the schemas and from the keys of local transcripts. No recorded call used a nested input object.",
 		"Exact-head CI, review and every ordinary gate stay required."
 	]
