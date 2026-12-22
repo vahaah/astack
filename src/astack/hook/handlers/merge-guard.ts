@@ -84,6 +84,7 @@ type MergeCommand =
 				| "stdin"
 				| "unreadable";
 	  }
+	| { readonly kind: "expansion"; readonly word: string }
 	| GhMerge;
 
 const NONE: MergeCommand = { kind: "none" };
@@ -122,6 +123,7 @@ function shortInput(letter: string, word: Word): GraphqlInput | undefined {
 
 type ApiParts = {
 	readonly inputs: readonly GraphqlInput[];
+	readonly filters: readonly Word[];
 	readonly method: Word | undefined;
 	readonly positional: readonly Word[];
 	readonly dynamicFlag: boolean;
@@ -130,6 +132,7 @@ type ApiParts = {
 function apiParts(args: readonly Word[]): ApiParts {
 	const inputs: GraphqlInput[] = [];
 	const positional: Word[] = [];
+	const filters: Word[] = [];
 	let method: Word | undefined;
 	let dynamicFlag = false;
 	for (let index = 1; index < args.length; index++) {
@@ -155,8 +158,10 @@ function apiParts(args: readonly Word[]): ApiParts {
 			const value =
 				methodFlag[1] === undefined ? args[++index] : attached(methodFlag[1]);
 			method = value;
-		} else if (API_LONG_VALUES.includes(word.value)) index++;
-		else if (/^-[A-Za-z]/.test(word.value)) {
+		} else if (API_LONG_VALUES.includes(word.value)) {
+			const value = args[++index];
+			if (word.value === "--jq" && value) filters.push(value);
+		} else if (/^-[A-Za-z]/.test(word.value)) {
 			const at = [...word.value.slice(1)].findIndex((letter) =>
 				API_SHORT_VALUES.includes(letter),
 			);
@@ -165,11 +170,12 @@ function apiParts(args: readonly Word[]): ApiParts {
 			const value = rest === "" ? args[++index] : attached(rest);
 			const letter = word.value.charAt(at + 1);
 			if (letter === "X") method = value;
+			if (letter === "q" && value) filters.push(value);
 			const input = value && shortInput(letter, value);
 			if (input) inputs.push(input);
 		}
 	}
-	return { inputs, method, positional, dynamicFlag };
+	return { filters, inputs, method, positional, dynamicFlag };
 }
 
 function writes(values: readonly string[], parts: ApiParts): boolean {
@@ -179,6 +185,23 @@ function writes(values: readonly string[], parts: ApiParts): boolean {
 		!parts.method.dynamic &&
 		parts.method.value === "GET";
 	return !staticGet && values.some((value) => METHOD_CHANGING_FLAG.test(value));
+}
+
+const PLAIN_ENDPOINT = /^[\w./{}-]+$/;
+const OTHER_PATH_FORM = /merg|\.\.|\/\//i;
+
+function onlyBodyIsDynamic(words: readonly Word[], parts: ApiParts): boolean {
+	const [endpoint, ...more] = parts.positional;
+	const values = [...parts.filters, ...parts.inputs.map((input) => input.word)];
+	return (
+		endpoint !== undefined &&
+		more.length === 0 &&
+		!endpoint.dynamic &&
+		PLAIN_ENDPOINT.test(endpoint.value) &&
+		!OTHER_PATH_FORM.test(endpoint.value) &&
+		!namesGraphql(endpoint.value) &&
+		words.every((word) => !word.dynamic || values.includes(word))
+	);
 }
 
 function inputText(
@@ -218,8 +241,10 @@ function apiCall(
 	const writing = writes(values, parts);
 	if (writing && values.some((value) => MERGE_PATH.test(value))) return API;
 	const words = args.slice(1);
-	if (words.some((word) => word.splits === true || word.expands === true))
-		return ENDPOINT;
+	if (words.some((word) => word.splits === true)) return ENDPOINT;
+	const expansion = words.find((word) => word.expands === true);
+	if (expansion !== undefined)
+		return { kind: "expansion", word: expansion.value };
 	const mergesThroughGraphql =
 		values.some(namesGraphql) &&
 		parts.inputs.some((input) => {
@@ -227,7 +252,8 @@ function apiCall(
 			return text === undefined || MERGE_MUTATION_IN_INPUT.test(text);
 		});
 	if (mergesThroughGraphql) return API;
-	if (!words.some((word) => word.dynamic)) return NONE;
+	if (!words.some((word) => word.dynamic) || onlyBodyIsDynamic(words, parts))
+		return NONE;
 	return writing || parts.dynamicFlag || parts.positional.length > 1
 		? ENDPOINT
 		: NONE;
@@ -390,6 +416,7 @@ function examinesMerge(
 			return mayMerge(step, source);
 		case "api":
 		case "endpoint":
+		case "expansion":
 		case "glob":
 		case "stdin":
 		case "merge":
@@ -417,7 +444,13 @@ function stepVerdict(
 		case "endpoint":
 			return deny(
 				mergeDenial([
-					"astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. Merge a PR with gh pr merge.",
+					"astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. In a write, put the value of --input, -f, -F or --jq in double quotes. Merge a PR with gh pr merge.",
+				]),
+			);
+		case "expansion":
+			return deny(
+				mergeDenial([
+					`astack cannot read the endpoint or a flag of this gh api call, because the shell can expand a glob or a brace in ${merge.word}. Put that word in quotes and run the command again.`,
 				]),
 			);
 		case "stdin":

@@ -463,7 +463,12 @@
 		},
 		{
 			"criterion": "SG-api-merge",
-			"controls": ["sg-api-merge", "sg-case-arm", "sg-case-arm-merge"]
+			"controls": [
+				"sg-api-merge",
+				"sg-case-arm",
+				"sg-case-arm-merge",
+				"sg-api-body"
+			]
 		},
 		{
 			"criterion": "SG-hook-skip",

@@ -905,6 +905,15 @@ describe("the merge guard", () => {
 		'gh api -H "$H" -X POST repos/o/r/issues --input "$L"',
 		'gh api -X POST repos/o/r/contents/x?ref=b --input "$L"',
 		"gh api repos/o/r/contents/x?ref=b",
+		'gh api -X PUT repos/o/r/pulls/1/x/../merge --input "$L"',
+		'gh api -X PUT repos/o/r/pulls/1//merge --input "$L"',
+		'gh api -X PUT repos/o/r/pulls/1/Merge --input "$L"',
+		'gh api -X POST repos/o/r/merges --input "$L"',
+		'gh api -X POST ./graphql --input "$L"',
+		'gh api -X POST -H --input "$E" --input "$L"',
+		'gh api -X POST repos/o/r/issues --input="$L"',
+		'gh api -X POST repos/o/r/issues -f"$L"',
+		'gh api -X POST repos/o/r/issues --cache "$C" --input a.json',
 		'n="1/merge -XPUT --jq="; gh api repos/o/r/pulls/$n/comments',
 	])("%p can hide a merge call, so it is denied", (command) => {
 		expect(bash(guard(GREEN), command).exit).toBe(2);
@@ -1131,7 +1140,7 @@ describe("the merge guard", () => {
 			expect(bash(guard(GREEN), command)).toEqual({
 				exit: 2,
 				stderr:
-					"astack blocked gh pr merge:\n- astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. Merge a PR with gh pr merge.",
+					"astack blocked gh pr merge:\n- astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. In a write, put the value of --input, -f, -F or --jq in double quotes. Merge a PR with gh pr merge.",
 			});
 		},
 	);
@@ -1235,6 +1244,33 @@ describe("the merge guard", () => {
 	])("a GET with static words or quoted variables passes: %s", (command) => {
 		expect(bash(guard(GREEN), command).exit).toBe(0);
 	});
+
+	test.each([
+		'gh api --method POST repos/o/r/pulls/1/comments/2/replies --input "$L/r.json"',
+		'gh api repos/o/r/issues/1/comments -f body="$B"',
+		'gh api -X PATCH repos/o/r/issues/1 -F title="$T" --raw-field body="$B"',
+		'gh api -X POST repos/{owner}/{repo}/pulls/1/reviews --input "$L" --jq "$Q"',
+		'gh api -X POST repos/o/r/pulls/1/reviews --input "$L" -q "$Q"',
+	])(
+		"[control:sg-api-body] a write to one static endpoint that is no merge path passes with a quoted body value: %s",
+		(command) => {
+			expect(bash(guard(GREEN), command)).toEqual(PASSES);
+		},
+	);
+
+	test.each([
+		"gh api repos/o/r/contents/x?ref=b",
+		"gh api -X POST repos/o/r/contents/x?ref=b --input a.json",
+	])(
+		"%s has an unquoted ?, so the denial names the glob and not a variable",
+		(command) => {
+			expect(bash(guard(GREEN), command)).toEqual({
+				exit: 2,
+				stderr:
+					"astack blocked gh pr merge:\n- astack cannot read the endpoint or a flag of this gh api call, because the shell can expand a glob or a brace in repos/o/r/contents/x?ref=b. Put that word in quotes and run the command again.",
+			});
+		},
+	);
 
 	test("other commands pass", () => {
 		expect(bash(guard(GREEN), "gh pr view 12 --json state").exit).toBe(0);
