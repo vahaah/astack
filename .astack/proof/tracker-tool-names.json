@@ -233,8 +233,9 @@
 	},
 	"limits": [
 		"The rung comes from the changed paths, so a TLC run occurs only when a path selects a model.",
-		"A Linear write whose name holds none of the five verbs gets no check. Doctor cannot report such a tool.",
+		"A Linear write whose name holds none of the five verbs gets no check. A joined verb counts only directly before the last word. Doctor cannot report such a tool.",
 		"The hooks do not read customerRequest.body or formFieldValues of an issue, or the description of a comment.",
+		"A later text field of several MB can pass the hook timeout. The Linear schema stops at 500,000 characters.",
 		"Shapes come from the schemas and from the keys of local transcripts. No recorded call used a nested input object.",
 		"Exact-head CI, review and every ordinary gate stay required."
 	]
