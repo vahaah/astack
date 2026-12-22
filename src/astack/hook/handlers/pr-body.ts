@@ -115,7 +115,7 @@ function shellPr(
 function namedRepo({ tool, input }: EventOf<"mcp">): string | undefined {
 	if (tool === "pull_request_update") {
 		const repository = inputString(input, "repository");
-		return /\S\/\S/.test(repository ?? "") ? repository : undefined;
+		return /[^\s/]\/[^\s/]/.test(repository ?? "") ? repository : undefined;
 	}
 	if (tool === "pull_request_create") return undefined;
 	const owner = inputString(input, "owner");

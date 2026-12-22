@@ -229,6 +229,17 @@ describe("the MCP PR tools of GitHub and the host", () => {
 		},
 	);
 
+	test("a repository value with 200,000 slashes gives a verdict in less than 1 s", () => {
+		const started = performance.now();
+		mcp(
+			"pull_request_update",
+			{ body: "A note.", repository: `o/r${"/".repeat(200_000)}x` },
+			strict,
+			"cocode",
+		);
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
 	test("the same tool name on another server gets no check", () => {
 		expect(
 			mcp("pull_request_create", { title: "t", body: "x" }, strict, "other"),
