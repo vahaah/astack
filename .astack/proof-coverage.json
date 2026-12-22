@@ -327,6 +327,7 @@
 				"sg-merge-needs-grant",
 				"sg-turn-grant-merges",
 				"sg-grant-scope",
+				"sg-grant-time",
 				"sg-grant-ends",
 				"sg-standing-grant"
 			]
