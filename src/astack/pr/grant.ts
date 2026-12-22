@@ -163,41 +163,75 @@ const LIST_ENDS = new Set([
 	"when",
 ]);
 const YEAR = /^20\d\d$/;
+const PR_LABELS = new Set(["pr", "prs"]);
 
-function listedNumber(
-	previous: string,
-	token: string,
-	next?: string,
-): number | undefined {
-	const number = prNumber(token, next);
-	const sameForm = /^\d/.test(previous) === /^\d/.test(token);
-	const strayYear = YEAR.test(token) && previous.length < token.length;
-	const staysInList =
-		next === undefined || LIST_ENDS.has(next) || prNumber(next) !== undefined;
-	return sameForm && !strayYear && staysInList ? number : undefined;
-}
-
-function prNumbers(tokens: readonly string[]): number[] {
+function joinedNumbers(tokens: readonly string[]): number[] {
 	const numbers: number[] = [];
 	let index = 0;
 	while (index < tokens.length) {
-		const label = tokens[index];
-		if (label === "pr" || label === "prs") index++;
-		let number = prNumber(tokens[index] ?? "", tokens[index + 1]);
+		if (PR_LABELS.has(tokens[index] ?? "")) index++;
+		const number = prNumber(tokens[index] ?? "", tokens[index + 1]);
 		if (number === undefined) break;
-		while (number !== undefined) {
-			numbers.push(number);
-			index++;
-			number = listedNumber(
-				tokens[index - 1] ?? "",
-				tokens[index] ?? "",
-				tokens[index + 1],
-			);
-		}
-		if (tokens[index] !== "and") break;
-		index++;
+		numbers.push(number);
+		if (tokens[index + 1] !== "and") break;
+		index += 2;
 	}
 	return numbers;
+}
+
+function extendsList(previous: string, token: string): boolean {
+	const sameForm = /^\d/.test(previous) === /^\d/.test(token);
+	return sameForm && (YEAR.test(previous) || !YEAR.test(token));
+}
+
+function spacedNumbers(tokens: readonly string[]): number[] | undefined {
+	const listed: string[] = [];
+	let index = 0;
+	while (index < tokens.length) {
+		const token = tokens[index] ?? "";
+		const next = tokens[index + 1] ?? "";
+		const joins = token === "and" && (PR_LABELS.has(next) || /\d/.test(next));
+		if (prNumber(token) !== undefined) listed.push(token);
+		else if (!PR_LABELS.has(token) && !joins) break;
+		index++;
+	}
+	const end = tokens[index];
+	const wholeList =
+		(end === undefined || LIST_ENDS.has(end)) &&
+		listed.every(
+			(token, at) => at === 0 || extendsList(listed[at - 1] ?? "", token),
+		);
+	return wholeList
+		? listed.flatMap((token) => prNumber(token) ?? [])
+		: undefined;
+}
+
+function prNumbers(tokens: readonly string[]): number[] {
+	const joined = joinedNumbers(tokens);
+	return joined.length === 0 ? joined : (spacedNumbers(tokens) ?? joined);
+}
+
+const REFUSED_LIST = new Set([...PR_LABELS, "and", "merge", "nor", "or"]);
+
+function refusedNumbers({ tokens }: Clause): number[] {
+	const refusal = tokens.findIndex((token) => NEGATIONS.has(token));
+	if (refusal < 0) return [];
+	const named = tokens.slice(refusal + 1);
+	const end = named.findIndex(
+		(token) => !REFUSED_LIST.has(token) && prNumber(token) === undefined,
+	);
+	return named
+		.slice(0, end < 0 ? named.length : end)
+		.flatMap((token) => prNumber(token) ?? []);
+}
+
+function withoutNumbers(
+	grant: MergeGrant,
+	refused: readonly number[],
+): MergeGrant {
+	if (grant.kind !== "prs") return grant;
+	const numbers = grant.numbers.filter((number) => !refused.includes(number));
+	return numbers.length > 0 ? { kind: "prs", numbers } : NO_GRANT;
 }
 
 const FULL_SEND_COMMAND = /^[/$](?:astack[:-])?full-send$/;
@@ -380,7 +414,12 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 	)
 		return NO_GRANT;
 	return clauses
-		.map((clause) => clauseGrant(clause, clauses, fullSendAllowed))
+		.map((clause, index) =>
+			withoutNumbers(
+				clauseGrant(clause, clauses, fullSendAllowed),
+				clauses.slice(index + 1).flatMap(refusedNumbers),
+			),
+		)
 		.reduce(joinGrants, NO_GRANT);
 }
 

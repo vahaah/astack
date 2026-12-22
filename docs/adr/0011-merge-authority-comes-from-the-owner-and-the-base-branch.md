@@ -176,9 +176,11 @@ The next prompt of a person sets the grant again, or ends it.
 > Another sentence with a word that holds the merge back, such as `wait`, `until` or `approval`, also gives none.
 
 > Amended 2026-12-22: Spaces can separate the PR numbers of a grant, so "merge 12 13 14" covers all three.
-> A number after a space must have the form of the number before it, with or without `#`.
-> After it comes the end of the clause, one more number or a list word, such as `and`, `now` or `when`.
-> Each other number ends the list, such as a count or a year after a shorter number.
+> The parser judges the whole list, also the numbers after `and`. Each number must have the same form, with or without `#`.
+> The list must end at the end of the clause or at a list word, such as `and`, `now` or `when`.
+> A bare number from 2000 to 2099 can follow only a number of the same range, because it can be a year.
+> When one rule fails, only the first number and the numbers that `and` or a comma joins to it count.
+> So "merge 12 2 and 3 are blocked" covers only 12. A later "not 13" removes 13 from the grant.
 
 ## Consequences
 
