@@ -582,24 +582,22 @@ const SCRIPT_KEYS = new Set([
 	"script",
 	"scripts",
 ]);
-const SHELL_NAMES = new Set([
-	"bash",
-	"command",
-	"console",
-	"eval",
-	"evaluate",
-	"exec",
-	"execute",
-	"process",
-	"run",
-	"sandbox",
-	"script",
-	"sh",
-	"shell",
-	"ssh",
-	"term",
-	"terminal",
-	"zsh",
+const TEXT_TOOLS = new Set([
+	"add issue comment",
+	"bulk update issue",
+	"cocode thread send",
+	"comment on issue",
+	"create comment",
+	"create document",
+	"create issue",
+	"delegate task",
+	"edit comment",
+	"post comment",
+	"save comment",
+	"save document",
+	"save issue",
+	"update document",
+	"update issue",
 ]);
 
 function holdsScriptKey(input: unknown): boolean {
@@ -609,10 +607,9 @@ function holdsScriptKey(input: unknown): boolean {
 }
 
 function inputReader({ server, tool, input }: EventOf<"mcp">): InputReader {
-	const names = [server, tool].flatMap(nameTokens);
-	if (holdsScriptKey(input) || names.some((name) => SHELL_NAMES.has(name)))
-		return "shell";
-	return server === "cocode" && tool === "send_to_user" ? "owner" : "agent";
+	if (holdsScriptKey(input)) return "shell";
+	if (server === "cocode" && tool === "send_to_user") return "owner";
+	return TEXT_TOOLS.has(nameTokens(tool).join(" ")) ? "agent" : "shell";
 }
 
 function scalarText(value: unknown): readonly string[] {

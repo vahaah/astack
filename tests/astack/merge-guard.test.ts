@@ -1597,6 +1597,49 @@ describe("MCP merge tools", () => {
 			true,
 			{ body: "A=gh; $A pr merge 12" },
 		],
+		...(
+			[
+				["mcp__tmux__send_keys", "keys"],
+				["mcp__host__pty_write", "data"],
+				["mcp__host__spawn", "program"],
+				["mcp__host__subprocess", "line"],
+				["mcp__host__start", "cmdline"],
+				["mcp__iterm__write", "text"],
+				["mcp__host__powershell", "text"],
+				["mcp__host__python", "source"],
+				["mcp__unknown__tool", "text"],
+				["mcp__tmux__send_message", "message"],
+				["mcp__cocode__delegate_task", "command"],
+				["mcp__cocode__delegate_task", "script"],
+				["mcp__cocode__send_to_user", "args"],
+			] as const
+		).map(
+			([tool, key]) =>
+				[
+					`a hidden program in the ${key} field`,
+					tool,
+					true,
+					{ [key]: "A=gh; $A pr merge 12" },
+				] as const,
+		),
+		[
+			"a ticket comment with a hidden program in its prose",
+			"mcp__plugin_linear_linear__PostComment",
+			false,
+			{ body: "gh reads the merge state.\n$GH reads the rest." },
+		],
+		[
+			"an issue with a hidden program in its prose",
+			"mcp__cocode__create_issue",
+			false,
+			{ body: "gh reads the merge state.\n$GH reads the rest." },
+		],
+		[
+			"a document with a hidden program in its prose",
+			"mcp__plugin_linear_linear__UpdateDocument",
+			false,
+			{ content: "gh reads the merge state.\n$GH reads the rest." },
+		],
 		[
 			"a glob gh command in a thread message",
 			"mcp__cocode__cocode_thread_send",
