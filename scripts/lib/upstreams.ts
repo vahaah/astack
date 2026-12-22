@@ -145,7 +145,7 @@ export const UPSTREAMS = {
 			},
 			{
 				path: "skills/engineering/code-review",
-				commit: "793bb190af8077b579b3d0e1b6dcfc5f41c21f6f",
+				commit: "665a2d04a818b88e57e5f535f958794134857c25",
 			},
 			{
 				path: "skills/engineering/implement-spec",

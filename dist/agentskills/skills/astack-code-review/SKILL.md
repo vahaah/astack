@@ -30,8 +30,8 @@ Also capture `git log <fixed-point>..HEAD --oneline`.
 
 Uncommitted work is part of the review.
 Name uncommitted edits that look unrelated in the final report.
-Before you start reviewers, confirm the ref with `git rev-parse <fixed-point>`.
-Stop here for an invalid ref, or when the diff is empty and no untracked file exists.
+Before you start reviewers, confirm the ref with `git merge-base <fixed-point> HEAD`.
+Stop here when it fails, or when the diff is empty and no untracked file exists.
 
 ### 2. Identify the spec source
 

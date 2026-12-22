@@ -1,6 +1,6 @@
 {
 	"name": "astack",
-	"version": "0.6.2+16fe7517d100",
+	"version": "0.6.2+250be328dba5",
 	"description": "Plan, build, review and write, with hooks that check the work.",
 	"author": {
 		"name": "Alex Vakhitov"

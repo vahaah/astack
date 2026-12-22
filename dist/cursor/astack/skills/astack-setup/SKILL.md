@@ -26,7 +26,7 @@ Inspect the repo's existing configuration:
 - Read `git remote -v` and `.git/config` to identify the repository host and repo.
 - Inspect root `AGENTS.md` and `CLAUDE.md`. Check for an existing `## Agent skills` section.
 - Inspect root `CONTEXT.md` and `CONTEXT-MAP.md`. A repo that already has `GLOSSARY.md` and `GLOSSARY-MAP.md` instead keeps those names.
-- Use `CONTEXT.md` as the glossary only when it holds domain terms. If it holds agent context, ask for another glossary name. Draft `docs/agents/domain.md` with that name.
+- Use `CONTEXT.md` as the glossary only when it holds domain terms. If it holds agent context, ask for another glossary name. Draft `docs/agents/domain.md` with that name, and set `plan.glossary` in `.astack/profile.json` to it.
 - Inspect `docs/adr/` and `src/*/docs/adr/`.
 - Inspect `docs/agents/` for earlier setup output.
 - Inspect `.scratch/` for an existing local Markdown tracker convention.
@@ -81,7 +81,7 @@ An existing label such as `bug:triage` can replace `needs-triage` without creati
 
 #### Section C: Domain docs
 
-Use one root `CONTEXT.md` and `docs/adr/` by default.
+Use one root glossary and `docs/adr/` by default.
 Write that choice without asking.
 Offer multiple contexts only when the inspection found more than one.
 That layout uses a root `CONTEXT-MAP.md` with links to per-context `CONTEXT.md` files.
@@ -105,8 +105,7 @@ Select the instruction file with these rules:
 - Otherwise edit an existing `AGENTS.md`.
 - If neither exists, ask which file to create.
 
-When one instruction file exists, edit that file.
-Never create the other one.
+Never create a second one.
 Update an existing `## Agent skills` block in place.
 Preserve user edits in the surrounding sections.
 

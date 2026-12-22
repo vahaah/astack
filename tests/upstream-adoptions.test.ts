@@ -126,6 +126,9 @@ describe("[control:review-worktree] the commands of the code review skill", () =
 		git(dir, "commit", "-q", "-m", "main");
 		git(dir, "branch", "old-main");
 		git(dir, "merge", "-q", "-m", "m1", "topic");
+		put("base-only", "main");
+		git(dir, "add", "-A");
+		git(dir, "commit", "-q", "-m", "base only");
 		git(dir, "checkout", "-q", "topic");
 		git(dir, "merge", "-q", "-m", "m2", "old-main");
 		put("later", "topic");
@@ -144,6 +147,7 @@ describe("[control:review-worktree] the commands of the code review skill", () =
 		expect(diff?.status).toBe(0);
 		for (const name of ["later", "staged", "unstaged"])
 			expect(diff?.stdout).toMatch(new RegExp(`^\\+{3} (?:b/)?${name}$`, "m"));
+		expect(diff?.stdout).not.toContain("base-only");
 		expect(untracked?.stdout.trim()).toBe("../untracked");
 	});
 });
