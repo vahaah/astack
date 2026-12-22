@@ -188,6 +188,74 @@ describe("the handler registry", () => {
 		},
 	);
 
+	const throwsTwice = defineHandler({
+		id: "guard",
+		on: ["shell"],
+		run: () => {
+			throw new Error("boom");
+		},
+		failed: () => {
+			throw new Error("boom again");
+		},
+	});
+	const TWICE =
+		'astack blocked this call, because its guard check failed with "boom again" and could not examine it. Ask the owner to run it.';
+
+	test("[control:sg-guard-error-twice] a guard whose failure verdict also throws denies the call and keeps the other verdicts", () => {
+		const denying = defineHandler({
+			id: "denies",
+			on: ["shell"],
+			run: () => deny("no"),
+		});
+		for (const [handlers, reason] of [
+			[[throwsTwice], TWICE],
+			[[throwsTwice, denying], `${TWICE}\n\nno`],
+		] as const)
+			expect(
+				runHook(
+					"claude-code",
+					"PreToolUse",
+					payload({ tool_name: "Bash", tool_input: { command: "ls" } }),
+					{},
+					deps(handlers),
+				),
+			).toEqual({ stdout: "", stderr: `${reason}\n`, exit: 2 });
+	});
+
+	test("a quality check that throws beside no failure verdict passes the call", () => {
+		const quality = defineHandler({
+			id: "quality",
+			quality: "types",
+			on: ["shell"],
+			run: () => {
+				throw new Error("boom");
+			},
+		});
+		expect(
+			runHook(
+				"claude-code",
+				"PreToolUse",
+				payload({ tool_name: "Bash", tool_input: { command: "ls" } }),
+				{},
+				deps([quality]),
+			),
+		).toEqual(SILENT);
+	});
+
+	test("a merge command that nests too deep to read is denied", () => {
+		const levels = 200_000;
+		const command = `gh pr merge 12 "${'$("'.repeat(levels)}${'")'.repeat(levels)}"`;
+		expect(
+			runHook(
+				"claude-code",
+				"PreToolUse",
+				payload({ tool_name: "Bash", tool_input: { command } }),
+				{},
+				deps(HANDLERS),
+			).exit,
+		).toBe(2);
+	});
+
 	const denyAll = defineHandler({
 		id: "deny-all",
 		on: ["shell"],

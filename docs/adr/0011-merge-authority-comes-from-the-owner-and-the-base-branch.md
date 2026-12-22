@@ -145,17 +145,27 @@ The guard also reads the items of each array as one path, and a method after `-X
 A method in a longer text counts only in upper case, so the word post in a note is not a method.
 A value that is only a method counts in each case.
 
+> Amended 2026-12-22: The guard walks an MCP input once, with no recursion, so its work grows linearly with the input. It joins the strings of the outermost array as one path.
+
+> Amended 2026-12-22: An MCP input that names `gh` and holds a step that the guard cannot read gets a deny. A closed list of text tools is the exception: a delegated task, a thread message, a comment, an issue and a document. Their input must have no script key, such as `command` or `args`. In that list, a readable merge and a step whose text holds `pr merge` keep the deny, because a task can carry a merge order. The CoCode `send_to_user` tool starts no work, so a `gh pr merge` command in it passes.
+
+> Amended 2026-12-22: A `gh api` write passes with a variable when one static endpoint is its only positional word. The endpoint holds only plain path characters, `{owner}` and `{repo}`. `{branch}` keeps the deny, because a branch can have the name merge. The endpoint is no merge path and no `graphql` call. Each variable is one quoted value of `--input`, `-f`, `-F` or `--jq`.
+
 ### D5. An error of the merge guard on a merge gives a deny
 
 A handler can name a failure verdict, and the dispatcher uses it when the handler throws.
 When the merge guard throws, it denies each MCP merge call and each merge command that its shell parse finds. The deny names the error.
 Each other handler still fails open.
 
+> Amended 2026-12-22: The failure verdict of a guard can throw too. The dispatcher then denies the call, names the guard and the error, and keeps the verdicts of the other handlers. A quality check still fails open, and so does a handler with no failure verdict.
+
 ### D6. The merge guard guards against mistakes
 
 The merge guard stops an agent that merges by mistake.
 It is not a security boundary against a hostile agent, which can write the grant file or call the REST API with its own tool.
 Branch protection and required reviews are the control for a hostile agent.
+
+> Amended 2026-12-22: A step whose program a variable gives is a possible merge when a merge word can reach it. Each word, substitution, redirect target and heredoc body of each step can reach it. The subcommand word of `git merge-base` is the one exception. A comment does not count, and neither does a longer file name of the hidden program itself, such as `red-merge.sh`. A command counts in full when it reads a variable of the shell itself, or holds `!`, `case`, `coproc`, `repeat` or `time`. Limit: a hidden step that reads its own command through `fc`, `history` or `ps` can still get a word of a comment.
 
 ### D7. A turn grant stays until the next prompt of a person
 

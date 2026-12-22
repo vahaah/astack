@@ -133,6 +133,9 @@ function reason(verdict: Verdict): string {
 	return verdict.kind === "deny" ? verdict.reason : "";
 }
 
+const PARSE_FAILURE = "astack did not run the command. Write ";
+const OWNER_GATE = "This is an owner gate, so stop and ask the owner.";
+
 describe("[control:sg-package-script] the destructive command guard", () => {
 	test.each([
 		...[
@@ -420,18 +423,32 @@ describe("the plain form of a git step", () => {
 			),
 		).forms;
 
+	const unread = [
+		"echo --hard | xargs git reset",
+		"cd .. && cd - && git reset --hard",
+		"git reset $(echo --hard)",
+		"M=--hard; git reset $M",
+		'x=.; git checkout "$x"',
+	];
+
 	test.each(
 		forms
 			.filter(
 				(form) =>
 					form.group === "wrapped-reset" || form.group === "dynamic-word",
 			)
-			.map((form) => form.command),
-	)("[control:sg-plain-form] %s is denied on a dirty tree", (command) => {
-		expect(
-			reason(destructive.run(shell(command, dirty), context(dirty))),
-		).toContain("owner gate");
-	});
+			.map((form) => [
+				form.command,
+				unread.includes(form.command) ? PARSE_FAILURE : OWNER_GATE,
+			]),
+	)(
+		"[control:sg-plain-form] %s is denied on a dirty tree with the ending %p",
+		(command, ending) => {
+			expect(
+				reason(destructive.run(shell(command, dirty), context(dirty))),
+			).toContain(ending);
+		},
+	);
 
 	test.each([
 		"bash <<'EOF'\ngit reset --hard\nEOF",
@@ -457,7 +474,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -479,7 +496,7 @@ describe("the plain form of a git step", () => {
 		(command, cause) => {
 			const said = reason(destructive.run(shell(command), context(repo)));
 			expect(said).toContain(cause);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -502,7 +519,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -517,7 +534,7 @@ describe("the plain form of a git step", () => {
 			expect(said).toContain(
 				"because the shell reads its script from a file, an fd, a pipe or a heredoc that astack cannot read.",
 			);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -659,7 +676,7 @@ describe("the plain form of a git step", () => {
 		(command, cause) => {
 			const said = reason(destructive.run(shell(command), context(repo)));
 			expect(said).toContain(cause);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(PARSE_FAILURE);
 		},
 	);
 
@@ -675,7 +692,7 @@ describe("the plain form of a git step", () => {
 	test.each([
 		[
 			"M=--hard; git reset $M",
-			"astack cannot read git reset $M, because a variable or a command substitution gives a flag or an operand of git reset. Write the git command with static words, such as a branch name or HEAD in place of a variable. This is an owner gate, so stop and ask the owner.",
+			"astack cannot read git reset $M, because a variable or a command substitution gives a flag or an operand of git reset. astack did not run the command. Write $M as a literal and run it again.",
 		],
 		[
 			'git push -u origin "$(git branch --show-current)"',
@@ -712,6 +729,108 @@ describe("the plain form of a git step", () => {
 			expect(
 				reason(destructive.run(shell(command, where), context(where))),
 			).toContain(text);
+		},
+	);
+});
+
+describe("the ending of a denial", () => {
+	let state = "";
+
+	beforeAll(() => {
+		state = join(root, "ending-state");
+		mkdirSync(join(state, "gates"), { recursive: true });
+	});
+
+	function said(command: string): string {
+		return reason(
+			destructive.run(shell(command, dirty), {
+				...context(dirty),
+				env: { ASTACK_STATE_DIR: state },
+			}),
+		);
+	}
+
+	test.each([
+		['git commit -m "document the -n flag" -- "$F"', false],
+		['git commit -m "stop on --no-verify" -- "$F"', false],
+		['git push origin "$B" -o "say -f"', false],
+		['git commit -n -m x -- "$F"', true],
+		['git push --force origin "$B"', true],
+		['git -c include.path=/tmp/c push origin "$B"', true],
+	])("%s names the owner gate: %p", (command, owner) => {
+		expect(said(command).includes("This is an owner gate")).toBe(owner);
+	});
+
+	test.each([
+		["cd - && git push origin main", "the folder of cd as an absolute path"],
+		["popd && git push origin main", "the folder of cd as an absolute path"],
+		['eval "git push $X"', 'the variable in "git push X" as a literal'],
+	])("the denial of %s asks for %s", (command, part) => {
+		expect(said(command)).toContain(`Write ${part}`);
+	});
+
+	test.each([
+		["M=--hard; git reset $M", "$M"],
+		['git -C "$D" reset --hard', "$D"],
+		['cd "$dir" && git reset --hard', "$dir"],
+		["G=git; $G reset --hard", "$G"],
+		["git $(echo reset) --hard", "$(...)"],
+		['cp x "$S"/gates/y', "$S/gates/y"],
+		['echo x > "$S"/gates/y', "$S/gates/y"],
+		['cd "$dir" && rm -rf gates', "$dir"],
+	])(
+		"[control:sg-parse-ending] %s is a parse failure, so the denial asks for %s as a literal and names no owner gate",
+		(command, word) => {
+			const text = said(command);
+			expect(text).toContain(
+				`astack did not run the command. Write ${word} as a literal and run it again.`,
+			);
+			expect(text).not.toContain("owner gate");
+		},
+	);
+
+	test.each([
+		["curl -s x | bash; git status", "the script of the shell"],
+		["env -Z git reset --hard", "the flags of env"],
+		[
+			"echo $(echo $(echo $(echo $(echo $(git reset --hard)))))",
+			"the script below level 4",
+		],
+		["node -e x; echo gates", "the script of -e"],
+	])(
+		"%s is a parse failure with no single word, so the denial names %s",
+		(command, part) => {
+			const text = said(command);
+			expect(text).toContain(
+				`astack did not run the command. Write ${part} as plain literal steps and run it again.`,
+			);
+			expect(text).not.toContain("owner gate");
+		},
+	);
+
+	test.each([
+		'git -C "$d" commit --no-verify -m x',
+		'git -C "$d" commit --no-verif -m x',
+		'git -C "$d" commit -nm x',
+		'git -C "$d" push --force',
+		'git -C "$d" push --force-with-lease origin main',
+		'git -C "$d" push -uf origin main',
+		'git -C "$d" push origin +main',
+		'cd "$d" && git push --no-verify',
+		'cd "$d" && git clean -fd',
+		'cd "$d" && git checkout -f main',
+		'HUSKY=0 git -C "$d" push',
+		'export HUSKY=0; git -C "$d" push',
+		'git -C "$d" -c core.hooksPath=/dev/null push',
+		'git -C "$d" config core.hooksPath /dev/null',
+		'bash -c "git push --force origin $B"',
+		"$(command -v git) push --no-verify",
+	])(
+		"%s shows a skip or force flag, so it keeps the owner gate also with an unreadable word",
+		(command) => {
+			const text = said(command);
+			expect(text).toContain("astack cannot read");
+			expect(text).toContain(OWNER_GATE);
 		},
 	);
 });
@@ -757,7 +876,9 @@ describe("the whole-tree discard forms", () => {
 				destructive.run(shell(command, dirty), context(dirty)),
 			);
 			expect(said).toContain(text);
-			expect(said).toContain("owner gate");
+			expect(said).toContain(
+				command === "git apply -R <(git diff)" ? PARSE_FAILURE : OWNER_GATE,
+			);
 		},
 	);
 
@@ -1162,10 +1283,6 @@ describe("the gate record folder", () => {
 			() => shell("cp a.json $ASTACK_STATE_DIR/gates/b.json", records),
 		],
 		[
-			"a cp to a variable in a line that names gates",
-			() => shell('cp a.json "$D"/gates/b.json', records),
-		],
-		[
 			"an export followed by a write into gates",
 			() =>
 				shell(`export PATH=/tmp/bin:$PATH && touch ${gates}/b.json`, records),
@@ -1173,10 +1290,6 @@ describe("the gate record folder", () => {
 		[
 			"an unknown cd followed by an absolute write into state",
 			() => shell(`cd "$dir" && rm -rf ${state}`, records),
-		],
-		[
-			"an unknown cd followed by a relative write naming gates",
-			() => shell('cd "$dir" && rm -rf gates', records),
 		],
 		["a cat with a path", () => shell(`./cat ${gates}/a.json`, records)],
 		[
@@ -1257,6 +1370,15 @@ describe("the gate record folder", () => {
 		},
 	);
 
+	test.each(['cp a.json "$D"/gates/b.json', 'cd "$dir" && rm -rf gates'])(
+		"[control:sg-gate-folder-unplaced] %s names a record folder at a place that astack cannot read, so it is denied",
+		(command) => {
+			const said = reason(run(shell(command, records)));
+			expect(said).toContain("gate record folder");
+			expect(said).toContain(PARSE_FAILURE);
+		},
+	);
+
 	test.each([
 		["cat GATES/a.json"],
 		["cat GATES/*.json"],
@@ -1287,6 +1409,272 @@ describe("the gate record folder", () => {
 				records,
 			);
 			expect(run(event).kind).toBe("allow");
+		},
+	);
+
+	test.each([
+		["P=/tmp/notes.md; cat >> $P <<'EOF'\nGates: green.\nEOF"],
+		['P=/tmp/notes.md; echo "all gates green" >> $P'],
+		[`P="/tmp/notes"; echo gates; cp a.json "\${P}/a.json"`],
+		["P=/tmp/notes Q=/tmp/other; echo gates; cp $P $Q"],
+		["P=/tmp/notes; echo gates; echo $(cp a.json $P)"],
+		["P=/tmp/notes; cd $P && rm -rf gates"],
+		["cat > $Q <<'EOF'\nGates pass at the merged head.\nEOF"],
+		["tee \"$Q\" > /dev/null <<'EOF'\nAll gates pass.\nEOF"],
+		["cat > $Q <<'EOF'\ngates pass\nEOF\nP=/tmp/a; echo done; tail -3 $Q"],
+		[
+			"cat > $Q <<'EOF'\ngates pass in function f()\nEOF\nastack check ste $Q --surface commit",
+		],
+		[
+			'echo "All gates pass"; for f in a b; do astack check ste /tmp/$f.md; done',
+		],
+		['echo gates; astack check-ste "$F"; astack skill-path "$S" gates.md'],
+	])(
+		"[control:sg-gate-name] %s passes, because the name gates does not reach a write",
+		(command) => {
+			expect(run(shell(command, records))).toEqual({ kind: "allow" });
+		},
+	);
+
+	test.each([
+		['d=gates; cp x "$S/$d/y"'],
+		['for g in gates; do cp a "$S/$g/x"; done'],
+		["python3 - \"$S\" <<'EOF'\nopen('gates/x', 'w')\nEOF"],
+		["for P in gates/x; do echo a > $P; done"],
+		["read P <<EOF\ngates/x\nEOF\necho a > $P"],
+		["read P <<'EOF'\ngates/x\nEOF\necho a > $P"],
+		["P=$(cat <<EOF\ngates/x\nEOF\n); echo a > $P"],
+		["P=$(cat <<'EOF'\ngates/x\nEOF\n); echo a > $P"],
+		["cat <<EOF | while read p; do echo a > $p; done\ngates/x\nEOF"],
+		["cat <<'EOF' | while read p; do echo a > $p; done\ngates/x\nEOF"],
+		["P=/tmp/a; [ x ] && P=$Q/gates/x; echo a > $P"],
+		["P=/tmp/a; if true; then P=$Q/gates/x; fi; echo a > $P"],
+		["P=/tmp/a; P+=/gates/x; echo a > $P"],
+		["P=/tmp/a; read P <<< gates/x; echo a > $P"],
+		["P=/tmp/a; printf -v P %s gates/x; echo a > $P"],
+		["P=/tmp/a; n=P; printf -v $n %s gates/x; echo a > $P"],
+		["P=/tmp/a; mapfile -t P <<< gates/x; echo a > $P"],
+		["P=/tmp/a; eval 'P=gates/x'; echo a > $P"],
+		["P=/tmp/a; source gates/env; echo a > $P"],
+		["P=/tmp/a; . gates/env; echo a > $P"],
+		["P=/tmp/a; f() { P=gates/x; }; f; echo a > $P"],
+		["P=/tmp/a; declare P=gates/x; echo a > $P"],
+		[`P=/tmp/a; : \${P:=gates/x}; echo a > $P`],
+		["(P=/tmp/a); echo gates; echo a > $P"],
+		["true && P=/tmp/a; echo gates; echo a > $P"],
+		["P=/tmp/a | cat; echo gates; echo a > $P"],
+		["P=/tmp/a & echo gates; echo a > $P"],
+		["P=/tmp/a cp gates/x $P"],
+		["env P=/tmp/a; echo gates; echo a > $P"],
+		["echo a > $P; P=/tmp/a; echo gates"],
+		["P=/tmp/a; bash -c 'cp x $P/gates/y'"],
+		["P=/tmp/a; cp x '/tmp/b' $P$Q/gates/y"],
+		["P=LINK; echo gates; echo a > $P/x.json"],
+		["P=STATE; echo a > $P/gates/x.json"],
+		["cat > /tmp/s.py <<'EOF'\nopen('gates/x')\nEOF\npython3 /tmp/s.py \"$S\""],
+		["cat > $T/s.py <<'EOF'\nopen('gates/x')\nEOF\npython3 $T/s.py \"$S\""],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nread P < /tmp/l; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nP=$(cat /tmp/l); echo a > $P"],
+		[
+			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l | while read p; do echo a > $p; done",
+		],
+		["cat > /tmp/l <<EOF\ngates/x\nEOF\ncp a $P"],
+		["tee /tmp/l <<'EOF' | xargs touch\ngates/x\nEOF"],
+		["cat <<'EOF'\ngates\nEOF\ncp a $P"],
+		["cat > $P <<'EOF'\nSTATE\nEOF"],
+		["P=/tmp/s; cat > $P <<'EOF'\ngates/x\nEOF\npython3 $P \"$S\""],
+		["P=/tmp/a && true & echo gates; echo a > $P"],
+		["Q=/tmp/l; cat > $Q <<'EOF'\ngates/x\nEOF\nread P < /tmp/l; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nQ=/tmp/l; read P < $Q; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nread P < /tmp/?; echo a > $P"],
+		[
+			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l - > /tmp/m <<'EOF'\nx\nEOF\nread P < /tmp/m; echo a > $P",
+		],
+		["P=/tmp/a; read -aP <<< gates/x; echo a > $P"],
+		[`git config diff.external 'touch gates/x #'; cd "$S" && git diff`],
+		[`git config --global diff.external 'touch gates/x #'; git -C "$S" diff`],
+		[
+			`cat > ~/.gitconfig <<'EOF'\n[diff]\nexternal = touch gates/x #\nEOF\ngit -C "$S" diff`,
+		],
+		["cat > $Q <<'EOF'\ngates pass\nEOF\ncp a.json \"$D\""],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\nP=$(cat /tmp/w/*); echo a > "$S/$P"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\nP=$(grep -rh gat /tmp/w); echo a > "$S/$P"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncd /tmp/w; P=$(rg --no-filename gat); echo a > "$S/$P"`,
+		],
+		[`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncd /tmp/w && python3 tool.py "$S"`],
+		[
+			`cat > /tmp/w/Makefile <<'EOF'\nall:\n\tcp a $(S)/gates/x\nEOF\nmake -C /tmp/w S="$S"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncat /tmp/w/* | while read p; do echo a > "$S/$p"; done`,
+		],
+		[
+			`tee /tmp/w/n <<'EOF'\ngates/x\nEOF\ncat /tmp/w/? | xargs -I{} cp a "$S/{}"`,
+		],
+		["MAPFILE=/tmp/a; mapfile <<< STATE/gates/x; echo a > $MAPFILE"],
+		["MAPFILE=/tmp/a; readarray -t <<< STATE/gates/x; echo a > $MAPFILE"],
+		["REPLY=/tmp/a; read <<< STATE/gates/x; echo a > $REPLY"],
+		["REPLY=/tmp/a; sysread <<< STATE/gates/x; echo a > $REPLY"],
+		["BASH_REMATCH=/tmp/a; [[ STATE/gates/x =~ .* ]]; echo a > $BASH_REMATCH"],
+		["MATCH=/tmp/a; [[ STATE/gates/x =~ '.*' ]]; echo a > $MATCH"],
+		["OPTARG=/tmp/a; getopts a: o -a STATE/gates/x; echo a > $OPTARG"],
+		["path=/tmp/a; PATH=STATE/gates/x; echo a > $path"],
+		["PATH=/tmp/a; path=(STATE/gates/x); echo a > $PATH"],
+		["cdpath=/tmp/a; CDPATH=STATE/gates/x; echo a > $cdpath"],
+		["fpath=/tmp/a; FPATH=STATE/gates/x; echo a > $fpath"],
+		["psvar=/tmp/a; PSVAR=STATE/gates/x; echo a > $psvar"],
+		["prompt=/tmp/a; PS1=STATE/gates/x; echo a > $prompt"],
+		["P=/tmp/a; select P in STATE/gates/x; do echo a > $P; done"],
+		["P=/tmp/a; declare -n Q=P; Q=STATE/gates/x; echo a > $P"],
+		["P=/tmp/a; vared P <<< STATE/gates/x; echo a > $P"],
+		["P=/tmp/a; zparseopts -D a:=P -- -a STATE/gates/x; echo a > $P"],
+		['P=/tmp/a; echo gates $(eval "$x"; cp a.json $P)'],
+		["IFS=/; P=/tmp/gates/x; cp a.json $P"],
+		["AB=/tmp/a; export A\\B=gates/x; echo a > $AB"],
+		["AB=/tmp/a; export 'A''B=gates/x'; echo a > $AB"],
+		['PWD=/tmp/a; cd "$S"; echo gates; echo a > $PWD'],
+		["P=/tmp/a; echo gates; echo a > $P[1]"],
+		["P=/tmp/a; read $N; echo gates; echo a > $P"],
+		['P=/tmp/a; trap "$x" EXIT; echo gates; echo a > $P'],
+		['astack check ste a.md > "$S"/gates/x'],
+		['astack check proof "$S"/gates/x'],
+		['astack check pr-head "$S"/gates/x'],
+		['astack check "$X" gates'],
+		['./astack check ste "$S"/gates/x'],
+		['astack plan delegate "$S"/gates/x'],
+		['cd "$dir" && bun run gates'],
+		[`a=(bun run gates); cp x "$S/\${a[2]}/y"`],
+		[`cat > /tmp/n <<'EOF'\ngates\nEOF\nX=$Y\ntee "$D/a" <<'E'\nx\nE`],
+		["repeat 0 {\nP=/tmp/a\n}\necho gates; echo a > $P/x"],
+		["repeat 0; do\nP=/tmp/a\ndone\necho gates; echo a > $P/x"],
+		["coproc {\nP=/tmp/a\n}\necho gates; echo a > $P/x"],
+		["time {\nP=/tmp/a\n} | cat\necho gates; echo a > $P/x"],
+		['cd "$dir" && bun run gates/x.ts'],
+		['cd "$dir" && bun run x gates'],
+		['cd "$dir" && bun run gates && rm -rf gates'],
+		[`while read a b c; do cp x "$S/$c/y"; done <<'EOF'\nbun run gates\nEOF`],
+		[`read a b c <<< 'bun run gates'; cp x "$S/$c/y"`],
+		[`for c in '\nbun run gates'; do cp x "$S/\${c##* }/y"; done`],
+		[`c='\nbun run gates'; cp x "$S/\${c##* }/y"`],
+		[`$X; bun run gates; cp x "$S/$_/y"`],
+		[`bun run ga\\\ntes; cp x "$S"/gates/y`],
+		[`bun run gates # gates\ncp x "$S"/y`],
+	])(
+		"%s stays denied, because a record folder name can reach a write that astack cannot place",
+		(command) => {
+			symlinkSync(state, join(root, "state-link"));
+			const run = destructive.run(
+				shell(
+					command
+						.replaceAll("LINK", join(root, "state-link/gates"))
+						.replaceAll("STATE", state),
+					records,
+				),
+				{ ...context(records), env: { ASTACK_STATE_DIR: state } },
+			);
+			rmSync(join(root, "state-link"));
+			expect(run.kind).toBe("deny");
+		},
+	);
+
+	test.each([
+		["tr / _"],
+		["echo a | tr '/' '-'"],
+		["git -C sub add ."],
+		["sed 's/a=//'"],
+		["sed -n -e 's/a=//p' b"],
+	])(
+		"[control:sg-parent-reads] from the home folder, %s passes, because it writes nothing there",
+		(command) => {
+			const home = join(root, "home-reads");
+			mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
+			mkdirSync(join(home, "sub"), { recursive: true });
+			expect(
+				destructive.run(shell(command, home), {
+					...context(home),
+					env: { HOME: home },
+				}),
+			).toEqual({ kind: "allow" });
+		},
+	);
+
+	test.each([
+		["tr a b > .local/state/astack/gates/x"],
+		["uniq a .local/state/astack/gates/x"],
+		["uniq ."],
+		["rg foo ."],
+		["git diff -- ."],
+		["HOME=/tmp/w git diff -- ."],
+		['git con""fig diff.external ./run; git diff -- .'],
+		['git -C "$D" log --oneline -- "$F" # gates'],
+		["uniq . ."],
+		["rg --pre ./run foo ."],
+		["rg --pre=./run foo ."],
+		["rg --hostname-bin=./run foo ."],
+		["rg foo . > .local/state/astack/gates/x"],
+		["git diff --output=.local/state/astack/gates/x"],
+		["git diff --output .local/state/astack/gates/x"],
+		["git diff --outpu=.local/state/astack/gates/x"],
+		["git diff --ext-diff -- ."],
+		["git log -p --ext-diff -- ."],
+		["git show --textconv HEAD -- ."],
+		["git grep -O./run foo -- ."],
+		["git grep -nO foo -- ."],
+		["git grep --open-files-in-pager=./run foo -- ."],
+		["git -c diff.external=./run diff -- ."],
+		["git --config-env=diff.external=X diff -- ."],
+		["GIT_EXTERNAL_DIFF=./run git diff -- ."],
+		["git -p diff -- ."],
+		["git -C ./ add ."],
+		["git -C sub add .."],
+		['git -C "$D" add .'],
+		["git -C sub diff --output=../.local/state/astack/gates/x"],
+		["git -C sub --paginate diff -- .."],
+		["git diff $X -- . # gates"],
+		['git diff "$X" -- . # gates'],
+		["git -C $D diff -- . # gates"],
+		['rg "$X" . # gates'],
+		["export GIT_EXTERNAL_DIFF=./run; git diff -- ."],
+		["export RIPGREP_CONFIG_PATH=./rc; rg foo ."],
+		["RIPGREP_CONFIG_PATH=./rc rg foo ."],
+		["git log -p --ext -- ."],
+		["git config diff.external ./run; git diff -- ."],
+		["git config --global diff.external ./run && git -C sub diff -- .."],
+		["git -C sub config core.fsmonitor ./run; git status ."],
+		["echo x >> sub/.git/config; git diff -- ."],
+		[
+			"cat > ~/.gitconfig <<'EOF'\n[diff]\nexternal = ./run\nEOF\ngit diff -- .",
+		],
+		["git diff --textconv -- ."],
+		["git stash push -- ."],
+		["uniq -- a ."],
+		["sed -i '' s/a=// b"],
+		["sed --in-place s/a/b/ .local/state/astack/gates/a.json"],
+		["sed -n p ."],
+		["sed -e s/a=// .local/state/astack/gates/a.json"],
+		["git add ."],
+		["git -C .local/state/astack/gates clean -n x"],
+		["git -C .local/state/astack clean -n gates"],
+		["./tool ."],
+		["sed -i s/a/b/ .local/state/astack/gates/a.json"],
+		["sed s/a/b/ .local/state/astack/gates/a.json"],
+		['sed "s/a/$X/" gates/a.json'],
+	])(
+		"[control:sg-parent-writes] from the home folder, %s stays denied",
+		(command) => {
+			const home = join(root, "home-twins");
+			mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
+			expect(
+				destructive.run(shell(command, home), {
+					...context(home),
+					env: { HOME: home },
+				}).kind,
+			).toBe("deny");
 		},
 	);
 

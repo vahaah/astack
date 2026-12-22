@@ -374,11 +374,11 @@
 		},
 		{
 			"criterion": "SG-mcp-merge",
-			"controls": ["sg-mcp-merge", "sg-mcp-input"]
+			"controls": ["sg-mcp-merge", "sg-mcp-input", "sg-mcp-depth"]
 		},
 		{
 			"criterion": "SG-guard-error",
-			"controls": ["sg-guard-error"]
+			"controls": ["sg-guard-error", "sg-guard-error-twice"]
 		},
 		{
 			"criterion": "SG-scratch",
@@ -456,11 +456,22 @@
 		},
 		{
 			"criterion": "SG-dynamic-word",
-			"controls": ["sg-dynamic-word"]
+			"controls": [
+				"sg-dynamic-word",
+				"sg-parse-ending",
+				"sg-carry-time",
+				"sg-hidden-merge",
+				"sg-hidden-read"
+			]
 		},
 		{
 			"criterion": "SG-api-merge",
-			"controls": ["sg-api-merge", "sg-case-arm", "sg-case-arm-merge"]
+			"controls": [
+				"sg-api-merge",
+				"sg-case-arm",
+				"sg-case-arm-merge",
+				"sg-api-body"
+			]
 		},
 		{
 			"criterion": "SG-hook-skip",
@@ -481,7 +492,11 @@
 				"sg-gate-folder-reads",
 				"sg-gate-folder-home",
 				"sg-output-redirects",
-				"sg-step-writes"
+				"sg-step-writes",
+				"sg-gate-folder-unplaced",
+				"sg-gate-name",
+				"sg-parent-reads",
+				"sg-parent-writes"
 			]
 		},
 		{
@@ -1134,7 +1149,7 @@
 		},
 		{
 			"criterion": "OB-mcp-fields",
-			"controls": ["outbound-writes"]
+			"controls": ["outbound-writes", "ob-mcp-depth"]
 		},
 		{
 			"criterion": "OB-private-pass",

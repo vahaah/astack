@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { unattendedReason } from "../../attended.ts";
 import { coCodeSession } from "../../cocode.ts";
+import { inputNodes } from "../../mcp-input.ts";
 import type { FilePorts } from "../../ports.ts";
 import {
 	type ReadPullRequest,
@@ -20,7 +21,13 @@ import {
 	preflightReasons,
 	stateReasons,
 } from "../../pr/merge.ts";
-import { type ShellStep, shellSteps, type Word } from "../../shell.ts";
+import {
+	carriedTexts,
+	ENV_ASSIGNMENT,
+	type ShellStep,
+	shellSteps,
+	type Word,
+} from "../../shell.ts";
 import {
 	ALLOW,
 	type Context,
@@ -78,6 +85,7 @@ type MergeCommand =
 				| "stdin"
 				| "unreadable";
 	  }
+	| { readonly kind: "expansion"; readonly word: string }
 	| GhMerge;
 
 const NONE: MergeCommand = { kind: "none" };
@@ -116,6 +124,7 @@ function shortInput(letter: string, word: Word): GraphqlInput | undefined {
 
 type ApiParts = {
 	readonly inputs: readonly GraphqlInput[];
+	readonly filters: readonly Word[];
 	readonly method: Word | undefined;
 	readonly positional: readonly Word[];
 	readonly dynamicFlag: boolean;
@@ -124,6 +133,7 @@ type ApiParts = {
 function apiParts(args: readonly Word[]): ApiParts {
 	const inputs: GraphqlInput[] = [];
 	const positional: Word[] = [];
+	const filters: Word[] = [];
 	let method: Word | undefined;
 	let dynamicFlag = false;
 	for (let index = 1; index < args.length; index++) {
@@ -149,8 +159,10 @@ function apiParts(args: readonly Word[]): ApiParts {
 			const value =
 				methodFlag[1] === undefined ? args[++index] : attached(methodFlag[1]);
 			method = value;
-		} else if (API_LONG_VALUES.includes(word.value)) index++;
-		else if (/^-[A-Za-z]/.test(word.value)) {
+		} else if (API_LONG_VALUES.includes(word.value)) {
+			const value = args[++index];
+			if (word.value === "--jq" && value) filters.push(value);
+		} else if (/^-[A-Za-z]/.test(word.value)) {
 			const at = [...word.value.slice(1)].findIndex((letter) =>
 				API_SHORT_VALUES.includes(letter),
 			);
@@ -159,11 +171,12 @@ function apiParts(args: readonly Word[]): ApiParts {
 			const value = rest === "" ? args[++index] : attached(rest);
 			const letter = word.value.charAt(at + 1);
 			if (letter === "X") method = value;
+			if (letter === "q" && value) filters.push(value);
 			const input = value && shortInput(letter, value);
 			if (input) inputs.push(input);
 		}
 	}
-	return { inputs, method, positional, dynamicFlag };
+	return { filters, inputs, method, positional, dynamicFlag };
 }
 
 function writes(values: readonly string[], parts: ApiParts): boolean {
@@ -173,6 +186,23 @@ function writes(values: readonly string[], parts: ApiParts): boolean {
 		!parts.method.dynamic &&
 		parts.method.value === "GET";
 	return !staticGet && values.some((value) => METHOD_CHANGING_FLAG.test(value));
+}
+
+const PLAIN_ENDPOINT = /^(?:[\w./-]|\{(?:owner|repo)\})+$/;
+const OTHER_PATH_FORM = /merg|\.\.|\/\//i;
+
+function onlyBodyIsDynamic(words: readonly Word[], parts: ApiParts): boolean {
+	const [endpoint, ...more] = parts.positional;
+	const values = [...parts.filters, ...parts.inputs.map((input) => input.word)];
+	return (
+		endpoint !== undefined &&
+		more.length === 0 &&
+		!endpoint.dynamic &&
+		PLAIN_ENDPOINT.test(endpoint.value) &&
+		!OTHER_PATH_FORM.test(endpoint.value) &&
+		!namesGraphql(endpoint.value) &&
+		words.every((word) => !word.dynamic || values.includes(word))
+	);
 }
 
 function inputText(
@@ -212,8 +242,10 @@ function apiCall(
 	const writing = writes(values, parts);
 	if (writing && values.some((value) => MERGE_PATH.test(value))) return API;
 	const words = args.slice(1);
-	if (words.some((word) => word.splits === true || word.expands === true))
-		return ENDPOINT;
+	if (words.some((word) => word.splits === true)) return ENDPOINT;
+	const expansion = words.find((word) => word.expands === true);
+	if (expansion !== undefined)
+		return { kind: "expansion", word: expansion.value };
 	const mergesThroughGraphql =
 		values.some(namesGraphql) &&
 		parts.inputs.some((input) => {
@@ -221,7 +253,8 @@ function apiCall(
 			return text === undefined || MERGE_MUTATION_IN_INPUT.test(text);
 		});
 	if (mergesThroughGraphql) return API;
-	if (!words.some((word) => word.dynamic)) return NONE;
+	if (!words.some((word) => word.dynamic) || onlyBodyIsDynamic(words, parts))
+		return NONE;
 	return writing || parts.dynamicFlag || parts.positional.length > 1
 		? ENDPOINT
 		: NONE;
@@ -330,15 +363,62 @@ function mergeVerdict(
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
-function mayMerge(step: ShellStep, source: string): boolean {
-	return [source, ...step.values, ...(step.simple.substitutions ?? [])].some(
-		(value) => MERGE_TEXT.test(value),
+const MERGE_WORD = /^merges?$/i;
+const GLOB_CHARACTER = /[*?[{]/;
+
+function folderOfProgram(program: string): string {
+	if (/\s/.test(program)) return program;
+	const slash = program.lastIndexOf("/");
+	return MERGE_WORD.test(program.slice(slash + 1))
+		? program
+		: program.slice(0, slash + 1);
+}
+
+type Source = {
+	readonly text: string;
+	readonly mergeTexts: () => readonly string[];
+};
+
+function givesMergeWord(text: string): boolean {
+	return (
+		MERGE_TEXT.test(text) ||
+		(ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text))
 	);
+}
+
+function sourceOf(text: string): Source {
+	let found: readonly string[] | undefined;
+	return {
+		text,
+		mergeTexts: () => {
+			found ??= [...new Set(carriedTexts(text).filter(givesMergeWord))];
+			return found;
+		},
+	};
+}
+
+function reachesHiddenProgram(step: ShellStep, source: Source): boolean {
+	const [program = ""] = step.values;
+	return source
+		.mergeTexts()
+		.some((text) => text !== program || givesMergeWord(folderOfProgram(text)));
+}
+
+function mayMerge(step: ShellStep, source: Source): boolean {
+	const texts = [
+		source.text,
+		...step.values,
+		...(step.simple.substitutions ?? []),
+	];
+	if (!texts.some((value) => MERGE_TEXT.test(value))) return false;
+	return step.unreadable === "program" && !NAMES_GH.test(source.text)
+		? reachesHiddenProgram(step, source)
+		: true;
 }
 
 function examinesMerge(
 	step: ShellStep,
-	source: string,
+	source: Source,
 	readFile: ReadFile,
 ): boolean {
 	const merge = mergeCommand(step, readFile);
@@ -349,6 +429,7 @@ function examinesMerge(
 			return mayMerge(step, source);
 		case "api":
 		case "endpoint":
+		case "expansion":
 		case "glob":
 		case "stdin":
 		case "merge":
@@ -358,7 +439,7 @@ function examinesMerge(
 
 function stepVerdict(
 	step: ShellStep,
-	source: string,
+	source: Source,
 	chained: boolean,
 	context: Context,
 	read: ReadPullRequest,
@@ -376,7 +457,13 @@ function stepVerdict(
 		case "endpoint":
 			return deny(
 				mergeDenial([
-					"astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. Merge a PR with gh pr merge.",
+					"astack cannot read the endpoint or a flag of this gh api call, because a variable or a command substitution gives it. Write the endpoint and each flag with static words. In a read, put each variable in double quotes. In a write, put the value of --input, -f, -F or --jq in double quotes. Merge a PR with gh pr merge.",
+				]),
+			);
+		case "expansion":
+			return deny(
+				mergeDenial([
+					`astack cannot read the endpoint or a flag of this gh api call, because the shell can expand a glob or a brace in ${merge.word}. Put that word in quotes and run the command again.`,
 				]),
 			);
 		case "stdin":
@@ -412,10 +499,9 @@ function shellVerdict(
 	if (!MAY_MERGE.test(event.command)) return ALLOW;
 	const steps = shellSteps(event.command, event.cwd, context.env.HOME);
 	const chained = steps.length > 1;
+	const source = sourceOf(event.command);
 	return combineAll(
-		steps.map((step) =>
-			stepVerdict(step, event.command, chained, context, read),
-		),
+		steps.map((step) => stepVerdict(step, source, chained, context, read)),
 	);
 }
 
@@ -505,18 +591,68 @@ function isMcpMergeTool({ server, tool }: EventOf<"mcp">): boolean {
 	return tokens.some((token) => token.includes(MERGE_STEM)) && !onlyReads;
 }
 
-function inputStrings(value: unknown): readonly string[] {
-	if (typeof value === "string") return [value];
-	if (Array.isArray(value)) {
-		const items = value.flatMap(inputStrings);
-		return [...items, items.join("/")];
+type InputReader = "shell" | "agent" | "owner";
+
+const SCRIPT_KEYS = new Set([
+	"arguments",
+	"args",
+	"argv",
+	"cmd",
+	"code",
+	"command",
+	"commands",
+	"input",
+	"script",
+	"scripts",
+]);
+const TEXT_TOOLS = new Set([
+	"add issue comment",
+	"bulk update issue",
+	"cocode thread send",
+	"comment on issue",
+	"create comment",
+	"create document",
+	"create issue",
+	"delegate task",
+	"edit comment",
+	"post comment",
+	"save comment",
+	"save document",
+	"save issue",
+	"update document",
+	"update issue",
+]);
+
+function holdsScriptKey(input: unknown): boolean {
+	return inputNodes(input).some(
+		({ key }) => key !== undefined && SCRIPT_KEYS.has(key.toLowerCase()),
+	);
+}
+
+function inputReader({ server, tool, input }: EventOf<"mcp">): InputReader {
+	if (holdsScriptKey(input)) return "shell";
+	if (server === "cocode" && tool === "send_to_user") return "owner";
+	return TEXT_TOOLS.has(nameTokens(tool).join(" ")) ? "agent" : "shell";
+}
+
+function scalarText(value: unknown): readonly string[] {
+	return typeof value === "object" || value === undefined
+		? []
+		: [String(value)];
+}
+
+function inputStrings(input: unknown): readonly string[] {
+	const strings: string[] = [];
+	const lists = new Map<number, string[]>();
+	for (const { key, value, outerList } of inputNodes(input)) {
+		const texts = [...(key === undefined ? [] : [key]), ...scalarText(value)];
+		strings.push(...texts);
+		if (outerList === undefined) continue;
+		const list = lists.get(outerList) ?? [];
+		list.push(...texts);
+		lists.set(outerList, list);
 	}
-	if (typeof value === "object" && value !== null)
-		return Object.entries(value).flatMap(([key, item]) => [
-			key,
-			...inputStrings(item),
-		]);
-	return value === undefined || value === null ? [] : [String(value)];
+	return [...strings, ...[...lists.values()].map((list) => list.join("/"))];
 }
 
 function decodedEscapes(text: string): string {
@@ -525,14 +661,21 @@ function decodedEscapes(text: string): string {
 	);
 }
 
-function runsGhMerge(value: string): boolean {
+const SAYS_PR_MERGE = /\bpr\s+merge\b/i;
+
+function runsGhMerge(value: string, reader: InputReader): boolean {
+	const source = sourceOf(value);
 	return (
 		NAMES_GH.test(value) &&
-		shellSteps(value, "").some((step) =>
-			step.words[0]?.expands === true
-				? mayMerge(step, value)
-				: examinesMerge(step, value, READS_NO_FILE),
-		)
+		shellSteps(value, "").some((step) => {
+			if (step.words[0]?.expands === true) return mayMerge(step, source);
+			return (
+				(reader === "shell" ||
+					mergeCommand(step, READS_NO_FILE).kind !== "unreadable" ||
+					SAYS_PR_MERGE.test(step.values.join(" "))) &&
+				examinesMerge(step, source, READS_NO_FILE)
+			);
+		})
 	);
 }
 
@@ -540,28 +683,28 @@ function quotedWord(item: string): string {
 	return `'${item.replaceAll("'", "'\\''")}'`;
 }
 
-function ghCommands(value: unknown): readonly string[] {
-	if (Array.isArray(value)) {
+function ghCommands(input: unknown): readonly string[] {
+	return inputNodes(input).flatMap(({ value }) => {
+		if (!Array.isArray(value)) return [];
 		const items = value.filter(
 			(item): item is string => typeof item === "string",
 		);
+		if (items.length === 0) return [];
 		const words = GH.test(items[0] ?? "") ? items : ["gh", ...items];
-		return [
-			words.join(" "),
-			words.map(quotedWord).join(" "),
-			...value.flatMap(ghCommands),
-		];
-	}
-	return typeof value === "object" && value !== null
-		? Object.values(value).flatMap(ghCommands)
-		: [];
+		return [words.join(" "), words.map(quotedWord).join(" ")];
+	});
 }
 
-function holdsMerge(input: unknown): boolean {
+function holdsMerge(event: EventOf<"mcp">): boolean {
+	const { input } = event;
+	const reader = inputReader(event);
 	const values = inputStrings(input).map(decodedEscapes);
 	const text = values.join("\n");
 	return (
-		[...values, ...ghCommands(input)].some(runsGhMerge) ||
+		(reader !== "owner" &&
+			[...values, ...ghCommands(input)].some((value) =>
+				runsGhMerge(value, reader),
+			)) ||
 		MERGE_MUTATION_IN_INPUT.test(text) ||
 		(MERGE_PATH.test(text) &&
 			(WRITE_METHOD_IN_TEXT.test(text) ||
@@ -579,7 +722,7 @@ function clicksMerge({ server, tool, input }: EventOf<"mcp">): boolean {
 }
 
 function isMcpMerge(event: EventOf<"mcp">): boolean {
-	return isMcpMergeTool(event) || holdsMerge(event.input) || clicksMerge(event);
+	return isMcpMergeTool(event) || holdsMerge(event) || clicksMerge(event);
 }
 
 function mcpVerdict(event: EventOf<"mcp">): Verdict {
@@ -591,21 +734,22 @@ function mcpVerdict(event: EventOf<"mcp">): Verdict {
 	);
 }
 
+function shellMayMerge(event: EventOf<"shell">, context: Context): boolean {
+	const source = sourceOf(event.command);
+	return shellSteps(event.command, event.cwd).some((step) =>
+		examinesMerge(step, source, fileReader(step, context.ports.files)),
+	);
+}
+
 function failedVerdict(
 	event: EventOf<"prompt" | "shell" | "mcp">,
 	error: unknown,
 	context: Context,
 ): Verdict | undefined {
 	const merges =
-		(event.kind === "shell" &&
-			shellSteps(event.command, event.cwd).some((step) =>
-				examinesMerge(
-					step,
-					event.command,
-					fileReader(step, context.ports.files),
-				),
-			)) ||
-		(event.kind === "mcp" && isMcpMerge(event));
+		event.kind === "shell"
+			? shellMayMerge(event, context)
+			: event.kind === "mcp" && isMcpMerge(event);
 	if (!merges) return undefined;
 	const cause = error instanceof Error ? error.message : String(error);
 	return deny(

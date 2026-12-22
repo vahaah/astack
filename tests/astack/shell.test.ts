@@ -327,6 +327,22 @@ describe("[control:sg-step-writes] the operand writes of a step", () => {
 		["file --ext -C -m x && file --unknown -- -C", ["any", "any"]],
 		['file "$x"', ["any"]],
 		["less -o out f", ["any"]],
+		[
+			"tr a b && uniq a && rg x && git diff && git -C r status",
+			["none", "any", "any", "any", "any"],
+		],
+		[
+			"uniq a b && rg --pre c x && git diff --output=o && git -c a=b diff && git grep -Oc x",
+			["any", "any", "any", "any script", "any script"],
+		],
+		[
+			'astack check ste "$F" && astack check-pr - && astack skill-path "$S"',
+			["none", "none", "none"],
+		],
+		[
+			'astack check proof && astack check-pr-head && astack check "$X" && astack gates run && astack plan x',
+			Array(5).fill("any"),
+		],
 		["./cat f", ["any"]],
 		["rm -rf x && mv a b && cp a b && touch t", Array(4).fill("any")],
 		[

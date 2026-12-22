@@ -4,12 +4,14 @@ import { READ_ONLY_GIT } from "../../git.ts";
 import {
 	type GitInvocation,
 	type GitRead,
+	gitInvocation,
 	HOOKS_PATH_KEY,
 	isLongForm,
 	isPlaceVariable,
 	madeRepoTarget,
 	movesPlace,
 	readGit,
+	VERB_VALUE_FLAGS,
 } from "../../git-command.ts";
 import { realFile, toPosix } from "../../paths.ts";
 import type { FilePorts, GitPorts, Ports } from "../../ports.ts";
@@ -22,10 +24,14 @@ import {
 	settledRepos,
 } from "../../session-repos.ts";
 import {
+	literalVariables,
+	SCRIPT_FLAG,
 	type ShellStep,
+	sedScripts,
 	shellSteps,
 	stepWrites,
 	type Word,
+	withoutNoteBodies,
 } from "../../shell.ts";
 import { stateDir } from "../../state.ts";
 import {
@@ -1470,6 +1476,67 @@ function shown(words: readonly Word[]): string {
 		.join(" ");
 }
 
+function rewriteAs(part: string, form: string): string {
+	return `astack did not run the command. Write ${part} as ${form} and run it again.`;
+}
+
+function rewriteWord(word: Word): string {
+	if (!word.dynamic) return rewriteAs("the folder of cd", "an absolute path");
+	return rewriteAs(
+		/\s/.test(word.value) ? `the variable in "${word.value}"` : shown([word]),
+		"a literal",
+	);
+}
+
+function unreadPart(step: ShellStep): string {
+	switch (step.unreadable) {
+		case "stdin":
+			return "the script of the shell";
+		case "depth":
+			return "the script below level 4";
+		case "wrapper":
+			return `the flags of ${step.values[0]}`;
+		case "folder":
+		case "body":
+		case "program":
+		case undefined:
+			return shown(step.words);
+	}
+}
+
+const FORCE_FLAG = /^(?:--force\S*|-[A-Za-z]*f[A-Za-z]*|\+\S+)$/;
+const COMMIT_SKIP_FLAG = /^-[A-Za-z]*n[A-Za-z]*$/;
+
+function showsSkipOrForce(
+	step: ShellStep,
+	verb: string | undefined,
+	exported: readonly Word[],
+): boolean {
+	const valued = VERB_VALUE_FLAGS.get(verb ?? "") ?? [];
+	const readable = step.unreadable === undefined && verb !== undefined;
+	const words = readable
+		? step.values.filter((_, at) => !valued.includes(step.values[at - 1] ?? ""))
+		: step.values.flatMap((value) => value.split(/\s+/));
+	const tokens = [
+		...words,
+		...(step.simple.substitutions ?? []).flatMap((body) => body.split(/\s+/)),
+	];
+	return (
+		[...exported, ...step.env].some(
+			(word) => isSkipVariable(word) || CONFIG_NAME.test(word.value),
+		) ||
+		tokens.some(
+			(token) =>
+				isLongForm(token, "--no-verify") ||
+				HOOKS_PATH_KEY.test(token.split("=")[0] ?? "") ||
+				INCLUDE_KEY.test(token.split("=")[0] ?? "") ||
+				(verb === "commit"
+					? COMMIT_SKIP_FLAG.test(token)
+					: FORCE_FLAG.test(token)),
+		)
+	);
+}
+
 function unreadableReasons(
 	step: ShellStep,
 	read: Extract<GitRead, { kind: "unreadable" }>,
@@ -1488,8 +1555,13 @@ function unreadableReasons(
 		).length === 0
 	)
 		return [];
+	const ending = showsSkipOrForce(step, read.verb, shell.exported)
+		? OWNER_GATE
+		: read.word === undefined
+			? rewriteAs(unreadPart(step), "plain literal steps")
+			: rewriteWord(read.word);
 	return [
-		`astack cannot read ${shown(step.words)}, because ${read.cause}. Write the git command with static words, such as a branch name or HEAD in place of a variable. ${OWNER_GATE}`,
+		`astack cannot read ${shown(step.words)}, because ${read.cause}. ${ending}`,
 	];
 }
 
@@ -1682,6 +1754,31 @@ function isGit(word: Word | undefined): boolean {
 	return word !== undefined && !word.dynamic && word.value === "git";
 }
 
+function operandLocations(
+	step: ShellStep,
+	words: readonly Word[],
+	env: Env,
+): readonly Location[] {
+	const scripts = sedScripts(step.words).filter((word) => !word.dynamic);
+	const git = isGit(step.words[0])
+		? gitInvocation(step.values, step.dir)
+		: undefined;
+	const operands =
+		git === undefined
+			? []
+			: step.words.slice(step.words.length - git.args.length);
+	const place = step.words.slice(0, step.words.length - operands.length);
+	const dir =
+		git === undefined || place.some((word) => word.dynamic)
+			? step.dir
+			: git.dir;
+	return words.map((word) =>
+		scripts.includes(word)
+			? { paths: [], unknown: false }
+			: located(operands.includes(word) ? { ...step, dir } : step, word, env),
+	);
+}
+
 function reaches(files: FilePorts, folder: string, path: string): boolean {
 	return (
 		inFolder(files, folder, path) ||
@@ -1745,7 +1842,6 @@ function expandStatePaths(command: string, env: Env): string {
 }
 
 const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/i;
-
 function namesRecordFolder(
 	command: string,
 	env: Env,
@@ -1753,11 +1849,26 @@ function namesRecordFolder(
 ): boolean {
 	const state = stateDir(env);
 	return (
-		RECORD_NAME.test(command) ||
+		RECORD_NAME.test(withoutNoteBodies(command)) ||
 		(state !== undefined &&
 			(command.includes(state) ||
 				command.includes(files.realPath(state) ?? state)))
 	);
+}
+
+function unplacedEnding(
+	step: ShellStep,
+	words: readonly Word[],
+	locations: readonly Location[],
+): string {
+	const unplaced = words.find((_, at) => locations[at]?.unknown === true);
+	const word = unplaced?.dynamic === false ? step.folderWord : unplaced;
+	return word === undefined
+		? rewriteAs(
+				`the script of ${step.values.find((value) => SCRIPT_FLAG.test(value))}`,
+				"plain literal steps",
+			)
+		: rewriteWord(word);
 }
 
 function recordFolderReasons(
@@ -1770,7 +1881,8 @@ function recordFolderReasons(
 	if (folders.length === 0) return [];
 	const expanded = expandStatePaths(command, env);
 	const names = namesRecordFolder(expanded, env, files);
-	return shellSteps(expanded, cwd).flatMap((step) => {
+	const literals = literalVariables(expanded);
+	return shellSteps(expanded, cwd, undefined, literals).flatMap((step) => {
 		const writes = stepWrites(step);
 		const words = [
 			...writes.redirects,
@@ -1780,18 +1892,20 @@ function recordFolderReasons(
 			writes.operands.kind === "any" &&
 			writes.operands.script &&
 			!isGit(step.words[0]);
-		const locations = words.map((word) => located(step, word, env));
+		const locations = operandLocations(step, words, env);
 		const label = shown(step.words) || "A redirect";
-		if (names && (runsScript || locations.some((location) => location.unknown)))
-			return [
-				`astack cannot read where ${label} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${OWNER_GATE}`,
-			];
 		const paths = locations.flatMap((location) => location.paths);
-		return folders.flatMap((folder) =>
-			paths.some((path) => reaches(files, folder.path, path))
-				? [folderReason(label, folder)]
-				: [],
+		const reached = folders.filter((folder) =>
+			paths.some((path) => reaches(files, folder.path, path)),
 		);
+		if (reached.length > 0)
+			return reached.map((folder) => folderReason(label, folder));
+		return names &&
+			(runsScript || locations.some((location) => location.unknown))
+			? [
+					`astack cannot read where ${label} writes. The command names a record folder of astack, the gate record folder or the session repo record folder. ${unplacedEnding(step, words, locations)}`,
+				]
+			: [];
 	});
 }
 

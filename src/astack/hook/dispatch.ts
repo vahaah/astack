@@ -43,6 +43,23 @@ export type Judgment = {
 	readonly verdict: Verdict | undefined;
 };
 
+function failureVerdict(
+	handler: Handler,
+	event: HookEvent,
+	error: unknown,
+	context: Context,
+): Verdict | undefined {
+	try {
+		return handler.failed?.(event, error, context);
+	} catch (second) {
+		if (handler.quality !== undefined) return undefined;
+		const cause = second instanceof Error ? second.message : String(second);
+		return deny(
+			`astack blocked this call, because its ${handler.id} check failed with "${cause}" and could not examine it. Ask the owner to run it.`,
+		);
+	}
+}
+
 export function judgeEach(
 	handlers: readonly Handler[],
 	events: readonly HookEvent[],
@@ -69,17 +86,25 @@ export function judgeEach(
 				try {
 					verdict = handler.run(event, checked);
 				} catch (error) {
-					verdict = handler.failed?.(event, error, checked);
+					verdict = failureVerdict(handler, event, error, checked);
 				}
 				return { handler: handler.id, event, verdict };
 			}),
 	);
 }
 
+function stepsOf(events: readonly HookEvent[]): readonly string[] {
+	try {
+		return events.flatMap((event) =>
+			event.kind === "shell" ? chainSteps(event.command) : [],
+		);
+	} catch {
+		return [];
+	}
+}
+
 function chainLine(events: readonly HookEvent[]): string | undefined {
-	const steps = events.flatMap((event) =>
-		event.kind === "shell" ? chainSteps(event.command) : [],
-	);
+	const steps = stepsOf(events);
 	return steps.length < 2
 		? undefined
 		: `Nothing in this command ran. It had ${steps.length} steps. ${steps.join(", ")}.`;

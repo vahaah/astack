@@ -318,21 +318,23 @@ const COMMIT_VALUE_FLAGS = new Set([
 	"--cleanup",
 ]);
 
-const VERB_VALUE_FLAGS: ReadonlyMap<string, readonly string[]> = new Map([
-	["apply", ["-p", "-C", "--directory", "--exclude", "--include"]],
-	["checkout", ["-b", "-B", "--orphan"]],
-	["checkout-index", ["--prefix", "--stage"]],
+export const VERB_VALUE_FLAGS: ReadonlyMap<string, readonly string[]> = new Map(
 	[
-		"config",
-		["-f", "--blob", "--comment", "--default", "--file", "--type", "--value"],
+		["apply", ["-p", "-C", "--directory", "--exclude", "--include"]],
+		["checkout", ["-b", "-B", "--orphan"]],
+		["checkout-index", ["--prefix", "--stage"]],
+		[
+			"config",
+			["-f", "--blob", "--comment", "--default", "--file", "--type", "--value"],
+		],
+		["clean", ["-e", "--exclude"]],
+		["commit", [...COMMIT_VALUE_FLAGS]],
+		["push", ["-o", "--push-option"]],
+		["read-tree", ["--prefix", "--index-output"]],
+		["restore", ["-s", "--source"]],
+		["switch", ["-c", "-C", "--orphan", "--create", "--force-create"]],
 	],
-	["clean", ["-e", "--exclude"]],
-	["commit", [...COMMIT_VALUE_FLAGS]],
-	["push", ["-o", "--push-option"]],
-	["read-tree", ["--prefix", "--index-output"]],
-	["restore", ["-s", "--source"]],
-	["switch", ["-c", "-C", "--orphan", "--create", "--force-create"]],
-]);
+);
 
 const CAUSES: Readonly<Record<Unreadable, string>> = {
 	folder: "an earlier cd goes to a folder that astack cannot read",
@@ -352,6 +354,7 @@ export type GitRead =
 			readonly verb: string | undefined;
 			readonly cause: string;
 			readonly dir: string | undefined;
+			readonly word: Word | undefined;
 	  };
 
 const NONE: GitRead = { kind: "none" };
@@ -381,7 +384,7 @@ function takesNextWord(text: string, valued: readonly string[]): boolean {
 	return at === text.length - 2;
 }
 
-function hasDynamicWord(sub: string, args: readonly Word[]): boolean {
+function dynamicWord(sub: string, args: readonly Word[]): Word | undefined {
 	const valued = VERB_VALUE_FLAGS.get(sub) ?? [];
 	for (let i = 0; i < args.length; i++) {
 		const word = args[i];
@@ -389,17 +392,22 @@ function hasDynamicWord(sub: string, args: readonly Word[]): boolean {
 		if (!word.dynamic) {
 			if (takesNextWord(word.value, valued)) i++;
 		} else if (!valued.some((flag) => attachedValue(word.value, flag)))
-			return true;
+			return word;
 	}
-	return false;
+	return undefined;
 }
 
 function unreadable(
 	verb: string | undefined,
 	cause: string,
 	dir: string | undefined,
+	word?: Word,
 ): GitRead {
-	return { kind: "unreadable", verb, cause, dir };
+	return { kind: "unreadable", verb, cause, dir, word };
+}
+
+function isDynamic(word: Word): boolean {
+	return word.dynamic;
 }
 
 export function readGit(
@@ -412,7 +420,14 @@ export function readGit(
 		const verb = hiddenVerb(step);
 		return verb === undefined
 			? NONE
-			: unreadable(verb, CAUSES[step.unreadable], undefined);
+			: unreadable(
+					verb,
+					CAUSES[step.unreadable],
+					undefined,
+					step.unreadable === "program" || step.unreadable === "body"
+						? step.words.find(isDynamic)
+						: undefined,
+				);
 	}
 	const env = [...exported, ...step.env];
 	const git = gitWords(step.words, step.dir, env);
@@ -422,12 +437,13 @@ export function readGit(
 			undefined,
 			"a variable or a command substitution gives the git subcommand",
 			git.dir,
+			git.sub,
 		);
 	const verb = git.sub.value;
 	if (!guarded(verb, git.args))
 		return { kind: "plain", git: invocationOf(git) };
 	if (step.unreadable === "folder")
-		return unreadable(verb, CAUSES.folder, undefined);
+		return unreadable(verb, CAUSES.folder, undefined, step.folderWord);
 	if (
 		step.unsetsEnv.some((removed) =>
 			env.some(
@@ -447,12 +463,15 @@ export function readGit(
 			verb,
 			"a variable or a command substitution gives the -C, -c, --config-env, --git-dir or --work-tree value",
 			undefined,
+			[...env.filter(isPlaceVariable), ...step.words].find(isDynamic),
 		);
-	if (hasDynamicWord(verb, git.args))
+	const operand = dynamicWord(verb, git.args);
+	if (operand !== undefined)
 		return unreadable(
 			verb,
 			`a variable or a command substitution gives a flag or an operand of git ${verb}`,
 			git.placement.length === 0 ? git.dir : undefined,
+			operand,
 		);
 	return { kind: "plain", git: invocationOf(git) };
 }
