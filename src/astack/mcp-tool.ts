@@ -47,9 +47,9 @@ export function linearWrite(
 ): LinearWrite | undefined {
 	if (!LINEAR.test(server) && !LINEAR.test(tool)) return undefined;
 	const words = toolWords(tool);
-	const verb = words.find(
-		(word) => NEW_VERBS.has(word) || UPDATE_VERBS.has(word),
-	);
+	const verb =
+		words.find((word) => NEW_VERBS.has(word)) ??
+		words.find((word) => UPDATE_VERBS.has(word));
 	const noun = words.at(-1);
 	if (noun !== "issue" && noun !== "comment") return undefined;
 	if (verb === undefined) return undefined;

@@ -145,6 +145,9 @@ describe("a Linear write tool", () => {
 		["v2_create_issue", "issue", "deny"],
 		["_create_issue", "issue", "deny"],
 		["agent_create_comment", "comment", "deny"],
+		["edit_or_create_issue", "issue", "deny"],
+		["update_or_create_issue", "issue", "deny"],
+		["edit_and_save_comment", "comment", "deny"],
 		["EditPullRequestComment", "comment", "advise"],
 	])(
 		"[control:tracker-verb-place] %s finds its verb at any place",
