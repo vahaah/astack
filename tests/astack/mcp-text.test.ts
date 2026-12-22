@@ -226,6 +226,35 @@ describe("the headings of a Linear issue", () => {
 		).toContain("this new bug issue");
 	});
 
+	test.each(["save_issue", "CreateIssue"])(
+		"[control:tracker-deep-labels] %s with 200000 label levels is denied",
+		(tool) => {
+			let labels: unknown = "Bug";
+			for (let level = 0; level < 200_000; level++) labels = [labels];
+			expect(
+				said(
+					ticketVerdict(tool, { title: "Export", description: TEXT, labels }),
+				),
+			).toContain("this new feature issue");
+		},
+	);
+
+	test.each([
+		["a text", "Bug"],
+		["a list of texts", ["Bug"]],
+		["an added list of texts", [{ type: "add", labels: ["Bug"] }]],
+	])("%s switches the template", (_form, labels) => {
+		expect(
+			said(
+				ticketVerdict("save_issue", {
+					title: "Export",
+					description: TEXT,
+					labels,
+				}),
+			),
+		).toContain("this new bug issue");
+	});
+
 	test("an added label counts on an update, and a removed label does not", () => {
 		const update = (type: string) =>
 			said(

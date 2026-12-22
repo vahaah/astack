@@ -77,15 +77,20 @@ function text(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
 }
 
+function listOf(value: unknown): readonly unknown[] {
+	return Array.isArray(value) ? value : [value];
+}
+
+function labelName(value: unknown): string | undefined {
+	return text(value) ?? text(fieldsOf(value).name);
+}
+
 function labelNames(value: unknown): string[] {
-	if (typeof value === "string") return [value];
-	if (Array.isArray(value)) return value.flatMap(labelNames);
-	const label = fieldsOf(value);
-	return label.type === "remove"
-		? []
-		: [label.name, label.labels].flatMap((part) =>
-				part === undefined ? [] : labelNames(part),
-			);
+	return listOf(value)
+		.filter((label) => fieldsOf(label).type !== "remove")
+		.flatMap((label) => [label, ...listOf(fieldsOf(label).labels)])
+		.map(labelName)
+		.filter((name) => name !== undefined);
 }
 
 function patchTexts(value: unknown): string[] {
