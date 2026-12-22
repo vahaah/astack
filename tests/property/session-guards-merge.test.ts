@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
+import type { OwnerWake } from "../../src/astack/cocode.ts";
 import { runHook } from "../../src/astack/hook/dispatch.ts";
 import type { Handler } from "../../src/astack/hook/events.ts";
 import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
@@ -10,6 +11,8 @@ import { processPorts } from "../../src/astack/ports.ts";
 import type { Env } from "../../src/astack/process.ts";
 import {
 	AUTHORITY,
+	coCodeMergeInput,
+	lapse,
 	loadSessionGuards,
 	MERGE_START,
 	type MergeState,
@@ -21,6 +24,7 @@ import {
 	promptPayload,
 	pullRequest,
 	toolPayload,
+	wake,
 } from "../astack/session-guards-model.ts";
 
 const MODEL = loadSessionGuards(join(import.meta.dir, "../.."));
@@ -44,8 +48,27 @@ type Real = {
 	readonly project: string;
 	readonly env: Env;
 	readonly guard: Handler;
+	readonly clock: Clock;
+	messages: number;
+	previous?: string;
 	source?: string;
 };
+
+type Clock = { now: number; reopened?: number };
+
+const COCODE_SOURCES = ["verified", "automatic", "notification"];
+
+function wakeOf(real: Real, source: string | undefined): OwnerWake | undefined {
+	const newest = real.messages === 0 ? undefined : `m${real.messages}`;
+	if (source === "notification") return { active: "notification", newest };
+	return source === "verified" && newest !== undefined
+		? { active: "owner", message: newest, previous: real.previous, newest }
+		: undefined;
+}
+
+function hosted(source: string | undefined): boolean {
+	return source !== undefined && COCODE_SOURCES.includes(source);
+}
 
 function hook(
 	real: Real,
@@ -53,14 +76,13 @@ function hook(
 	payload: string,
 	source = real.source,
 ) {
-	const env =
-		source === "verified" || source === "automatic"
-			? {
-					...real.env,
-					CLAUDE_CODE_ENTRYPOINT: "cocode",
-					COCODE_THREAD_ID: "active",
-				}
-			: real.env;
+	const env = hosted(source)
+		? {
+				...real.env,
+				CLAUDE_CODE_ENTRYPOINT: "cocode",
+				COCODE_THREAD_ID: "active",
+			}
+		: real.env;
 	return runHook("claude-code", event, payload, env, {
 		cwd: real.project,
 		today: "2026-11-22",
@@ -71,6 +93,13 @@ function hook(
 				files: {
 					...ports.files,
 					ownerInput: () => (source === "verified" ? "input" : undefined),
+					ownerWake: () => wakeOf(real, source),
+				},
+				git: {
+					...ports.git,
+					gitRoot: () => real.project,
+					gitOrigin: () => "o/r",
+					gitBranch: () => "topic",
 				},
 			};
 		},
@@ -87,6 +116,11 @@ class Prompt implements fc.Command<Model, Real> {
 		return true;
 	}
 	run(model: Model, real: Real): void {
+		if (this.source === "verified") {
+			real.previous = real.messages === 0 ? undefined : `m${real.messages}`;
+			real.messages++;
+			real.clock.now++;
+		}
 		hook(
 			real,
 			"UserPromptSubmit",
@@ -110,6 +144,51 @@ class Prompt implements fc.Command<Model, Real> {
 	}
 	toString(): string {
 		return `prompt(${this.clauses.join("+")}, ${this.source})`;
+	}
+}
+
+class Wake implements fc.Command<Model, Real> {
+	check(): boolean {
+		return true;
+	}
+	run(model: Model, real: Real): void {
+		hook(
+			real,
+			"UserPromptSubmit",
+			promptPayload(real.session, real.project, ["other"], "automatic"),
+			"notification",
+		);
+		real.source = "notification";
+		model.state = wake(model.state);
+	}
+	toString(): string {
+		return "wake";
+	}
+}
+
+const LAPSES = {
+	unread: (real: Real) => {
+		real.messages++;
+	},
+	day: ({ clock }: Real) => {
+		clock.now += 24 * 3_600_000;
+	},
+	reopen: ({ clock }: Real) => {
+		clock.reopened = clock.now;
+	},
+};
+
+class Lapse implements fc.Command<Model, Real> {
+	constructor(readonly cause: keyof typeof LAPSES) {}
+	check(): boolean {
+		return true;
+	}
+	run(model: Model, real: Real): void {
+		LAPSES[this.cause](real);
+		model.state = lapse(model.state);
+	}
+	toString(): string {
+		return `lapse(${this.cause})`;
 	}
 }
 
@@ -154,6 +233,35 @@ class Merge implements fc.Command<Model, Real> {
 	}
 }
 
+class ToolMerge implements fc.Command<Model, Real> {
+	constructor(readonly n: number) {}
+	check(): boolean {
+		return true;
+	}
+	run(model: Model, real: Real): void {
+		new Merge(this.n).run(model, real);
+		const { number } = oneOf(PR_OF, String(this.n));
+		const { state, authority } = model;
+		const allowed = merge(state, authority, this.n, "cocode", false);
+		const passed =
+			hook(
+				real,
+				"PreToolUse",
+				toolPayload(
+					real.session,
+					real.project,
+					"mcp__cocode__pull_request_merge",
+					coCodeMergeInput(number),
+				),
+			).exit === 0;
+		expect(passed).toBe(hosted(real.source) && allowed);
+		if (passed && state.run === "wake") wakeMerges++;
+	}
+	toString(): string {
+		return `toolMerge(${this.n})`;
+	}
+}
+
 const PROMPTS = orderedPrompts(MODEL);
 
 const commands = [
@@ -170,45 +278,93 @@ const commands = [
 		.constantFrom(...Object.keys(WORKING_PROFILE))
 		.map((working) => new EditProfile(working)),
 	fc.constantFrom(...MODEL.prs).map((n) => new Merge(n)),
+	fc.constant(new Wake()),
+	fc
+		.constantFrom<keyof typeof LAPSES>("unread", "day", "reopen")
+		.map((cause) => new Lapse(cause)),
+];
+
+const wakeCommands = [
+	fc
+		.constantFrom("mergeOne", "other", "negatedMerge", "fullStop", "merge")
+		.map((clause) => new Prompt([clause], "verified")),
+	fc.constant(new Prompt(["mergeOne"], "verified")),
+	fc.constant(new Prompt(["mergeOne"], "automatic")),
+	fc.constant(new Wake()),
+	fc.constant(new Wake()),
+	fc
+		.constantFrom<keyof typeof LAPSES>("unread", "day", "reopen")
+		.map((cause) => new Lapse(cause)),
+	fc.constantFrom(...MODEL.prs).map((n) => new ToolMerge(n)),
+	fc.constant(new ToolMerge(1)),
+	fc.constant(new ToolMerge(1)),
 ];
 
 let runs = 0;
+let wakeMerges = 0;
+
+function start(attended: boolean, authority: string) {
+	const id = runs++;
+	const project = join(TEMP, `project-${id}`);
+	mkdirSync(project, { recursive: true });
+	const env: Env = attended
+		? { ASTACK_STATE_DIR: join(TEMP, "state") }
+		: {
+				ASTACK_STATE_DIR: join(TEMP, "state"),
+				CLAUDE_CODE_SESSION_ATTENDED: "0",
+			};
+	const base = oneOf(AUTHORITY, authority);
+	const clock: Clock = { now: 1 };
+	const guard = mergeGuard(
+		({ selector }) => {
+			const n = MODEL.prs.find(
+				(pr) => String(oneOf(PR_OF, String(pr)).number) === selector,
+			);
+			return n === undefined ? undefined : pullRequest(n, base, clock.reopened);
+		},
+		undefined,
+		() => clock.now,
+	);
+	const model: Model = { state: MERGE_START, attended, authority };
+	const real: Real = {
+		session: `model-merge-${id}`,
+		project,
+		env,
+		guard,
+		clock,
+		messages: 0,
+	};
+	return { model, real };
+}
 
 describe("the merge guard beside the SessionGuards model", () => {
-	test("[control:sg-model-merge] each merge after generated prompts and profile edits gives the verdict of the model", () => {
+	test.each([1, 2, 3])(
+		"[control:sg-model-merge] each merge after generated prompts and profile edits gives the verdict of the model, part %p of 3",
+		() => {
+			const before = runs;
+			fc.assert(
+				fc.property(
+					fc.boolean(),
+					fc.constantFrom(...MODEL.baseAuthorities),
+					fc.commands(commands, { maxCommands: 6 }),
+					(attended, authority, steps) =>
+						fc.modelRun(() => start(attended, authority), steps),
+				),
+				{ numRuns: 1000 },
+			);
+			expect(runs - before).toBeGreaterThanOrEqual(1000);
+		},
+	);
+
+	test("[control:sg-model-wake] each merge after generated wakes and lapses gives the verdict of the model, also through the CoCode tool", () => {
 		fc.assert(
 			fc.property(
-				fc.boolean(),
-				fc.constantFrom(...MODEL.baseAuthorities),
-				fc.commands(commands, { maxCommands: 6 }),
-				(attended, authority, steps) => {
-					const id = runs++;
-					const project = join(TEMP, `project-${id}`);
-					mkdirSync(project, { recursive: true });
-					const env: Env = attended
-						? { ASTACK_STATE_DIR: join(TEMP, "state") }
-						: {
-								ASTACK_STATE_DIR: join(TEMP, "state"),
-								CLAUDE_CODE_SESSION_ATTENDED: "0",
-							};
-					const base = oneOf(AUTHORITY, authority);
-					const guard = mergeGuard(({ selector }) => {
-						const n = MODEL.prs.find(
-							(pr) => String(oneOf(PR_OF, String(pr)).number) === selector,
-						);
-						return n === undefined ? undefined : pullRequest(n, base);
-					});
-					fc.modelRun(
-						() => ({
-							model: { state: MERGE_START, attended, authority },
-							real: { session: `model-merge-${id}`, project, env, guard },
-						}),
-						steps,
-					);
-				},
+				fc.constantFrom("turn", "base"),
+				fc.commands(wakeCommands, { maxCommands: 9, size: "max" }),
+				(authority, steps) => fc.modelRun(() => start(false, authority), steps),
 			),
-			{ numRuns: 3000 },
+			{ numRuns: 600 },
 		);
-		expect(runs).toBeGreaterThanOrEqual(3000);
+		expect(wakeMerges).toBeGreaterThan(20);
 	});
 });

@@ -1,13 +1,13 @@
 ---
 plan: merge-when-green
 tier: standard
-status: draft
+status: active
 home: repo
 tracker: none
 delegate: off
 checkpoints: report
 owner-gates: [production merge, hosted migration, money, legal, accounts, secrets, client messages, destructive resets]
-execute: none
+execute: [S1]
 reviewed: 2026-12-22
 ---
 
@@ -46,10 +46,10 @@ Done when. The fixture test sends "merge #12 when green", then a notification, t
 | D1 | goal | A grant ends at a hold of the owner, at the merge or close of the PR, or after 24 hours | No time limit | two-way | user R1 | plan |
 | D2 | decision | `pull_request_merge` of `cocode` passes under the same checks as `gh pr merge` | Only `gh` | two-way | user R1 | plan |
 | D3 | rule | The grant covers later pushes only for a CI or review fix on that PR. Shipping states it, and no check proves it | All later pushes, or none | two-way | user R0 | plan |
-| D4 | rule | The lasting grant holds only PR numbers of one repo. "merge when green" with no number resolves the one open PR of the branch, else it stays in its turn | A lasting grant for any PR | two-way | default | plan |
-| D5 | rule | A later owner message keeps the grant only when it holds no word of a broad stop list. Each doubt ends the grant | Read only the fixed hold forms | two-way | default | plan |
-| D6 | rule | At the merge, the newest owner message of the thread must be the one that the hook last read | Trust the file alone | two-way | default | plan |
-| D7 | rule | The tool call must name `number`, `repository` and the full `expectedHeadSha`. `auto`, `stack`, `environmentId` and unknown keys keep the denial | Fill missing values from the thread | two-way | default | plan |
+| D4 | rule | The lasting grant holds only PR numbers of one repo. "merge when green" with no number resolves the one open PR of the branch, else it stays in its turn | A lasting grant for any PR | two-way | user R2 | plan |
+| D5 | rule | A later owner message keeps the grant only when it holds no word of a broad stop list. Each doubt ends the grant | Read only the fixed hold forms | two-way | user R2 | plan |
+| D6 | rule | At the merge, the newest owner message of the thread must be the one that the hook last read | Trust the file alone | two-way | user R2 | plan |
+| D7 | rule | The tool call must name `number`, `repository` and the full `expectedHeadSha`. `auto`, `stack`, `environmentId` and unknown keys keep the denial | Fill missing values from the thread | two-way | user R2 | plan |
 
 ## Domain and effects
 
@@ -98,6 +98,14 @@ Proof. `bun run check`
 The stop list of D5 is broad on purpose. A message ends the grant when it holds a negation, or one of these words.
 The words are `wait`, `hold`, `pause`, `stop`, `cancel`, `revert`, `later`, `leave`, `first`, `before`, `until`, `instead`, `actually`, `after`, `myself`, `skip` and `except`.
 
+The build adds more words of the same kind, such as `only`.
+An empty message, another script and an emoji end the grant too.
+A grant message with a stop word gives only its turn grant.
+
+A review of the build found that the loose parser of the turn grant is too weak here.
+So a lasting grant needs a strict merge order, and each other statement about a merge or a held PR ends it.
+The stop button of the owner ends it too.
+
 A message also ends the grant when it names a merge and gives no new grant, except in a question. The full-stop run ends it too.
 A new grant adds its PRs, and each PR keeps its own start time.
 The denial of an ended grant names the cause and prints the exact words that give it again, such as `merge #12 when green`.
@@ -121,7 +129,4 @@ Each new word in a skill needs an equal cut in the same skill.
 
 ## Unresolved questions
 
-1. Does a harmless message, such as "what is the status?", keep the permission? Recommended. Yes, and each message with a word of the stop list ends it, because a doubt must end a merge permission (principle boundary-discipline). Rejected. End it at each message, which brings back the second merge message. Settles. D5.
-2. Does "merge when green" with no number cover the one open PR of the branch? Recommended. Yes, and with no such PR it stays in its turn, because a lasting permission for any PR is too wide (principle type-system-discipline). Rejected. Always ask for a number. Settles. D4.
-3. Does a wake need proof that the hook read your newest message? Recommended. Yes, because a missed "wait" must end the permission (principle prove-it-works). Rejected. Trust the saved file alone. Settles. D6.
-4. Must the merge tool name the PR, the repo and the exact commit? Recommended. Yes, and automatic and stacked merges keep the denial, because the tool otherwise picks the PR itself (principle boundary-discipline). Rejected. Fill in missing values. Settles. D7.
+None.

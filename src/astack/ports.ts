@@ -1,4 +1,4 @@
-import { ownerInput } from "./cocode.ts";
+import { ownerInput, ownerWake } from "./cocode.ts";
 import {
 	type ChangeSources,
 	currentBranch,
@@ -47,6 +47,7 @@ export { kindOf as pathKind } from "./repo-facts.ts";
 
 export type FilePorts = {
 	readonly ownerInput?: typeof ownerInput;
+	readonly ownerWake?: typeof ownerWake;
 	readonly readText: (path: string) => string | undefined;
 	readonly pathKind: (path: string) => PathKind;
 	readonly realPath: (path: string) => string | undefined;
@@ -90,6 +91,7 @@ export type Ports = {
 const NODE_PORTS: Ports = {
 	files: {
 		ownerInput,
+		ownerWake,
 		readText: readOptional,
 		pathKind: kindOf,
 		realPath,

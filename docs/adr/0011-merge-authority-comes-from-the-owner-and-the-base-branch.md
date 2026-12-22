@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Amends: 0010 D4
+Amended by: 0039 D1 for a lasting grant and 0039 D2 for the CoCode merge tool
 
 ## Context
 

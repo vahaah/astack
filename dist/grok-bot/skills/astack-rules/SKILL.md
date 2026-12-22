@@ -28,7 +28,7 @@ These rules apply in every session. A stricter repo rule wins, then astack. `/as
 | `/pr-review-hardening` | `astack-pr-review-hardening`. The profile sets the cap and the minimum. The default cap is 2 |
 | "create pr" | `references/create-pr.md`. Then one hardening run when the profile sets it |
 | "update from main" | `references/refresh.md` |
-| "merge", "merge when green", "merge and release" | The `astack-mode` Shipping playbook. A merge needs a grant from the profile or from this turn |
+| "merge", "merge when green", "merge and release" | The `astack-mode` Shipping playbook. A merge needs a grant from the profile or the owner |
 | "full send", "full stop", "council", "sol loop", "catch up", "catch me up" | That astack skill. Only "full send" grants a merge |
 | UI polish, mobile | `astack-control-ui`, a walk as a real persona, the repo UI kit |
 | "pause", "prompt for next session", "clean worktrees" | The `astack-mode` Pause safely playbook (a hard stop), the hand-off prompt, the `astack-mode` Worktree cleanup playbook |
@@ -37,7 +37,7 @@ A user rule in the rules folder can add routes, and it never removes one. Read a
 
 ### Standing rules
 
-- Autonomy. Push after green gates. Open and update PRs. Merge only with a grant from the repo profile or from this turn.
+- Autonomy. Push after green gates. Open and update PRs. Merge only with a live grant from the repo profile or the owner. A bare "agree" gives none. When you recommend a merge, print the exact answer, such as `merge #12 when green`.
 - Owner gates. Stop for accounts, secrets, paid infrastructure, production data writes with no grant and destructive resets. Stop for a force-push to a shared branch, an `--admin` merge and a message to a client.
 - Questions. Ask only the calls that belong to the owner. Ask each ready call in one round, with a recommendation and lettered options. "agree" accepts all of them. Never ask for a fact. Ask one at a time only for a value that the owner types, such as a secret.
 - Delivery. One plan is one PR. A PR can serve more than one ticket. Split a PR only when the owner says so. Put follow-ups in the open PR.

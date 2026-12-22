@@ -31,7 +31,6 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    Assign one background verifier per PR with `isolation: "worktree"`.
    It must use a different model from the author.
    It must not have written the code.
-   An author tends to examine the behavior it intended to build.
    The verifier compares parent against head through the user journey.
    Use `/astack-control-ui`, or its `references/cli.md` for a CLI, when astack is installed.
    Otherwise use the repository driver.
@@ -40,7 +39,6 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    The verifier posts `PASS`, `PASS+NOTES`, or `FAIL` on that PR.
    Only an independent verifier's verdict counts.
    Green CI and an approving bot review supply no such verdict.
-   Neither proves the user journey.
 
 2. Land only the contiguous verified run from the bottom.
 
@@ -51,7 +49,6 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    A verified PR above the gap waits for the code below it.
    A branch that neither contains nor needs that code can move to trunk and land independently.
    After moving that branch onto trunk, get a fresh verdict against trunk before its merge.
-   Its old verdict included code that trunk does not contain.
 
 3. Make sure each verdict still covers the code.
 
@@ -67,7 +64,6 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    Noise must also occur between two builds of the verdict SHA, or be an embedded commit SHA.
    Report each noise kind with its files so a reader can examine the proof.
    Give the changed tests, documentation, or lint configuration fresh checks and review.
-   The old verdict did not examine them.
    A lane with no build output cannot prove that alternative equivalence.
    Rerun it when carrying its verdict requires that proof.
    A development server is one such lane.
@@ -92,13 +88,15 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 
    Merge the run's lowest unmerged PR with `gh pr merge <pr> --squash`.
    Run it as its own Bash call.
+   The CoCode `pull_request_merge` tool also passes with `number`, `repository` and the full `expectedHeadSha`.
+   In CoCode, a grant for a named PR lasts through notifications for at most 24 hours.
+   Under it, push only a CI or review fix for that PR. For each other change, ask again.
    A PR based on its parent's branch merges into that branch.
    It does not merge into trunk.
    In the next Bash call, read back the result with `gh pr view <pr> --json state,mergedAt,baseRefName`.
    A successful merge command can mean that a merge queue accepted the PR.
    Requested auto-merge also leaves the PR unmerged until it lands.
    Confirm that the PR is merged and its base is trunk.
-   A merged state with the parent branch as its base is insufficient.
    Arm `--auto` only when the verdict covers the current PR head.
    Auto-merge lands whichever head is ready.
    After the merge lands, retarget its direct child's PR with `gh pr edit <pr> --base <trunk>`.
@@ -111,13 +109,10 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 6. Leave the stack unchanged during landing.
 
    Step 5's move of the next PR is the only permitted branch or base change.
-   A merge uses the branch and base that exist at that moment.
-   A recorded verdict does not freeze them.
    Wait for the checks with `astack watch-pr --pr <n>`.
    A `READY` is not proof of a merge.
    Read back each merge under `/loop` until the ceiling PR merges.
    A base can move to trunk when its parent merges.
-   Treat that move as expected.
    Diagnose a stalled merge before you change anything.
 
 7. Stop at the ceiling.

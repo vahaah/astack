@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { OwnerWake } from "../../src/astack/cocode.ts";
 import { saveGateRecord } from "../../src/astack/gates.ts";
 import { gitInvocation } from "../../src/astack/git-command.ts";
 import { runHook } from "../../src/astack/hook/dispatch.ts";
@@ -22,6 +23,7 @@ import {
 	AUTHORITY,
 	type Change,
 	type Command,
+	coCodeMergeInput,
 	codeLost,
 	loadSessionGuards,
 	MERGE_START,
@@ -36,6 +38,7 @@ import {
 	readSessionGuards,
 	scratch,
 	toolPayload,
+	wake,
 } from "./session-guards-model.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -84,7 +87,7 @@ describe("the SessionGuards model reader", () => {
 			prompts: 28,
 			sources: ["automatic", "frame", "machine", "none", "user", "verified"],
 			baseAuthorities: ["base", "standing", "turn", "unread"],
-			channels: ["gh", "mcp"],
+			channels: ["cocode", "gh", "mcp"],
 			kinds: ["both", "staged", "unstaged", "untracked"],
 			places: ["folder", "named", "other"],
 			changes: 12,
@@ -116,6 +119,10 @@ describe("the SessionGuards model reader", () => {
 		test.each([
 			["ModeOf", 'IF p = {"fullStop"}', 'IF "fullStop" \\in p'],
 			["Merge", '/\\ mode # "fullStop"\n', ""],
+			["Wake", "/\\ grant' = {}\n", ""],
+			["Lapse", "/\\ ~stale\n", ""],
+			["NamedPRs", 'IF p \\cap {"merge", "fullSend"}', 'IF p \\cap {"merge"}'],
+			["LastingAfter", 'source # "verified" \\/ ', ""],
 			["Push", "recorded /\\ ~edited)", "recorded)"],
 			["GatesRun", "green \\/ edited)", "green)"],
 			[
@@ -308,6 +315,15 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 								ASTACK_STATE_DIR: stateDir,
 							};
 							const pr = pullRequest(n, oneOf(AUTHORITY, authority));
+							let run: OwnerWake | undefined =
+								source === "verified"
+									? {
+											active: "owner",
+											message: "m",
+											previous: undefined,
+											newest: "m",
+										}
+									: undefined;
 							const read: ReadPullRequest = () => pr;
 							const deps = (handler: Handler) => ({
 								cwd: project,
@@ -319,7 +335,16 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 										files: {
 											...ports.files,
 											ownerInput: () =>
-												source === "verified" ? "input" : undefined,
+												source === "verified" && run?.active === "owner"
+													? "input"
+													: undefined,
+											ownerWake: () => run,
+										},
+										git: {
+											...ports.git,
+											gitRoot: () => project,
+											gitOrigin: () => "o/r",
+											gitBranch: () => "topic",
 										},
 									};
 								},
@@ -356,6 +381,20 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 								source,
 								attended,
 							);
+							const woken = () => {
+								if (source !== "verified") return true;
+								run = { active: "notification", newest: "m" };
+								runHook(
+									"claude-code",
+									"UserPromptSubmit",
+									promptPayload(session, project, ["other"], "automatic"),
+									env,
+									deps(guard),
+								);
+								return passes(guard, "Bash", {
+									command: `gh pr merge ${pr.number}`,
+								});
+							};
 							return {
 								case: `${clauses.join("+")} ${source} ${attended} ${authority} ${n}`,
 								code: [
@@ -376,12 +415,22 @@ describe("[control:sg-conformance-merge] the merge guard answers each merge of t
 										{ command: `gh pr merge ${pr.number}` },
 										stateless,
 									),
+									passes(
+										guard,
+										"mcp__cocode__pull_request_merge",
+										coCodeMergeInput(pr.number),
+									),
+									woken(),
 								],
 								model: [
 									merge(modelState, authority, n, "gh", false),
 									merge(modelState, authority, n, "mcp", false),
 									merge(modelState, authority, n, "gh", true),
 									merge(modelState, authority, n, "gh", true),
+									(source === "verified" || source === "automatic") &&
+										merge(modelState, authority, n, "cocode", false),
+									source !== "verified" ||
+										merge(wake(modelState), authority, n, "gh", false),
 								],
 							};
 						}),

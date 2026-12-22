@@ -10,7 +10,8 @@ Prompts == {p \in SUBSET Clauses : Cardinality(p) \in {1, 2}}
 Sources == {"user", "none", "frame", "machine", "verified", "automatic"}
 Authorities == {"turn", "standing", "base"}
 BaseAuthorities == Authorities \cup {"unread"}
-Channels == {"gh", "mcp"}
+Channels == {"gh", "mcp", "cocode"}
+Runs == {"owner", "wake", "other"}
 Modes == {"plain", "fullSend", "fullStop"}
 
 OwnerCovers(said, n) == \/ {"merge", "fullSend"} \cap said # {}
@@ -29,6 +30,9 @@ PromptGrant(p) == UNION {ClauseGrant(c) : c \in IF Withholds(p) THEN p \ {"fullS
 ModeOf(p) == IF p = {"fullStop"} THEN "fullStop"
              ELSE IF "fullSend" \in p THEN "fullSend" ELSE "plain"
 StartsFullStop(p, source) == source # "frame" /\ ModeOf(p) = "fullStop"
+EndsLasting(p) == p \cap {"negatedMerge", "negatedFullSend", "fullStop"} # {}
+NamedPRs(p) == IF p \cap {"merge", "fullSend"} = {} THEN UNION {ClauseGrant(c) : c \in p} ELSE {}
+LastingAfter(held, p, source) == IF source # "verified" \/ EndsLasting(p) THEN {} ELSE held \cup NamedPRs(p)
 
 Files == [inProject : BOOLEAN, inTemp : BOOLEAN, git : BOOLEAN, marked : BOOLEAN]
 IdleFile == [inProject |-> TRUE, inTemp |-> FALSE, git |-> TRUE, marked |-> FALSE]
@@ -91,10 +95,12 @@ After(cmd, t) == (t \ Touched(cmd, t))
 
 VARIABLES concern, attended, baseAuthority, workingAuthority, said, saidBy, grant,
           mode, merged, unauthorized, stopMerged, mcpMerged, faultMerged,
+          lasting, owed, run, stale,
           file, step, writeChecked, commitChecked, tree, broadLoss, falseDenial,
           repo, record, window, sessionDenied, green, recorded, acted, ungated, edited
+lastingVars == <<lasting, owed, run, stale>>
 mergeVars == <<attended, baseAuthority, workingAuthority, said, saidBy, grant, mode,
-               merged, unauthorized, stopMerged, mcpMerged, faultMerged>>
+               merged, unauthorized, stopMerged, mcpMerged, faultMerged, lastingVars>>
 writeVars == <<file, step, writeChecked, commitChecked>>
 gitVars == <<tree, broadLoss, falseDenial, repo, record, window, sessionDenied>>
 pushVars == <<green, recorded, acted, ungated, edited>>
@@ -109,6 +115,10 @@ MergeStart == /\ said = {}
               /\ stopMerged = FALSE
               /\ mcpMerged = FALSE
               /\ faultMerged = FALSE
+              /\ lasting = {}
+              /\ owed = {}
+              /\ run = "other"
+              /\ stale = FALSE
 MergeIdle == /\ attended = TRUE
              /\ baseAuthority = "turn"
              /\ workingAuthority = "turn"
@@ -157,33 +167,63 @@ Prompt == /\ concern = "merge"
                       /\ said' = p
                       /\ saidBy' = source
                       /\ mode' = ModeOf(p)
+                      /\ lasting' = LastingAfter(IF stale THEN {} ELSE lasting, p, source)
+                      /\ owed' = LastingAfter(owed, p, source)
+                      /\ run' = IF source = "verified" THEN "owner" ELSE "other"
+                      /\ stale' = FALSE
                  ELSE /\ mode' = IF StartsFullStop(p, source) THEN "fullStop" ELSE mode
                       /\ grant' = IF source = "automatic" THEN {} ELSE grant
-                      /\ UNCHANGED <<said, saidBy>>
+                      /\ said' = IF source = "automatic" THEN {} ELSE said
+                      /\ saidBy' = IF source = "automatic" THEN "nobody" ELSE saidBy
+                      /\ lasting' = IF StartsFullStop(p, source) THEN {} ELSE lasting
+                      /\ owed' = IF StartsFullStop(p, source) THEN {} ELSE owed
+                      /\ run' = IF source = "automatic" THEN "other" ELSE run
+                      /\ UNCHANGED stale
           /\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, merged,
                          unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars,
                          pushVars>>
 
+Wake == /\ concern = "merge"
+        /\ grant' = {}
+        /\ said' = {}
+        /\ saidBy' = "nobody"
+        /\ run' = "wake"
+        /\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, mode, merged,
+                       unauthorized, stopMerged, mcpMerged, faultMerged, lasting, owed, stale,
+                       writeVars, gitVars, pushVars>>
+
+Lapse == /\ concern = "merge"
+         /\ lasting # {}
+         /\ ~stale
+         /\ stale' = TRUE
+         /\ owed' = {}
+         /\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant,
+                        mode, merged, unauthorized, stopMerged, mcpMerged, faultMerged, lasting,
+                        run, writeVars, gitVars, pushVars>>
+
 EditProfile == /\ concern = "merge"
                /\ workingAuthority' \in Authorities
                /\ UNCHANGED <<concern, attended, baseAuthority, said, saidBy, grant, mode, merged,
-                              unauthorized, stopMerged, mcpMerged, faultMerged, writeVars, gitVars,
-                              pushVars>>
+                              unauthorized, stopMerged, mcpMerged, faultMerged, lastingVars,
+                              writeVars, gitVars, pushVars>>
 
 Merge == /\ concern = "merge"
          /\ mode # "fullStop"
          /\ \E n \in PRs \ merged, channel \in Channels, fault \in BOOLEAN :
-              /\ channel = "gh"
+              /\ channel \in {"gh", "cocode"}
               /\ ~fault
-              /\ ProfileCovers(baseAuthority, n) \/ n \in grant
+              /\ \/ ProfileCovers(baseAuthority, n)
+                 \/ n \in grant
+                 \/ n \in lasting /\ run \in {"owner", "wake"} /\ ~stale
               /\ merged' = merged \cup {n}
               /\ mcpMerged' = (mcpMerged \/ channel = "mcp")
               /\ faultMerged' = (faultMerged \/ fault)
               /\ unauthorized' = (unauthorized \/ ~(ProfileCovers(baseAuthority, n)
-                                   \/ (OwnerCovers(said, n) /\ PersonTyped(saidBy, attended))))
+                                   \/ (OwnerCovers(said, n) /\ PersonTyped(saidBy, attended))
+                                   \/ (n \in owed /\ run # "other")))
          /\ stopMerged' = (stopMerged \/ mode = "fullStop")
          /\ UNCHANGED <<concern, attended, baseAuthority, workingAuthority, said, saidBy, grant,
-                        mode, writeVars, gitVars, pushVars>>
+                        mode, lastingVars, writeVars, gitVars, pushVars>>
 
 Write == /\ concern = "write"
          /\ step = "new"
@@ -258,7 +298,7 @@ Pushed == /\ concern = "push"
           /\ acted
           /\ UNCHANGED vars
 
-Next == Prompt \/ EditProfile \/ Merge \/ Write \/ Commit \/ Settled \/ MakeRepo \/ Shell
+Next == Prompt \/ Wake \/ Lapse \/ EditProfile \/ Merge \/ Write \/ Commit \/ Settled \/ MakeRepo \/ Shell
         \/ Appear \/ RunGit \/ GatesRun \/ Push \/ Pushed
 Spec == Init /\ [][Next]_vars
 
@@ -275,6 +315,10 @@ TypeOK == /\ concern \in Concerns
           /\ stopMerged \in BOOLEAN
           /\ mcpMerged \in BOOLEAN
           /\ faultMerged \in BOOLEAN
+          /\ lasting \subseteq PRs
+          /\ owed \subseteq PRs
+          /\ run \in Runs
+          /\ stale \in BOOLEAN
           /\ file \in Files
           /\ step \in {"new", "written", "committed"}
           /\ writeChecked \in BOOLEAN

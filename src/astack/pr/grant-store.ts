@@ -11,6 +11,11 @@ import type { Env } from "../process.ts";
 import { err, ok, type Result } from "../result.ts";
 import { sessionFileName, stateDir } from "../state.ts";
 import { type FullStopRecord, type MergeGrant, NO_GRANT } from "./grant.ts";
+import {
+	type EndCause,
+	type LastingGrant,
+	NO_LASTING,
+} from "./lasting-grant.ts";
 
 export type GrantStore =
 	| { readonly kind: "none" }
@@ -116,5 +121,77 @@ export function loadGrant(
 		return ok(parseGrant(raw));
 	} catch {
 		return ok(NO_GRANT);
+	}
+}
+
+function lastingPath(path: string): string {
+	return path.replace(/\.json$/, ".lasting");
+}
+
+export function saveLasting(
+	grant: LastingGrant,
+	store: GrantStore,
+): Result<void, GrantSaveStop> {
+	if (store.kind === "none") return ok(undefined);
+	const path = lastingPath(store.path);
+	try {
+		if (grant.prs.length === 0 && grant.ended.length === 0) {
+			rmSync(path, { force: true });
+			return ok(undefined);
+		}
+		mkdirSync(dirname(path), { recursive: true });
+		const temporary = `${path}.${process.pid}.tmp`;
+		writeFileSync(temporary, JSON.stringify(grant));
+		renameSync(temporary, path);
+		return ok(undefined);
+	} catch (error) {
+		return failed(path, error);
+	}
+}
+
+const END_CAUSES: readonly EndCause[] = ["hold", "unread", "machine"];
+
+function fieldOf(value: unknown, key: string): unknown {
+	return typeof value === "object" && value !== null
+		? Reflect.get(value, key)
+		: undefined;
+}
+
+function rowsOf(value: unknown, key: string): readonly unknown[] {
+	const rows = fieldOf(value, key);
+	return Array.isArray(rows) ? rows : [];
+}
+
+function parseLasting(value: unknown): LastingGrant {
+	const message = fieldOf(value, "message");
+	const repo = fieldOf(value, "repo");
+	if (typeof message !== "string" || typeof repo !== "string")
+		return NO_LASTING;
+	return {
+		message,
+		repo,
+		prs: rowsOf(value, "prs").flatMap((row) => {
+			const number = fieldOf(row, "number");
+			const since = fieldOf(row, "since");
+			return typeof number === "number" && typeof since === "number"
+				? [{ number, since }]
+				: [];
+		}),
+		ended: rowsOf(value, "ended").flatMap((row) => {
+			const number = fieldOf(row, "number");
+			const cause = END_CAUSES.find((one) => one === fieldOf(row, "cause"));
+			return typeof number === "number" && cause ? [{ number, cause }] : [];
+		}),
+	};
+}
+
+export function loadLasting(store: GrantStore): LastingGrant {
+	if (store.kind === "none") return NO_LASTING;
+	try {
+		return parseLasting(
+			JSON.parse(readFileSync(lastingPath(store.path), "utf8")),
+		);
+	} catch {
+		return NO_LASTING;
 	}
 }

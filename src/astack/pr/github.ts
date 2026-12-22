@@ -1,5 +1,6 @@
 import { runProcess } from "../process.ts";
 import { PROFILE_PATH } from "../profile.ts";
+import type { PrLife } from "./lasting-grant.ts";
 import { type MergeProfile, parseMergeProfile } from "./profile.ts";
 
 export type CheckState = "success" | "pending" | "failure" | "none";
@@ -25,6 +26,7 @@ export type PullRequestState = {
 	readonly checks: CheckState;
 	readonly checkedHead: string | undefined;
 	readonly authority: BaseAuthority;
+	readonly life?: PrLife | undefined;
 };
 
 export type PrTarget = {
@@ -63,6 +65,10 @@ const PULL_REQUEST_FACTS = `query($owner: String!, $name: String!, $number: Int!
       reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
       commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
       baseRef { target { oid } }
+      createdAt
+      timelineItems(last: 1, itemTypes: [CLOSED_EVENT, REOPENED_EVENT]) {
+        nodes { ... on ClosedEvent { createdAt } ... on ReopenedEvent { createdAt } }
+      }
     }
     object(expression: $profile) { ... on Blob { text isBinary isTruncated } }
   }
@@ -120,6 +126,22 @@ export function checkState(rollup: unknown): CheckState {
 	}
 }
 
+function timeOf(value: unknown): number | undefined {
+	const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
+	return Number.isNaN(time) ? undefined : time;
+}
+
+function lifeFrom(pull: unknown): PrLife | undefined {
+	const createdAt = timeOf(at(pull, "createdAt"));
+	const events = at(pull, "timelineItems", "nodes");
+	if (createdAt === undefined || !Array.isArray(events)) return undefined;
+	if (events.length === 0) return { createdAt, closedOrReopenedAt: undefined };
+	const closedOrReopenedAt = timeOf(at(events[0], "createdAt"));
+	return closedOrReopenedAt === undefined
+		? undefined
+		: { createdAt, closedOrReopenedAt };
+}
+
 export function repoOfUrl(
 	url: string,
 ): { readonly owner: string; readonly name: string } | undefined {
@@ -157,6 +179,7 @@ export function pullRequestFrom(
 		checks: checkState(at(commit, "statusCheckRollup", "state")),
 		checkedHead: text(at(commit, "oid")),
 		authority: baseAuthorityFrom(repository, base),
+		life: lifeFrom(pull),
 	};
 }
 
@@ -220,3 +243,32 @@ export const visibilityWithGh: ReadVisibility = (slug, dir) => {
 		ghText(dir, ["api", `repos/${slug}`, "--jq", ".visibility"])?.trim() ?? "";
 	return VISIBILITIES.find((one) => one === answer) ?? "unknown";
 };
+
+export type ReadBranchPr = (
+	dir: string,
+	branch: string,
+	repo: string,
+) => number | undefined;
+
+export function branchPrFrom(value: unknown): number | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const own = value.filter((pr) => at(pr, "isCrossRepository") === false);
+	const number = at(own[0], "number");
+	return own.length === 1 && typeof number === "number" ? number : undefined;
+}
+
+export const branchPrWithGh: ReadBranchPr = (dir, branch, repo) =>
+	branchPrFrom(
+		ghJson(dir, [
+			"pr",
+			"list",
+			"--repo",
+			repo,
+			"--head",
+			branch,
+			"--state",
+			"open",
+			"--json",
+			"number,isCrossRepository",
+		]),
+	);

@@ -3,6 +3,7 @@ import { PROFILE_PATH } from "../profile.ts";
 import type { SimpleCommand, Word } from "../shell.ts";
 import type { BaseAuthority, PullRequestState } from "./github.ts";
 import { type FullStopRecord, grantCovers, type MergeGrant } from "./grant.ts";
+import { GRANT_HOURS, type Refusal } from "./lasting-grant.ts";
 import { closingRefs, linkFindings } from "./links.ts";
 import { DEFAULT_MERGE_PROFILE, type MergeProfile } from "./profile.ts";
 
@@ -139,6 +140,7 @@ export type MergeInputs = {
 	readonly fullStop: FullStopRecord;
 	readonly unattendedReason: string | undefined;
 	readonly coCode?: boolean;
+	readonly lasting?: (pr: PullRequestState) => Refusal | undefined;
 };
 
 function noTurnGrantText(unattendedReason: string | undefined): string {
@@ -236,6 +238,37 @@ function baseProfileText(pr: PullRequestState): string {
 	}
 }
 
+const REFUSAL_TEXT: Readonly<Record<Refusal, string>> = {
+	none: "",
+	hold: "A later message of the owner ended the merge grant.",
+	unread:
+		"The owner stopped a run or sent a message that astack did not read, so the merge grant ended.",
+	machine:
+		"A message that is not from the owner came in the turn of the owner, so the merge grant ended.",
+	expired: `The merge grant is older than ${GRANT_HOURS} hours, so it ended.`,
+	reopened: "The PR closed or opened again after the merge grant.",
+	newer: "The PR is newer than the merge grant.",
+	unknown:
+		"astack could not read when the PR opened and closed, so the earlier merge grant does not count.",
+};
+
+function askText(
+	inputs: MergeInputs,
+	number: number,
+	refusal: Refusal | undefined,
+): string {
+	const ask = `Ask the owner before you merge #${number}.`;
+	return inputs.coCode
+		? [
+				refusal === undefined ? "" : REFUSAL_TEXT[refusal],
+				ask,
+				`The owner can answer "merge #${number} when green".`,
+			]
+				.filter((part) => part !== "")
+				.join(" ")
+		: ask;
+}
+
 function turnGrantText(inputs: MergeInputs, number: number): string {
 	const { grant } = inputs;
 	if (inputs.coCode && grant.kind === "none")
@@ -248,6 +281,8 @@ function turnGrantText(inputs: MergeInputs, number: number): string {
 function grantReasons(inputs: MergeInputs, pr: PullRequestState): string[] {
 	const profile = mergeProfileOf(pr.authority);
 	if (grantCovers(inputs.grant, pr.number)) return [];
+	const refusal = inputs.lasting ? inputs.lasting(pr) : "none";
+	if (refusal === undefined) return [];
 	if (
 		profile.authority === "standing" ||
 		profile.standingBases.includes(pr.base)
@@ -261,7 +296,7 @@ function grantReasons(inputs: MergeInputs, pr: PullRequestState): string[] {
 		[
 			baseProfileText(pr),
 			turnGrantText(inputs, pr.number),
-			`Ask the owner before you merge #${pr.number}.`,
+			askText(inputs, pr.number, refusal),
 		].join(" "),
 	];
 }

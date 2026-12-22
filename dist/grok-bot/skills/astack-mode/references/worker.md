@@ -4,7 +4,7 @@ Read this card after `SKILL.md` for every delegate run.
 
 1. Keep the four fixed rules in every bar.
    Keep all owner gates of the rule card, including money and legal sign-off.
-   Never merge without a merge grant from the repo profile or this turn.
+   Never merge without a merge grant from the repo profile or the owner.
    Cite the ChangeProof record and run `astack check proof` before delivery.
    Write every reply in ASD-STE100 Simplified Technical English (STE).
    Use active voice and full sentences, with no passive fragments, contractions, semicolons, em dashes or en dashes.
