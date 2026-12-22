@@ -264,7 +264,7 @@ const CHECK_OPENERS = new Set([
 ]);
 const CHECKERS = new Set(["i", "my", "owner", "we"]);
 const CHECKS =
-	/^(?:agree|approv\w*|check|confirm|go|lgtm|look|object|ok|okay|review|say|test|verify)$/;
+	/^(?:agrees?|approv\w*|checks?|confirms?|go|lgtm|looks?|objects?|ok|okay|reviews?|says?|tests?|verif(?:y|ies))$/;
 
 function awaitsOwnerCheck(tokens: readonly string[]): boolean {
 	const opener = tokens.findIndex((token, at) => {
@@ -294,10 +294,11 @@ function holdsTheMerge({ tokens }: Clause): boolean {
 	);
 }
 
-function namesPr({ tokens }: Clause): boolean {
-	return tokens.some(
-		(token, at) => prNumber(token, tokens[at + 1]) !== undefined,
-	);
+function namesPr({ tokens }: Clause, granted: ReadonlySet<number>): boolean {
+	return tokens.some((token) => {
+		const number = prNumber(token);
+		return number !== undefined && (!/^\d/.test(token) || granted.has(number));
+	});
 }
 
 function addsNoCondition(tokens: readonly string[]): boolean {
@@ -472,18 +473,20 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 			refusedNumbers(clause).map((number) => [number, at] as const),
 		),
 	);
-	const lastHold = clauses.findLastIndex(
-		(clause) => holdsTheMerge(clause) && !namesPr(clause),
+	const grants = clauses.map((clause) =>
+		clauseGrant(clause, plainOrders.has(clause), fullSendAllowed),
 	);
-	return clauses
-		.map((clause, at) =>
-			at < lastHold
-				? NO_GRANT
-				: withoutRefused(
-						clauseGrant(clause, plainOrders.has(clause), fullSendAllowed),
-						at,
-						lastRefusal,
-					),
+	const granted = new Set(
+		grants.flatMap((grant) => (grant.kind === "prs" ? grant.numbers : [])),
+	);
+	const grantsAny = grants.some(({ kind }) => kind === "any");
+	const lastHold = clauses.findLastIndex(
+		(clause) =>
+			holdsTheMerge(clause) && (grantsAny || !namesPr(clause, granted)),
+	);
+	return grants
+		.map((grant, at) =>
+			at < lastHold ? NO_GRANT : withoutRefused(grant, at, lastRefusal),
 		)
 		.reduce(joinGrants, NO_GRANT);
 }

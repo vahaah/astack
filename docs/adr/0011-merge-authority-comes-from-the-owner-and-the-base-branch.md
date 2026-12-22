@@ -190,7 +190,7 @@ The next prompt of a person sets the grant again, or ends it.
 > `hold`, `pause` or `wait`, a check that `I`, `we` or `the owner` must still do, and `my review` with no result word.
 > A condition on a check of the owner, such as "Do it after I review.", is one of these forms too.
 > Examples are "Merge #12. Wait for my approval." and "Merge it. I need to review it first."
-> When such a clause names a PR, only that PR leaves the grant.
+> When such a clause names a PR and each grant lists its PR numbers, only that PR leaves the grant.
 > Limit: the parser reads fixed forms, not the meaning. Another wording of a later hold can keep the grant, as before.
 > "merge when green", "merge after CI passes" and "I reviewed it. Merge it." still give a grant.
 
