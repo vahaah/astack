@@ -1736,21 +1736,27 @@ function writesNoOperand(words: readonly Word[]): boolean {
 	}
 }
 
-const RUNS_FROM_SETTINGS = new Set(["git", "rg"]);
-const PROGRAM_SETTING = /\b(?:GIT_\w+|PAGER|RIPGREP_CONFIG_PATH)\b/;
+const PROGRAM_SETTINGS: ReadonlyMap<string, RegExp> = new Map([
+	["git", /\b(?:GIT_\w+|PAGER|(?:git)?config)\b/],
+	["rg", /\bRIPGREP_CONFIG_PATH\b/],
+]);
+
+function settingRunsProgram(
+	words: readonly Word[],
+	texts: readonly string[],
+): boolean {
+	const setting = PROGRAM_SETTINGS.get(words[0]?.value ?? "");
+	return setting !== undefined && texts.some((text) => setting.test(text));
+}
 
 export function stepWrites(step: ShellStep, line = ""): StepWrites {
-	const settingRunsProgram =
-		RUNS_FROM_SETTINGS.has(step.values[0] ?? "") &&
-		[line, ...step.env.map((word) => word.value)].some((text) =>
-			PROGRAM_SETTING.test(text),
-		);
+	const texts = [line, ...step.env.map((word) => word.value)];
 	return {
 		redirects: step.simple.redirects
 			.filter(opensFile)
 			.map((redirect) => redirect.target),
 		operands:
-			!settingRunsProgram && writesNoOperand(step.words)
+			!settingRunsProgram(step.words, texts) && writesNoOperand(step.words)
 				? NO_OPERANDS
 				: {
 						kind: "any",
@@ -1856,16 +1862,19 @@ function dataBodies(simples: readonly SimpleCommand[]): readonly DataBody[] {
 function onlyShowsFiles(
 	simples: readonly SimpleCommand[],
 	at: number,
+	command: string,
 ): boolean {
 	const simple = simples[at];
-	return (
-		simple !== undefined &&
-		simple.nested !== true &&
-		simples[at + 1]?.piped !== true &&
-		(simple.substitutions ?? []).length === 0 &&
-		!opensOutput(simple) &&
-		writesNoOperand(plainForm(simple.words).words)
-	);
+	if (
+		simple === undefined ||
+		simple.nested === true ||
+		simples[at + 1]?.piped === true ||
+		(simple.substitutions ?? []).length > 0 ||
+		opensOutput(simple)
+	)
+		return false;
+	const { words } = plainForm(simple.words);
+	return !settingRunsProgram(words, [command]) && writesNoOperand(words);
 }
 
 function definesNoCommand(text: string): boolean {
@@ -1879,7 +1888,9 @@ export function withoutNoteBodies(command: string): string {
 	const text = withoutSpans(command, spans);
 	const writers = new Set(bodies.map((body) => body.at));
 	return definesNoCommand(text) &&
-		simples.every((_, at) => writers.has(at) || onlyShowsFiles(simples, at))
+		simples.every(
+			(_, at) => writers.has(at) || onlyShowsFiles(simples, at, command),
+		)
 		? text
 		: command;
 }

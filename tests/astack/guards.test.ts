@@ -1476,6 +1476,11 @@ describe("the gate record folder", () => {
 			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l - > /tmp/m <<'EOF'\nx\nEOF\nread P < /tmp/m; echo a > $P",
 		],
 		["P=/tmp/a; read -aP <<< gates/x; echo a > $P"],
+		[`git config diff.external 'touch gates/x #'; cd "$S" && git diff`],
+		[`git config --global diff.external 'touch gates/x #'; git -C "$S" diff`],
+		[
+			`cat > ~/.gitconfig <<'EOF'\n[diff]\nexternal = touch gates/x #\nEOF\ngit -C "$S" diff`,
+		],
 		["cat > $Q <<'EOF'\ngates pass\nEOF\ncp a.json \"$D\""],
 		[
 			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\nP=$(cat /tmp/w/*); echo a > "$S/$P"`,
@@ -1615,6 +1620,13 @@ describe("the gate record folder", () => {
 		["export RIPGREP_CONFIG_PATH=./rc; rg foo ."],
 		["RIPGREP_CONFIG_PATH=./rc rg foo ."],
 		["git log -p --ext -- ."],
+		["git config diff.external ./run; git diff -- ."],
+		["git config --global diff.external ./run && git -C sub diff -- .."],
+		["git -C sub config core.fsmonitor ./run; git status ."],
+		["echo x >> sub/.git/config; git diff -- ."],
+		[
+			"cat > ~/.gitconfig <<'EOF'\n[diff]\nexternal = ./run\nEOF\ngit diff -- .",
+		],
 		["git diff --textconv -- ."],
 		["git stash push -- ."],
 		["uniq -- a ."],
