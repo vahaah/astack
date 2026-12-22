@@ -17,7 +17,7 @@ Antigravity also ignores a hook that fails, so nobody saw a problem.
 ### D1. Antigravity gets its own decoder, encoder and plugin build
 
 `astack hook antigravity <event>` reads SessionStart, PreToolUse and Stop.
-`dist/antigravity/astack` holds the plugin with the same skills as the Agent Skills build.
+`dist/antigravity/astack` holds the plugin with the skills of the Agent Skills build. Each skill names the CLI of the plugin.
 
 ### D2. A tool call that astack cannot read gets a deny
 

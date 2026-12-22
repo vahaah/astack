@@ -9,6 +9,8 @@ metadata:
 
 # Coding rules
 
+`<skill-dir>` in a command below is the folder that holds this SKILL.md.
+
 These rules apply to the ticket owner, its delegates and its reviewers whenever they write, change or review code.
 The always-on coding rule is their short form.
 This skill adds the reasons and the edge cases.
@@ -24,7 +26,7 @@ For the full index, run `astack skill-path astack:principles`.
 Read the path it prints.
 For one principle, run `astack skill-path astack:principles references/fix-root-causes.md`, with the reference name you need.
 Read that reference in full.
-If `astack` is not on the Bash PATH, run `bunx github:vahaah/astack#v0.6.4`.
+If `astack` is not on the Bash PATH, run `"<skill-dir>/../../bin/astack"`.
 A nonzero exit means that the skill or reference is unavailable.
 Then the summary remains the rule.
 

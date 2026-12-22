@@ -190,6 +190,14 @@
 		{
 			"path": "tests/fixtures/hook-input/antigravity/run-command.json",
 			"obligation": "AGY-decode"
+		},
+		{
+			"path": "scripts/dist/flat.ts",
+			"obligation": "AGY-install"
+		},
+		{
+			"path": "tests/dist/real.test.ts",
+			"obligation": "AGY-install"
 		}
 	],
 	"domain": {

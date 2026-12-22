@@ -64,6 +64,7 @@ export function flatAgents(
 export type FlatBuild = {
 	readonly target: FlatTarget;
 	readonly version: string;
+	readonly cli?: string;
 	readonly astackSkills: ReadonlySet<string>;
 	readonly licenses: ByPlugin<string>;
 };
@@ -101,7 +102,9 @@ function context(build: FlatBuild, owner: FlatContext["owner"]): FlatContext {
 	return {
 		owner,
 		astackSkills: build.astackSkills,
-		cli: build.target === "cursor" ? PLUGIN_CLI : packageCli(build.version),
+		cli:
+			build.cli ??
+			(build.target === "cursor" ? PLUGIN_CLI : packageCli(build.version)),
 	};
 }
 

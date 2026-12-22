@@ -9,6 +9,8 @@ metadata:
 
 # Plan
 
+`<skill-dir>` in a command below is the folder that holds this SKILL.md.
+
 Plan the work in the user's request, or resume the plan it names.
 The owner decides, and you find facts and design contested shapes against `astack-principles`.
 This skill writes a plan and never builds code.
@@ -143,7 +145,7 @@ Read each skill only when its stage starts. Non-new modes read only their refere
 
 Read by-path skills with `astack skill-path <plugin>:<skill> [<path>]`.
 Run each `astack` command as its own Bash call (never chained) so `Bash(astack:*)` covers it.
-When `astack` is off PATH, run `bunx github:vahaah/astack#v0.6.4`. On nonzero exit, say so once and use `references/fallbacks.md`. Name the `astack-mode` Reflect playbook when it fits.
+When `astack` is off PATH, run `"<skill-dir>/../../bin/astack"`. On nonzero exit, say so once and use `references/fallbacks.md`. Name the `astack-mode` Reflect playbook when it fits.
 
 ## Recover after a compaction
 

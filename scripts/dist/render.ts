@@ -1,6 +1,7 @@
 import { err, ok, type Result } from "../../src/astack/result.ts";
 import { type Build, prepare } from "./build.ts";
 import { capabilityReport } from "./capability.ts";
+import { PLUGIN_CLI } from "./codemods.ts";
 import type { FlatBuild, FlatTarget } from "./flat.ts";
 import type { Source } from "./source.ts";
 import { agentSkillsTarget } from "./targets/agentskills.ts";
@@ -32,7 +33,10 @@ export function renderBuild(build: Build): Result<Rendered, readonly string[]> {
 		rootTarget(build),
 		claudeCodeTarget(build),
 		cursorTarget(build, flatBuild(build, "cursor")),
-		antigravityTarget(build, flatBuild(build, "agentskills")),
+		antigravityTarget(build, {
+			...flatBuild(build, "agentskills"),
+			cli: PLUGIN_CLI,
+		}),
 		codexTarget(build),
 		grokBotTarget(build, flatBuild(build, "grok-bot")),
 		agentSkillsTarget(build, flatBuild(build, "agentskills")),
