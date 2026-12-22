@@ -457,6 +457,7 @@
 			"controls": [
 				"sg-dynamic-word",
 				"sg-parse-ending",
+				"sg-carry-time",
 				"sg-hidden-merge",
 				"sg-hidden-read"
 			]
