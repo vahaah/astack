@@ -444,11 +444,10 @@ const PLAIN_TEXT = /^[\w\s#,.!:;/'?]*$/;
 export function mergeGrantIn(prompt: string): MergeGrant {
 	const clauses = clausesOf(prompt);
 	const conditioned = clauses.filter(({ tokens }) => !addsNoCondition(tokens));
-	const isPlainOrder = (clause: Clause) =>
-		PLAIN_TEXT.test(prose(prompt)) &&
-		conditioned.every((other) => other === clause);
 	const plainOrders = new Set(
-		conditioned.length > 1 ? [] : clauses.filter(isPlainOrder),
+		conditioned.length <= 1 && PLAIN_TEXT.test(prose(prompt))
+			? conditioned
+			: [],
 	);
 	const fullSendAllowed = !clauses.some((clause) =>
 		withholdsFullSend(clause, plainOrders.has(clause)),

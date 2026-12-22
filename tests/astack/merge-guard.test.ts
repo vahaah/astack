@@ -407,7 +407,11 @@ describe("the merge grant in a human prompt", () => {
 		expect(mergeGrantIn(text)).toEqual({ kind: "none" });
 	});
 
-	test.each([["many owner conditions in one line", "x ", "after i a "]])(
+	test.each([
+		["a column of numbers", "merge these\n", "1000\n"],
+		["many filler lines", "", "ok\n"],
+		["many owner conditions in one line", "x ", "after i a "],
+	])(
 		"[control:sg-grant-time] %s parses in less than 1 s",
 		(_name, head, part) => {
 			const started = performance.now();
