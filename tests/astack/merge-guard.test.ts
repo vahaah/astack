@@ -957,6 +957,11 @@ describe("the merge guard", () => {
 		"echo merge; $X pr !$ 5; ls *",
 		"exec > /tmp/q; echo merge; $X pr $(cat /tmp/q) 5; ls *",
 		"ex''ec > /tmp/q; echo merge; xargs $X pr < /tmp/q; ls *",
+		'case "$A" in view|merge) "$X" pr "$A" 12;; *) exit 1;; esac',
+		`"$X" pr "\${ZSH_EXECUTION_STRING##* }" 12 # merge`,
+		`git merge-base; "$X" pr "\${(q)_%-base}" 12`,
+		`# merge\n"$X" pr "$(sed -n 1p "$0")" 12 {}`,
+		`\${CMD:-hub merge} 12`,
 		"echo merge >&3; xargs $X pr < /tmp/q; ls *",
 		'$A check ste $M; echo "{merge}"',
 		`git merge-base a b; $X pr \${BASH_EXECUTION_STRING:4:5} 5`,
@@ -989,6 +994,17 @@ describe("the merge guard", () => {
 			expect(bash(guard(GREEN), command)).toEqual({ exit: 0, stderr: "" });
 		},
 	);
+
+	test("[control:sg-carry-time] 1,000 hidden steps get their denial in less than 2 s", () => {
+		const step = '"$X" add "$D/f" "{a}"\n';
+		const started = performance.now();
+		const run = bash(
+			guard(GREEN),
+			`${step.repeat(1000)}A=merge\n"$X" pr "$A" 12`,
+		);
+		expect(run.exit).toBe(2);
+		expect(performance.now() - started).toBeLessThan(2000);
+	});
 
 	test("a closing word in the merge commit text is denied before the read", () => {
 		const reads: Reads = [];

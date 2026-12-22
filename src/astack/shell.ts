@@ -1810,7 +1810,8 @@ function onlyShowsFiles(
 		opensOutput(simple)
 	)
 		return false;
-	return writesNoOperand(plainForm(simple.words).words);
+	const { env, words } = plainForm(simple.words);
+	return env.every(isStatic) && writesNoOperand(words);
 }
 
 function definesNoCommand(text: string): boolean {
@@ -1848,7 +1849,7 @@ const SETS_VARIABLES = new Set([
 	"wait",
 ]);
 const SHELL_OWNED =
-	/^(?:_|(?:BASH|COMP|EPOCH|READLINE)\w*|ARG[CV]|COPROC|(?:OLD)?PWD|OPT(?:ARG|ERR|IND)|DIRSTACK|ERRNO|FUNCNAME|FUNCSTACK|GROUPS|HISTC(?:HARS|MD)|LINENO|MAPFILE|S?RANDOM|REPLY|SECONDS|(?:PIPE)?STATUS|(?:CD|F|MAIL|MAN|MODULE_)?PATH|FIGNORE|PSVAR|WATCH|MATCH|MBEGIN|MEND|R?PS\d|[RS]?PROMPT\d?|E?[UG]ID|USERNAME)$/i;
+	/^(?:_|(?:BASH|COMP|EPOCH|READLINE|ZSH)\w*|ARG[CV]|COPROC|(?:OLD)?PWD|OPT(?:ARG|ERR|IND)|DIRSTACK|ERRNO|FUNCNAME|FUNCSTACK|GROUPS|HISTC(?:HARS|MD)|LINENO|MAPFILE|S?RANDOM|REPLY|SECONDS|(?:PIPE)?STATUS|(?:CD|F|MAIL|MAN|MODULE_)?PATH|FIGNORE|PSVAR|WATCH|MATCH|MBEGIN|MEND|R?PS\d|[RS]?PROMPT\d?|E?[UG]ID|USERNAME)$/i;
 const ENV_NAME = /^[A-Za-z_]\w*(?=$|\+?=|\[)/;
 const LITERAL_PATH = /^\/[\w./@+-]+$/;
 
@@ -1921,6 +1922,10 @@ function withSubstitutions(src: string): readonly SimpleCommand[] {
 
 const FIELD_SEPARATOR = /\bIFS\b/;
 
+function opensHiddenBlock(command: string): boolean {
+	return /\b(?:case|coproc|repeat|time)\b/.test(command.replaceAll("\\\n", ""));
+}
+
 export function literalVariables(command: string): LiteralVariables {
 	const spans = dataBodies(parseShell(command)).map((body) => body.span);
 	const text = withoutSpans(command, spans);
@@ -1928,6 +1933,7 @@ export function literalVariables(command: string): LiteralVariables {
 	const each = withSubstitutions(text);
 	if (
 		!definesNoCommand(text) ||
+		opensHiddenBlock(text) ||
 		FIELD_SEPARATOR.test(text) ||
 		each.some((simple) => hidesVariableName(plainForm(simple.words).words))
 	)
@@ -1955,7 +1961,7 @@ export function literalVariables(command: string): LiteralVariables {
 
 function readsShellOwned(command: string): boolean {
 	return (
-		command.includes("!") ||
+		/!|\$[$0]|\$\{\W/.test(command) ||
 		[...command.matchAll(/\$\{?(\w+)/g)].some(([, name = ""]) =>
 			SHELL_OWNED.test(name),
 		)
@@ -1974,13 +1980,23 @@ function carriedWords({ words }: SimpleCommand): readonly Word[] {
 		: words;
 }
 
-export function carriedTexts(command: string): readonly string[] {
-	if (!definesNoCommand(command) || readsShellOwned(command)) return [command];
+const MAX_CARRY_DEPTH = 4;
+
+export function carriedTexts(command: string, depth = 0): readonly string[] {
+	if (
+		depth > MAX_CARRY_DEPTH ||
+		!definesNoCommand(command) ||
+		opensHiddenBlock(command) ||
+		readsShellOwned(command)
+	)
+		return [command];
 	return parseShell(command).flatMap((simple) => [
 		...carriedWords(simple).map((word) => word.value),
 		...simple.redirects.map((redirect) => redirect.target.value),
 		...(simple.stdin === undefined ? [] : [simple.stdin]),
-		...(simple.substitutions ?? []).flatMap(carriedTexts),
+		...(simple.substitutions ?? []).flatMap((body) =>
+			carriedTexts(body, depth + 1),
+		),
 	]);
 }
 

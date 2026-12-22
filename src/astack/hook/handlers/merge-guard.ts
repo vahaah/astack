@@ -367,34 +367,58 @@ const MERGE_WORD = /^merges?$/i;
 const GLOB_CHARACTER = /[*?[{]/;
 
 function folderOfProgram(program: string): string {
+	if (/\s/.test(program)) return program;
 	const slash = program.lastIndexOf("/");
 	return MERGE_WORD.test(program.slice(slash + 1))
 		? program
 		: program.slice(0, slash + 1);
 }
 
-function reachesHiddenProgram(step: ShellStep, source: string): boolean {
-	const [program = ""] = step.values;
-	return carriedTexts(source)
-		.map((text) => (text === program ? folderOfProgram(text) : text))
-		.some(
-			(text) =>
-				MERGE_TEXT.test(text) ||
-				(ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text)),
-		);
+type Source = {
+	readonly text: string;
+	readonly mergeTexts: () => readonly string[];
+};
+
+function givesMergeWord(text: string): boolean {
+	return (
+		MERGE_TEXT.test(text) ||
+		(ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text))
+	);
 }
 
-function mayMerge(step: ShellStep, source: string): boolean {
-	const texts = [source, ...step.values, ...(step.simple.substitutions ?? [])];
+function sourceOf(text: string): Source {
+	let found: readonly string[] | undefined;
+	return {
+		text,
+		mergeTexts: () => {
+			found ??= [...new Set(carriedTexts(text).filter(givesMergeWord))];
+			return found;
+		},
+	};
+}
+
+function reachesHiddenProgram(step: ShellStep, source: Source): boolean {
+	const [program = ""] = step.values;
+	return source
+		.mergeTexts()
+		.some((text) => text !== program || givesMergeWord(folderOfProgram(text)));
+}
+
+function mayMerge(step: ShellStep, source: Source): boolean {
+	const texts = [
+		source.text,
+		...step.values,
+		...(step.simple.substitutions ?? []),
+	];
 	if (!texts.some((value) => MERGE_TEXT.test(value))) return false;
-	return step.unreadable === "program" && !NAMES_GH.test(source)
+	return step.unreadable === "program" && !NAMES_GH.test(source.text)
 		? reachesHiddenProgram(step, source)
 		: true;
 }
 
 function examinesMerge(
 	step: ShellStep,
-	source: string,
+	source: Source,
 	readFile: ReadFile,
 ): boolean {
 	const merge = mergeCommand(step, readFile);
@@ -415,7 +439,7 @@ function examinesMerge(
 
 function stepVerdict(
 	step: ShellStep,
-	source: string,
+	source: Source,
 	chained: boolean,
 	context: Context,
 	read: ReadPullRequest,
@@ -475,10 +499,9 @@ function shellVerdict(
 	if (!MAY_MERGE.test(event.command)) return ALLOW;
 	const steps = shellSteps(event.command, event.cwd, context.env.HOME);
 	const chained = steps.length > 1;
+	const source = sourceOf(event.command);
 	return combineAll(
-		steps.map((step) =>
-			stepVerdict(step, event.command, chained, context, read),
-		),
+		steps.map((step) => stepVerdict(step, source, chained, context, read)),
 	);
 }
 
@@ -638,15 +661,19 @@ function decodedEscapes(text: string): string {
 	);
 }
 
+const SAYS_PR_MERGE = /\bpr\s+merge\b/i;
+
 function runsGhMerge(value: string, reader: InputReader): boolean {
+	const source = sourceOf(value);
 	return (
 		NAMES_GH.test(value) &&
 		shellSteps(value, "").some((step) => {
-			if (step.words[0]?.expands === true) return mayMerge(step, value);
+			if (step.words[0]?.expands === true) return mayMerge(step, source);
 			return (
 				(reader === "shell" ||
-					mergeCommand(step, READS_NO_FILE).kind !== "unreadable") &&
-				examinesMerge(step, value, READS_NO_FILE)
+					mergeCommand(step, READS_NO_FILE).kind !== "unreadable" ||
+					SAYS_PR_MERGE.test(step.values.join(" "))) &&
+				examinesMerge(step, source, READS_NO_FILE)
 			);
 		})
 	);
@@ -707,21 +734,22 @@ function mcpVerdict(event: EventOf<"mcp">): Verdict {
 	);
 }
 
+function shellMayMerge(event: EventOf<"shell">, context: Context): boolean {
+	const source = sourceOf(event.command);
+	return shellSteps(event.command, event.cwd).some((step) =>
+		examinesMerge(step, source, fileReader(step, context.ports.files)),
+	);
+}
+
 function failedVerdict(
 	event: EventOf<"prompt" | "shell" | "mcp">,
 	error: unknown,
 	context: Context,
 ): Verdict | undefined {
 	const merges =
-		(event.kind === "shell" &&
-			shellSteps(event.command, event.cwd).some((step) =>
-				examinesMerge(
-					step,
-					event.command,
-					fileReader(step, context.ports.files),
-				),
-			)) ||
-		(event.kind === "mcp" && isMcpMerge(event));
+		event.kind === "shell"
+			? shellMayMerge(event, context)
+			: event.kind === "mcp" && isMcpMerge(event);
 	if (!merges) return undefined;
 	const cause = error instanceof Error ? error.message : String(error);
 	return deny(
