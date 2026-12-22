@@ -70,6 +70,7 @@ const HOLD_WORDS = new Set([
 	"after",
 	"back",
 	"before",
+	"early",
 	"except",
 	"first",
 	"instead",
@@ -97,6 +98,8 @@ const HOLD_WORDS = new Set([
 ]);
 const NEGATED_VERB = /n't$/;
 const CHECK = "(?:review|check|look|test|verif|confirm|approv|decid|try|read)";
+const OWNER_ACT =
+	/\b(?:let me|i'll|i will|i (?:want|need|have) to)\b|\bkeep\b[^.!?\n]{0,40}\bopen\b/;
 const OWNER_CHECK = new RegExp(
 	`\\b(?:i|we|us|me)\\b[^.!?\\n]{0,60}\\b${CHECK}|\\bmy (?:own )?${CHECK}|(?:^|[.!?\\n])\\s*${CHECK}\\w*ing\\b`,
 );
@@ -131,7 +134,7 @@ const TYPOGRAPHY: Readonly<Record<string, string>> = {
 const OTHER_SCRIPT = /[^\s\x20-\x7e]/;
 const MERGE_WORD = /^merg/;
 const PR_NUMBER = /^(?:#?|https:\/\/\S+\/pull\/)([1-9]\d{0,6})$/;
-const HIDDEN_TEXT = /[`>]/;
+const PLAIN_ORDER = /^[\w\s#,.!?:;'/-]*$/;
 
 function plainText(text: string): string {
 	return text
@@ -150,6 +153,7 @@ function holds(text: string): boolean {
 		words.length === 0 ||
 		OTHER_SCRIPT.test(plain) ||
 		OWNER_CHECK.test(plain) ||
+		OWNER_ACT.test(plain) ||
 		words.some(
 			(word) =>
 				HOLD_WORDS.has(word) || HOLD_STEM.test(word) || NEGATED_VERB.test(word),
@@ -181,7 +185,7 @@ function mergeOrder({
 }
 
 function onlyOrders(text: string): readonly (readonly number[])[] {
-	if (holds(text) || HIDDEN_TEXT.test(text)) return [];
+	if (holds(text) || !PLAIN_ORDER.test(plainText(text))) return [];
 	const clauses = clausesOf(text);
 	const orders = clauses.map(mergeOrder);
 	const plain = clauses.every(

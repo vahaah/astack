@@ -48,7 +48,7 @@ The turn grant reads a merge order inside a longer message. That is too weak for
 In "When the client confirms, merge #12", the condition stands outside the order.
 So a lasting grant needs a message with nothing but merge orders for PRs of one repo.
 Polite lead words, "can you", "agree", a green CI condition and "and release" can stand beside the order.
-Each other word keeps the grant in its turn. A quote and a code block do that too.
+Each other word keeps the grant in its turn. A quote, a code block and a strikethrough do that too.
 Then the denial after a wake prints the exact words that give the grant.
 
 The repo is the GitHub origin of the project folder, and a link to another repo gives no lasting grant.
@@ -60,7 +60,7 @@ With no such PR, the grant stays in its turn. A "full send" grant stays in its t
 A later owner message ends the grant when it holds a negation or a word of a broad stop list.
 Examples are "wait", "hold", "stop", "later", "first", "until", "only", "nevermind", "close" and "draft".
 An empty message, a message in another script and an emoji end it too, because the parser cannot read them.
-So does a check that the owner does, such as "let me review it" or "I'm testing it".
+So does a check that the owner does, such as "I'm testing it", and each "let me" or "I will".
 
 A statement about a merge that is no merge order ends the grant. A statement with the number of a held PR ends the grant of that PR.
 A question ends nothing by itself. The full-stop run ends the grant.
