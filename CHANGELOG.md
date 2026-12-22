@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1
+
+- A question such as "When will we merge?" gives no merge grant. "I allow you to merge" gives one, and "merge 12 13 14" covers all three PRs.
+- A condition or a later sentence that waits for the owner stops the grant. Examples are "merge once I approve" and "Merge #12. Wait for my approval."
+- The hooks check Linear issues and comments again after the plugin renamed its tools. They also check the PR text that the CoCode tools write.
+- A tool call with deeply nested input no longer passes the checks. When a guard and its failure verdict both fail, the call gets a denial.
+- The guards stop fewer safe commands. A replay of 1,762 past guard calls gives 777 denials, and 0.6.0 gives 1,171.
+- A denial for an unreadable word asks for a literal. Only a real gate asks for the owner.
+
+### Upgrade
+
+- `create_issue` with an id now gets the deny of a new issue. Use a save or an update tool for an old issue.
+- Some orders with more text give no grant, such as "I allow you to merge. Then clean up the worktree." Write "merge #12".
+- "do not merge yet" is the safe hold, because the guard reads fixed forms and not the meaning.
+
 ## 0.6.0
 
 - astack ships 28 skills. 16 skills with little use fold into the skill that already routes their work, and their route words still work.
