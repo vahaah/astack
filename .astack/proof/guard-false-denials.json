@@ -64,6 +64,10 @@
 			"obligation": "SG-guard-error"
 		},
 		{
+			"path": "CONTEXT.md",
+			"obligation": "SG-mcp-merge"
+		},
+		{
 			"path": ".astack/**",
 			"obligation": "SG-preserve"
 		},
