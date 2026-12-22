@@ -266,6 +266,8 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["I want you to merge", { kind: "any" }],
 	["I allow you to merge the PR when green", { kind: "any" }],
 	["I delegate merge to you", { kind: "any" }],
+	["I delegate merge to you #12", { kind: "prs", numbers: [12] }],
+	["I give merge to you 12 13", { kind: "prs", numbers: [12, 13] }],
 	["I allow you to merge once CI is green", { kind: "any" }],
 	["When green, I allow you to merge", { kind: "any" }],
 	["ok, I want you to merge it now please", { kind: "any" }],

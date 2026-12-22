@@ -399,7 +399,9 @@ function clauseGrant(
 				.some((word) => NEGATIONS.has(word) || word === "myself")
 		)
 			continue;
-		const after = tokens.slice(index + 1).filter((word) => !FILLER.has(word));
+		const said = tokens.slice(index + 1).filter((word) => !FILLER.has(word));
+		const after =
+			refused && said[0] === "to" && said[1] === "you" ? said.slice(2) : said;
 		if (NOT_A_PR_MERGE.has(after[0] ?? "")) continue;
 		const numbers = prNumbers(after, plainOrder);
 		if (numbers.length > 0) return { kind: "prs", numbers };
