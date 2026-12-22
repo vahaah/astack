@@ -179,6 +179,7 @@ The next prompt of a person sets the grant again, or ends it.
 > The whole prompt must be one plain merge order with letters, digits, `#` and sentence marks only.
 > Each number must have the same form, with or without `#`. Only known filler or green CI can follow the list.
 > A bare number from 2000 to 2099 can follow only a number of the same range, because it can be a year.
+> A link or a number after a sentence mark, such as `.13`, never extends the list.
 > When one rule fails, only the first number and the numbers that `and` or a comma joins to it count.
 > So "merge 12 2 and 3 are blocked" covers only 12.
 > A later clause with a number and a negation, `hold`, `skip`, `except` or `wait` removes that number from the grant.

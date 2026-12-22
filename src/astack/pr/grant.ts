@@ -161,6 +161,7 @@ function spacedNumbers(tokens: readonly string[]): number[] | undefined {
 	const listed = list.slice(0, end).filter((token) => token !== "and");
 	const rest = list.slice(end);
 	const wholeList =
+		listed.every((token) => /^#?\d+$/.test(token)) &&
 		addsNoCondition(rest) &&
 		!rest.some((token) => PR_LABELS.has(token) || /\d/.test(token)) &&
 		listed.every(
@@ -350,6 +351,9 @@ function handsMergeToAgent(
 		owner === "i" &&
 		HANDS_OVER.has(verb ?? "") &&
 		(youToMerge || mergeToYou) &&
+		!after.some(
+			(token, at) => /^\d+$/.test(token) && PR_LABELS.has(after[at + 1] ?? ""),
+		) &&
 		addsNoCondition(mergeToYou ? after.slice(2) : after)
 	);
 }
@@ -439,7 +443,7 @@ export function clausesOf(prompt: string): readonly Clause[] {
 		.map((clause, index) => ({ ...clause, opensPrompt: index === 0 }));
 }
 
-const PLAIN_TEXT = /^[\w\s#,.!:;/'?]*$/;
+const PLAIN_TEXT = /^(?!.*(?<!\S)[.,:;'/?!]+\d)[\w\s#,.!:;/'?]*$/s;
 
 export function mergeGrantIn(prompt: string): MergeGrant {
 	const clauses = clausesOf(prompt);
