@@ -1,5 +1,11 @@
 import type { BodyReader, GhFlags } from "../gh.ts";
 import { bodyText, ghBody } from "../gh.ts";
+import {
+	type Fields,
+	fieldsOf,
+	type LinearWrite,
+	linearWrite,
+} from "../mcp-tool.ts";
 import type { ShellStep, Word } from "../shell.ts";
 import type { LineRange } from "./check.ts";
 import type { Enforcement, Surface } from "./types.ts";
@@ -181,12 +187,6 @@ export function ghTargets(step: ShellStep, read: BodyReader): GhTargets {
 	};
 }
 
-type Fields = Readonly<Record<string, unknown>>;
-
-function isFields(value: unknown): value is Fields {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function text(value: unknown): string | undefined {
 	return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
@@ -216,26 +216,14 @@ function fieldTargets(
 	];
 }
 
-function linearTargets(tool: string, input: Fields): readonly Target[] {
-	const update = /update_/.test(tool) || text(input.id) !== undefined;
-	const enforcement: Enforcement = update ? "advise" : "deny";
-	if (/(?:save|create|update)_issue$/.test(tool))
-		return fieldTargets(
-			"this Linear issue",
-			"ticket",
-			enforcement,
-			text(input.title),
-			text(input.description) ?? text(input.body) ?? text(input.content),
-		);
-	if (/(?:save|create|update)_comment$/.test(tool))
-		return fieldTargets(
-			"this Linear comment",
-			"ticket",
-			enforcement,
-			undefined,
-			text(input.body) ?? text(input.content),
-		);
-	return [];
+function linearTargets(write: LinearWrite): readonly Target[] {
+	return fieldTargets(
+		`this Linear ${write.noun}`,
+		"ticket",
+		write.update ? "advise" : "deny",
+		write.noun === "issue" ? text(write.fields.title) : undefined,
+		text(write.body),
+	);
 }
 
 function githubTargets(tool: string, input: Fields): readonly Target[] {
@@ -280,9 +268,8 @@ export function mcpTargets(
 	tool: string,
 	input: unknown,
 ): readonly Target[] {
-	const fields = isFields(input) ? input : {};
-	if (/linear/i.test(server) || /linear/i.test(tool))
-		return linearTargets(tool, fields);
-	if (/github/i.test(server)) return githubTargets(tool, fields);
+	const linear = linearWrite(server, tool, input);
+	if (linear) return linearTargets(linear);
+	if (/github/i.test(server)) return githubTargets(tool, fieldsOf(input));
 	return [];
 }

@@ -1,0 +1,188 @@
+import { describe, expect, test } from "bun:test";
+import type { Context, Verdict } from "../../src/astack/hook/events.ts";
+import { handler as ticket } from "../../src/astack/hook/handlers/ticket.ts";
+import { processPorts } from "../../src/astack/ports.ts";
+import { mcpTargets } from "../../src/astack/ste/targets.ts";
+
+const LINEAR = "plugin_linear_linear";
+const TEXT = "The import drops rows.";
+const ID = "00000000-0000-0000-0000-000000000000";
+const FEATURE =
+	"## Problem\nx\n## Outcome\nx\n## Acceptance criteria\n- [ ] x\n## Scope\nIn: x. Out: y.\n## Verification\nA test.";
+
+const context: Context = {
+	tool: "claude-code",
+	event: "PreToolUse",
+	cwd: "/",
+	projectDir: "/",
+	env: {},
+	today: "2026-12-22",
+	ports: processPorts(),
+};
+
+function ticketVerdict(tool: string, input: unknown): Verdict {
+	return ticket.run({ kind: "mcp", server: LINEAR, tool, input }, context);
+}
+
+function said(verdict: Verdict): string {
+	switch (verdict.kind) {
+		case "deny":
+			return verdict.reason;
+		case "note":
+			return verdict.text;
+		default:
+			return "";
+	}
+}
+
+const checked = (server: string, tool: string, input: unknown) =>
+	mcpTargets(server, tool, input).map(({ subject, text, enforcement }) => [
+		subject,
+		text,
+		enforcement,
+	]);
+
+describe("a Linear write tool", () => {
+	test.each([
+		["save_comment", { issueId: "ABC-1", body: TEXT }, "comment", "deny"],
+		[
+			"PostComment",
+			{ target: { type: "Issue", id: ID }, body: TEXT },
+			"comment",
+			"deny",
+		],
+		["save_comment", { id: ID, body: TEXT }, "comment", "advise"],
+		["EditComment", { comment: { id: ID }, body: TEXT }, "comment", "advise"],
+		["save_issue", { description: TEXT }, "issue", "deny"],
+		["linear_create_issue", { description: TEXT }, "issue", "deny"],
+		[
+			"CreateIssue",
+			{ team: { key: "ABC" }, description: TEXT },
+			"issue",
+			"deny",
+		],
+		["CreateIssue", { input: { description: TEXT } }, "issue", "deny"],
+		["save_issue", { id: "ABC-1", description: TEXT }, "issue", "advise"],
+		["update_issue", { id: "ABC-1", description: TEXT }, "issue", "advise"],
+		[
+			"UpdateIssue",
+			{ issue: { id: ID }, description: TEXT },
+			"issue",
+			"advise",
+		],
+		[
+			"UpdateIssue",
+			{
+				issue: { id: ID },
+				description: [{ type: "replace", value: TEXT }],
+			},
+			"issue",
+			"advise",
+		],
+	])(
+		"[control:tracker-write-text] %s with %j gives its %s text to the STE check at %s",
+		(tool, input, noun, enforcement) => {
+			expect(checked(LINEAR, tool, input)).toEqual([
+				[`this Linear ${noun}`, TEXT, enforcement],
+			]);
+		},
+	);
+
+	test("a CreateIssue title gets the check too", () => {
+		expect(
+			checked(LINEAR, "CreateIssue", { title: "Export", description: TEXT }),
+		).toEqual([
+			["the title of this Linear issue", "Export", "deny"],
+			["this Linear issue", TEXT, "deny"],
+		]);
+	});
+
+	test.each([
+		"CreateIssueLabel",
+		"CreateIssueTemplate",
+		"UpdateIssueView",
+		"DeleteComment",
+		"BulkUpdateIssue",
+		"get_issue",
+		"ListIssues",
+	])("[control:tracker-other-tools] %s gets no check", (tool) => {
+		const input = { title: "Export", description: TEXT, body: TEXT };
+		expect(checked(LINEAR, tool, input)).toEqual([]);
+		expect(ticketVerdict(tool, input)).toEqual({ kind: "allow" });
+	});
+});
+
+describe("the headings of a Linear issue", () => {
+	test.each(["create_issue", "CreateIssue"])(
+		"[control:tracker-write-headings] %s with no headings is denied, and a complete issue passes",
+		(tool) => {
+			const denied = ticketVerdict(tool, {
+				team: { key: "ABC" },
+				title: "Export",
+				description: TEXT,
+			});
+			expect(denied.kind).toBe("deny");
+			expect(said(denied)).toContain("this new feature issue");
+			expect(
+				ticketVerdict(tool, { title: "Export", description: FEATURE }),
+			).toEqual({ kind: "allow" });
+		},
+	);
+
+	test.each([
+		["update_issue", { id: "ABC-1" }],
+		["UpdateIssue", { issue: { id: ID } }],
+	])("%s only advises, and a state change passes", (tool, target) => {
+		const verdict = ticketVerdict(tool, { ...target, description: TEXT });
+		expect(verdict.kind).toBe("note");
+		expect(said(verdict)).toContain("issue update leaves out");
+		expect(
+			ticketVerdict(tool, { ...target, state: { type: "started" } }),
+		).toEqual({ kind: "allow" });
+	});
+
+	test("a label object with a name switches the template", () => {
+		expect(
+			said(
+				ticketVerdict("CreateIssue", {
+					title: "Export",
+					labels: [{ id: ID }, { name: "Bug" }],
+					description: TEXT,
+				}),
+			),
+		).toContain("this new bug issue");
+	});
+
+	test("an added label counts on an update, and a removed label does not", () => {
+		const update = (type: string) =>
+			said(
+				ticketVerdict("UpdateIssue", {
+					issue: { id: ID },
+					labels: [{ type, labels: [{ name: "Bug" }] }],
+					description: TEXT,
+				}),
+			);
+		expect(update("add")).toContain("this bug issue update");
+		expect(update("remove")).toContain("this feature issue update");
+	});
+
+	test("a template object with no description passes", () => {
+		expect(
+			ticketVerdict("CreateIssue", { title: "Export", template: { id: ID } }),
+		).toEqual({ kind: "allow" });
+	});
+
+	test.each(["patch", "replace"])(
+		"an email address in a description %s is counted once",
+		(type) => {
+			expect(
+				said(
+					ticketVerdict("UpdateIssue", {
+						issue: { id: ID },
+						description: [{ type, value: "Contact: sam@client.io" }],
+					}),
+				),
+			).toContain("contains an email address (s***@client.io)");
+		},
+	);
+});

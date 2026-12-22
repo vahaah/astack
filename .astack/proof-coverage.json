@@ -124,6 +124,7 @@
 		"tests/astack/duplicate-pr.test.ts",
 		"tests/property/session-prs.test.ts",
 		"tests/astack/staged-text.test.ts",
+		"tests/astack/mcp-text.test.ts",
 		"tests/astack/pr-body.test.ts",
 		"tests/astack/skill-path.test.ts",
 		"tests/astack/headings.test.ts",
@@ -1199,6 +1200,14 @@
 		{
 			"criterion": "HR-ticket-text",
 			"controls": ["email-version-forms", "template-bug-headings"]
+		},
+		{
+			"criterion": "HR-tracker-write",
+			"controls": [
+				"tracker-write-text",
+				"tracker-other-tools",
+				"tracker-write-headings"
+			]
 		},
 		{
 			"criterion": "HR-pr-length",

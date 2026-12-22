@@ -12,6 +12,7 @@
 - [criterion:HR-origin] With origin `acme/widget`, `--repo acme/widget`, `Acme/Widget` and `github.com/acme/widget` get the heading deny of this repo on `gh pr create` and `gh issue create`. `--repo other/lib` and a repo with no origin keep the advice.
 - [criterion:HR-skill-path] skill-path prints the one `.md` file of `references/` or `playbooks/` with the base name of a missing file, and exits 0. A name in both folders and a name in none exit 3 with the list. Each mode path of the rule card is a file of the mode skill, and each route names its folder.
 - [criterion:HR-ticket-text] A version form such as `react-native@0.76.5.patch` gives no email address, and a real address gives one, also in a code span. A lone issue template with bug headings serves a bug ticket and no feature ticket.
+- [criterion:HR-tracker-write] A Linear tool name that starts with save, create, update, post or edit and ends with issue or comment gets the STE check. An issue gets the heading and email checks too. `save_comment` and `PostComment` get one verdict, and so do `update_issue` and `UpdateIssue`. An update or an edit gets advice, and a new text gets a deny. `CreateIssueLabel`, `UpdateIssueView`, `DeleteComment` and `BulkUpdateIssue` get no check.
 - [criterion:HR-pr-length] check-pr notes a PR body over 40 lines. When the body holds table rows or code lines, the note counts them and says to post them in one PR comment. A long body with neither keeps the note of today.
 
 ## Claim boundary

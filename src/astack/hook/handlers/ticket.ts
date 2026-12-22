@@ -11,6 +11,7 @@ import {
 	TICKET_HEADINGS,
 	ticketFooter,
 } from "../../headings.ts";
+import { fieldsOf, linearWrite } from "../../mcp-tool.ts";
 import type { Ports } from "../../ports.ts";
 import { type ShellStep, shellSteps } from "../../shell.ts";
 import { stagedReader } from "../body-reader.ts";
@@ -76,50 +77,46 @@ function text(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
 }
 
-type Fields = Readonly<Record<string, unknown>>;
-
-function isFields(value: unknown): value is Fields {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+function labelNames(value: unknown): string[] {
+	if (typeof value === "string") return [value];
+	if (Array.isArray(value)) return value.flatMap(labelNames);
+	const label = fieldsOf(value);
+	return label.type === "remove"
+		? []
+		: [label.name, label.labels].flatMap((part) =>
+				part === undefined ? [] : labelNames(part),
+			);
 }
 
-function fieldsOf(value: unknown): Fields {
-	return isFields(value) ? value : {};
+function patchTexts(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map(fieldsOf)
+		.flatMap((op) => [
+			text(op.new_string),
+			text(op.text),
+			op.type === "patch" ? text(op.value) : undefined,
+		])
+		.filter((part) => part !== undefined);
 }
-
-function strings(value: unknown): string[] {
-	return Array.isArray(value)
-		? value.filter((item): item is string => typeof item === "string")
-		: [];
-}
-
-const LINEAR_TOOL = /linear/i;
-const LINEAR_ISSUE_WRITE = /(?:save|create|update)_issue$/;
 
 function linearVerdict(event: EventOf<"mcp">): Verdict {
-	const toolName = `mcp__${event.server}__${event.tool}`;
-	if (!LINEAR_TOOL.test(toolName) || !LINEAR_ISSUE_WRITE.test(toolName))
-		return ALLOW;
-	const input = fieldsOf(event.input);
-	const update = /update_issue/.test(toolName) || Boolean(text(input.id));
-	const body =
-		text(input.description) ?? text(input.body) ?? text(input.content);
+	const write = linearWrite(event.server, event.tool, event.input);
+	if (write?.noun !== "issue") return ALLOW;
+	const { fields: input, update, body } = write;
 	const title = text(input.title) ?? "";
-	const labels = [...strings(input.labels), ...strings(input.addLabels)];
-	const patchText = Array.isArray(input.patch)
-		? input.patch
-				.flatMap((op) => [
-					text(fieldsOf(op).new_string),
-					text(fieldsOf(op).text),
-				])
-				.filter(Boolean)
-		: [];
+	const labels = [...labelNames(input.labels), ...labelNames(input.addLabels)];
+	const patchText = [
+		...patchTexts(input.patch),
+		...patchTexts(input.description),
+	];
 	const notes: string[] = [];
 	const emails = emailAddresses([title, body ?? "", ...patchText].join("\n"));
 	if (emails.length > 0) notes.push(personalDataNote(emails));
 	const fromTemplate =
 		!update &&
 		(body === undefined || body.trim() === "") &&
-		Boolean(text(input.template));
+		Boolean(text(input.template) ?? text(fieldsOf(input.template).id));
 	if (!fromTemplate && (body !== undefined || !update)) {
 		const kind = detectTicketKind({ title, labels, body: body ?? "" });
 		const required = TICKET_HEADINGS[kind];

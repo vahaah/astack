@@ -392,7 +392,7 @@ Per-repo settings live in `.astack/profile.json` under `ste`. `ste.mode` is `"de
 | Surface | Event | Action |
 |---|---|---|
 | PR body and title, `gh pr create`, `gh pr edit`, `gh pr comment`, `gh pr review -b` | PreToolUse Bash | deny, everywhere |
-| Linear `save_issue`, `create_issue`, `save_comment`, `gh issue create`, `gh issue comment` | PreToolUse MCP or Bash | deny on create and comment. Advise on update, because the hook gets no old text |
+| Linear `save_issue`, `CreateIssue`, `save_comment`, `PostComment`, `gh issue create`, `gh issue comment` | PreToolUse MCP or Bash | deny on create and comment. Advise on update, because the hook gets no old text |
 | commit message, `git commit -m`, `-F` or heredoc, the commit-msg git hook | PreToolUse Bash, git hook | deny, everywhere. Strip the Conventional prefix and trailers. Skip Merge, Revert, `fixup!`, `squash!` and `amend!` |
 | docs, plans, ADRs (`*.md`, `*.mdx`) | PreToolUse Edit, Write, `apply_patch`, a cat or tee heredoc, a static echo or printf into the file or into `tee` | deny where `ste.mode` is `"deny"`, advise elsewhere |
 | kept code comments | PreToolUse on source, after Sicko | deny. License text and keep patterns are exempt. JSDoc tags are removed first |
