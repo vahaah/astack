@@ -215,7 +215,7 @@ describe("the MCP PR tools of GitHub and the host", () => {
 	);
 
 	test.each([" ", "widget"])(
-		"[control:repository-field] the host update reads %p as no other repo",
+		"the host update reads %p as no other repo",
 		(repository) => {
 			const text = reason(
 				mcp(
