@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { unattendedReason } from "../../attended.ts";
 import { coCodeSession } from "../../cocode.ts";
+import { inputNodes } from "../../mcp-input.ts";
 import type { FilePorts } from "../../ports.ts";
 import {
 	type ReadPullRequest,
@@ -613,15 +614,9 @@ const SHELL_NAMES = new Set([
 	"zsh",
 ]);
 
-function holdsScriptKey(value: unknown): boolean {
-	if (Array.isArray(value)) return value.some(holdsScriptKey);
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		Object.entries(value).some(
-			([key, item]) =>
-				SCRIPT_KEYS.has(key.toLowerCase()) || holdsScriptKey(item),
-		)
+function holdsScriptKey(input: unknown): boolean {
+	return inputNodes(input).some(
+		({ key }) => key !== undefined && SCRIPT_KEYS.has(key.toLowerCase()),
 	);
 }
 
@@ -632,18 +627,24 @@ function inputReader({ server, tool, input }: EventOf<"mcp">): InputReader {
 	return server === "cocode" && tool === "send_to_user" ? "owner" : "agent";
 }
 
-function inputStrings(value: unknown): readonly string[] {
-	if (typeof value === "string") return [value];
-	if (Array.isArray(value)) {
-		const items = value.flatMap(inputStrings);
-		return [...items, items.join("/")];
+function scalarText(value: unknown): readonly string[] {
+	return typeof value === "object" || value === undefined
+		? []
+		: [String(value)];
+}
+
+function inputStrings(input: unknown): readonly string[] {
+	const strings: string[] = [];
+	const lists = new Map<number, string[]>();
+	for (const { key, value, outerList } of inputNodes(input)) {
+		const texts = [...(key === undefined ? [] : [key]), ...scalarText(value)];
+		strings.push(...texts);
+		if (outerList === undefined) continue;
+		const list = lists.get(outerList) ?? [];
+		list.push(...texts);
+		lists.set(outerList, list);
 	}
-	if (typeof value === "object" && value !== null)
-		return Object.entries(value).flatMap(([key, item]) => [
-			key,
-			...inputStrings(item),
-		]);
-	return value === undefined || value === null ? [] : [String(value)];
+	return [...strings, ...[...lists.values()].map((list) => list.join("/"))];
 }
 
 function decodedEscapes(text: string): string {
@@ -670,21 +671,16 @@ function quotedWord(item: string): string {
 	return `'${item.replaceAll("'", "'\\''")}'`;
 }
 
-function ghCommands(value: unknown): readonly string[] {
-	if (Array.isArray(value)) {
+function ghCommands(input: unknown): readonly string[] {
+	return inputNodes(input).flatMap(({ value }) => {
+		if (!Array.isArray(value)) return [];
 		const items = value.filter(
 			(item): item is string => typeof item === "string",
 		);
+		if (items.length === 0) return [];
 		const words = GH.test(items[0] ?? "") ? items : ["gh", ...items];
-		return [
-			words.join(" "),
-			words.map(quotedWord).join(" "),
-			...value.flatMap(ghCommands),
-		];
-	}
-	return typeof value === "object" && value !== null
-		? Object.values(value).flatMap(ghCommands)
-		: [];
+		return [words.join(" "), words.map(quotedWord).join(" ")];
+	});
 }
 
 function holdsMerge(event: EventOf<"mcp">): boolean {

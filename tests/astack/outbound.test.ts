@@ -550,3 +550,13 @@ describe("a gh api call whose endpoint only a variable gives", () => {
 		expect(outboundWrites(shell(command))).toEqual(writes);
 	});
 });
+
+test("[control:ob-mcp-depth] the text of an MCP write is read below 200,000 nested arrays", () => {
+	let body: unknown = "a listed name";
+	for (let level = 0; level < 200_000; level++) body = [body];
+	expect(
+		outboundWrites(
+			mcp("github", "create_issue", { owner: "o", repo: "r", body }),
+		).map((write) => write.texts),
+	).toEqual([["o", "r", "a listed name"]]);
+});

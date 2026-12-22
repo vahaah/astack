@@ -1751,6 +1751,46 @@ describe("MCP merge tools", () => {
 			);
 		},
 	);
+
+	function nested(levels: number, value: unknown): unknown {
+		let input = value;
+		for (let level = 0; level < levels; level++) input = [input];
+		return input;
+	}
+
+	test.each([0, 28, 30, 2_000, 20_000])(
+		"[control:sg-mcp-depth] a merge command beside a field of %p nested arrays is denied",
+		(levels) => {
+			expect(
+				mcpVerdict("mcp__remote__run_command", {
+					command: "gh pr merge 12",
+					pad: nested(levels, "x"),
+				}),
+			).toEqual(MCP_DENY);
+		},
+	);
+
+	test.each([1, 2, 30, 2_000, 20_000])(
+		"a gh argument list and a merge path at level %p are denied",
+		(levels) => {
+			for (const input of [
+				{ args: nested(levels - 1, ["pr", "merge", "12"]) },
+				{ method: "PUT", path: nested(levels - 1, ["pulls", "12", "merge"]) },
+			])
+				expect(mcpVerdict("mcp__forge__call_api", input)).toEqual(MCP_DENY);
+		},
+	);
+
+	test("30 nested arrays with no merge pass in less than 1 s", () => {
+		const start = performance.now();
+		expect(
+			mcpVerdict("mcp__remote__run_command", {
+				command: "ls",
+				pad: nested(30, "x"),
+			}),
+		).toEqual({ kind: "allow" });
+		expect(performance.now() - start).toBeLessThan(1_000);
+	});
 });
 
 describe("the GitHub read", () => {

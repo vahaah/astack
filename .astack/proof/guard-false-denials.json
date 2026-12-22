@@ -44,6 +44,18 @@
 			"obligation": "SG-gate-folder"
 		},
 		{
+			"path": "src/astack/mcp-input.ts",
+			"obligation": "SG-mcp-merge"
+		},
+		{
+			"path": "src/astack/outbound.ts",
+			"obligation": "OB-mcp-fields"
+		},
+		{
+			"path": "tests/astack/outbound.test.ts",
+			"obligation": "OB-mcp-fields"
+		},
+		{
 			"path": ".astack/**",
 			"obligation": "SG-preserve"
 		},
@@ -112,7 +124,8 @@
 				"SG-hook-skip",
 				"SG-conformance",
 				"SG-preserve",
-				"SG-generated"
+				"SG-generated",
+				"OB-mcp-fields"
 			]
 		}
 	},

@@ -372,7 +372,7 @@
 		},
 		{
 			"criterion": "SG-mcp-merge",
-			"controls": ["sg-mcp-merge", "sg-mcp-input"]
+			"controls": ["sg-mcp-merge", "sg-mcp-input", "sg-mcp-depth"]
 		},
 		{
 			"criterion": "SG-guard-error",
@@ -1146,7 +1146,7 @@
 		},
 		{
 			"criterion": "OB-mcp-fields",
-			"controls": ["outbound-writes"]
+			"controls": ["outbound-writes", "ob-mcp-depth"]
 		},
 		{
 			"criterion": "OB-private-pass",

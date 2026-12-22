@@ -1,5 +1,6 @@
 import { basename, resolve } from "node:path";
 import { ghRepoPrefix, inputString } from "./gh.ts";
+import { inputNodes } from "./mcp-input.ts";
 import type { Env } from "./process.ts";
 import {
 	pipeStageText,
@@ -607,12 +608,10 @@ function shellWrites(call: ShellCall): OutboundWrite[] {
 	});
 }
 
-function stringsIn(value: unknown): string[] {
-	if (typeof value === "string") return [value];
-	if (Array.isArray(value)) return value.flatMap(stringsIn);
-	if (typeof value === "object" && value !== null)
-		return Object.values(value).flatMap(stringsIn);
-	return [];
+function stringsIn(input: unknown): string[] {
+	return inputNodes(input).flatMap(({ value }) =>
+		typeof value === "string" ? [value] : [],
+	);
 }
 
 function toolWords(tool: string): string[] {
