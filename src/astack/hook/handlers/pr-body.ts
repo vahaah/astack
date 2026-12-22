@@ -1,10 +1,18 @@
-import { bodyText, foreignRepo, ghBody, ghFlags, isGh } from "../../gh.ts";
+import {
+	bodyText,
+	foreignRepo,
+	ghBody,
+	ghFlags,
+	inputString,
+	isGh,
+} from "../../gh.ts";
 import {
 	headingAdvice,
 	headingDeny,
 	missingHeadings,
 	prHeadings,
 } from "../../headings.ts";
+import { prAction } from "../../mcp-tool.ts";
 import type { Ports } from "../../ports.ts";
 import { linkFindings } from "../../pr/links.ts";
 import { partOfRequired } from "../../pr/profile.ts";
@@ -104,37 +112,29 @@ function shellPr(
 	};
 }
 
-type Fields = Readonly<Record<string, unknown>>;
-
-function isFields(value: unknown): value is Fields {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+function namedRepo({ tool, input }: EventOf<"mcp">): string | undefined {
+	if (tool === "pull_request_update") {
+		const repository = inputString(input, "repository");
+		return /[^\s/]\/[^\s/]/.test(repository ?? "") ? repository : undefined;
+	}
+	if (tool === "pull_request_create") return undefined;
+	const owner = inputString(input, "owner");
+	const repo = inputString(input, "repo");
+	return owner !== undefined && repo !== undefined
+		? `${owner}/${repo}`.toLowerCase()
+		: undefined;
 }
-
-function field(input: Fields, key: string): string | undefined {
-	const value = input[key];
-	return typeof value === "string" ? value : undefined;
-}
-
-const MCP_PR_TOOLS = new Set(["create_pull_request", "update_pull_request"]);
 
 function mcpPr(event: EventOf<"mcp">, context: Context): PrText | undefined {
-	if (!/github/i.test(event.server) || !MCP_PR_TOOLS.has(event.tool))
-		return undefined;
-	const input = isFields(event.input) ? event.input : {};
+	const action = prAction(event.server, event.tool);
+	if (action === undefined) return undefined;
 	const root = context.ports.git.gitRoot(projectDirOf(context));
-	const owner = field(input, "owner");
-	const repo = field(input, "repo");
 	return {
 		subject: event.tool,
-		create: event.tool === "create_pull_request",
-		title: field(input, "title"),
-		body: field(input, "body"),
-		foreign: foreignRepo(
-			owner !== undefined && repo !== undefined
-				? `${owner}/${repo}`.toLowerCase()
-				: undefined,
-			originOf(context.ports, root),
-		),
+		create: action === "create",
+		title: inputString(event.input, "title"),
+		body: inputString(event.input, "body"),
+		foreign: foreignRepo(namedRepo(event), originOf(context.ports, root)),
 		root,
 	};
 }

@@ -1,5 +1,12 @@
 import type { BodyReader, GhFlags } from "../gh.ts";
 import { bodyText, ghBody } from "../gh.ts";
+import {
+	type Fields,
+	fieldsOf,
+	type LinearWrite,
+	linearWrite,
+	prAction,
+} from "../mcp-tool.ts";
 import type { ShellStep, Word } from "../shell.ts";
 import type { LineRange } from "./check.ts";
 import type { Enforcement, Surface } from "./types.ts";
@@ -181,12 +188,6 @@ export function ghTargets(step: ShellStep, read: BodyReader): GhTargets {
 	};
 }
 
-type Fields = Readonly<Record<string, unknown>>;
-
-function isFields(value: unknown): value is Fields {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function text(value: unknown): string | undefined {
 	return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
@@ -195,52 +196,44 @@ function fieldTargets(
 	subject: string,
 	surface: Surface,
 	enforcement: Enforcement,
-	title: string | undefined,
-	body: string | undefined,
+	titles: readonly (string | undefined)[],
+	bodies: readonly (string | undefined)[],
 ): readonly Target[] {
 	return [
-		...(title !== undefined && !title.includes("\n")
-			? [
-					{
-						subject: `the title of ${subject}`,
-						text: title,
-						surface,
-						enforcement,
-						titleLines: TITLE_LINES,
-					},
-				]
-			: []),
-		...(body !== undefined
-			? [{ subject, text: body, surface, enforcement }]
-			: []),
+		...titles.flatMap((title) =>
+			title === undefined || title.includes("\n")
+				? []
+				: [
+						{
+							subject: `the title of ${subject}`,
+							text: title,
+							surface,
+							enforcement,
+							titleLines: TITLE_LINES,
+						},
+					],
+		),
+		...bodies.flatMap((body) =>
+			body === undefined ? [] : [{ subject, text: body, surface, enforcement }],
+		),
 	];
 }
 
-function linearTargets(tool: string, input: Fields): readonly Target[] {
-	const update = /update_/.test(tool) || text(input.id) !== undefined;
-	const enforcement: Enforcement = update ? "advise" : "deny";
-	if (/(?:save|create|update)_issue$/.test(tool))
-		return fieldTargets(
-			"this Linear issue",
-			"ticket",
-			enforcement,
-			text(input.title),
-			text(input.description) ?? text(input.body) ?? text(input.content),
-		);
-	if (/(?:save|create|update)_comment$/.test(tool))
-		return fieldTargets(
-			"this Linear comment",
-			"ticket",
-			enforcement,
-			undefined,
-			text(input.body) ?? text(input.content),
-		);
-	return [];
+function linearTargets(write: LinearWrite): readonly Target[] {
+	return fieldTargets(
+		`this Linear ${write.noun}`,
+		"ticket",
+		write.update ? "advise" : "deny",
+		write.noun === "issue"
+			? write.levels.map((fields) => text(fields.title))
+			: [],
+		write.texts.map(text),
+	);
 }
 
 function githubTargets(tool: string, input: Fields): readonly Target[] {
-	const title = text(input.title);
-	const body = text(input.body);
+	const title = [text(input.title)];
+	const body = [text(input.body)];
 	switch (tool) {
 		case "create_issue":
 			return fieldTargets("this GitHub issue", "ticket", "deny", title, body);
@@ -255,21 +248,12 @@ function githubTargets(tool: string, input: Fields): readonly Target[] {
 		case "update_issue":
 			return fieldTargets("this GitHub issue", "ticket", "advise", title, body);
 		case "add_issue_comment":
-			return fieldTargets(
-				"this issue comment",
-				"ticket",
-				"deny",
-				undefined,
-				body,
-			);
-		case "create_pull_request":
-		case "update_pull_request":
-			return fieldTargets("this PR body", "pr", "deny", title, body);
+			return fieldTargets("this issue comment", "ticket", "deny", [], body);
 		case "pull_request_review_write":
 		case "create_pull_request_review":
 		case "add_comment_to_pending_review":
 		case "add_reply_to_pull_request_comment":
-			return fieldTargets("this PR review", "pr", "deny", undefined, body);
+			return fieldTargets("this PR review", "pr", "deny", [], body);
 		default:
 			return [];
 	}
@@ -280,9 +264,17 @@ export function mcpTargets(
 	tool: string,
 	input: unknown,
 ): readonly Target[] {
-	const fields = isFields(input) ? input : {};
-	if (/linear/i.test(server) || /linear/i.test(tool))
-		return linearTargets(tool, fields);
+	const linear = linearWrite(server, tool, input);
+	if (linear) return linearTargets(linear);
+	const fields = fieldsOf(input);
+	if (prAction(server, tool) !== undefined)
+		return fieldTargets(
+			"this PR body",
+			"pr",
+			"deny",
+			[text(fields.title)],
+			[text(fields.body)],
+		);
 	if (/github/i.test(server)) return githubTargets(tool, fields);
 	return [];
 }

@@ -1,0 +1,246 @@
+{
+	"version": 1,
+	"change": "tracker-tool-names",
+	"base": "8b828aa8ac17cb13b7a5f5c35f3f814fb1f92699",
+	"scope": [
+		{
+			"path": "src/astack/mcp-tool.ts",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "src/astack/outbound.ts",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "src/astack/ste/targets.ts",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "src/astack/hook/handlers/ticket.ts",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "src/astack/gh.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
+			"path": "src/astack/hook/handlers/pr-body.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
+			"path": "tests/astack/pr-body.test.ts",
+			"obligation": "HR-host-pr"
+		},
+		{
+			"path": "tests/astack/mcp-text.test.ts",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "CONTEXT.md",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "docs/design.md",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "docs/reference/hook-retries.md",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": "marketplace/plugins/astack/README.md",
+			"obligation": "HR-tracker-write"
+		},
+		{
+			"path": ".astack/**",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "src/astack/mcp-tool.ts",
+			"symbol": "LinearWrite"
+		},
+		"terms": ["Tracker write", "Session guard", "Proof rung"],
+		"invariants": [
+			{
+				"name": "A model run starts only at R4",
+				"modelRef": "TlcOnlyAtR4"
+			},
+			{
+				"name": "The rung is the highest of the path rung, the law rung and both floors",
+				"modelRef": "FloorOnlyRaises"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md",
+				"decision": "D4"
+			},
+			{
+				"file": "docs/adr/0033-a-hook-reads-each-body-file-as-its-command-leaves-it.md",
+				"decision": "D5"
+			},
+			{
+				"file": "docs/adr/0015-change-proof-follows-risk.md",
+				"decision": "D1"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"HR-tracker-write",
+				"HR-host-pr",
+				"CP-manifest-held",
+				"SG-generated"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "pure"
+		},
+		"objects": [
+			{
+				"name": "McpInput",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "Fields"
+				}
+			},
+			{
+				"name": "LinearWrite",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "LinearWrite"
+				}
+			},
+			{
+				"name": "ToolName",
+				"link": {
+					"path": "src/astack/hook/events.ts",
+					"symbol": "EventOf"
+				}
+			},
+			{
+				"name": "PrAction",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "PrAction"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "linearWrite",
+				"from": "McpInput",
+				"to": "LinearWrite",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "linearWrite"
+				},
+				"effects": []
+			},
+			{
+				"name": "prAction",
+				"from": "ToolName",
+				"to": "PrAction",
+				"link": {
+					"path": "src/astack/mcp-tool.ts",
+					"symbol": "prAction"
+				},
+				"effects": []
+			}
+		],
+		"composites": [],
+		"equality": "Two writes are equal when their noun, update flag, field levels and texts are equal. The server and the tool name are fixed for one arrow, and an unmatched tool gives undefined.",
+		"laws": [],
+		"typedWitness": "src/astack/ste/targets.ts"
+	},
+	"abstraction": {
+		"hides": "The two name styles of the Linear tools, the nested input object and the forms of a description.",
+		"callersKnow": [
+			"A tool that is no tracker write gives undefined, and the hook then passes it.",
+			"The update flag selects advice, and its absence selects a deny.",
+			"The texts are raw, outer level first, and in field order, and each caller decides what a blank text means.",
+			"A PR action is create or update. Only the GitHub servers and the cocode server give one."
+		],
+		"deletionTest": "Without the shared reader, the STE target and the ticket handler each hold a name pattern. A rename of the tracker tools then turns both checks off.",
+		"alternatives": [
+			{
+				"name": "Add the camel case names to each pattern",
+				"rejectedBecause": "Two lists drift with each rename, and the last rename turned both off with no report."
+			},
+			{
+				"name": "Match the noun at any place in the name",
+				"rejectedBecause": "CreateIssueLabel, UpdateIssueView and DeleteComment then get a check on text that is no ticket text."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/change-proof/rung.ts",
+					"symbol": "deriveLadder"
+				},
+				"modelAction": "Derive"
+			}
+		],
+		"omitted": [
+			"The tool name rule has no state and no order. The linked controls examine it on the real handlers.",
+			"The model takes the glob match and the registry parse as true observations. The rl-rung control examines them."
+		]
+	},
+	"model": {
+		"module": "formal/ProofLadder.tla",
+		"config": "formal/ProofLadder.cfg",
+		"dependencies": [],
+		"bounds": [
+			"Two models, seven path kinds, a base registry that can be absent, and the floors R0, R1 and R4 on each side.",
+			"Four law kinds: none, a prop law on a read-only cap, another prop law and a tla law that selects the second model.",
+			"A diff of one or two path kinds, and each order of the derive, start, judge and admit steps."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"TlcOnlyAtR4",
+			"AdmitNeedsEachTriple",
+			"FailClosedStops",
+			"FloorOnlyRaises",
+			"OneTriplePerModel",
+			"ManifestFirst",
+			"RegistryRunsAll",
+			"DeletedRegistryStops",
+			"TlaLawSelects"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/ProofLadder.tla",
+		"action": "Derive",
+		"original": "/\\ \"failGap\" \\notin changed",
+		"replacement": "",
+		"defect": "A rung rule that drops the fail-closed guard gives a rung to a guard file that no model covers, so a guard change merges with no model run.",
+		"expect": {
+			"kind": "invariant",
+			"name": "FailClosedStops"
+		}
+	},
+	"limits": [
+		"The rung comes from the changed paths, so a TLC run occurs only when a path selects a model.",
+		"A Linear write whose name holds none of the five verbs gets no check. A joined verb counts only directly before the last word. Doctor cannot report such a tool.",
+		"The hooks do not read customerRequest.body or formFieldValues of an issue, or the description of a comment.",
+		"A later text field of several MB can pass the hook timeout. The Linear schema stops at 500,000 characters.",
+		"Shapes come from the schemas and from the keys of local transcripts. No recorded call used a nested input object.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}
