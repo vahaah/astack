@@ -22,11 +22,13 @@ import {
 	settledRepos,
 } from "../../session-repos.ts";
 import {
+	literalVariables,
 	SCRIPT_FLAG,
 	type ShellStep,
 	shellSteps,
 	stepWrites,
 	type Word,
+	withoutNoteBodies,
 } from "../../shell.ts";
 import { stateDir } from "../../state.ts";
 import {
@@ -1798,6 +1800,9 @@ function expandStatePaths(command: string, env: Env): string {
 
 const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/i;
 
+const SCRIPT_NAME =
+	/(^|[\n;&|(])([ \t]*bun run) (?:gates|session-repos)(?=$|[\s;&|)])/g;
+
 function namesRecordFolder(
 	command: string,
 	env: Env,
@@ -1805,7 +1810,9 @@ function namesRecordFolder(
 ): boolean {
 	const state = stateDir(env);
 	return (
-		RECORD_NAME.test(command) ||
+		RECORD_NAME.test(
+			withoutNoteBodies(command).replaceAll(SCRIPT_NAME, "$1$2"),
+		) ||
 		(state !== undefined &&
 			(command.includes(state) ||
 				command.includes(files.realPath(state) ?? state)))
@@ -1837,7 +1844,8 @@ function recordFolderReasons(
 	if (folders.length === 0) return [];
 	const expanded = expandStatePaths(command, env);
 	const names = namesRecordFolder(expanded, env, files);
-	return shellSteps(expanded, cwd).flatMap((step) => {
+	const literals = literalVariables(expanded);
+	return shellSteps(expanded, cwd, undefined, literals).flatMap((step) => {
 		const writes = stepWrites(step);
 		const words = [
 			...writes.redirects,

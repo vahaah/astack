@@ -480,7 +480,8 @@
 				"sg-gate-folder-home",
 				"sg-output-redirects",
 				"sg-step-writes",
-				"sg-gate-folder-unplaced"
+				"sg-gate-folder-unplaced",
+				"sg-gate-name"
 			]
 		},
 		{

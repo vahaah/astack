@@ -1397,6 +1397,31 @@ describe("the gate record folder", () => {
 	);
 
 	test.each([
+		["P=/tmp/notes.md; cat >> $P <<'EOF'\nGates: green.\nEOF"],
+		['P=/tmp/notes.md; echo "all gates green" >> $P'],
+		[`P="/tmp/notes"; echo gates; cp a.json "\${P}/a.json"`],
+		["P=/tmp/notes Q=/tmp/other; echo gates; cp $P $Q"],
+		["P=/tmp/notes; echo gates; echo $(cp a.json $P)"],
+		["P=/tmp/notes; cd $P && rm -rf gates"],
+		["cat > $Q <<'EOF'\nGates pass at the merged head.\nEOF"],
+		["tee \"$Q\" > /dev/null <<'EOF'\nAll gates pass.\nEOF"],
+		["cat > $Q <<'EOF'\ngates pass\nEOF\ncp a.json \"$D\""],
+		[
+			"cat > $Q <<'EOF'\ngates pass in function f()\nEOF\nastack check ste $Q --surface commit",
+		],
+		[
+			'echo "All gates pass"; for f in a b; do astack check ste /tmp/$f.md; done',
+		],
+		['echo gates; astack check-ste "$F"; astack skill-path "$S" gates.md'],
+		['cd "$dir" && bun run gates'],
+	])(
+		"[control:sg-gate-name] %s passes, because the name gates does not reach a write",
+		(command) => {
+			expect(run(shell(command, records))).toEqual({ kind: "allow" });
+		},
+	);
+
+	test.each([
 		['d=gates; cp x "$S/$d/y"'],
 		['for g in gates; do cp a "$S/$g/x"; done'],
 		["python3 - \"$S\" <<'EOF'\nopen('gates/x', 'w')\nEOF"],
@@ -1442,6 +1467,23 @@ describe("the gate record folder", () => {
 		["tee /tmp/l <<'EOF' | xargs touch\ngates/x\nEOF"],
 		["cat <<'EOF'\ngates\nEOF\ncp a $P"],
 		["cat > $P <<'EOF'\nSTATE\nEOF"],
+		["P=/tmp/s; cat > $P <<'EOF'\ngates/x\nEOF\npython3 $P \"$S\""],
+		["P=/tmp/a && true & echo gates; echo a > $P"],
+		["Q=/tmp/l; cat > $Q <<'EOF'\ngates/x\nEOF\nread P < /tmp/l; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nQ=/tmp/l; read P < $Q; echo a > $P"],
+		["cat > /tmp/l <<'EOF'\ngates/x\nEOF\nread P < /tmp/?; echo a > $P"],
+		[
+			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l - > /tmp/m <<'EOF'\nx\nEOF\nread P < /tmp/m; echo a > $P",
+		],
+		["P=/tmp/a; read -aP <<< gates/x; echo a > $P"],
+		['P=/tmp/a; echo gates $(eval "$x"; cp a.json $P)'],
+		["IFS=/; P=/tmp/gates/x; cp a.json $P"],
+		["AB=/tmp/a; export A\\B=gates/x; echo a > $AB"],
+		["AB=/tmp/a; export 'A''B=gates/x'; echo a > $AB"],
+		['PWD=/tmp/a; cd "$S"; echo gates; echo a > $PWD'],
+		["P=/tmp/a; echo gates; echo a > $P[1]"],
+		["P=/tmp/a; read $N; echo gates; echo a > $P"],
+		['P=/tmp/a; trap "$x" EXIT; echo gates; echo a > $P'],
 		['astack check ste a.md > "$S"/gates/x'],
 		['astack check proof "$S"/gates/x'],
 		['astack check pr-head "$S"/gates/x'],

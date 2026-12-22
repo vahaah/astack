@@ -96,6 +96,12 @@ A step with `-c`, `-e`, `--eval` or `--command` gets the deny when the command n
 
 > Amended 2026-12-22: A denial has one of two endings. A parse failure names the unreadable word or script part, says that astack did not run the command, and asks for a literal. Only a proven gate asks for the owner. A visible skip or force flag on a guarded git verb is a proven gate, also with an unreadable folder. A static path in a record folder is a proven gate too, and it wins over an unreadable word of the same step. A replay of 1762 past calls gave 1172 denials. An earlier count of those denials found 689 parse failures with the owner sentence, and no agent stopped after one. The verdicts do not change.
 
+> Amended 2026-12-22: The bare name match of a record folder skips two places. The first is the body of a quoted heredoc whose sole reader is a bare `cat` or a `tee` that writes to a file, with no pipe and no substitution. The body counts again when a later step can read that file, except a plain read that shows it. The second is the script name after `bun run`. Each other place still counts, such as an assignment, a loop list, a here-string, an unquoted heredoc, an argument, a comment and a `cd`. The state folder path still counts in each place.
+>
+> A variable with one literal absolute path gives its value to this check. Its one assignment is an unconditional top-level step before the use, and each other mention of the name is a plain `$NAME` or `${NAME}`. A function, `eval`, `source`, `trap`, `alias`, `IFS` or a program that sets a hidden variable name ends the rule for the whole command. The path then gets the same folder and symlink checks as a literal path. This answers the rejected tracker of shell variables: 1069 past calls got this denial, and none that was read by hand wrote a record.
+>
+> `astack check <name>`, `astack check-<name>` and `astack skill-path` have no write operands when the command writes no file. `check proof` and `check pr-head` stay writers, because one fills a cache and the other runs `git fetch`.
+
 ### D7. A `core.hooksPath` target must hold the active hooks
 
 A target passes when git uses it now.

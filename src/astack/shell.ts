@@ -16,12 +16,15 @@ export interface Redirect {
 	target: Word;
 }
 
+type TextSpan = { readonly start: number; readonly end: number };
+
 export interface SimpleCommand {
 	words: Word[];
 	stdin: string | undefined;
 	stdinDynamic?: boolean;
 	stdinFrom?: "heredoc" | "quoted heredoc" | "here-string";
 	stdinSources?: number;
+	stdinSpan?: TextSpan;
 	redirects: Redirect[];
 	substitutions?: string[];
 	piped?: boolean;
@@ -312,7 +315,26 @@ function stripTabs(body: string, strip: boolean): string {
 	return strip ? body.replace(/^\t+/gm, "") : body;
 }
 
-export function parseShell(src: string): SimpleCommand[] {
+export type LiteralVariables = ReadonlyMap<string, string>;
+
+const NO_LITERALS: LiteralVariables = new Map();
+const CHANGES_EXPANSION = /[[:]/;
+
+function literalValue(
+	src: string,
+	expansion: Expansion | undefined,
+	literals: LiteralVariables,
+): string | undefined {
+	return expansion === undefined ||
+		CHANGES_EXPANSION.test(src[expansion.end] ?? "")
+		? undefined
+		: literals.get(expansion.text.replace(/^\{(\w+)\}$/, "$1"));
+}
+
+export function parseShell(
+	src: string,
+	literals: LiteralVariables = NO_LITERALS,
+): SimpleCommand[] {
 	const commands: SimpleCommand[] = [];
 	let words: Word[] = [];
 	let word: Word | undefined;
@@ -513,16 +535,20 @@ export function parseShell(src: string): SimpleCommand[] {
 			i++;
 			for (const doc of pendingHeredocs) {
 				const lines: string[] = [];
+				const start = i;
+				let end = i;
 				while (i < src.length) {
 					const eol = src.indexOf("\n", i);
 					const line = src.slice(i, eol < 0 ? src.length : eol);
 					i = eol < 0 ? src.length : eol + 1;
 					if ((doc.strip ? line.replace(/^\t+/, "") : line) === doc.tag) break;
 					lines.push(line);
+					end = i;
 				}
 				const { command } = doc;
 				if (command === undefined) continue;
 				command.stdin = stripTabs(lines.join("\n"), doc.strip);
+				command.stdinSpan = { start, end };
 				command.stdinFrom = doc.quoted ? "quoted heredoc" : "heredoc";
 				if (!doc.quoted && EXPANDS_IN_HEREDOC.test(command.stdin))
 					command.stdinDynamic = true;
@@ -567,8 +593,13 @@ export function parseShell(src: string): SimpleCommand[] {
 					substitution();
 				} else if (d === "$" && dollarExpands(src[i + 1])) {
 					const expansion = expansionAt(src, i, true);
-					append(expansion?.text ?? "", true);
-					if (expansion === undefined || expansion.splits) splits();
+					const literal = literalValue(src, expansion, literals);
+					append(literal ?? expansion?.text ?? "", literal === undefined);
+					if (
+						literal === undefined &&
+						(expansion === undefined || expansion.splits)
+					)
+						splits();
 					i = expansion?.end ?? i + 1;
 				} else if (d === "`") {
 					backtickBody();
@@ -604,9 +635,12 @@ export function parseShell(src: string): SimpleCommand[] {
 		}
 		if (c === "$" && dollarExpands(src[i + 1])) {
 			const expansion = expansionAt(src, i, false);
-			append(expansion?.text ?? "", true);
-			splits();
-			if (expansion?.text.startsWith("{")) unquoted += expansion.text;
+			const literal = literalValue(src, expansion, literals);
+			append(literal ?? expansion?.text ?? "", literal === undefined);
+			if (literal === undefined) {
+				splits();
+				if (expansion?.text.startsWith("{")) unquoted += expansion.text;
+			}
 			i = expansion?.end ?? i + 1;
 			continue;
 		}
@@ -1238,6 +1272,7 @@ function bodyMark(
 
 type Inherited = {
 	readonly home: string | undefined;
+	readonly literals: LiteralVariables;
 	readonly env: readonly Word[];
 	readonly unsetsEnv: readonly EnvRemoval[];
 	readonly defines: boolean;
@@ -1267,7 +1302,7 @@ function scriptSteps(
 	const removed = [...inherited.unsetsEnv];
 	const steps: ShellStep[] = [];
 	const nested = depth < MAX_DEPTH;
-	for (const simple of parseShell(src)) {
+	for (const simple of parseShell(src, inherited.literals)) {
 		for (let n = simple.exits ?? 0; n > 0 && stack.length > 1; n--) stack.pop();
 		for (let n = simple.enters ?? 0; n > 0; n--)
 			stack.push(stack.at(-1) ?? start);
@@ -1336,6 +1371,7 @@ function scriptSteps(
 			steps.push(
 				...scriptSteps(body.text, folder, depth + 1, {
 					home,
+					literals: NO_LITERALS,
 					env,
 					unsetsEnv,
 					...state,
@@ -1357,9 +1393,11 @@ export function shellSteps(
 	command: string,
 	cwd: string,
 	home?: string,
+	literals: LiteralVariables = NO_LITERALS,
 ): ShellStep[] {
 	return scriptSteps(command, { dir: cwd, unread: undefined }, 0, {
 		home,
+		literals,
 		env: [],
 		unsetsEnv: [],
 		defines: DEFINES_COMMAND.test(command),
@@ -1561,7 +1599,41 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	["export", { kind: "check", allows: exportReadsOnly }],
 	["find", { kind: "check", allows: findReadsOnly }],
 	["file", { kind: "check", allows: fileReadsOnly }],
+	["astack", { kind: "check", allows: astackReadsOnly }],
 ]);
+
+const READS_ONLY_CHECKS = new Set([
+	"adr",
+	"ci-pins",
+	"comments",
+	"effects",
+	"hardening-profile",
+	"migrations",
+	"plan",
+	"pr",
+	"review-growth",
+	"spec-drift",
+	"stack-config",
+	"ste",
+	"ticket",
+	"types",
+]);
+
+function astackReadsOnly(args: readonly Word[]): boolean {
+	const [command, check] = args;
+	if (command === undefined || !isStatic(command)) return false;
+	if (command.value === "skill-path") return true;
+	if (command.value === "check")
+		return (
+			check !== undefined &&
+			isStatic(check) &&
+			READS_ONLY_CHECKS.has(check.value)
+		);
+	return (
+		command.value.startsWith("check-") &&
+		READS_ONLY_CHECKS.has(command.value.slice("check-".length))
+	);
+}
 
 export const SCRIPT_FLAG = /^(?:-[A-Za-z]*[ce]|--eval|--command)$/;
 const NO_OPERANDS: OperandWrites = { kind: "none" };
@@ -1641,6 +1713,265 @@ function teeTargets(args: readonly Word[]): ShellWrite[] {
 	return args
 		.filter((arg) => !arg.value.startsWith("-"))
 		.map((target) => ({ target, append }));
+}
+
+function escapedName(name: string): string {
+	return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function withoutSpans(text: string, spans: readonly TextSpan[]): string {
+	return spans.reduceRight(
+		(rest, span) => rest.slice(0, span.start) + rest.slice(span.end),
+		text,
+	);
+}
+
+type DataBody = {
+	readonly at: number;
+	readonly span: TextSpan;
+	readonly targets: readonly Word[];
+};
+
+function dataBodies(simples: readonly SimpleCommand[]): readonly DataBody[] {
+	return simples.flatMap((simple, at) => {
+		const [program, ...args] = simple.words;
+		if (
+			simple.stdinSpan === undefined ||
+			simple.stdinFrom !== "quoted heredoc" ||
+			simple.stdinSources !== 1 ||
+			simple.nested === true ||
+			simples[at + 1]?.piped === true ||
+			(simple.substitutions ?? []).length > 0 ||
+			!(
+				(isKeyword(program, "cat") && args.length === 0) ||
+				isKeyword(program, "tee")
+			)
+		)
+			return [];
+		const targets = [
+			...stdoutWrites(simple),
+			...(program?.value === "tee" ? teeTargets(args) : []),
+		].map((write) => write.target);
+		return targets.length === 0
+			? []
+			: [{ at, span: simple.stdinSpan, targets }];
+	});
+}
+
+function onlyShowsFiles(
+	simples: readonly SimpleCommand[],
+	at: number,
+): boolean {
+	const simple = simples[at];
+	return (
+		simple !== undefined &&
+		simple.nested !== true &&
+		simples[at + 1]?.piped !== true &&
+		(simple.substitutions ?? []).length === 0 &&
+		!opensOutput(simple) &&
+		writesNoOperand(plainForm(simple.words).words)
+	);
+}
+
+function lastName(text: string): string {
+	return text.replace(/[{}]/g, "").replace(/^.*\//, "");
+}
+
+function fileNames(
+	simples: readonly SimpleCommand[],
+	target: Word,
+): ReadonlySet<string> {
+	const names = new Set([lastName(target.value)]);
+	const pairs = simples
+		.flatMap((simple) => simple.words)
+		.filter((word) => ENV_ASSIGNMENT.test(word.value))
+		.map((word) => {
+			const eq = word.value.indexOf("=");
+			return [
+				word.value.slice(0, eq),
+				lastName(word.value.slice(eq + 1)),
+			] as const;
+		});
+	let known = 0;
+	while (known < names.size) {
+		known = names.size;
+		for (const [name, value] of pairs) {
+			if (names.has(name)) names.add(value);
+			if (names.has(value)) names.add(name);
+		}
+	}
+	return names;
+}
+
+function mentions(simple: SimpleCommand, names: ReadonlySet<string>): boolean {
+	if (names.has("")) return true;
+	const pattern = new RegExp(
+		`(?<![\\w-])(?:${[...names].map(escapedName).join("|")})(?![\\w-])`,
+	);
+	const words = [
+		...simple.words,
+		...simple.redirects.map((redirect) => redirect.target),
+	];
+	return (
+		words.some((word) => word.expands === true || pattern.test(word.value)) ||
+		(simple.substitutions ?? []).some((body) => pattern.test(body))
+	);
+}
+
+function definesNoCommand(text: string): boolean {
+	return !DEFINES_COMMAND.test(text);
+}
+
+export function withoutNoteBodies(command: string): string {
+	const simples = parseShell(command);
+	const bodies = dataBodies(simples);
+	if (
+		!definesNoCommand(
+			withoutSpans(
+				command,
+				bodies.map((body) => body.span),
+			),
+		)
+	)
+		return command;
+	const writers = new Set(bodies.map((body) => body.at));
+	const notes = bodies.filter((body) => {
+		const files = body.targets.map((target) => fileNames(simples, target));
+		return simples.every(
+			(simple, at) =>
+				writers.has(at) ||
+				onlyShowsFiles(simples, at) ||
+				!files.some((names) => mentions(simple, names)),
+		);
+	});
+	return withoutSpans(
+		command,
+		notes.map((note) => note.span),
+	);
+}
+
+const RUNS_IN_THIS_SHELL = new Set([".", "alias", "eval", "source", "trap"]);
+const SETS_VARIABLES = new Set([
+	"declare",
+	"export",
+	"float",
+	"getopts",
+	"integer",
+	"let",
+	"local",
+	"mapfile",
+	"print",
+	"read",
+	"readarray",
+	"readonly",
+	"typeset",
+	"unset",
+	"wait",
+]);
+const SHELL_SETS = new Set(["OLDPWD", "OPTARG", "PWD", "REPLY", "_"]);
+const ENV_NAME = /^[A-Za-z_]\w*(?=$|\+?=|\[)/;
+const LITERAL_PATH = /^\/[\w./@+-]+$/;
+
+function hidesVariableName(words: readonly Word[]): boolean {
+	const [program, ...args] = words;
+	if (program === undefined || program.dynamic) return false;
+	if (RUNS_IN_THIS_SHELL.has(program.value)) return true;
+	if (program.value === "printf")
+		return (
+			args[0]?.dynamic === true || args[0]?.value.startsWith("-v") === true
+		);
+	return (
+		SETS_VARIABLES.has(program.value) &&
+		args.some(
+			(arg) =>
+				!isStatic(arg) || !(ENV_NAME.test(arg.value) || arg.value === "-r"),
+		)
+	);
+}
+
+function assignedName(word: Word): string | undefined {
+	const name = ENV_NAME.exec(word.value)?.[0];
+	return word.dynamic && name === word.value ? undefined : name;
+}
+
+function assignsAlways(simples: readonly SimpleCommand[], at: number): boolean {
+	const simple = simples[at];
+	if (
+		simple === undefined ||
+		simple.words.length === 0 ||
+		!simple.words.every((word) => ENV_ASSIGNMENT.test(word.value)) ||
+		simple.nested === true ||
+		simple.piped === true ||
+		simple.andOr !== undefined ||
+		simple.redirects.length > 0 ||
+		(simple.substitutions ?? []).length > 0 ||
+		simples[at + 1]?.piped === true
+	)
+		return false;
+	let end = at;
+	while (
+		simples[end + 1]?.piped === true ||
+		simples[end + 1]?.andOr !== undefined
+	)
+		end++;
+	return simples.slice(at, end + 1).every((part) => part.background !== true);
+}
+
+function onlyReadAfterwards(text: string, name: string): boolean {
+	const [first, ...rest] = [
+		...text.matchAll(new RegExp(`(?<!\\w)${name}(?!\\w)`, "g")),
+	].map((match) => match.index);
+	return (
+		first !== undefined &&
+		text[first + name.length] === "=" &&
+		text[first - 1] !== "$" &&
+		rest.every(
+			(at) =>
+				text[at - 1] === "$" ||
+				(text.slice(at - 2, at) === "${" && text[at + name.length] === "}"),
+		)
+	);
+}
+
+function withSubstitutions(src: string): readonly SimpleCommand[] {
+	return parseShell(src).flatMap((simple) => [
+		simple,
+		...(simple.substitutions ?? []).flatMap(withSubstitutions),
+	]);
+}
+
+const FIELD_SEPARATOR = /\bIFS\b/;
+
+export function literalVariables(command: string): LiteralVariables {
+	const spans = dataBodies(parseShell(command)).map((body) => body.span);
+	const text = withoutSpans(command, spans);
+	const simples = parseShell(text);
+	const each = withSubstitutions(text);
+	if (
+		!definesNoCommand(text) ||
+		FIELD_SEPARATOR.test(text) ||
+		each.some((simple) => hidesVariableName(plainForm(simple.words).words))
+	)
+		return NO_LITERALS;
+	const named = each.flatMap((simple) => simple.words.map(assignedName));
+	const literals = new Map<string, string>();
+	simples.forEach((simple, at) => {
+		if (!assignsAlways(simples, at)) return;
+		for (const word of simple.words) {
+			const eq = word.value.indexOf("=");
+			const name = word.value.slice(0, eq);
+			const value = word.value.slice(eq + 1);
+			if (
+				isStatic(word) &&
+				LITERAL_PATH.test(value) &&
+				!SHELL_SETS.has(name) &&
+				named.filter((other) => other === name).length === 1 &&
+				onlyReadAfterwards(text, name)
+			)
+				literals.set(name, value);
+		}
+	});
+	return literals;
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {
@@ -1791,9 +2122,7 @@ function hits(step: ShellStep, target: Word, path: string): boolean {
 }
 
 function namesFile(step: ShellStep, name: string): boolean {
-	const pattern = new RegExp(
-		`(?<![\\w.-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`,
-	);
+	const pattern = new RegExp(`(?<![\\w.-])${escapedName(name)}(?![\\w-])`);
 	return [
 		...step.simple.words.map((word) => word.value),
 		...step.simple.redirects.map((redirect) => redirect.target.value),
