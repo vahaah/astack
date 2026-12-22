@@ -413,6 +413,7 @@ describe("the merge grant in a human prompt", () => {
 	test.each([
 		["a column of numbers", "merge these\n", "1000\n"],
 		["many filler lines", "", "ok\n"],
+		["many merge words after i", "i ", "merge "],
 		["many owner conditions in one line", "x ", "after i a "],
 	])(
 		"[control:sg-grant-time] %s parses in less than 1 s",

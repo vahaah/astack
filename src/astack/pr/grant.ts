@@ -341,6 +341,7 @@ function handsMergeToAgent(
 	{ tokens, question }: Clause,
 	mergeAt: number,
 ): boolean {
+	if (mergeAt > 4) return false;
 	const [owner, verb, ...agent] = tokens.slice(0, mergeAt);
 	const after = tokens.slice(mergeAt + 1);
 	const youToMerge = agent.join(" ") === "you to";
