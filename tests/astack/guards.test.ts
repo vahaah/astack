@@ -1405,7 +1405,7 @@ describe("the gate record folder", () => {
 		["P=/tmp/notes; cd $P && rm -rf gates"],
 		["cat > $Q <<'EOF'\nGates pass at the merged head.\nEOF"],
 		["tee \"$Q\" > /dev/null <<'EOF'\nAll gates pass.\nEOF"],
-		["cat > $Q <<'EOF'\ngates pass\nEOF\ncp a.json \"$D\""],
+		["cat > $Q <<'EOF'\ngates pass\nEOF\nP=/tmp/a; echo done; tail -3 $Q"],
 		[
 			"cat > $Q <<'EOF'\ngates pass in function f()\nEOF\nastack check ste $Q --surface commit",
 		],
@@ -1476,6 +1476,26 @@ describe("the gate record folder", () => {
 			"cat > /tmp/l <<'EOF'\ngates/x\nEOF\ncat /tmp/l - > /tmp/m <<'EOF'\nx\nEOF\nread P < /tmp/m; echo a > $P",
 		],
 		["P=/tmp/a; read -aP <<< gates/x; echo a > $P"],
+		["cat > $Q <<'EOF'\ngates pass\nEOF\ncp a.json \"$D\""],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\nP=$(cat /tmp/w/*); echo a > "$S/$P"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\nP=$(grep -rh gat /tmp/w); echo a > "$S/$P"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncd /tmp/w; P=$(rg --no-filename gat); echo a > "$S/$P"`,
+		],
+		[`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncd /tmp/w && python3 tool.py "$S"`],
+		[
+			`cat > /tmp/w/Makefile <<'EOF'\nall:\n\tcp a $(S)/gates/x\nEOF\nmake -C /tmp/w S="$S"`,
+		],
+		[
+			`cat > /tmp/w/n <<'EOF'\ngates/x\nEOF\ncat /tmp/w/* | while read p; do echo a > "$S/$p"; done`,
+		],
+		[
+			`tee /tmp/w/n <<'EOF'\ngates/x\nEOF\ncat /tmp/w/? | xargs -I{} cp a "$S/{}"`,
+		],
 		["MAPFILE=/tmp/a; mapfile <<< STATE/gates/x; echo a > $MAPFILE"],
 		["MAPFILE=/tmp/a; readarray -t <<< STATE/gates/x; echo a > $MAPFILE"],
 		["REPLY=/tmp/a; read <<< STATE/gates/x; echo a > $REPLY"],

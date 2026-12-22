@@ -1828,7 +1828,6 @@ function withoutSpans(text: string, spans: readonly TextSpan[]): string {
 type DataBody = {
 	readonly at: number;
 	readonly span: TextSpan;
-	readonly targets: readonly Word[];
 };
 
 function dataBodies(simples: readonly SimpleCommand[]): readonly DataBody[] {
@@ -1847,13 +1846,10 @@ function dataBodies(simples: readonly SimpleCommand[]): readonly DataBody[] {
 			)
 		)
 			return [];
-		const targets = [
-			...stdoutWrites(simple),
-			...(program?.value === "tee" ? teeTargets(args) : []),
-		].map((write) => write.target);
-		return targets.length === 0
-			? []
-			: [{ at, span: simple.stdinSpan, targets }];
+		const toFile =
+			stdoutWrites(simple).length > 0 ||
+			(program?.value === "tee" && teeTargets(args).length > 0);
+		return toFile ? [{ at, span: simple.stdinSpan }] : [];
 	});
 }
 
@@ -1872,51 +1868,6 @@ function onlyShowsFiles(
 	);
 }
 
-function lastName(text: string): string {
-	return text.replace(/[{}]/g, "").replace(/^.*\//, "");
-}
-
-function fileNames(
-	simples: readonly SimpleCommand[],
-	target: Word,
-): ReadonlySet<string> {
-	const names = new Set([lastName(target.value)]);
-	const pairs = simples
-		.flatMap((simple) => simple.words)
-		.filter((word) => ENV_ASSIGNMENT.test(word.value))
-		.map((word) => {
-			const eq = word.value.indexOf("=");
-			return [
-				word.value.slice(0, eq),
-				lastName(word.value.slice(eq + 1)),
-			] as const;
-		});
-	let known = 0;
-	while (known < names.size) {
-		known = names.size;
-		for (const [name, value] of pairs) {
-			if (names.has(name)) names.add(value);
-			if (names.has(value)) names.add(name);
-		}
-	}
-	return names;
-}
-
-function mentions(simple: SimpleCommand, names: ReadonlySet<string>): boolean {
-	if (names.has("")) return true;
-	const pattern = new RegExp(
-		`(?<![\\w-])(?:${[...names].map(escapedName).join("|")})(?![\\w-])`,
-	);
-	const words = [
-		...simple.words,
-		...simple.redirects.map((redirect) => redirect.target),
-	];
-	return (
-		words.some((word) => word.expands === true || pattern.test(word.value)) ||
-		(simple.substitutions ?? []).some((body) => pattern.test(body))
-	);
-}
-
 function definesNoCommand(text: string): boolean {
 	return !DEFINES_COMMAND.test(text);
 }
@@ -1924,29 +1875,13 @@ function definesNoCommand(text: string): boolean {
 export function withoutNoteBodies(command: string): string {
 	const simples = parseShell(command);
 	const bodies = dataBodies(simples);
-	if (
-		!definesNoCommand(
-			withoutSpans(
-				command,
-				bodies.map((body) => body.span),
-			),
-		)
-	)
-		return command;
+	const spans = bodies.map((body) => body.span);
+	const text = withoutSpans(command, spans);
 	const writers = new Set(bodies.map((body) => body.at));
-	const notes = bodies.filter((body) => {
-		const files = body.targets.map((target) => fileNames(simples, target));
-		return simples.every(
-			(simple, at) =>
-				writers.has(at) ||
-				onlyShowsFiles(simples, at) ||
-				!files.some((names) => mentions(simple, names)),
-		);
-	});
-	return withoutSpans(
-		command,
-		notes.map((note) => note.span),
-	);
+	return definesNoCommand(text) &&
+		simples.every((_, at) => writers.has(at) || onlyShowsFiles(simples, at))
+		? text
+		: command;
 }
 
 const RUNS_IN_THIS_SHELL = new Set([".", "alias", "eval", "source", "trap"]);
