@@ -204,6 +204,7 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["merge 12 13 3 checks passed", { kind: "prs", numbers: [12] }],
 	["merge 12 3 reviewers approved", { kind: "prs", numbers: [12] }],
 	["merge 12 2026", { kind: "prs", numbers: [12] }],
+	["merge #12 13", { kind: "prs", numbers: [12] }],
 	["merge #12 2026", { kind: "prs", numbers: [12] }],
 	["merge 2025 2026", { kind: "prs", numbers: [2025, 2026] }],
 	["merge #12 #13 is broken", { kind: "prs", numbers: [12] }],
@@ -228,6 +229,7 @@ const GRANTED: readonly (readonly [string, MergeGrant])[] = [
 	["ok, I want you to merge it now please", { kind: "any" }],
 	["I want you to merge #12 and #13", { kind: "prs", numbers: [12, 13] }],
 	["I allow you to merge. Fix the docs next.", { kind: "any" }],
+	["I allow you to merge. Let me know when done.", { kind: "any" }],
 ];
 
 describe("the merge grant in a human prompt", () => {
@@ -312,10 +314,12 @@ describe("the merge grant in a human prompt", () => {
 		"I want you to merge, after my review",
 		"I want you to merge; wait for my review",
 		"I want you to merge, but wait for me",
-		"I want you to merge, legal signs off first",
+		"I want you to merge, QA is busy",
 		"Once approved, I want you to merge",
 		"Once approved: I want you to merge",
-		"I want you to merge. Wait for my go.",
+		"I want you to merge till Friday",
+		"I want you to merge until I return",
+		"I want you to merge, wait",
 		"I want you to merge the two helper functions",
 		"I want you to merge these two files into one",
 		"I allow you to merge only docs PRs",
@@ -329,6 +333,53 @@ describe("the merge grant in a human prompt", () => {
 	])("[control:sg-negated-merge] %p grants nothing", (text) => {
 		expect(mergeGrantIn(text)).toEqual({ kind: "none" });
 	});
+
+	test.each([
+		"allow",
+		"approve",
+		"authorise",
+		"authorize",
+		"delegate",
+		"give",
+		"want",
+	])("the verb %p hands the merge over", (verb) => {
+		expect(mergeGrantIn(`I ${verb} you to merge #12`)).toEqual({
+			kind: "prs",
+			numbers: [12],
+		});
+	});
+
+	test.each([
+		"After my review.",
+		"If legal agrees.",
+		"Once QA is done.",
+		"When the freeze ends.",
+		"The owner gives approval later.",
+		"I need to approve it.",
+		"It must be approved.",
+		"Nothing before Friday.",
+		"Ask me first.",
+		"Hold for QA.",
+		"But only docs PRs.",
+		"Pending legal.",
+		"Unless CI is red.",
+		"Hands off until Friday.",
+		"Wait for my go.",
+	])("a handover, then %p, grants nothing", (hold) => {
+		expect(mergeGrantIn(`I want you to merge. ${hold}`)).toEqual({
+			kind: "none",
+		});
+	});
+
+	test.each(["after CI passes", "if green", "now", "once green", "please"])(
+		"a list with spaces can end at %p",
+		(end) => {
+			expect(mergeGrantIn(`merge 12 13 ${end}`)).toEqual({
+				kind: "prs",
+				numbers: [12, 13],
+			});
+		},
+	);
 
 	test.each([
 		["full send", { kind: "any" }],

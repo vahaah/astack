@@ -63,25 +63,17 @@ const HANDS_OVER = new Set([
 ]);
 
 const HOLDS_BACK = new Set([
-	"after",
 	"approval",
 	"approve",
 	"approved",
-	"ask",
 	"before",
 	"first",
 	"hold",
-	"if",
-	"let",
-	"my",
-	"once",
 	"only",
 	"pending",
-	"till",
 	"unless",
 	"until",
 	"wait",
-	"when",
 ]);
 
 const CONDITION_OPENERS = new Set(["after", "if", "once", "when"]);
@@ -149,19 +141,7 @@ function prNumber(token: string, next?: string): number | undefined {
 	return Number(token);
 }
 
-const LIST_ENDS = new Set([
-	"after",
-	"and",
-	"as",
-	"if",
-	"into",
-	"now",
-	"once",
-	"please",
-	"thanks",
-	"today",
-	"when",
-]);
+const LIST_ENDS = new Set([...CONDITION_OPENERS, "and", "now", "please"]);
 const YEAR = /^20\d\d$/;
 const PR_LABELS = new Set(["pr", "prs"]);
 
@@ -327,6 +307,7 @@ function handsMergeToAgent(
 				other === clause ||
 				addsNoCondition(other.tokens) ||
 				(other.sentence !== clause.sentence &&
+					!CONDITION_OPENERS.has(other.tokens[0] ?? "") &&
 					!other.tokens.some((word) => HOLDS_BACK.has(word))),
 		)
 	);
