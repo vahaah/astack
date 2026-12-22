@@ -40,6 +40,16 @@ function writtenText(value: unknown): string[] {
 		);
 }
 
+function verbIn(
+	words: readonly string[],
+	verbs: ReadonlySet<string>,
+): string | undefined {
+	return (
+		words.find((word) => verbs.has(word)) ??
+		[...verbs].find((verb) => words.at(-2)?.endsWith(verb))
+	);
+}
+
 export function linearWrite(
 	server: string,
 	tool: string,
@@ -47,12 +57,7 @@ export function linearWrite(
 ): LinearWrite | undefined {
 	if (!LINEAR.test(server) && !LINEAR.test(tool)) return undefined;
 	const words = toolWords(tool);
-	const verb =
-		words.find((word) => NEW_VERBS.has(word)) ??
-		words.find((word) => UPDATE_VERBS.has(word)) ??
-		[...NEW_VERBS, ...UPDATE_VERBS].find((name) =>
-			words.at(-2)?.endsWith(name),
-		);
+	const verb = verbIn(words, NEW_VERBS) ?? verbIn(words, UPDATE_VERBS);
 	const noun = words.at(-1);
 	if (noun !== "issue" && noun !== "comment") return undefined;
 	if (verb === undefined) return undefined;

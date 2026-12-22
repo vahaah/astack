@@ -147,6 +147,8 @@ describe("a Linear write tool", () => {
 		["agent_create_comment", "comment", "deny"],
 		["edit_or_create_issue", "issue", "deny"],
 		["recreate_issue", "issue", "deny"],
+		["update_or_recreate_issue", "issue", "deny"],
+		["bulk_edit_or_autocreate_issue", "issue", "deny"],
 		["linearcreate_issue", "issue", "deny"],
 		["autosave_comment", "comment", "deny"],
 		["update_or_create_issue", "issue", "deny"],
