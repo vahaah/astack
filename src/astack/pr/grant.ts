@@ -62,22 +62,9 @@ const HANDS_OVER = new Set([
 	"want",
 ]);
 
-const HOLDS_BACK = new Set([
-	"approval",
-	"approve",
-	"approved",
-	"before",
-	"first",
-	"hold",
-	"only",
-	"pending",
-	"unless",
-	"until",
-	"wait",
-]);
-
 const CONDITION_OPENERS = new Set(["after", "if", "once", "when"]);
-const GREEN_CI = /^(?:green|(?:ci|checks) (?:(?:is|are) )?(?:pass|green))$/;
+const GREEN_CI =
+	/^(?:green|(?:ci|checks) (?:(?:is|are) )?(?:pass(?:es)?|green))$/;
 
 const NOT_A_PR_MERGE = new Set([
 	"base",
@@ -141,7 +128,6 @@ function prNumber(token: string, next?: string): number | undefined {
 	return Number(token);
 }
 
-const LIST_ENDS = new Set([...CONDITION_OPENERS, "and", "now", "please"]);
 const YEAR = /^20\d\d$/;
 const PR_LABELS = new Set(["pr", "prs"]);
 
@@ -165,19 +151,18 @@ function extendsList(previous: string, token: string): boolean {
 }
 
 function spacedNumbers(tokens: readonly string[]): number[] | undefined {
-	const listed: string[] = [];
-	let index = 0;
-	while (index < tokens.length) {
-		const token = tokens[index] ?? "";
-		const next = tokens[index + 1] ?? "";
-		const joins = token === "and" && (PR_LABELS.has(next) || /\d/.test(next));
-		if (prNumber(token) !== undefined) listed.push(token);
-		else if (!PR_LABELS.has(token) && !joins) break;
-		index++;
-	}
-	const end = tokens[index];
+	const list = PR_LABELS.has(tokens[0] ?? "") ? tokens.slice(1) : tokens;
+	const found = list.findIndex(
+		(token, at) =>
+			prNumber(token) === undefined &&
+			!(token === "and" && prNumber(list[at + 1] ?? "") !== undefined),
+	);
+	const end = found < 0 ? list.length : found;
+	const listed = list.slice(0, end).filter((token) => token !== "and");
+	const rest = list.slice(end);
 	const wholeList =
-		(end === undefined || LIST_ENDS.has(end)) &&
+		addsNoCondition(rest) &&
+		!rest.some((token) => PR_LABELS.has(token) || /\d/.test(token)) &&
 		listed.every(
 			(token, at) => at === 0 || extendsList(listed[at - 1] ?? "", token),
 		);
@@ -186,23 +171,19 @@ function spacedNumbers(tokens: readonly string[]): number[] | undefined {
 		: undefined;
 }
 
-function prNumbers(tokens: readonly string[]): number[] {
+function prNumbers(tokens: readonly string[], plainOrder: boolean): number[] {
 	const joined = joinedNumbers(tokens);
-	return joined.length === 0 ? joined : (spacedNumbers(tokens) ?? joined);
+	return joined.length === 0 || !plainOrder
+		? joined
+		: (spacedNumbers(tokens) ?? joined);
 }
 
-const REFUSED_LIST = new Set([...PR_LABELS, "and", "merge", "nor", "or"]);
+const HELD_NUMBER = new Set([...NEGATIONS, "except", "hold", "skip", "wait"]);
 
 function refusedNumbers({ tokens }: Clause): number[] {
-	const refusal = tokens.findIndex((token) => NEGATIONS.has(token));
-	if (refusal < 0) return [];
-	const named = tokens.slice(refusal + 1);
-	const end = named.findIndex(
-		(token) => !REFUSED_LIST.has(token) && prNumber(token) === undefined,
-	);
-	return named
-		.slice(0, end < 0 ? named.length : end)
-		.flatMap((token) => prNumber(token) ?? []);
+	return tokens.some((token) => HELD_NUMBER.has(token))
+		? tokens.flatMap((token) => prNumber(token) ?? [])
+		: [];
 }
 
 function withoutRefused(
@@ -264,14 +245,14 @@ const FULL_STOP_COMMAND = /^[/$]?(?:astack[:-])?full-stop$/;
 const FULL_STOP_INVOKED = /^[/$](?:astack[:-])?full-stop$/;
 const MERGE_WORD = /^(?:squash-)?merg(?:e|es|ing)$/;
 
-function withholdsFullSend(clause: Clause, prompt: readonly Clause[]): boolean {
+function withholdsFullSend(clause: Clause, plainOrder: boolean): boolean {
 	const { tokens } = clause;
 	const stops = tokens.some(
 		(token, index) =>
 			FULL_STOP_COMMAND.test(token) ||
 			(token === "full" && tokens[index + 1] === "stop"),
 	);
-	const grantsNoMerge = clauseGrant(clause, prompt, false).kind === "none";
+	const grantsNoMerge = clauseGrant(clause, plainOrder, false).kind === "none";
 	const keepsTheMerge =
 		grantsNoMerge && tokens.some((token) => MERGE_WORD.test(token));
 	const refuses = grantsNoMerge && tokens.some((token) => NEGATIONS.has(token));
@@ -282,40 +263,30 @@ export interface Clause {
 	readonly tokens: readonly string[];
 	readonly question: boolean;
 	readonly opensPrompt: boolean;
-	readonly sentence: number;
 	readonly awaitsApproval: boolean;
 }
 
 function handsMergeToAgent(
-	clause: Clause,
+	{ tokens, question }: Clause,
 	mergeAt: number,
-	prompt: readonly Clause[],
 ): boolean {
-	const [owner, verb, ...agent] = clause.tokens.slice(0, mergeAt);
-	const after = clause.tokens.slice(mergeAt + 1);
+	const [owner, verb, ...agent] = tokens.slice(0, mergeAt);
+	const after = tokens.slice(mergeAt + 1);
 	const youToMerge = agent.join(" ") === "you to";
 	const mergeToYou =
 		agent.length === 0 && after[0] === "to" && after[1] === "you";
 	return (
-		!clause.question &&
+		!question &&
 		owner === "i" &&
 		HANDS_OVER.has(verb ?? "") &&
 		(youToMerge || mergeToYou) &&
-		addsNoCondition(mergeToYou ? after.slice(2) : after) &&
-		prompt.every(
-			(other) =>
-				other === clause ||
-				addsNoCondition(other.tokens) ||
-				(other.sentence !== clause.sentence &&
-					!CONDITION_OPENERS.has(other.tokens[0] ?? "") &&
-					!other.tokens.some((word) => HOLDS_BACK.has(word))),
-		)
+		addsNoCondition(mergeToYou ? after.slice(2) : after)
 	);
 }
 
 function clauseGrant(
 	clause: Clause,
-	prompt: readonly Clause[],
+	plainOrder: boolean,
 	fullSendAllowed: boolean,
 ): MergeGrant {
 	const { tokens, question, opensPrompt } = clause;
@@ -343,7 +314,7 @@ function clauseGrant(
 		const refused =
 			before.some((word) => OWNER_MERGES.has(word)) ||
 			before.slice(-3).some((word) => BLOCKERS.has(word));
-		if (refused && !handsMergeToAgent(clause, index, prompt)) continue;
+		if (refused && !(plainOrder && handsMergeToAgent(clause, index))) continue;
 		if (
 			tokens
 				.slice(index + 1)
@@ -352,7 +323,7 @@ function clauseGrant(
 			continue;
 		const after = tokens.slice(index + 1).filter((word) => !FILLER.has(word));
 		if (NOT_A_PR_MERGE.has(after[0] ?? "")) continue;
-		const numbers = prNumbers(after);
+		const numbers = prNumbers(after, plainOrder);
 		if (numbers.length > 0) return { kind: "prs", numbers };
 		if (
 			after.some(
@@ -381,7 +352,7 @@ export function clausesOf(prompt: string): readonly Clause[] {
 			"$1 and ",
 		)
 		.split(/(?<=[!?\n])|(?<=[.:])(?=\s|$)/)
-		.flatMap((sentence, position) => {
+		.flatMap((sentence) => {
 			const parts = sentence
 				.split(/[!?;,\n]+|[.:](?=\s|$)|\s+(?:but|then)\s+/)
 				.map(words);
@@ -389,7 +360,6 @@ export function clausesOf(prompt: string): readonly Clause[] {
 			return parts.map((tokens) => ({
 				tokens,
 				question: sentence.trimEnd().endsWith("?"),
-				sentence: position,
 				awaitsApproval: held,
 			}));
 		})
@@ -397,10 +367,19 @@ export function clausesOf(prompt: string): readonly Clause[] {
 		.map((clause, index) => ({ ...clause, opensPrompt: index === 0 }));
 }
 
+const PLAIN_TEXT = /^[\w\s#,.!:;/'?]*$/;
+
 export function mergeGrantIn(prompt: string): MergeGrant {
 	const clauses = clausesOf(prompt);
+	const conditioned = clauses.filter(({ tokens }) => !addsNoCondition(tokens));
+	const isPlainOrder = (clause: Clause) =>
+		PLAIN_TEXT.test(prose(prompt)) &&
+		conditioned.every((other) => other === clause);
+	const plainOrders = new Set(
+		conditioned.length > 1 ? [] : clauses.filter(isPlainOrder),
+	);
 	const fullSendAllowed = !clauses.some((clause) =>
-		withholdsFullSend(clause, clauses),
+		withholdsFullSend(clause, plainOrders.has(clause)),
 	);
 	if (
 		clauses.some(
@@ -420,7 +399,7 @@ export function mergeGrantIn(prompt: string): MergeGrant {
 	return clauses
 		.map((clause, at) =>
 			withoutRefused(
-				clauseGrant(clause, clauses, fullSendAllowed),
+				clauseGrant(clause, plainOrders.has(clause), fullSendAllowed),
 				at,
 				lastRefusal,
 			),
