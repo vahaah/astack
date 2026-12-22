@@ -1,7 +1,7 @@
 # Reflect
 
-Use this playbook for "reflect", or after a session with corrections.
-Also use it after a workaround, a retry or a blocked step.
+Use this playbook only when the user says "reflect".
+After a correction, a workaround or lost work, offer it in one line.
 Send each lesson that stays true to its home.
 Do the review yourself, in one pass.
 

@@ -497,8 +497,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/decision-trail.md`,
 	},
 	{
-		phrase:
-			'Use this playbook for "reflect", or after a session with corrections.',
+		phrase: 'Use this playbook only when the user says "reflect".',
 		home: `${MODE}/playbooks/reflect.md`,
 	},
 	{

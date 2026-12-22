@@ -16,7 +16,7 @@ import {
 	claudeCalls,
 	codexCalls,
 	codexHead,
-	denialClass,
+	denialClasses,
 	type ToolCall,
 } from "../scripts/lib/reflect-scan.ts";
 
@@ -31,9 +31,11 @@ const WINDOW = {
 };
 const SECRET = "planted-secret-value";
 const PLACE = "/planted/client-folder";
-const DENIAL = `PreToolUse:Bash hook error: [x]: Nothing in this command ran.
-astack blocked a destructive command:
+const DENIED = `astack blocked a destructive command:
 - astack cannot read where cp ${SECRET} ${PLACE} writes.`;
+const DENIAL = `PreToolUse:Bash hook error: [sh -c 'x']: Nothing in this command ran. It had 60 steps. ${"echo, ".repeat(200)}
+${DENIED}`;
+const CODEX_DENIAL = `Script failed\nWall time 0.1 seconds\nOutput:\n\nScript error:\nCommand blocked by PreToolUse hook: ${DENIED}`;
 
 const jsonl = (rows: readonly object[]) =>
 	`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`;
@@ -72,10 +74,7 @@ describe("[control:reflect-parse] the session readers", () => {
 			use("b"),
 			result("b", [{ type: "text", text: DENIAL }]),
 			use("c"),
-			result(
-				"c",
-				`exit 1: a test printed: ${DENIAL}`.replace("hook error", "x"),
-			),
+			result("c", `Exit code 1\n${DENIAL}`),
 			use("d", "s1", "2026-11-01T00:00:00Z"),
 			{
 				type: "api-request-blob",
@@ -85,9 +84,9 @@ describe("[control:reflect-parse] the session readers", () => {
 		]);
 		const { calls, unknown } = claudeCalls(text, WINDOW);
 		expect(calls.map(({ id, denied }) => [id, denied])).toEqual([
-			["a", "write-unreadable"],
-			["b", "write-unreadable"],
-			["c", undefined],
+			["a", ["write-unreadable"]],
+			["b", ["write-unreadable"]],
+			["c", []],
 		]);
 		expect(unknown).toBe(0);
 	});
@@ -99,15 +98,25 @@ describe("[control:reflect-parse] the session readers", () => {
 			codex("response_item", {
 				type: "function_call_output",
 				call_id: "a",
-				output: DENIAL,
+				output: CODEX_DENIAL,
 			}),
 			codex("response_item", { type: "custom_tool_call", call_id: "b" }),
+			codex("response_item", {
+				type: "custom_tool_call_output",
+				call_id: "b",
+				output: `Process exited with code 0\nOutput:\n${DENIED}`,
+			}),
 		]);
 		expect(codexHead(text)).toEqual({ session: "x1", folder: PLACE });
 		expect(codexCalls(text, WINDOW)).toEqual({
 			calls: [
-				{ client: "codex", session: "x1", id: "a", denied: "write-unreadable" },
-				{ client: "codex", session: "x1", id: "b", denied: undefined },
+				{
+					client: "codex",
+					session: "x1",
+					id: "a",
+					denied: ["write-unreadable"],
+				},
+				{ client: "codex", session: "x1", id: "b", denied: [] },
 			],
 			unknown: 0,
 		});
@@ -123,10 +132,46 @@ describe("[control:reflect-parse] the session readers", () => {
 		expect(claudeCalls(text, WINDOW)).toEqual({ calls: [], unknown: 4 });
 	});
 
-	test("each denial heading of astack has a class", () => {
-		expect(denialClass("astack STE blocked this commit")).toBe("ste-text");
-		expect(denialClass("astack blocked something new")).toBe("other");
-		expect(denialClass("a plain error")).toBeUndefined();
+	test.each([
+		[
+			"astack STE blocked this commit message: 1 finding\nL1 no force-push",
+			["ste-text"],
+		],
+		["astack blocked gh pr merge:\n- CI still runs on head", ["merge-ci"]],
+		["astack blocked gh pr merge:\n- a new reason", ["merge-other"]],
+		[
+			"astack blocked gh pr merge:\n- astack records no merge grant from prompts",
+			["merge-no-grant"],
+		],
+		[
+			"astack blocked a destructive command:\n- git clean -fd deletes the untracked files in x",
+			["work-loss"],
+		],
+		[
+			"astack blocked a destructive command:\n- astack cannot read git $x, because",
+			["git-unreadable"],
+		],
+		[
+			"astack blocked this write. It adds code that hides type errors from the compiler.\n- run('--no-verify')",
+			["type-escape"],
+		],
+		["astack blocked this write: it adds 1 comment.", ["code-comment"]],
+		[
+			"astack blocked gh issue create, because it cannot read the outbound deny list",
+			["other"],
+		],
+		[
+			"astack blocked this call, because its merge-guard check failed with",
+			["guard-error"],
+		],
+		[
+			"astack STE blocked this PR body: 4 findings\n- x\nastack blocked gh pr create: the body is missing Why",
+			["ste-text", "body-headings"],
+		],
+		["astack blocked something new", ["other"]],
+		["a plain error", []],
+	] as const)("%p has the classes %p", (text, classes) => {
+		expect(denialClasses(text)).toEqual([...classes]);
 	});
 });
 
@@ -134,13 +179,14 @@ describe("classTable", () => {
 	const call = (
 		id: string,
 		session: string,
-		denied?: ToolCall["denied"],
+		...denied: ToolCall["denied"]
 	): ToolCall => ({ client: "claude", session, id, denied });
 
 	test("counts sessions first, and a copied record only once", () => {
 		const rows = classTable([
-			call("1", "s1", "work-loss"),
-			call("1", "s1", "work-loss"),
+			call("1", "s1"),
+			call("1", "s1", "work-loss", "ste-text"),
+			call("1", "s1"),
 			call("2", "s1", "work-loss"),
 			call("3", "s1", "work-loss"),
 			call("4", "s2", "merge-ci"),
@@ -194,7 +240,7 @@ describe("[control:reflect-no-text] the scan command", () => {
 				codex("response_item", {
 					type: "function_call_output",
 					call_id: id,
-					output: DENIAL,
+					output: CODEX_DENIAL,
 				}),
 			]);
 		put(".codex/sessions/2026/r1.jsonl", rollout("x1", ROOT));
@@ -410,6 +456,20 @@ INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creat
 			expect(scan.stdout).not.toContain("twin");
 			expect(scan.stdout).not.toContain("other");
 		}
+	});
+
+	test("a client with files and no call gives a warning", () => {
+		const { run, put } = machine("format");
+		put(
+			".codex/sessions/2026/r1.jsonl",
+			jsonl([
+				codex("session_meta", { id: "x1", cwd: ROOT }),
+				codex("response_item", { type: "tool_invocation", call_id: "x1" }),
+			]),
+		);
+		const scan = run([]);
+		expect(scan.status).toBe(0);
+		expect(scan.stderr).toContain("1 session files of codex hold no call");
 	});
 
 	test("no readable call is an error, not an empty table", () => {

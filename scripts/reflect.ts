@@ -29,6 +29,7 @@ import {
 	holdsEvent,
 	isId,
 	type Parsed,
+	uniqueCalls,
 	type Window,
 } from "./lib/reflect-scan.ts";
 
@@ -223,7 +224,8 @@ function scan(home: string, { all, json, window }: Options): number {
 		.flatMap(({ files }) => files)
 		.flatMap((file) => {
 			try {
-				return parsed(file, folders, window) ?? [];
+				const read = parsed(file, folders, window);
+				return read ? [{ ...read, client: file.client }] : [];
 			} catch {
 				failed++;
 				return [];
@@ -236,7 +238,19 @@ function scan(home: string, { all, json, window }: Options): number {
 		);
 		return 1;
 	}
-	const table = classTable(calls);
+	const unique = uniqueCalls(calls);
+	const byClient = (["claude", "codex"] as const).map((client) => ({
+		client,
+		files: results.filter((result) => result.client === client).length,
+		calls: unique.filter((call) => call.client === client).length,
+	}));
+	for (const { client, files } of byClient.filter(
+		(part) => part.files > 0 && part.calls === 0,
+	))
+		console.error(
+			`reflect: ${files} session files of ${client} hold no call. Its session format can be new.`,
+		);
+	const table = classTable(unique);
 	const summary = {
 		scope: all ? "all" : "workspace",
 		since: new Date(window.since).toISOString(),
@@ -245,7 +259,13 @@ function scan(home: string, { all, json, window }: Options): number {
 		failed,
 		unknownRecords: results.reduce((sum, { unknown }) => sum + unknown, 0),
 		sessions: new Set(calls.map(({ session }) => session)).size,
-		calls: new Set(calls.map(({ client, id }) => `${client} ${id}`)).size,
+		calls: unique.length,
+		...Object.fromEntries(
+			byClient.map(({ client, files, calls }) => [
+				client,
+				`${calls} calls in ${files} files`,
+			]),
+		),
 	};
 	if (json) {
 		console.log(JSON.stringify({ ...summary, classes: table }, null, 2));

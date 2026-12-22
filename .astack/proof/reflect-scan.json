@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"change": "reflect-scan",
-	"base": "6249368da7e51ff4959faa928e02d8b479ad581f",
+	"base": "d970b237d1fde4953906038e271b5842ee8dd1e9",
 	"scope": [
 		{
 			"path": "scripts/reflect.ts",

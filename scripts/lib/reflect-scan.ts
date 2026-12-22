@@ -1,44 +1,87 @@
 export type Client = "claude" | "codex";
 
-const CLASSES = [
+type Rule<Id extends string> = readonly [Id, RegExp];
+
+const MERGE_CLASSES = [
 	["merge-unreadable", /cannot read this merge command/],
 	["merge-endpoint", /cannot read the endpoint/],
 	["merge-glob", /cannot read this gh command/],
 	["merge-stdin", /cannot read the script that this shell/],
-	["merge-mcp", /merge through an MCP tool/],
+	["merge-mcp", /merge through an MCP tool|the merge tool call/],
 	[
 		"merge-no-grant",
-		/no verified owner grant|did not say to merge|merge grant in this turn/,
+		/no verified owner grant|did not say to merge|merge grant in this turn|records no merge grant/,
 	],
 	["merge-ci", /CI still runs|CI failed on|CI state that|shows no CI check/],
 	["merge-threads", /review threads? (?:is|are) open/],
 	["merge-chain", /Run gh pr merge as its own Bash call/],
+	["merge-other", /^/],
+] as const satisfies readonly Rule<string>[];
+
+const DESTRUCTIVE_CLASSES = [
 	["write-unreadable", /cannot read where [^\n]* writes/],
-	["work-loss", /discards (?:the )?uncommitted/],
-	["hook-skip", /skips? the git hooks|--no-verify/],
+	["git-unreadable", /astack cannot read /],
+	[
+		"work-loss",
+		/discards (?:the )?uncommitted|deletes (?:the )?untracked|untracked files/,
+	],
+	["hook-skip", /git hooks|--no-verify/],
 	["force-push", /force-push/],
-	["ste-text", /astack STE blocked/],
-	["code-comment", /astack blocked [^\n]*: it adds /],
-	["type-escape", /hides type errors/],
+	["destructive-other", /^/],
+] as const satisfies readonly Rule<string>[];
+
+const HEADING_CLASSES = [
+	["ste-text", /^astack STE blocked/],
+	["guard-error", /its [\w-]+ check failed with|guard failed with/],
+	["type-escape", /It adds code that hides type errors/],
+	["code-comment", /: it adds /],
 	["body-headings", /the body is missing/],
-	["deny-list-name", /outbound deny list/],
-	["guard-error", /its [\w-]+ check failed with/],
-	["merge-other", /astack blocked gh pr merge/],
-	["destructive-other", /astack blocked a destructive command/],
-	["other", /astack (?:STE )?blocked/],
-] as const;
+	["deny-list-name", /holds a name of the outbound deny list/],
+	["plan-edit", /plan edit/],
+	["pr-text", /gh pr |pull_request|PR body/],
+	["other", /^/],
+] as const satisfies readonly Rule<string>[];
 
-export type ClassId = (typeof CLASSES)[number][0];
+export type ClassId =
+	| (typeof MERGE_CLASSES)[number][0]
+	| (typeof DESTRUCTIVE_CLASSES)[number][0]
+	| (typeof HEADING_CLASSES)[number][0];
 
-export function denialClass(text: string): ClassId | undefined {
-	return CLASSES.find(([, pattern]) => pattern.test(text))?.[0];
+const CLASS_IDS: readonly ClassId[] = [
+	...MERGE_CLASSES,
+	...DESTRUCTIVE_CLASSES,
+	...HEADING_CLASSES,
+].map(([id]) => id);
+
+function firstRule<Id extends string>(
+	rules: readonly Rule<Id>[],
+	text: string,
+): readonly Id[] {
+	const found = rules.find(([, pattern]) => pattern.test(text));
+	return found ? [found[0]] : [];
+}
+
+function partClasses(part: string): readonly ClassId[] {
+	const heading = part.split("\n", 1)[0] ?? "";
+	if (heading.startsWith("astack blocked gh pr merge:"))
+		return firstRule(MERGE_CLASSES, part);
+	if (heading.startsWith("astack blocked a destructive command:"))
+		return firstRule(DESTRUCTIVE_CLASSES, part);
+	return firstRule(HEADING_CLASSES, heading);
+}
+
+export function denialClasses(text: string): readonly ClassId[] {
+	const parts = text
+		.split(/^(?=astack (?:STE )?blocked )/m)
+		.filter((part) => /^astack (?:STE )?blocked /.test(part));
+	return [...new Set(parts.flatMap(partClasses))];
 }
 
 export type ToolCall = {
 	readonly client: Client;
 	readonly session: string;
 	readonly id: string;
-	readonly denied: ClassId | undefined;
+	readonly denied: readonly ClassId[];
 };
 
 export type Parsed = {
@@ -101,19 +144,20 @@ function records(
 	return unknown;
 }
 
-const HOOK_ERROR = /hook error/;
+const CLAUDE_DENIAL = /^PreToolUse:\S+ hook error: \[[\s\S]*?\]: /;
+const CODEX_DENIAL =
+	/^(?:Script failed\n[\s\S]{0,80}?Script error:\n)?(?:Command|Tool call) blocked by PreToolUse hook: /;
+
+function denialAfter(prefix: RegExp, text: string): readonly ClassId[] {
+	const found = prefix.exec(text);
+	return found ? denialClasses(text.slice(found[0].length)) : [];
+}
+
 const REQUEST_COPY = "api-request-blob";
 const COUNTED_BY_DOCTOR: ReadonlySet<ClassId> = new Set([
 	"ste-text",
 	"code-comment",
 ]);
-const DENIAL_HEAD = 400;
-
-function denialIn(text: string): ClassId | undefined {
-	const at = text.search(/astack (?:STE )?blocked/);
-	return at >= 0 && at < DENIAL_HEAD ? denialClass(text) : undefined;
-}
-
 export function isId(value: string): boolean {
 	return SAFE_ID.test(value);
 }
@@ -151,7 +195,7 @@ export function holdsEvent(
 
 export function claudeCalls(text: string, window: Window): Parsed {
 	const calls = new Map<string, ToolCall>();
-	const denied = new Map<string, ClassId>();
+	const denied = new Map<string, readonly ClassId[]>();
 	const unknown = records(
 		text,
 		/"type":"tool_use"|"is_error":true/,
@@ -170,14 +214,10 @@ export function claudeCalls(text: string, window: Window): Parsed {
 						client: "claude",
 						session,
 						id: call,
-						denied: undefined,
+						denied: [],
 					});
 				else if (type === "tool_result" && is_error === true) {
-					const body = textOf(content);
-					const kind = HOOK_ERROR.test(body.slice(0, 200))
-						? denialIn(body)
-						: undefined;
-					if (kind !== undefined) denied.set(call, kind);
+					denied.set(call, denialAfter(CLAUDE_DENIAL, textOf(content)));
 				}
 			}
 			return true;
@@ -186,7 +226,7 @@ export function claudeCalls(text: string, window: Window): Parsed {
 	return {
 		calls: [...calls.values()].map((call) => ({
 			...call,
-			denied: denied.get(call.id),
+			denied: denied.get(call.id) ?? [],
 		})),
 		unknown,
 	};
@@ -225,7 +265,7 @@ export function codexHead(text: string): CodexHead {
 
 export function codexCalls(text: string, window: Window): Parsed {
 	const calls = new Map<string, ToolCall>();
-	const denied = new Map<string, ClassId>();
+	const denied = new Map<string, readonly ClassId[]>();
 	let session: string | undefined;
 	const unknown = records(
 		text,
@@ -243,10 +283,9 @@ export function codexCalls(text: string, window: Window): Parsed {
 			const id = safeId(payload.call_id);
 			if (id === undefined || session === undefined) return false;
 			if (CODEX_CALL.has(kind))
-				calls.set(id, { client: "codex", session, id, denied: undefined });
+				calls.set(id, { client: "codex", session, id, denied: [] });
 			else {
-				const found = denialIn(textOf(payload.output));
-				if (found !== undefined) denied.set(id, found);
+				denied.set(id, denialAfter(CODEX_DENIAL, textOf(payload.output)));
 			}
 			return true;
 		},
@@ -254,7 +293,7 @@ export function codexCalls(text: string, window: Window): Parsed {
 	return {
 		calls: [...calls.values()].map((call) => ({
 			...call,
-			denied: denied.get(call.id),
+			denied: denied.get(call.id) ?? [],
 		})),
 		unknown,
 	};
@@ -271,17 +310,26 @@ export type ClassRow = {
 
 const EXAMPLES = 3;
 
+export function uniqueCalls(calls: readonly ToolCall[]): readonly ToolCall[] {
+	const byId = new Map<string, ToolCall>();
+	for (const call of calls) {
+		const key = `${call.client} ${call.id}`;
+		const held = byId.get(key);
+		if (held === undefined || held.denied.length === 0)
+			byId.set(key, { ...(held ?? call), denied: call.denied });
+	}
+	return [...byId.values()];
+}
+
 export function classTable(calls: readonly ToolCall[]): readonly ClassRow[] {
-	const unique = [
-		...new Map(calls.map((call) => [`${call.client} ${call.id}`, call])),
-	].map(([, call]) => call);
+	const unique = uniqueCalls(calls);
 	const sessions = (rows: readonly ToolCall[]) =>
 		new Set(rows.map(({ session }) => session));
 	const rows = (["claude", "codex"] as const).flatMap((client) => {
 		const own = unique.filter((call) => call.client === client);
 		const total = sessions(own).size;
-		return CLASSES.flatMap(([id]): ClassRow[] => {
-			const hits = own.filter(({ denied }) => denied === id);
+		return CLASS_IDS.flatMap((id): ClassRow[] => {
+			const hits = own.filter(({ denied }) => denied.includes(id));
 			if (hits.length === 0 || COUNTED_BY_DOCTOR.has(id)) return [];
 			const seen = sessions(hits);
 			const examples = [...seen]
