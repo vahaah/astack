@@ -12,6 +12,7 @@ export function decode(
 		case "claude-code":
 			return decodeClaudeCode(event, raw, deps);
 		case "cursor":
+		case "antigravity":
 			return undefined;
 	}
 }

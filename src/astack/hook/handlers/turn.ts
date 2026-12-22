@@ -14,7 +14,7 @@ import { ALLOW, defineHandler, note } from "../events.ts";
 
 export const handler = defineHandler({
 	id: "turn",
-	on: ["prompt", "reply"],
+	on: ["prompt", "reply", "session-start"],
 	run: (event, context) => {
 		const unattended = unattendedReason(context.env);
 		if (event.kind === "prompt" && event.human && unattended !== undefined)
@@ -23,6 +23,10 @@ export const handler = defineHandler({
 			);
 		const root = stateDir(context.env);
 		if (!root) return ALLOW;
+		if (event.kind === "session-start") {
+			pruneSessions(root, Date.now());
+			return ALLOW;
+		}
 		const dir = sessionDir(root, event.session);
 		if (!dir) return ALLOW;
 		switch (event.kind) {

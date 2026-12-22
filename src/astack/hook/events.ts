@@ -4,7 +4,7 @@ import type { HookGroup, HookPolicy } from "../hook-profile.ts";
 import type { Ports } from "../ports.ts";
 import type { Env } from "../process.ts";
 
-export const TOOLS = ["claude-code", "cursor"] as const;
+export const TOOLS = ["claude-code", "cursor", "antigravity"] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const HOOK_EVENTS = [

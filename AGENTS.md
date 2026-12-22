@@ -64,6 +64,7 @@ No tracked file names a client, a client project, or a customer. No tracked file
 | `.claude-plugin/`, `claude-code/` | Claude Code, Codex, Grok Build | the marketplace `astack` with a copy of the `astack` plugin, plus `agents/openai.yaml` beside each skill that only the user may start |
 | `rules/` | Claude Code, Grok Build | the rule card, coding and comment rules, and scoped language packs, which the owner links into `~/.claude/rules` |
 | `.cursor-plugin/`, `cursor/astack/` | Cursor | one plugin with each kept skill and agent as `astack-<name>`, `rules/*.mdc` and Cursor hooks |
+| `antigravity/astack/` | Antigravity | one plugin with the skills of `agentskills/`, the CLI and `hooks.json` |
 | `codex/` | Codex | install steps, `AGENTS.fragment.md`, the hash of `hooks.json` and `hooks.trust.json` with the hash of each hook |
 | `grok-bot/` | Grok Bot | flat skills, `astack-rules` and `astack-sync`, and no hooks |
 | `agentskills/` | other Agent Skills clients | skills with only `name`, `description`, `license` and `metadata`, and `AGENTS.fragment.md` |

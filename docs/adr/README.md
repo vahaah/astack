@@ -42,3 +42,4 @@
 | [0039](0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) | A merge grant for named PRs lasts through notifications | Accepted |
 | [0040](0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md) | A reflect scan of all projects needs the exact owner words, and prints no text | Accepted |
 | [0041](0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md) | Each proof run prints every stop that it can find, and proof init writes an unfinished skeleton | Accepted |
+| [0042](0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) | The Antigravity hooks deny each call that astack cannot read, and each merge | Accepted |

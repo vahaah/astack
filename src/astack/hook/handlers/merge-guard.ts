@@ -362,11 +362,15 @@ function slugOf(url: string): string | undefined {
 		: undefined;
 }
 
+const NO_AUTHOR =
+	"Antigravity does not show astack who wrote a message, so astack cannot verify a merge grant or a full stop here. Ask the owner to merge, or merge in Claude Code or Codex.";
+
 function examinedMerge(
 	{ call, chained, setsEnv, target, head }: ExaminedMerge,
 	context: Context,
 	reads: GuardReads,
 ): Verdict {
+	if (context.tool === "antigravity") return deny(mergeDenial([NO_AUTHOR]));
 	const store = grantStore(context.env, context.session);
 	const coCode = coCodeSession(context.env);
 	const ownerInput = coCode

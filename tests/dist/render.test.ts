@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { sha256 } from "../../scripts/dist/build.ts";
 import {
 	checkAgentSkills,
+	checkAntigravity,
 	checkCursorHooks,
 	checkCursorManifests,
 	checkFlatSkills,
@@ -321,6 +322,26 @@ describe("the dist build", () => {
 				...extra,
 			].sort(),
 		);
+	});
+
+	test("the Antigravity plugin holds the portable skills, the CLI and a hook for each event", () => {
+		const out = rendered();
+		const root = "antigravity/astack";
+		const names = (folder: string) =>
+			[...out.tree.keys()]
+				.filter((key) => key.startsWith(`${folder}/skills/`))
+				.map((key) => key.slice(folder.length));
+		expect(names(root)).toEqual(names("agentskills"));
+		expect(checkAntigravity(out.tree, out.build).errors).toEqual([]);
+		expect(checkAgentSkills(out.tree, root).errors).toEqual([]);
+		const broken = new Map(out.tree);
+		broken.delete(`${root}/bin/astack`);
+		broken.delete(`${root}/hooks.json`);
+		expect(checkAntigravity(broken, out.build).errors).toEqual([
+			`${root}/hooks.json must run the astack hook of each event`,
+			`${root}/bin/astack is missing`,
+			`${root}/bin/astack is not executable`,
+		]);
 	});
 
 	test("the Cursor plugin has flat names, the astack licence and valid manifests", () => {

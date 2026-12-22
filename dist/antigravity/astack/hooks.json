@@ -1,0 +1,30 @@
+{
+	"astack": {
+		"SessionStart": [
+			{
+				"type": "command",
+				"command": "./bin/astack hook antigravity SessionStart",
+				"timeout": 10
+			}
+		],
+		"PreToolUse": [
+			{
+				"matcher": "run_command|manage_task|write_file|edit_file|call_mcp_tool|mcp_.*",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "./bin/astack hook antigravity PreToolUse",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"type": "command",
+				"command": "./bin/astack hook antigravity Stop",
+				"timeout": 10
+			}
+		]
+	}
+}

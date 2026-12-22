@@ -152,6 +152,15 @@ export function isCursorPlugin(root: string | undefined): root is string {
 	);
 }
 
+function isAntigravityPlugin(root: string | undefined): root is string {
+	return (
+		root !== undefined &&
+		["plugin.json", "hooks.json"].every((file) =>
+			existsSync(join(resolve(root), file)),
+		)
+	);
+}
+
 function cursorPluginRoots(cursorHome: string, plugin: string): string[] {
 	const plugins = join(cursorHome, "plugins");
 	return [
@@ -206,6 +215,10 @@ export function resolveSkillPath(
 			if (found) return found;
 		}
 		return undefined;
+	}
+	if (isAntigravityPlugin(env.pluginRoot)) {
+		const [dir] = flatSkillDirs(ref, env.pluginRoot, undefined);
+		return dir === undefined ? undefined : skillFileIn(dir, file);
 	}
 	for (const root of pluginCandidates(ref.plugin, env)) {
 		const found = skillFileIn(join(root, "skills", ref.skill), file);

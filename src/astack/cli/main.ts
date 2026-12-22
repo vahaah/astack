@@ -22,6 +22,7 @@ export function usage(): string {
 const VERSION_FILES = [
 	".claude-plugin/plugin.json",
 	".cursor-plugin/plugin.json",
+	"plugin.json",
 	"package.json",
 ] as const;
 
@@ -51,7 +52,7 @@ function printVersion(io: Io): number {
 		}
 	}
 	io.err(
-		`astack --version: ${root} holds no .claude-plugin/plugin.json, .cursor-plugin/plugin.json or package.json with a version\n`,
+		`astack --version: ${root} holds no .claude-plugin/plugin.json, .cursor-plugin/plugin.json, plugin.json or package.json with a version\n`,
 	);
 	return 1;
 }

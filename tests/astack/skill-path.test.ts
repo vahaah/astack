@@ -251,6 +251,24 @@ describe("astack skill-path", () => {
 		).toBeUndefined();
 	});
 
+	test("[control:agy-skill-path] inside an Antigravity plugin it finds only the flat skills of that plugin", () => {
+		const dir = mkdtempSync(join(tmpdir(), "astack-agy-skills-"));
+		const root = join(dir, "astack");
+		plugin(root, "astack", ["astack-plan"]);
+		rmSync(join(root, ".claude-plugin"), { recursive: true, force: true });
+		writeFileSync(join(root, "plugin.json"), "{}");
+		writeFileSync(join(root, "hooks.json"), "{}");
+		const env = { pluginRoot: root, configDirs: [], cwd: dir };
+		const plan = { plugin: "astack", skill: "plan" };
+		expect(resolveSkillPath(plan, undefined, env)).toBe(
+			join(root, "skills/astack-plan/SKILL.md"),
+		);
+		expect(
+			resolveSkillPath({ ...plan, skill: "how" }, undefined, env),
+		).toBeUndefined();
+		rmSync(dir, { recursive: true, force: true });
+	});
+
 	test("inside a Cursor plugin it finds each flat skill as astack-<name>, else the skill of the native plugin", () => {
 		const dir = scratch();
 		const cursor = join(dir, "local", "astack");

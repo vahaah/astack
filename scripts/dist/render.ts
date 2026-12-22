@@ -4,6 +4,7 @@ import { capabilityReport } from "./capability.ts";
 import type { FlatBuild, FlatTarget } from "./flat.ts";
 import type { Source } from "./source.ts";
 import { agentSkillsTarget } from "./targets/agentskills.ts";
+import { antigravityTarget } from "./targets/antigravity.ts";
 import { claudeCodeTarget } from "./targets/claude-code.ts";
 import { codexTarget } from "./targets/codex.ts";
 import { cursorTarget } from "./targets/cursor.ts";
@@ -31,6 +32,7 @@ export function renderBuild(build: Build): Result<Rendered, readonly string[]> {
 		rootTarget(build),
 		claudeCodeTarget(build),
 		cursorTarget(build, flatBuild(build, "cursor")),
+		antigravityTarget(build, flatBuild(build, "agentskills")),
 		codexTarget(build),
 		grokBotTarget(build, flatBuild(build, "grok-bot")),
 		agentSkillsTarget(build, flatBuild(build, "agentskills")),

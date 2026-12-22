@@ -62,6 +62,11 @@ export type CursorState = {
 	readonly imported: readonly string[];
 };
 
+export type AntigravityState = {
+	readonly version: string;
+	readonly hooks: "native" | "none" | "other";
+};
+
 export type ProfileState =
 	| { readonly kind: "absent"; readonly repo: string }
 	| { readonly kind: "invalid"; readonly repo: string }
@@ -96,6 +101,7 @@ export type Snapshot = {
 	readonly claude: readonly ClaudeProfile[];
 	readonly codex: CodexState | undefined;
 	readonly cursor: CursorState | undefined;
+	readonly antigravity?: AntigravityState;
 	readonly agentsSkills: readonly string[];
 	readonly claudeSkills?: readonly SkillFolder[];
 	readonly profile: ProfileState;
@@ -522,6 +528,27 @@ function codexFindings(codex: CodexState): Finding[] {
 	return findings;
 }
 
+function antigravityFinding({ version, hooks }: AntigravityState): Finding {
+	const area = "antigravity";
+	const copy = `astack plugin ${version}`;
+	switch (hooks) {
+		case "native":
+			return finding(area, "ok", `${copy} with the Antigravity hooks`);
+		case "none":
+			return finding(
+				area,
+				"note",
+				`${copy} has no hooks, so the lowest enforcement rung is 5, text only. Install dist/antigravity/astack`,
+			);
+		case "other":
+			return finding(
+				area,
+				"fail",
+				`${copy} holds the hooks of another client. Antigravity runs them, but they protect nothing. Uninstall it, and install dist/antigravity/astack`,
+			);
+	}
+}
+
 function cursorFindings(cursor: CursorState): Finding[] {
 	const area = "cursor";
 	const findings: Finding[] = [
@@ -928,6 +955,9 @@ export function diagnose(snapshot: Snapshot): Finding[] {
 		),
 		...(snapshot.codex === undefined ? [] : codexFindings(snapshot.codex)),
 		...(snapshot.cursor === undefined ? [] : cursorFindings(snapshot.cursor)),
+		...(snapshot.antigravity === undefined
+			? []
+			: [antigravityFinding(snapshot.antigravity)]),
 		finding(
 			"grok-bot",
 			"note",

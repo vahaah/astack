@@ -1,0 +1,36 @@
+# astack for Antigravity
+
+This plugin holds 28 astack skills, the astack CLI and the astack hooks.
+
+## Install
+
+Run this command in the folder that holds `antigravity/`:
+
+```sh
+agy plugin install ./antigravity/astack
+```
+
+For an update, uninstall the old plugin first with `agy plugin uninstall astack`. Then start a new session, and run `/hooks` to see the three astack hooks.
+Add the text of `agentskills/AGENTS.fragment.md` to `~/.gemini/GEMINI.md`. It holds the astack rules.
+The CLI needs Node 22 or later, or Bun.
+
+Do not let `agy plugin install` convert the astack plugin of another client. Its hooks run, but they protect nothing.
+
+## Hooks
+
+| Event | What astack does |
+|---|---|
+| `PreToolUse` | Examines each shell command, each text for a running command, file write, file edit and MCP call. It denies a proven problem. |
+| `SessionStart` | Adds the plan pointer. |
+| `Stop` | Examines the last reply, and asks for one rewrite when it breaks the text rules. |
+
+A call that astack cannot read gets a deny. So does a call when the CLI stops with an error.
+With no Node or Bun, with a Node older than 22, or after the time limit of 10 seconds, the call continues with no check.
+
+## Limits
+
+- Each merge of a PR gets a deny, because Antigravity does not show who wrote a message. Merge in another client. A second PR of one session needs another client too.
+- Advice that does not block is not visible, because Antigravity drops it.
+- astack reads each text for a running command alone. A command that is split over two texts gets no check.
+
+Version: 0.6.4.

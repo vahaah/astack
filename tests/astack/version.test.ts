@@ -89,7 +89,7 @@ test("[control:cli-version-none] a script with no versioned manifest above it ex
 	expect(result.code).toBe(1);
 	expect(result.out).toBe("");
 	expect(result.err).toBe(
-		`astack --version: ${join(script, "..", "..")} holds no .claude-plugin/plugin.json, .cursor-plugin/plugin.json or package.json with a version\n`,
+		`astack --version: ${join(script, "..", "..")} holds no .claude-plugin/plugin.json, .cursor-plugin/plugin.json, plugin.json or package.json with a version\n`,
 	);
 });
 

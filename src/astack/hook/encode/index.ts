@@ -11,6 +11,7 @@ export function encode(
 		case "claude-code":
 			return encodeClaudeCode(event, verdict);
 		case "cursor":
+		case "antigravity":
 			return encodeBase(verdict);
 	}
 }

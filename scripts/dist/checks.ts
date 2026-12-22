@@ -13,6 +13,7 @@ import { tryFrontmatter, type Values } from "./frontmatter.ts";
 import { validateJson } from "./json-schema.ts";
 import { ofPlugin } from "./source.ts";
 import { AGENTSKILLS_ROOT } from "./targets/agentskills.ts";
+import { ANTIGRAVITY_ROOT, antigravityHooks } from "./targets/antigravity.ts";
 import {
 	CLAUDE_ROOT,
 	CODEX_POLICY,
@@ -193,6 +194,30 @@ export function checkCursorHooks(tree: FileTree): CheckReport {
 	};
 }
 
+export function checkAntigravity(tree: FileTree, build: Build): CheckReport {
+	const errors: string[] = [];
+	const at = (path: string) => `${ANTIGRAVITY_ROOT}/${path}`;
+	const manifest = json(tree, at("plugin.json"));
+	if (
+		!isRecord(manifest) ||
+		manifest.name !== "astack" ||
+		typeof manifest.version !== "string" ||
+		!manifest.version.startsWith(`${build.version}+`)
+	)
+		errors.push(`${at("plugin.json")} must name astack ${build.version}`);
+	if (text(tree, at("hooks.json")) !== antigravityHooks())
+		errors.push(`${at("hooks.json")} must run the astack hook of each event`);
+	for (const file of ["bin/astack", "bin/astack.js", "bin/package.json"])
+		if (!tree.has(at(file))) errors.push(`${at(file)} is missing`);
+	if (tree.get(at("bin/astack"))?.executable !== true)
+		errors.push(`${at("bin/astack")} is not executable`);
+	return {
+		id: "antigravity",
+		errors,
+		summary: "the manifest, the hooks of each event and the CLI are present",
+	};
+}
+
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const AGENTSKILLS_KEYS = ["name", "description", "license", "metadata"];
 const FLAT_KEYS = [
@@ -265,8 +290,11 @@ export function checkFlatSkills(
 	};
 }
 
-export function checkAgentSkills(tree: FileTree): CheckReport {
-	return checkFlatSkills(tree, AGENTSKILLS_ROOT, AGENTSKILLS_KEYS);
+export function checkAgentSkills(
+	tree: FileTree,
+	root = AGENTSKILLS_ROOT,
+): CheckReport {
+	return checkFlatSkills(tree, root, AGENTSKILLS_KEYS);
 }
 
 export function checkFragments(tree: FileTree): CheckReport {
@@ -344,6 +372,7 @@ export const OWN_DIST_TEXT = [
 	"README.md",
 	`${CODEX_ROOT}/README.md`,
 	`${CURSOR_ROOT}/README.md`,
+	`${ANTIGRAVITY_ROOT}/README.md`,
 	`${GROK_ROOT}/README.md`,
 	`${AGENTSKILLS_ROOT}/README.md`,
 	`${GROK_ROOT}/skills/astack-sync/SKILL.md`,

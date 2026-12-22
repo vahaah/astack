@@ -16,7 +16,7 @@ astack is a plugin and CLI for AI coding agents such as Claude Code, Codex and C
 - 28 skills: instructions for plans, builds, reviews, pull requests, tickets, documents and the control of terminal, web and mobile apps.
 - 5 subagents: 2 read-only reviewers for TypeScript and PostgreSQL, and 3 helpers that the skills start.
 - 5 rules files: the rule card, the coding and comment rules, and the TypeScript and PostgreSQL packs.
-- Hooks that Claude Code, Codex, Cursor and Grok Build run on agent events, such as a prompt, a tool call or a reply. Their 13 handlers check replies, types, comments, plans, PR and ticket text. They stop a merge or a destructive command without your grant, and a listed name in public GitHub text.
+- Hooks that Claude Code, Codex, Cursor, Grok Build and Antigravity run on agent events, such as a prompt, a tool call or a reply. Their 13 handlers check replies, types, comments, plans, PR and ticket text. They stop a merge or a destructive command without your grant, and a listed name in public GitHub text.
 - The `astack` CLI for plan sessions and 16 checks. One check is the [change proof](#change-proof): the domain terms and decision records (ADRs) of each change, and a TLA+ model check of each risky change. The rule card asks the agent for it in every session. A repo that runs the `change-proof` gate blocks a change without it.
 
 ## Contents
@@ -45,7 +45,7 @@ astack is a plugin and CLI for AI coding agents such as Claude Code, Codex and C
 | Layer | What runs | Where | What it guarantees |
 |---|---|---|---|
 | Skills and rules | Instructions the agent follows: plan, TDD, deslop, review, hardening | In the agent | Nothing by itself. They guide the agent, and a model can still ignore them |
-| Hooks | `astack hook claude-code <event>` for Claude Code, Codex and Grok Build. Cursor uses `astack hook cursor <event>` | In the client, on each event | Claude Code, Codex and Grok Build deny with exit 2. Cursor always exits 0 and writes JSON. A pre-tool Write, shell or MCP deny can block. A type, comment or STE finding after an edit or a reply is saved and returned as a follow-up at stop. Fails open on a thrown handler, but a merge guard error refuses the merge, and an outbound guard error refuses the GitHub text write. Grok Bot has no hooks |
+| Hooks | `astack hook claude-code <event>` for Claude Code, Codex and Grok Build. Cursor uses `astack hook cursor <event>`, and Antigravity uses `astack hook antigravity <event>` | In the client, on each event | Claude Code, Codex and Grok Build deny with exit 2. Cursor and Antigravity always exit 0 and write JSON. A pre-tool Write, shell or MCP deny can block. A type, comment or STE finding after an edit or a reply is saved and returned as a follow-up at stop. Fails open on a thrown handler, but a merge guard error refuses the merge, and an outbound guard error refuses the GitHub text write. In Antigravity, a call that astack cannot read and each merge get a deny. Grok Bot has no hooks |
 | CLI checks | `astack check …` (see [The CLI](#the-cli)) | Locally and in CI | A pass or a fail for the property that check names. `review-growth` warns and still exits 0. `ci-pins` can exit 3 |
 | CI | This repo's Check workflow runs `bun run check` on a push to main and on each pull request. A product repo runs its own workflows. The hardening profile gates mirror those jobs, and the agent runs them, including `change-proof` | On the runner, and in the hardening run | A pull request workflow tests the merge of the head into the base. GitHub reports the check on the head. The proof gate diffs from the merge base, and the manifest `base` must be an ancestor of it |
 | You | Grants for merges, accounts, secrets, money and destructive actions, and the choices in each plan round | In the conversation or the profile | Every decision astack does not automate |
@@ -333,7 +333,7 @@ What is only analogy:
 
 ## Install by client
 
-One source builds for Claude Code, Codex, Cursor, Grok Build, Grok Bot and other Agent Skills clients. All commands assume `ASTACK_RELEASE` points at your checkout (see [Quickstart](#quickstart)).
+One source builds for Claude Code, Codex, Cursor, Antigravity, Grok Build, Grok Bot and other Agent Skills clients. All commands assume `ASTACK_RELEASE` points at your checkout (see [Quickstart](#quickstart)).
 
 ### Claude Code
 
@@ -372,6 +372,10 @@ Then follow [`dist/codex/README.md`](dist/codex/README.md). Trust the four astac
 ### Cursor
 
 Use the local-copy procedure in [`dist/cursor/astack/README.md`](dist/cursor/astack/README.md). The build includes flat skills, scoped rules, read-only reviewers and hooks. For cloud agents, see [the Cursor cloud guide](docs/runbooks/install-cursor-cloud.md).
+
+### Antigravity
+
+Install the native build with `agy plugin install "$ASTACK_RELEASE/dist/antigravity/astack"`. Then follow [`dist/antigravity/astack/README.md`](dist/antigravity/astack/README.md). Do not let `agy` convert the Claude Code plugin, because the converted hooks protect nothing.
 
 ### Grok Bot
 
@@ -426,6 +430,8 @@ codex plugin add astack@astack
 Point the `astack` CLI link of the Codex install at the new release. Run step 4 of [`dist/codex/README.md`](dist/codex/README.md) again. It replaces the astack block in `~/.codex/AGENTS.md`. Trust each changed hook again in `/hooks`. Then start a new Codex session.
 
 For Cursor, move the old local copy to a backup. Copy the new build as [`dist/cursor/astack/README.md`](dist/cursor/astack/README.md) says. Then reload Cursor. Start a new cloud agent after an update.
+
+For Antigravity, run `agy plugin uninstall astack`, install the new build and start a new session.
 
 For Grok Bot and other Agent Skills clients, install the new files as their guides say.
 
@@ -483,6 +489,8 @@ The [migration guide](docs/runbooks/change-proof-migration.md) explains adoption
 Claude Code, Codex and Grok Build call `astack hook claude-code <event>`. Their events are session start, prompt submit, tool use and stop. On those clients a deny exits 2 and writes the reason on stderr.
 
 Cursor calls `astack hook cursor <event>`. `encodeCursor` always exits 0 and writes JSON on stdout. A deny before a shell, an MCP call or a tool is `{"permission":"deny"}`. A deny of the prompt is `{"continue":false}`.
+
+Antigravity calls `astack hook antigravity <event>` for session start, tool use and stop. It exits 0 and prints JSON. [The Antigravity page](docs/reference/antigravity-hooks.md) gives the rules and the tested facts.
 
 `afterFileEdit` and `afterAgentResponse` do not block. An edit saves a type, comment or STE finding. The reply event saves the reply text. At `stop`, a saved finding comes back as `followup_message`.
 

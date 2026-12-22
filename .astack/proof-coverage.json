@@ -23,7 +23,8 @@
 		"docs/reference/hook-retries.md",
 		"docs/reference/hook-ports.md",
 		"docs/reference/mode-router.md",
-		"docs/reference/skill-consolidation.md"
+		"docs/reference/skill-consolidation.md",
+		"docs/reference/antigravity-hooks.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -143,7 +144,8 @@
 		"tests/skill-load-report.test.ts",
 		"tests/astack/plan-tracker.test.ts",
 		"tests/plan-skill-text.test.ts",
-		"tests/skill-consolidation.test.ts"
+		"tests/skill-consolidation.test.ts",
+		"tests/astack/antigravity-hook.test.ts"
 	],
 	"links": [
 		{
@@ -1404,6 +1406,26 @@
 		{
 			"criterion": "SC-code-model",
 			"controls": ["sc-code-model"]
+		},
+		{
+			"criterion": "AGY-decode",
+			"controls": ["agy-decode"]
+		},
+		{
+			"criterion": "AGY-output",
+			"controls": ["agy-output"]
+		},
+		{
+			"criterion": "AGY-unreadable",
+			"controls": ["agy-unreadable", "agy-launcher"]
+		},
+		{
+			"criterion": "AGY-merge",
+			"controls": ["agy-guards"]
+		},
+		{
+			"criterion": "AGY-install",
+			"controls": ["agy-skill-path", "agy-doctor", "agy-prune"]
 		}
 	]
 }

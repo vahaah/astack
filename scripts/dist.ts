@@ -5,6 +5,7 @@ import {
 	type CheckReport,
 	CLAUDE_HOOKS_SHA256,
 	checkAgentSkills,
+	checkAntigravity,
 	checkCursorHooks,
 	checkCursorManifests,
 	checkFlatSkills,
@@ -20,6 +21,7 @@ import { claudeValidate, cliSmoke, codexProbe } from "./dist/external.ts";
 import { lintClaudeTerms } from "./dist/lint.ts";
 import { type Rendered, render } from "./dist/render.ts";
 import { ofPlugin, readSource } from "./dist/source.ts";
+import { ANTIGRAVITY_ROOT } from "./dist/targets/antigravity.ts";
 import { CURSOR_ROOT } from "./dist/targets/cursor.ts";
 import { GROK_ROOT } from "./dist/targets/grok-bot.ts";
 import { writeTree } from "./dist/tree.ts";
@@ -31,7 +33,7 @@ const SCHEMAS = join(REPO_ROOT, "upstream/cursor-plugin-schemas/schemas");
 const USAGE = `usage: bun scripts/dist.ts [--out <dir>] [--no-external]
 
 Builds dist/ from marketplace/ and rules/: the Claude Code marketplace, the Cursor
-plugin, the Codex files, the Grok Bot skills, the Agent Skills bundle and the CLI
+and Antigravity plugins, the Codex files, the Grok Bot skills, the Agent Skills bundle and the CLI
 package. Then it checks each target. --no-external skips the checks that run
 claude, codex and node.`;
 
@@ -71,6 +73,8 @@ export function staticChecks(rendered: Rendered): CheckReport[] {
 			marketplace: readJson(join(SCHEMAS, "marketplace.schema.json")),
 		}),
 		checkCursorHooks(tree),
+		checkAntigravity(tree, build),
+		checkAgentSkills(tree, ANTIGRAVITY_ROOT),
 		checkFlatSkills(tree, CURSOR_ROOT),
 		checkFlatSkills(tree, GROK_ROOT),
 		checkAgentSkills(tree),

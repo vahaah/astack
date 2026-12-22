@@ -29,7 +29,12 @@ export const CLAUDE_TERMS: readonly ResidualPattern[] = [
 	{ id: "argument-hint", pattern: /^argument-hint:/ },
 ];
 
-export const FLAT_ROOTS = ["cursor/", "grok-bot/", "agentskills/"];
+export const FLAT_ROOTS = [
+	"cursor/",
+	"antigravity/",
+	"grok-bot/",
+	"agentskills/",
+];
 
 const SKIPPED =
 	/(?:^|\/)(?:LICENSE|LICENSE\.txt|NOTICE)$|\/bin\/|\/third_party\//;
