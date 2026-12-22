@@ -376,6 +376,15 @@ function handsMergeToAgent(
 	);
 }
 
+const ORDER_LEADS = new Set([
+	...RUN_FILLER,
+	"and",
+	"can",
+	"could",
+	"let's",
+	"you",
+]);
+
 function clauseGrant(
 	clause: Clause,
 	plainOrder: boolean,
@@ -419,7 +428,11 @@ function clauseGrant(
 		const after =
 			refused && said[0] === "to" && said[1] === "you" ? said.slice(2) : said;
 		if (NOT_A_PR_MERGE.has(after[0] ?? "")) continue;
-		const numbers = prNumbers(after, plainOrder);
+		const listOrder =
+			plainOrder &&
+			(refused ||
+				tokens.slice(0, index).every((word) => ORDER_LEADS.has(word)));
+		const numbers = prNumbers(after, listOrder);
 		if (numbers.length > 0) return { kind: "prs", numbers };
 		if (
 			after.some(
