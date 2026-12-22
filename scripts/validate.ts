@@ -250,12 +250,9 @@ export function applyAllowlist(
 }
 
 export function residualGroup(relpath: string): string {
-	const [top, skill, sub] = relpath.split("/");
+	const [top, skill] = relpath.split("/");
 	if (top !== "skills" || skill === undefined) return relpath;
 	if (skill.startsWith("principle-")) return "skills/principle-*";
-	if (skill === "poteto-mode" && sub !== undefined && sub !== "SKILL.md")
-		return `skills/poteto-mode/${sub}/`;
-	if (skill === "poteto-mode") return relpath;
 	return `skills/${skill}/`;
 }
 
@@ -852,11 +849,8 @@ const MODEL_ACTION =
 	/\b(?:run|runs|running|use|uses|using|invoke|invokes|invoking|call|calls|calling|load|loads|loading)\b(?:\s+[\w'"-]+){0,2}\s+[`"']?$/i;
 const USER_FACING =
 	/\b(?:the user|a user|the maintainer|the operator|suggests?|by path|skill-path|types?|use for)\b/i;
-const USER_FACING_FILES =
-	/^(?:pstack\/guide\/|pstack\/skills\/poteto-help\/|flow\/skills\/ask-matt\/)/;
 
 export function modelRunsDmi(line: Line, index: number): boolean {
-	if (USER_FACING_FILES.test(line.file)) return false;
 	if (USER_FACING.test(line.text)) return false;
 	return MODEL_ACTION.test(line.text.slice(Math.max(0, index - 48), index));
 }
@@ -910,68 +904,6 @@ export function checkPluginNames(lines: Line[], catalog: Catalog): CheckResult {
 		title: "astack:<name> names exist",
 		findings,
 		summary: [`${seen} references checked`],
-	};
-}
-
-export function checkBareSlashCommands(
-	lines: Line[],
-	plugin: string,
-	catalog: Catalog,
-): CheckResult {
-	const { pattern } = bareSlashPattern(
-		plugin,
-		catalog.get(plugin)?.skills.keys() ?? [],
-	);
-	const findings: Finding[] = [];
-	let seen = 0;
-	for (const line of lines) {
-		if (!line.file.startsWith(`${plugin}/`) || /^\s*#/.test(line.text))
-			continue;
-		seen++;
-		const match = pattern.exec(line.text);
-		if (match)
-			findings.push({
-				severity: "error",
-				file: line.file,
-				line: line.line,
-				message: `${match[0]} is a bare slash command; name it /${plugin}:${match[0].slice(1)}`,
-			});
-	}
-	return {
-		id: `${plugin}-slash-commands`,
-		title: `slash commands in ${plugin} name their plugin outside headings`,
-		findings,
-		summary: [`${seen} lines checked`],
-	};
-}
-
-const SIBLING_REF = /(?<![\w./-])\/?(?:astack|pstack):[a-z0-9-]+/;
-const FALLBACK_CUE =
-	/\b(?:when|if|once|with|without|unless)\b[^.]*\b(?:astack|pstack)\b|\belse\b|\botherwise\b|\binstalled\b|\babsent\b/i;
-const ROUTER_FILES = /^flow\/skills\/ask-matt\//;
-
-export function checkSiblingFallbacks(lines: Line[]): CheckResult {
-	const findings: Finding[] = [];
-	let seen = 0;
-	for (const line of lines) {
-		if (!line.file.startsWith("flow/skills/") || ROUTER_FILES.test(line.file))
-			continue;
-		if (!SIBLING_REF.test(line.text)) continue;
-		seen++;
-		if (!FALLBACK_CUE.test(line.text))
-			findings.push({
-				severity: "error",
-				file: line.file,
-				line: line.line,
-				message:
-					"flow names astack or pstack here without saying what to do when that plugin is absent",
-			});
-	}
-	return {
-		id: "flow-fallbacks",
-		title: "flow says what to do when astack or pstack is absent",
-		findings,
-		summary: [`${seen} lines that name astack or pstack checked`],
 	};
 }
 
@@ -1324,9 +1256,6 @@ export function validate(options: {
 	const listed = marketplacePlugins(options.marketplace);
 	const plugins = listed.ok ? listed.value : [];
 	const checked = plugins.filter((plugin) => existsSync(plugin.root));
-	const { pstack, flow } = Object.fromEntries(
-		checked.map((plugin) => [plugin.name, plugin]),
-	);
 	const catalog = buildCatalog(checked);
 	const lines = [
 		...checked.flatMap((plugin) =>
@@ -1372,8 +1301,6 @@ export function validate(options: {
 			options.flowAllowFile,
 		),
 	);
-	if (flow) results.push(checkSiblingFallbacks(lines));
-	if (pstack) results.push(checkBareSlashCommands(lines, "pstack", catalog));
 	results.push(checkSubagentTypes(lines, catalog));
 	results.push(checkPaths(checked));
 	results.push(checkLinks(checked));

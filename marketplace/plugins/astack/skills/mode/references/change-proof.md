@@ -2,13 +2,12 @@
 
 Every code, configuration, docs, hotfix, review fix, and migration change requires a ChangeProof.
 Read-only questions have no delivery change to prove.
-The same contract applies to quick work and full plans.
 A profile flag or minimal hook preset cannot disable it.
 
 ## Composition first
 
 Name the context, aggregate, invariant, glossary terms and decisions. Record new choices in ADRs.
-Create `.astack/proof/<change>.json` from the [proof contract](../../pr-review-hardening/references/proof-contract.md).
+Run `astack proof init <change>`. Fill each empty field from the [proof contract](../../pr-review-hardening/references/proof-contract.md).
 Link each changed path to an obligation. With no registry, model the change in the manifest.
 
 Write the typed arrows before code. Compose pure arrows with `o`, and fallible arrows with `>=>`.
@@ -38,7 +37,7 @@ Cite the record, ADR decisions, digest, commands, results and open obligations a
 ## Execute before delivery
 
 Run the existing implementation and document gates.
-Run `astack check proof` on the candidate inputs.
+Run `astack check proof` on the candidate inputs. Fix all stops.
 Require exit 0 and a final line that starts with `ok: proof `.
 [TLC execution](../../pr-review-hardening/references/proof-contract.md#tlc-execution) gives the three runs and their stops.
 A saved receipt never replaces execution.

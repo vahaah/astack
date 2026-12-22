@@ -76,7 +76,7 @@ Give candid judgment on approaches and added scope. Say "this doesn't earn its p
 ## Subagents
 
 Before an Agent call, read `references/subagents.md`.
-Before a wait, store write or transcript read, read `references/paths-and-wakeups.md`.
+Before a wait, store use or transcript read, read `references/paths-and-wakeups.md`.
 Delegates read `SKILL.md` and `references/worker.md`.
 
 ## Replies

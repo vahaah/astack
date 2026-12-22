@@ -1054,18 +1054,30 @@ describe("astack check proof", () => {
 			heavyTestTimeout,
 		);
 
-		test.each<[string, Parameters<typeof ladderRepo>[1], string, string]>([
+		const UNCOVERED_GUARD =
+			"the changed path src/guard/new.ts is under the fail-closed glob src/guard/** of formal/models.json, but no model glob and no unmodelled entry names it";
+
+		test.each<
+			[
+				string,
+				Parameters<typeof ladderRepo>[1],
+				readonly (readonly [string, string])[],
+			]
+		>([
 			[
 				"[control:rl-fail-closed] an uncovered file under a fail-closed glob",
 				{ change: { "src/guard/new.ts": "export const guard = 1;\n" } },
-				"rung",
-				"the changed path src/guard/new.ts is under the fail-closed glob src/guard/** of formal/models.json, but no model glob and no unmodelled entry names it",
+				[["rung", UNCOVERED_GUARD]],
 			],
 			[
 				"[control:rl-registry-gone] a deleted registry",
 				{ remove: ["formal/models.json"] },
-				"rung",
-				"the diff base holds formal/models.json, but the tree does not. A model leaves the registry only through an edit of formal/models.json",
+				[
+					[
+						"rung",
+						"the diff base holds formal/models.json, but the tree does not. A model leaves the registry only through an edit of formal/models.json",
+					],
+				],
 			],
 			[
 				"[control:rl-stage-order-cli] a domain error with an uncovered fail-closed file",
@@ -1075,19 +1087,27 @@ describe("astack check proof", () => {
 						p.domain.terms = ["Gate", "Stale receipt"];
 					},
 				},
-				"domain",
-				'CONTEXT.md defines no term "Stale receipt"',
+				[
+					["domain", 'CONTEXT.md defines no term "Stale receipt"'],
+					["rung", UNCOVERED_GUARD],
+				],
 			],
-		])("%s stops before any Java process", (_name, plan, stage, message) => {
+		])("%s stops before any Java process", (_name, plan, stops) => {
 			const repo = ladderRepo(scratch, plan);
-			const java = loggingJava(`java-stop-${stage}-${message.length}`);
+			const java = loggingJava(`java-stop-${stops.flat().join("").length}`);
 			const run = proof(repo.root, [], { JAVA_HOME: java });
 			expect(run).toEqual({
 				code: 1,
-				out: `stop: proof ${stage}: ${message}\n`,
-				err: rule(
-					stage === "rung" ? "Rungs and models" : "Domain and decisions",
-				),
+				out: stops
+					.map(([stage, message]) => `stop: proof ${stage}: ${message}\n`)
+					.join(""),
+				err: stops
+					.map(([stage]) =>
+						rule(
+							stage === "rung" ? "Rungs and models" : "Domain and decisions",
+						),
+					)
+					.join(""),
 			});
 			expect(starts(java)).toEqual({});
 		});

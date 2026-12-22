@@ -4,6 +4,7 @@ export type Upstream = {
 	readonly repo: string;
 	readonly path: string;
 	readonly commit: string;
+	readonly reviewed?: { readonly commit: string; readonly date: string };
 	readonly adoptions?: readonly {
 		readonly path: string;
 		readonly commit: string;
@@ -17,6 +18,10 @@ export const UPSTREAMS = {
 		repo: "https://github.com/cursor/plugins",
 		path: "pstack",
 		commit: "1e5c90a4b6f249917bd21fe361b3a2a7deb741b8",
+		reviewed: {
+			commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+			date: "2026-12-22",
+		},
 		adoptions: [
 			{
 				path: "pstack/skills/principle-attack-the-premise",
@@ -138,6 +143,10 @@ export const UPSTREAMS = {
 		repo: "https://github.com/mattpocock/skills",
 		path: ".",
 		commit: "49dd158d1076134a641b33efb035946536778336",
+		reviewed: {
+			commit: "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+			date: "2026-12-22",
+		},
 		adoptions: [
 			{
 				path: "skills/in-progress/chief-of-staff",
@@ -194,6 +203,10 @@ export const UPSTREAMS = {
 		repo: "https://github.com/t3dotgg/tstack",
 		path: ".",
 		commit: "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
+		reviewed: {
+			commit: "b4260d887cf22bd26617cdf86847138577d46414",
+			date: "2026-12-22",
+		},
 		adoptions: [
 			{
 				path: "skills/catch-up",

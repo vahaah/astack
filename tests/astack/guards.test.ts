@@ -1379,6 +1379,24 @@ describe("the gate record folder", () => {
 		},
 	);
 
+	test.each<[Verdict["kind"], string]>([
+		[
+			"allow",
+			"mkdir -p ~/.local/state/agent-store/$SLUG && cp a.md ~/.local/state/agent-store/$SLUG/b.md",
+		],
+		["allow", "S=$(date +%s); echo hi >> ~/.local/state/agent-store/-r/$S.tsv"],
+		["deny", "S=$(date +%s); echo hi >> ~/.local/state/astack-store/-r/$S.tsv"],
+	])(
+		"the store name is apart from the default state folder: %s for %s",
+		(kind, command) => {
+			const verdict = destructive.run(shell(command, records), {
+				...context(records),
+				env: { HOME: join(root, "store-home") },
+			});
+			expect(verdict.kind).toBe(kind);
+		},
+	);
+
 	test.each([
 		["cat GATES/a.json"],
 		["cat GATES/*.json"],

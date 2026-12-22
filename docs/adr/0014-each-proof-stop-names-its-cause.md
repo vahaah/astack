@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Supersedes: none
+Amended by: 0041 D1
 
 ## Context
 
@@ -77,6 +78,8 @@ It names the index or the ratification history when one of them changed.
 Each stop writes one stderr line with the section of `proof-contract.md` that holds the rule of its stage.
 The line names the file through `astack skill-path`, because a package install of the CLI holds no skill files.
 The stdout stop line stays the same, because scripts read the last stdout line.
+
+> Amended 2026-12-22: D3 said "The stdout stop line stays the same, because scripts read the last stdout line." A run now prints one stop line for each stop, and the first line gives the verdict stage. Each line keeps its form. [ADR 0041](0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md) D1 holds the rule.
 
 ## Consequences
 

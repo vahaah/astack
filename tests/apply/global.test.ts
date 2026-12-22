@@ -196,6 +196,7 @@ describe("planGlobal", () => {
 					"Read(~/Projects/agent-stack/dist/**)",
 					"Read(~/.claude/plugins/**)",
 					"Bash(astack:*)",
+					"Edit(~/.local/state/agent-store/**)",
 					"Edit(~/.local/state/pstack/**)",
 				],
 			},

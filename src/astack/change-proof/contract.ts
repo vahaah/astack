@@ -43,6 +43,61 @@ export const STAGE_SECTIONS: Readonly<Record<Stage, string>> = {
 
 export type Rejection = { readonly stage: Stage; readonly message: string };
 
+const REPORT_ORDER: Readonly<Record<Stage, number>> = {
+	schema: 0,
+	stale: 1,
+	domain: 2,
+	category: 3,
+	controls: 4,
+	rung: 5,
+	model: 6,
+	countermodel: 7,
+};
+
+export function inReportOrder(
+	stops: readonly Rejection[],
+): readonly Rejection[] {
+	const first = new Map<string, Rejection>();
+	for (const stop of [...stops].sort(
+		(a, b) => REPORT_ORDER[a.stage] - REPORT_ORDER[b.stage],
+	))
+		if (!first.has(stop.message)) first.set(stop.message, stop);
+	return [...first.values()];
+}
+
+function indexText(indexes: readonly number[]): string {
+	const held = new Set(indexes);
+	const sorted = [...held].sort((a, b) => a - b);
+	const ends = sorted.filter((index) => !held.has(index + 1));
+	return sorted
+		.filter((index) => !held.has(index - 1))
+		.map((from, at) => (from === ends[at] ? `${from}` : `${from}-${ends[at]}`))
+		.join(", ");
+}
+
+const ROW_INDEX = /\[(\d+)\]/;
+const ROW_MARK = "[\u0000]";
+
+export function groupedMessages(
+	messages: readonly string[],
+): readonly string[] {
+	const groups = new Map<string, readonly number[]>();
+	for (const message of messages) {
+		const index = ROW_INDEX.exec(message)?.[1];
+		const key =
+			index === undefined ? message : message.replace(ROW_INDEX, ROW_MARK);
+		groups.set(key, [
+			...(groups.get(key) ?? []),
+			...(index === undefined ? [] : [Number(index)]),
+		]);
+	}
+	return [...groups].map(([key, indexes]) =>
+		indexes.length === 0
+			? key
+			: key.replace(ROW_MARK, `[${indexText(indexes)}]`),
+	);
+}
+
 export function rejection(
 	stage: Stage,
 	message: string,
@@ -276,7 +331,8 @@ export function isRepoPath(path: string): boolean {
 	);
 }
 
-type Sink = { first: string | undefined };
+type Problem = { readonly where: string; readonly message: string };
+type Sink = Problem[];
 
 export type Fields = {
 	at(key: string): string;
@@ -314,22 +370,22 @@ export type Fields = {
 };
 
 function openFields(
-	sink: Sink,
+	parent: Sink,
 	value: unknown,
 	where: string,
 	keys: readonly string[],
 	root = false,
 ): Fields {
-	let raw: Raw;
-	if (!isRaw(value)) {
-		sink.first ??= `${where} must be an object`;
-		raw = {};
-	} else {
-		const extra = Object.keys(value).find((key) => !keys.includes(key));
-		if (extra !== undefined)
-			sink.first ??= `${where} has the unknown key ${JSON.stringify(extra)}`;
-		raw = value;
-	}
+	const isObject = isRaw(value);
+	const raw: Raw = isObject ? value : {};
+	const sink: Sink = isObject ? parent : [];
+	if (!isObject) parent.push({ where, message: `${where} must be an object` });
+	for (const key of Object.keys(raw))
+		if (!keys.includes(key))
+			sink.push({
+				where: root ? key : where,
+				message: `${where} has the unknown key ${JSON.stringify(key)}`,
+			});
 	const fields: Fields = {
 		at(key: string): string {
 			return root ? key : `${where}.${key}`;
@@ -378,7 +434,7 @@ function openFields(
 		},
 
 		report(where: string, message: string): void {
-			sink.first ??= `${where} ${message}`;
+			sink.push({ where, message: `${where} ${message}` });
 		},
 
 		oneOf<T extends string>(key: string, values: readonly [T, ...T[]]): T {
@@ -667,12 +723,20 @@ function readComposition(fields: Fields): Composition {
 function readControls(
 	fields: Fields,
 ): Pick<ChangeProof, "negative" | "additionalNegatives"> {
-	const controls = Array.isArray(fields.value("negative"))
-		? fields.objects("negative", 1, NEGATIVE_KEYS, readNegative)
-		: [];
-	const [first, ...additionalNegatives] = controls;
+	if (!Array.isArray(fields.value("negative")))
+		return {
+			negative: fields.object("negative", NEGATIVE_KEYS, readNegative),
+			additionalNegatives: [],
+		};
+	const [first, ...additionalNegatives] = fields.objects(
+		"negative",
+		1,
+		NEGATIVE_KEYS,
+		readNegative,
+	);
 	return {
-		negative: first ?? fields.object("negative", NEGATIVE_KEYS, readNegative),
+		negative:
+			first ?? readNegative(openFields([], {}, "negative", NEGATIVE_KEYS)),
 		additionalNegatives,
 	};
 }
@@ -819,201 +883,210 @@ function duplicate(values: readonly string[]): string | undefined {
 	return values.find((value, index) => values.indexOf(value) !== index);
 }
 
-function firstOf(
-	checks: readonly (() => string | undefined)[],
-): string | undefined {
-	for (const check of checks) {
-		const found = check();
-		if (found !== undefined) return found;
-	}
-	return undefined;
+function repeated(what: string, values: readonly string[]): readonly string[] {
+	const found = duplicate(values);
+	return found === undefined
+		? []
+		: [`${what} holds ${JSON.stringify(found)} twice`];
 }
 
-function repeated(
-	what: string,
-	values: readonly string[],
-): () => string | undefined {
-	return () => {
-		const found = duplicate(values);
-		return found === undefined
-			? undefined
-			: `${what} holds ${JSON.stringify(found)} twice`;
-	};
-}
-
-function domainProblem(proof: ChangeProof): string | undefined {
-	const { domain, model } = proof;
-	const checked = [...model.invariants, ...model.properties];
-	return firstOf([
-		repeated("domain.terms", domain.terms),
-		repeated(
+function domainProblems({ domain }: ChangeProof): readonly string[] {
+	return [
+		...repeated("domain.terms", domain.terms),
+		...repeated(
 			"domain.invariants",
 			domain.invariants.map((row) => row.name),
 		),
-		repeated(
+		...repeated(
 			"domain.adrs",
 			domain.adrs.map((row) => `${row.file} ${row.decision}`),
 		),
-		repeated("domain.controls.criteria", domain.controls.criteria),
-		() =>
-			domain.invariants
-				.filter((row) => !checked.includes(row.modelRef))
-				.map(
-					(row) =>
-						`domain invariant "${row.name}" names ${row.modelRef}, which the model does not check`,
-				)[0],
-	]);
+		...repeated("domain.controls.criteria", domain.controls.criteria),
+	];
 }
 
-function lawProblem(record: CompositionRecord): string | undefined {
+function invariantProblems(proof: ChangeProof): readonly string[] {
+	const { domain, model } = proof;
+	const checked = [...model.invariants, ...model.properties];
+	return domain.invariants
+		.filter((row) => !checked.includes(row.modelRef))
+		.map(
+			(row) =>
+				`domain invariant "${row.name}" names ${row.modelRef}, which the model does not check`,
+		);
+}
+
+function lawProblems(record: CompositionRecord): readonly string[] {
 	const witnessed = (law: Law): boolean =>
 		record.laws.some((row) => row.law === law && row.status === "witnessed");
 	const { kind } = record.carrier;
 	const monadic = kind === "result" || kind === "promise-result";
-	return firstOf([
-		repeated(
+	return [
+		...repeated(
 			"category.laws",
 			record.laws.map((row) => row.law),
 		),
-		() =>
-			record.composites.length > 0
-				? CATEGORY_LAWS.filter((law) => !witnessed(law)).map(
-						(law) =>
-							`category law ${law} applies to the declared composites, so it needs a witness`,
-					)[0]
-				: undefined,
-		() =>
-			monadic
-				? MONAD_LAWS.filter((law) => !witnessed(law)).map(
-						(law) => `carrier ${kind} needs a witness for ${law}`,
-					)[0]
-				: MONAD_LAWS.filter(witnessed).map(
-						(law) => `carrier ${kind} cannot claim ${law}`,
-					)[0],
-		...PAIRED_LAWS.map(
+		...(record.composites.length > 0
+			? CATEGORY_LAWS.filter((law) => !witnessed(law)).map(
+					(law) =>
+						`category law ${law} applies to the declared composites, so it needs a witness`,
+				)
+			: []),
+		...(monadic
+			? MONAD_LAWS.filter((law) => !witnessed(law)).map(
+					(law) => `carrier ${kind} needs a witness for ${law}`,
+				)
+			: MONAD_LAWS.filter(witnessed).map(
+					(law) => `carrier ${kind} cannot claim ${law}`,
+				)),
+		...PAIRED_LAWS.filter(
+			([, pair]) => pair.some(witnessed) && !pair.every(witnessed),
+		).map(
 			([claim, pair]) =>
-				() =>
-					pair.some(witnessed) && !pair.every(witnessed)
-						? `a ${claim} claim needs witnesses for both ${pair.join(" and ")}`
-						: undefined,
+				`a ${claim} claim needs witnesses for both ${pair.join(" and ")}`,
 		),
-	]);
+	];
 }
 
-function arrowProblem(record: CompositionRecord): string | undefined {
+function compositeProblems(
+	composite: CompositionRecord["composites"][number],
+	kind: Carrier["kind"],
+	arrows: ReadonlyMap<string, Arrow>,
+): readonly string[] {
+	const expected: CompositionOp =
+		kind === "result" || kind === "promise-result" ? ">=>" : "o";
+	const order =
+		composite.op === "o" ? [...composite.arrows].reverse() : composite.arrows;
+	return [
+		...(composite.op === expected
+			? []
+			: [
+					`composite ${composite.arrows.join(` ${composite.op} `)} uses ${composite.op}, but carrier ${kind} composes with ${expected}`,
+				]),
+		...composite.arrows
+			.filter((name) => !arrows.has(name))
+			.map((name) => `a composite names the unknown arrow ${name}`),
+		...order.slice(1).flatMap((name, index) => {
+			const first = arrows.get(order[index] ?? "");
+			const then = arrows.get(name);
+			return first !== undefined && then !== undefined && first.to !== then.from
+				? [
+						`arrows ${first.name} and ${then.name} do not compose: ${first.name} ends at ${first.to}, ${then.name} starts at ${then.from}`,
+					]
+				: [];
+		}),
+	];
+}
+
+function effectProblems(
+	arrow: Arrow,
+	kind: Carrier["kind"],
+): readonly string[] {
+	const twice = duplicate(arrow.effects);
+	return [
+		...(twice === undefined
+			? []
+			: [`arrow ${arrow.name} lists the effect ${twice} twice`]),
+		...(kind === "pure" && arrow.effects.length > 0
+			? [`arrow ${arrow.name} declares effects, but the carrier is pure`]
+			: []),
+	];
+}
+
+function arrowProblems(record: CompositionRecord): readonly string[] {
 	const objects = record.objects.map((object) => object.name);
 	const arrows = new Map(record.arrows.map((arrow) => [arrow.name, arrow]));
-	const monadic =
-		record.carrier.kind === "result" ||
-		record.carrier.kind === "promise-result";
-	return firstOf([
-		repeated("category.objects", objects),
-		repeated(
+	const { kind } = record.carrier;
+	return [
+		...repeated("category.objects", objects),
+		...repeated(
 			"category.arrows",
 			record.arrows.map((arrow) => arrow.name),
 		),
-		() =>
-			record.arrows
-				.flatMap((arrow) =>
-					[arrow.from, arrow.to]
-						.filter((end) => !objects.includes(end))
-						.map(
-							(end) => `arrow ${arrow.name} names the unknown object ${end}`,
-						),
-				)
-				.at(0),
-		() =>
-			record.arrows
-				.flatMap((arrow) => {
-					const twice = duplicate(arrow.effects);
-					if (twice !== undefined)
-						return [`arrow ${arrow.name} lists the effect ${twice} twice`];
-					return record.carrier.kind === "pure" && arrow.effects.length > 0
-						? [`arrow ${arrow.name} declares effects, but the carrier is pure`]
-						: [];
-				})
-				.at(0),
-		() => {
-			for (const composite of record.composites) {
-				const expected: CompositionOp = monadic ? ">=>" : "o";
-				if (composite.op !== expected)
-					return `composite ${composite.arrows.join(` ${composite.op} `)} uses ${composite.op}, but carrier ${record.carrier.kind} composes with ${expected}`;
-				const unknown = composite.arrows.find((name) => !arrows.has(name));
-				if (unknown !== undefined)
-					return `a composite names the unknown arrow ${unknown}`;
-				const order =
-					composite.op === "o"
-						? [...composite.arrows].reverse()
-						: composite.arrows;
-				for (let at = 1; at < order.length; at++) {
-					const first = arrows.get(order[at - 1] ?? "");
-					const then = arrows.get(order[at] ?? "");
-					if (
-						first !== undefined &&
-						then !== undefined &&
-						first.to !== then.from
-					)
-						return `arrows ${first.name} and ${then.name} do not compose: ${first.name} ends at ${first.to}, ${then.name} starts at ${then.from}`;
-				}
-			}
-			return undefined;
-		},
-	]);
+		...record.arrows.flatMap((arrow) =>
+			[arrow.from, arrow.to]
+				.filter((end) => !objects.includes(end))
+				.map((end) => `arrow ${arrow.name} names the unknown object ${end}`),
+		),
+		...record.arrows.flatMap((arrow) => effectProblems(arrow, kind)),
+		...record.composites.flatMap((composite) =>
+			compositeProblems(composite, kind, arrows),
+		),
+	];
 }
 
-export function modelProblem(
+export function modelProblems(
 	model: ModelContract,
 	negative: NegativeControl,
-): string | undefined {
+): readonly string[] {
 	const files = [model.module, ...model.dependencies];
 	const names = [model.config, ...files].map((path) =>
 		path.slice(path.lastIndexOf("/") + 1),
 	);
-	return firstOf([
-		repeated("model.dependencies", model.dependencies),
-		repeated("the model file names", names),
-		repeated("model.invariants and model.properties", [
+	const { kind, name } = negative.expect;
+	const invariant = kind === "invariant";
+	return [
+		...repeated("model.dependencies", model.dependencies),
+		...repeated("the model file names", names),
+		...repeated("model.invariants and model.properties", [
 			...model.invariants,
 			...model.properties,
 		]),
-		() =>
-			files.includes(negative.file)
-				? undefined
-				: `negative.file ${negative.file} is not the model module or a declared dependency`,
-		() =>
-			(negative.expect.kind === "invariant"
-				? model.invariants
-				: model.properties
-			).includes(negative.expect.name)
-				? undefined
-				: `negative.expect names ${negative.expect.name}, which is not a configured ${negative.expect.kind === "invariant" ? "invariant" : "property"}`,
-		() =>
-			negative.expect.kind === "temporal" && model.properties.length !== 1
-				? `a temporal negative needs exactly one configured property, not ${model.properties.length}`
-				: undefined,
-		() =>
-			negative.original === negative.replacement
-				? "negative.replacement must differ from negative.original"
-				: undefined,
-	]);
+		...(files.includes(negative.file)
+			? []
+			: [
+					`negative.file ${negative.file} is not the model module or a declared dependency`,
+				]),
+		...((invariant ? model.invariants : model.properties).includes(name)
+			? []
+			: [
+					`negative.expect names ${name}, which is not a configured ${invariant ? "invariant" : "property"}`,
+				]),
+		...(kind === "temporal" && model.properties.length !== 1
+			? [
+					`a temporal negative needs exactly one configured property, not ${model.properties.length}`,
+				]
+			: []),
+		...(negative.original === negative.replacement
+			? ["negative.replacement must differ from negative.original"]
+			: []),
+	];
 }
 
-function scopeProblem(proof: ChangeProof): string | undefined {
-	return firstOf([
-		repeated(
-			"scope paths",
-			proof.scope.map((row) => row.path),
-		),
-		() =>
-			proof.scope
-				.filter(
-					(row) => !proof.domain.controls.criteria.includes(row.obligation),
-				)
-				.map(
-					(row) =>
-						`scope row ${row.path} names obligation ${row.obligation}, which domain.controls.criteria does not list`,
-				)[0],
-	]);
+function obligationProblems(proof: ChangeProof): readonly string[] {
+	return proof.scope
+		.filter((row) => !proof.domain.controls.criteria.includes(row.obligation))
+		.map(
+			(row) =>
+				`scope row ${row.path} names obligation ${row.obligation}, which domain.controls.criteria does not list`,
+		);
+}
+
+type Document<T> = {
+	readonly value: T;
+	readonly problems: readonly Problem[];
+};
+
+function openDocument<T>(
+	text: string,
+	name: string,
+	keys: readonly string[],
+	read: (fields: Fields) => T,
+): Document<T> {
+	const problems: Problem[] = [];
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		return {
+			value: read(openFields([], {}, name, keys, true)),
+			problems: [{ where: name, message: `${name} is not valid JSON` }],
+		};
+	}
+	return {
+		value: read(openFields(problems, parsed, name, keys, true)),
+		problems,
+	};
 }
 
 export function readDocument<T>(
@@ -1022,57 +1095,137 @@ export function readDocument<T>(
 	keys: readonly string[],
 	read: (fields: Fields) => T,
 ): Result<T, string> {
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		return err(`${name} is not valid JSON`);
-	}
-	const sink: Sink = { first: undefined };
-	const document = read(openFields(sink, parsed, name, keys, true));
-	return sink.first === undefined ? ok(document) : err(sink.first);
+	const { value, problems } = openDocument(text, name, keys, read);
+	const [problem] = problems;
+	return problem === undefined ? ok(value) : err(problem.message);
+}
+
+const PROOF_NAME = "the proof";
+const PROOF_KEYS = [
+	"version",
+	"change",
+	"base",
+	"scope",
+	"domain",
+	"category",
+	"abstraction",
+	"model",
+	"negative",
+	"limits",
+] as const;
+
+const SECTIONS = [
+	...PROOF_KEYS.filter((key) => key !== "scope"),
+	"scope.path",
+	"scope.obligation",
+] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export type ProofReading = {
+	readonly proof: ChangeProof;
+	readonly stops: readonly Rejection[];
+	readonly broken: ReadonlySet<Section>;
+};
+
+function isBrokenBy(section: Section, where: string): boolean {
+	if (where === PROOF_NAME) return true;
+	const place = where.replace(/\[\d+\]/, "");
+	return (
+		place === section ||
+		place.startsWith(`${section}.`) ||
+		section.startsWith(`${place}.`)
+	);
+}
+
+export type StopRow<Input extends string> = {
+	readonly stage: Stage;
+	readonly reads: readonly Input[];
+	readonly check: () => readonly string[];
+};
+
+export function rowStops<Input extends string>(
+	rows: readonly StopRow<Input>[],
+	unread: ReadonlySet<Input>,
+): readonly Rejection[] {
+	return rows.flatMap(({ stage, reads, check }) =>
+		reads.some((input) => unread.has(input))
+			? []
+			: check().map((message) => ({ stage, message })),
+	);
+}
+
+export function readChangeProof(text: string): ProofReading {
+	const { value: proof, problems } = openDocument(
+		text,
+		PROOF_NAME,
+		PROOF_KEYS,
+		readProof,
+	);
+	const broken = new Set(
+		SECTIONS.filter((section) =>
+			problems.some(({ where }) => isBrokenBy(section, where)),
+		),
+	);
+	const { composition } = proof;
+	const rows: readonly StopRow<Section>[] = [
+		{
+			stage: "domain",
+			reads: ["domain"],
+			check: () => domainProblems(proof),
+		},
+		{
+			stage: "domain",
+			reads: ["domain", "model"],
+			check: () => invariantProblems(proof),
+		},
+		{
+			stage: "category",
+			reads: ["category"],
+			check: () =>
+				composition.kind === "category"
+					? [
+							...arrowProblems(composition.category),
+							...lawProblems(composition.category),
+						]
+					: [],
+		},
+		{
+			stage: "controls",
+			reads: ["scope.path"],
+			check: () =>
+				repeated(
+					"scope paths",
+					proof.scope.map((row) => row.path),
+				),
+		},
+		{
+			stage: "controls",
+			reads: ["scope.path", "scope.obligation", "domain"],
+			check: () => obligationProblems(proof),
+		},
+		{
+			stage: "model",
+			reads: ["model", "negative"],
+			check: () =>
+				[proof.negative, ...proof.additionalNegatives].flatMap((control) =>
+					modelProblems(proof.model, control),
+				),
+		},
+	];
+	return {
+		proof,
+		broken,
+		stops: inReportOrder([
+			...problems.map(
+				({ message }): Rejection => ({ stage: "schema", message }),
+			),
+			...rowStops(rows, broken),
+		]),
+	};
 }
 
 export function parseChangeProof(text: string): Result<ChangeProof, Rejection> {
-	const read = readDocument(
-		text,
-		"the proof",
-		[
-			"version",
-			"change",
-			"base",
-			"scope",
-			"domain",
-			"category",
-			"abstraction",
-			"model",
-			"negative",
-			"limits",
-		],
-		readProof,
-	);
-	if (!read.ok) return rejection("schema", read.error);
-	const proof = read.value;
-	const checks: readonly [Stage, string | undefined][] = [
-		["domain", domainProblem(proof)],
-		[
-			"category",
-			proof.composition.kind === "category"
-				? (arrowProblem(proof.composition.category) ??
-					lawProblem(proof.composition.category))
-				: undefined,
-		],
-		["controls", scopeProblem(proof)],
-		[
-			"model",
-			firstOf(
-				[proof.negative, ...proof.additionalNegatives].map(
-					(control) => () => modelProblem(proof.model, control),
-				),
-			),
-		],
-	];
-	for (const [stage, problem] of checks)
-		if (problem !== undefined) return rejection(stage, problem);
-	return ok(proof);
+	const { proof, stops } = readChangeProof(text);
+	const [stop] = stops;
+	return stop === undefined ? ok(proof) : err(stop);
 }

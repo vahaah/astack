@@ -153,6 +153,12 @@ function reference(repo: Candidate) {
 	return adr;
 }
 
+function scopeOnlyDocs(repo: Candidate): void {
+	repo.manifest.scope = repo.manifest.scope.filter((row) =>
+		[".astack/**", "docs/**"].includes(row.path),
+	);
+}
+
 function landingCandidate() {
 	const proposal = PROPOSAL.replace(
 		"Status: Proposed · lands B01\n",
@@ -288,6 +294,7 @@ describe("integrated ADR ratification", () => {
 				git(repo.root, "add", "-A");
 				git(repo.root, "commit", "-q", "-m", "amend protected authority");
 				repo.manifest.base = git(repo.root, "rev-parse", "HEAD");
+				scopeOnlyDocs(repo);
 				writeFileSync(join(repo.root, GOVERNING), original);
 			}
 			selectLanding(repo);
@@ -605,6 +612,7 @@ describe("integrated ADR ratification", () => {
 		git(repo.root, "add", "-A");
 		git(repo.root, "commit", "-q", "-m", "amend the proposal");
 		repo.manifest.base = git(repo.root, "rev-parse", "HEAD");
+		scopeOnlyDocs(repo);
 		writeFileSync(join(repo.root, GOVERNING), PROPOSAL);
 		save(repo);
 		refusal(

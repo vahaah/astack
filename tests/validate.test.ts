@@ -13,14 +13,12 @@ import {
 	applyAllowlist,
 	bareSlashPattern,
 	buildCatalog,
-	checkBareSlashCommands,
 	checkHeadingPointers,
 	checkLinks,
 	checkLoadGate,
 	checkModelIds,
 	checkPaths,
 	checkPluginNames,
-	checkSiblingFallbacks,
 	checkSkillToolCallees,
 	checkSubagentTypes,
 	FLOW_RESIDUAL_PATTERNS,
@@ -213,12 +211,6 @@ describe("residuals", () => {
 	});
 
 	test("groups files the way overlay work is split", () => {
-		expect(residualGroup("skills/poteto-mode/SKILL.md")).toBe(
-			"skills/poteto-mode/SKILL.md",
-		);
-		expect(residualGroup("skills/poteto-mode/playbooks/babysit.md")).toBe(
-			"skills/poteto-mode/playbooks/",
-		);
 		expect(residualGroup("skills/principle-prove-it-works/SKILL.md")).toBe(
 			"skills/principle-*",
 		);
@@ -326,11 +318,6 @@ describe("subagent types and names", () => {
 			catalog,
 		);
 		expect(result.findings.map((finding) => finding.line)).toEqual([1, 2, 3]);
-		const guide = checkPluginNames(
-			lines(`${P}/guide/01-setup.md`, `Run \`/${P}:how\` on it.`),
-			catalog,
-		);
-		expect(guide.findings).toEqual([]);
 	});
 });
 
@@ -406,40 +393,6 @@ describe("flow", () => {
 			`3: ${F}:implement has disable-model-invocation, so the Skill tool refuses it; read its SKILL.md by path instead`,
 			`4: ${F}:missing is not a skill or agent in ${F}`,
 		]);
-	});
-
-	test("a flow line that names astack or pstack says what to do without it", () => {
-		const result = checkSiblingFallbacks(
-			lines(
-				`${F}/skills/implement/SKILL.md`,
-				[
-					"The PR body follows `astack:write-docs`.",
-					`Run \`/${P}:no-comments\` when ${P} is installed.`,
-					"The PR body follows the template, else `astack:write-docs`.",
-				].join("\n"),
-			),
-		);
-		expect(result.findings.map((finding) => finding.line)).toEqual([1]);
-		expect(
-			checkSiblingFallbacks(
-				lines(`${F}/skills/ask-matt/SKILL.md`, `Use \`/${P}:how\`.`),
-			).findings,
-		).toEqual([]);
-	});
-
-	test("pstack slash commands name the plugin outside headings", () => {
-		const catalog = buildCatalog([
-			plugin(P, { "skills/how/SKILL.md": skill("how", "", true) }),
-		]);
-		const result = checkBareSlashCommands(
-			lines(
-				`${P}/guide/03-understand.md`,
-				`## Trace behavior with \`/how\`\nRun /how on it.\nRun /${P}:how on it.`,
-			),
-			P,
-			catalog,
-		);
-		expect(result.findings.map((finding) => finding.line)).toEqual([2]);
 	});
 
 	test("flags upstream names and bare slash commands", () => {

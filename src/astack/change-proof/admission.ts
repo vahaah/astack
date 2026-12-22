@@ -6,7 +6,7 @@ import {
 	type FilesCell,
 } from "../domain/rules.ts";
 import type { WitnessStop, WitnessVerdict } from "../domain/witness-run.ts";
-import { anyGlob, globMatches } from "../glob.ts";
+import { globToRegExp, matchesOnlyItself } from "../glob.ts";
 import { all, andThen, err, map, ok, type Result } from "../result.ts";
 import { checkDrift, parseMatrix, type Source } from "../spec-drift.ts";
 import {
@@ -14,11 +14,14 @@ import {
 	type ChangeProof,
 	type FileLink,
 	isManifestPath,
+	type LawEntry,
 	type ModelContract,
 	type NegativeControl,
 	type Rejection,
 	rejection,
-	type Stage,
+	rowStops,
+	type Section,
+	type StopRow,
 } from "./contract.ts";
 import { compareLandedAuthority } from "./governing-authority.ts";
 import {
@@ -236,16 +239,10 @@ function linkCheck(
 		: fail(`${link.path} does not mention the symbol ${link.symbol}`);
 }
 
-function first<E>(
-	checks: readonly (() => Result<unknown, E>)[],
-): Result<undefined, E> {
-	return map(
-		checks.reduce<Result<unknown, E>>(
-			(done, check) => andThen(done, check),
-			ok(undefined),
-		),
-		() => undefined,
-	);
+function errorsOf(
+	checks: readonly Result<unknown, string>[],
+): readonly string[] {
+	return checks.flatMap((check) => (check.ok ? [] : [check.error]));
 }
 
 function headings(text: string): readonly string[] {
@@ -501,42 +498,80 @@ export function glossaryTerms(text: string): ReadonlySet<string> {
 	]);
 }
 
-function domainCheck(proof: ChangeProof, view: RepoView): Check {
-	const { domain } = proof;
+export type ProofInput = Section | "manifest-base" | "diff" | "plan-record";
+type ReferenceRow = StopRow<ProofInput>;
+
+function domainRows(
+	proof: ChangeProof,
+	view: RepoView,
+): readonly ReferenceRow[] {
+	const { domain, composition } = proof;
 	const { files } = view;
 	const glossary = textOf(files, domain.glossary);
-	if (!glossary.ok) return fail(glossary.error);
-	const titles = headings(glossary.value);
-	const terms = glossaryTerms(glossary.value);
-	return first([
-		() =>
-			proof.composition.kind === "plan"
-				? cardContext(proof, view.plan)
-				: titles.includes(domain.context)
-					? PASS
-					: fail(
-							`${domain.glossary} has no heading for the context "${domain.context}"`,
-						),
-		() =>
-			domain.terms
-				.filter((term) => !terms.has(term))
-				.map((term) =>
-					fail(`${domain.glossary} defines no term "${term}"`),
-				)[0] ?? PASS,
-		() => linkCheck(files, domain.aggregate),
-		...domain.adrs.map((adr) => () => adrCheck(proof, view, adr)),
-	]);
+	const contextRow: ReferenceRow =
+		composition.kind === "plan"
+			? {
+					stage: "domain",
+					reads: ["domain", "category", "plan-record"],
+					check: () => errorsOf([cardContext(proof, view.plan)]),
+				}
+			: {
+					stage: "domain",
+					reads: ["domain"],
+					check: () =>
+						!glossary.ok || headings(glossary.value).includes(domain.context)
+							? []
+							: [
+									`${domain.glossary} has no heading for the context "${domain.context}"`,
+								],
+				};
+	return [
+		{
+			stage: "domain",
+			reads: ["domain"],
+			check: () => errorsOf([glossary]),
+		},
+		contextRow,
+		{
+			stage: "domain",
+			reads: ["domain"],
+			check: () => {
+				if (!glossary.ok) return [];
+				const terms = glossaryTerms(glossary.value);
+				return domain.terms
+					.filter((term) => !terms.has(term))
+					.map((term) => `${domain.glossary} defines no term "${term}"`);
+			},
+		},
+		{
+			stage: "domain",
+			reads: ["domain"],
+			check: () => errorsOf([linkCheck(files, domain.aggregate)]),
+		},
+		...domain.adrs.map(
+			(adr): ReferenceRow => ({
+				stage: "domain",
+				reads:
+					adr.ratification === undefined
+						? ["domain"]
+						: ["domain", "category", "model", "manifest-base"],
+				check: () => errorsOf([adrCheck(proof, view, adr)]),
+			}),
+		),
+	];
 }
+
+type LinkedControls = Result<ReadonlySet<string>, readonly string[]>;
 
 function linkedControls(
 	proof: ChangeProof,
 	files: ReadonlyMap<string, FileRead>,
-): Result<ReadonlySet<string>, string> {
+): LinkedControls {
 	const { matrix: path, criteria } = proof.domain.controls;
 	const text = textOf(files, path);
-	if (!text.ok) return text;
+	if (!text.ok) return err([text.error]);
 	const matrix = parseMatrix(text.value);
-	if (!matrix.ok) return err(`${path}: ${matrix.error}`);
+	if (!matrix.ok) return err([`${path}: ${matrix.error}`]);
 	const source = (file: string): Source => {
 		const read = files.get(file);
 		if (read?.kind === "text") return { file, text: read.text };
@@ -557,128 +592,174 @@ function linkedControls(
 		matrix.value.tests.map(source),
 	);
 	if (drift.findings.length > 0)
-		return err(
+		return err([
 			`${path} has ${drift.findings.length} spec-drift findings: ${drift.findings.join("; ")}`,
-		);
-	const unlinked = criteria.find(
+		]);
+	const unlinked = criteria.filter(
 		(criterion) =>
 			!matrix.value.links.some((link) => link.criterion === criterion),
 	);
-	if (unlinked !== undefined)
-		return err(`${path} has no links row for criterion ${unlinked}`);
+	if (unlinked.length > 0)
+		return err(
+			unlinked.map((id) => `${path} has no links row for criterion ${id}`),
+		);
 	return ok(new Set(matrix.value.links.flatMap((link) => link.controls)));
 }
 
-function planCheck(
-	proof: ChangeProof,
+function witnessStops(
+	witness: PlanEvidence["witness"],
+	path: string,
+): readonly string[] {
+	if (witness === undefined) return ["the tsc witness did not run"];
+	if (!witness.ok) return [`the tsc witness stopped: ${witness.error.message}`];
+	return witness.value.kind === "fail"
+		? [
+				`the tsc witness fails: ${witness.value.findings.map((one) => `${path}:${one.line}: ${one.message}`).join("; ")}`,
+			]
+		: [];
+}
+
+function planStops(
+	path: string,
 	plan: PlanEvidence | undefined,
-	controls: Result<ReadonlySet<string>, string>,
-): Check {
-	if (plan === undefined) return fail("the plan record was not read");
-	if (!plan.record.ok) return fail(plan.record.error.message);
+	controls: LinkedControls,
+): readonly string[] {
+	if (plan === undefined) return ["the plan record was not read"];
+	if (!plan.record.ok)
+		return plan.record.error.stage === "domain"
+			? []
+			: [plan.record.error.message];
 	const { block, cells, card } = plan.record.value;
-	const path = proof.composition.kind === "plan" ? proof.composition.plan : "";
-	const [finding] = domainFindings(block, {
+	const findings = domainFindings(block, {
 		card,
 		cells,
 		registry: plan.registry,
 	});
-	if (finding !== undefined)
-		return fail(`${path}:${finding.line}: ${finding.message}`);
-	const { witness } = plan;
-	if (witness === undefined) return fail("the tsc witness did not run");
-	if (!witness.ok)
-		return fail(`the tsc witness stopped: ${witness.error.message}`);
-	if (witness.value.kind === "fail")
-		return fail(
-			`the tsc witness fails: ${witness.value.findings.map((one) => `${path}:${one.line}: ${one.message}`).join("; ")}`,
-		);
-	for (const law of block.laws) {
-		const { check } = law;
-		if (
-			check?.kind === "prop" &&
-			controls.ok &&
-			!controls.value.has(check.control)
-		)
-			return fail(
-				`${path}:${law.line}: law ${law.id} cites control:${check.control}, which no matrix links row lists`,
-			);
-		if (check?.kind === "tla" && plan.registry === undefined)
-			return fail(
-				`${path}:${law.line}: law ${law.id} checks tla ${check.model}.${check.invariant}, but the repo has no ${REGISTRY_PATH}`,
-			);
-	}
-	return PASS;
+	return [
+		...findings.map((finding) => `${path}:${finding.line}: ${finding.message}`),
+		...witnessStops(plan.witness, path),
+		...block.laws.flatMap((law) => {
+			const { check } = law;
+			if (
+				check?.kind === "prop" &&
+				controls.ok &&
+				!controls.value.has(check.control)
+			)
+				return [
+					`${path}:${law.line}: law ${law.id} cites control:${check.control}, which no matrix links row lists`,
+				];
+			return check?.kind === "tla" && plan.registry === undefined
+				? [
+						`${path}:${law.line}: law ${law.id} checks tla ${check.model}.${check.invariant}, but the repo has no ${REGISTRY_PATH}`,
+					]
+				: [];
+		}),
+	];
 }
 
-function categoryCheck(
+function lawRow(
+	law: LawEntry,
+	model: ModelContract,
+	controls: LinkedControls,
+): ReferenceRow {
+	const by = law.status === "witnessed" ? law.witness : undefined;
+	return {
+		stage: "category",
+		reads: ["category", by?.kind === "model" ? "model" : "domain"],
+		check: () => {
+			if (by === undefined) return [];
+			if (by.kind === "model")
+				return [...model.invariants, ...model.properties].includes(by.name)
+					? []
+					: [
+							`law ${law.law} cites model:${by.name}, which the model does not check`,
+						];
+			return !controls.ok || controls.value.has(by.id)
+				? []
+				: [
+						`law ${law.law} cites control:${by.id}, which no matrix links row lists`,
+					];
+		},
+	};
+}
+
+function categoryRows(
 	proof: ChangeProof,
 	view: RepoView,
-	controls: Result<ReadonlySet<string>, string>,
-): Check {
+	controls: LinkedControls,
+): readonly ReferenceRow[] {
 	const { files } = view;
 	const { composition, abstraction, model } = proof;
-	if (composition.kind === "plan")
-		return first([
-			() => planCheck(proof, view.plan, controls),
-			...abstraction.relation.map(
-				(row) => () => linkCheck(files, row.concrete),
+	const relationRow: ReferenceRow = {
+		stage: "category",
+		reads: ["abstraction"],
+		check: () =>
+			errorsOf(
+				abstraction.relation.map((row) => linkCheck(files, row.concrete)),
 			),
-		]);
+	};
+	if (composition.kind === "plan")
+		return [
+			{
+				stage: "category",
+				reads: ["domain", "category", "plan-record"],
+				check: () => planStops(composition.plan, view.plan, controls),
+			},
+			relationRow,
+		];
 	const { category } = composition;
-	const checked = [...model.invariants, ...model.properties];
-	const witness = textOf(files, category.typedWitness);
-	return first([
-		...[
-			...category.objects.map((object) => object.link),
-			...category.arrows.map((arrow) => arrow.link),
-		].map((link) => () => linkCheck(files, link)),
-		...abstraction.relation.map((row) => () => linkCheck(files, row.concrete)),
-		() => (witness.ok ? PASS : fail(witness.error)),
-		() =>
-			category.arrows
-				.filter(
-					(arrow) => witness.ok && !mentions(witness.value, arrow.link.symbol),
-				)
-				.map((arrow) =>
-					fail(
-						`the typed witness ${category.typedWitness} does not mention arrow ${arrow.name} (${arrow.link.symbol})`,
+	return [
+		{
+			stage: "category",
+			reads: ["category"],
+			check: () =>
+				errorsOf(
+					[...category.objects, ...category.arrows].map(({ link }) =>
+						linkCheck(files, link),
 					),
-				)[0] ?? PASS,
-		...category.laws.map((law) => (): Check => {
-			if (law.status !== "witnessed") return PASS;
-			const { witness: by } = law;
-			if (by.kind === "model")
-				return checked.includes(by.name)
-					? PASS
-					: fail(
-							`law ${law.law} cites model:${by.name}, which the model does not check`,
-						);
-			if (!controls.ok) return PASS;
-			return controls.value.has(by.id)
-				? PASS
-				: fail(
-						`law ${law.law} cites control:${by.id}, which no matrix links row lists`,
+				),
+		},
+		relationRow,
+		{
+			stage: "category",
+			reads: ["category"],
+			check: () => {
+				const witness = textOf(files, category.typedWitness);
+				if (!witness.ok) return [witness.error];
+				return category.arrows
+					.filter((arrow) => !mentions(witness.value, arrow.link.symbol))
+					.map(
+						(arrow) =>
+							`the typed witness ${category.typedWitness} does not mention arrow ${arrow.name} (${arrow.link.symbol})`,
 					);
-		}),
-	]);
+			},
+		},
+		...category.laws.map((law) => lawRow(law, model, controls)),
+	];
 }
 
 function scopeCheck(proof: ChangeProof, view: RepoView): Check {
 	const { changed } = view;
-	const patterns = proof.scope.map((row) => row.path);
+	const rows = new Set(proof.scope.map((row) => row.path));
+	const names = new Set(changed.map((entry) => entry.path));
+	const matchers = [...rows]
+		.filter((path) => !matchesOnlyItself(path))
+		.map(globToRegExp);
 	if (changed.length === 0)
 		return fail(`the candidate has no change from base ${view.base.diff}`);
 	const problems = [
 		...changed
-			.filter((entry) => !anyGlob(patterns, entry.path))
+			.filter(
+				({ path }) =>
+					!rows.has(path) && !matchers.some((matcher) => matcher.test(path)),
+			)
 			.map((hole) => `no scope row covers the changed path ${hole.path}`),
 		...proof.scope
-			.filter(
-				(row) =>
-					!isManifestPath(row.path) &&
-					!changed.some((entry) => globMatches(row.path, entry.path)),
-			)
+			.filter((row) => {
+				if (isManifestPath(row.path) || names.has(row.path)) return false;
+				const matcher = globToRegExp(row.path);
+				return !changed.some(({ path }) => matcher.test(path));
+			})
 			.map((idle) => `scope row ${idle.path} covers no changed path`),
 	];
 	return problems.length === 0 ? PASS : fail(problems.join("; "));
@@ -714,51 +795,68 @@ export function planModelFiles(
 	);
 }
 
-function modelCheck(
+function manifestPlan(
 	proof: ChangeProof,
-	files: ReadonlyMap<string, FileRead>,
+	view: RepoView,
 ): Result<ModelPlan, string> {
-	return andThen(
-		planModelFiles(
-			proof.model,
-			proof.negative,
-			files,
-			proof.additionalNegatives,
-		),
-		(planned) => {
-			const action = proof.abstraction.relation.find(
-				(row) => !planned.actions.has(row.modelAction),
-			);
-			if (action !== undefined)
-				return err(
-					`abstraction relation cites ${action.modelAction}, which is no action of the model`,
-				);
-			return ok(planned);
-		},
+	return planModelFiles(
+		proof.model,
+		proof.negative,
+		view.modelFiles,
+		proof.additionalNegatives,
 	);
 }
 
-function stageOf<T>(
-	stage: Stage,
-	result: Result<T, string>,
-): Result<T, Rejection> {
-	return result.ok ? result : rejection(stage, result.error);
+export function referenceStops(
+	proof: ChangeProof,
+	view: RepoView,
+	unread: ReadonlySet<ProofInput>,
+): readonly Rejection[] {
+	const controls = linkedControls(proof, view.files);
+	const { relation } = proof.abstraction;
+	const rows: readonly ReferenceRow[] = [
+		...domainRows(proof, view),
+		...categoryRows(proof, view, controls),
+		{
+			stage: "controls",
+			reads: ["domain"],
+			check: () => (controls.ok ? [] : controls.error),
+		},
+		{
+			stage: "controls",
+			reads: ["scope.path", "diff"],
+			check: () => errorsOf([scopeCheck(proof, view)]),
+		},
+		{
+			stage: "model",
+			reads: ["model", "negative"],
+			check: () => {
+				const planned = manifestPlan(proof, view);
+				if (!planned.ok) return [planned.error];
+				return unread.has("abstraction")
+					? []
+					: relation
+							.filter((row) => !planned.value.actions.has(row.modelAction))
+							.map(
+								(row) =>
+									`abstraction relation cites ${row.modelAction}, which is no action of the model`,
+							);
+			},
+		},
+	];
+	return rowStops(rows, unread);
 }
+
+const ALL_READ: ReadonlySet<ProofInput> = new Set();
 
 export function checkReferences(
 	proof: ChangeProof,
 	view: RepoView,
 ): Result<ModelPlan, Rejection> {
-	const linked = linkedControls(proof, view.files);
-	return andThen(
-		first([
-			() => stageOf("domain", domainCheck(proof, view)),
-			() => stageOf("category", categoryCheck(proof, view, linked)),
-			() => stageOf("controls", linked),
-			() => stageOf("controls", scopeCheck(proof, view)),
-		]),
-		() => stageOf("model", modelCheck(proof, view.modelFiles)),
-	);
+	const [stop] = referenceStops(proof, view, ALL_READ);
+	if (stop !== undefined) return err(stop);
+	const planned = manifestPlan(proof, view);
+	return planned.ok ? planned : rejection("model", planned.error);
 }
 
 const STALE_NAMES = 10;

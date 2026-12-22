@@ -12,7 +12,7 @@ const sentences = (text: string) =>
 		.filter((sentence) => sentence !== "");
 
 const STORE_GREP =
-	/preferences\.md|units\.tsv|ledger\.tsv|frontier\.json|status\.md|overview\.md|gates\.md|decisions\.tsv|inbox\/|standing.order|pstack store/i;
+	/preferences\.md|units\.tsv|ledger\.tsv|frontier\.json|status\.md|overview\.md|gates\.md|decisions\.tsv|inbox\/|standing.order|(?:pstack|agent)[- ]store/i;
 const ORCHESTRATE_WORD_CAP = 400;
 
 describe("Orchestrate supervises through the plan, the board and the tracker", () => {
@@ -73,6 +73,21 @@ export const rowFor = (text: string, words: string) =>
 		.find((line) => (line.split("|")[1] ?? "").includes(words)) ?? "";
 const STATUS_WORDS = ["status", "what waits on me"];
 const STARTS_NO_WORK = /only reads?\b.*starts no work/i;
+
+describe("the store of trails, agent records and resume notes", () => {
+	test("new work uses agent-store, a read falls back to the old path, and an old file grows in place", () => {
+		const store = section(read("references/paths-and-wakeups.md"), "Store");
+		const paths = store.match(/`~\/\.local\/state\/[^`]+`/g);
+		expect(paths).toEqual([
+			"`~/.local/state/agent-store/<repo slug>/`",
+			"`~/.local/state/pstack/<repo slug>/`",
+		]);
+		expect(store).toMatch(
+			/When a file is not there, read `~\/\.local\/state\/pstack\//,
+		);
+		expect(store).toMatch(/Append to an old file in place\./);
+	});
+});
 
 describe("a status ask lists each waiting item and starts no work", () => {
 	test("[control:cu-list] the card row, the routes row and the Status part send the status words to Status, which only reads and starts no work", () => {

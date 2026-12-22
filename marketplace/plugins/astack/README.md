@@ -30,10 +30,10 @@ The hooks need Node 22 or later, or [Bun](https://bun.sh). `bin/astack` looks fo
 The astack skills read their reference files and run the `astack` CLI. Add these rules to `permissions.allow` in your user settings or in the repo's `.claude/settings.json`. Then those reads and calls do not prompt or fail in a subagent:
 
 ```json
-["Read(~/.claude/plugins/**)", "Bash(astack:*)", "Edit(~/.local/state/pstack/**)", "Write(~/.local/state/pstack/**)"]
+["Read(~/.claude/plugins/**)", "Bash(astack:*)", "Edit(~/.local/state/agent-store/**)", "Write(~/.local/state/agent-store/**)", "Edit(~/.local/state/pstack/**)", "Write(~/.local/state/pstack/**)"]
 ```
 
-Add `Read(~/.claude-<profile>/plugins/**)` for each extra Claude Code profile directory, and `Read(<marketplace dir>/**)` when the marketplace is a local directory. The last two rules cover the pstack store, where pstack's long-running playbooks keep their state.
+Add `Read(~/.claude-<profile>/plugins/**)` for each extra Claude Code profile directory, and `Read(<marketplace dir>/**)` when the marketplace is a local directory. The two `agent-store` rules cover the store, where long-running playbooks keep decision trails, agent records and resume notes. The two `pstack` rules cover the old store path. Keep them while a run still uses an old file.
 
 ## Language review packs
 
