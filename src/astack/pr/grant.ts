@@ -367,6 +367,7 @@ function clauseGrant(
 ): MergeGrant {
 	const { tokens, question, opensPrompt } = clause;
 	const asksForFacts = question && ASKS_FOR_FACTS.test(tokens[0] ?? "");
+	const ownerAt = tokens.findIndex((word) => OWNER_MERGES.has(word));
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index] ?? "";
 		const fullSend =
@@ -374,7 +375,6 @@ function clauseGrant(
 			(FULL_SEND_COMMAND.test(token) ||
 				(token === "full" && tokens[index + 1] === "send"));
 		if (!fullSend && token !== "merge" && token !== "squash-merge") continue;
-		const before = tokens.slice(0, index);
 		if (fullSend) {
 			const command = FULL_SEND_COMMAND.test(token);
 			const invoked = opensPrompt && index === 0 && command;
@@ -388,8 +388,10 @@ function clauseGrant(
 		}
 		if (asksForFacts || clause.awaitsApproval) continue;
 		const refused =
-			before.some((word) => OWNER_MERGES.has(word)) ||
-			before.slice(-3).some((word) => BLOCKERS.has(word));
+			(ownerAt >= 0 && ownerAt < index) ||
+			tokens
+				.slice(Math.max(0, index - 3), index)
+				.some((word) => BLOCKERS.has(word));
 		if (refused && !(plainOrder && handsMergeToAgent(clause, index))) continue;
 		if (
 			tokens
