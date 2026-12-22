@@ -1414,6 +1414,7 @@ describe("the gate record folder", () => {
 		],
 		['echo gates; astack check-ste "$F"; astack skill-path "$S" gates.md'],
 		['cd "$dir" && bun run gates'],
+		['cd "$dir"; CI=1 bun run gates --base main 2>&1 | tail -5'],
 	])(
 		"[control:sg-gate-name] %s passes, because the name gates does not reach a write",
 		(command) => {
@@ -1535,6 +1536,13 @@ describe("the gate record folder", () => {
 		['cd "$dir" && bun run gates/x.ts'],
 		['cd "$dir" && bun run x gates'],
 		['cd "$dir" && bun run gates && rm -rf gates'],
+		[`while read a b c; do cp x "$S/$c/y"; done <<'EOF'\nbun run gates\nEOF`],
+		[`read a b c <<< 'bun run gates'; cp x "$S/$c/y"`],
+		[`for c in '\nbun run gates'; do cp x "$S/\${c##* }/y"; done`],
+		[`c='\nbun run gates'; cp x "$S/\${c##* }/y"`],
+		[`$X; bun run gates; cp x "$S/$_/y"`],
+		[`bun run ga\\\ntes; cp x "$S"/gates/y`],
+		[`bun run gates # gates\ncp x "$S"/y`],
 	])(
 		"%s stays denied, because a record folder name can reach a write that astack cannot place",
 		(command) => {

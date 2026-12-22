@@ -1895,6 +1895,20 @@ export function withoutNoteBodies(command: string): string {
 		: command;
 }
 
+export function bunScriptNames(command: string): readonly string[] {
+	if (HANDS_ON_EACH_WORD.test(command) || command.includes("\\\n")) return [];
+	return parseShell(command).flatMap((simple) => {
+		const [program, run, name] = plainForm(simple.words).words;
+		return isKeyword(program, "bun") &&
+			isKeyword(run, "run") &&
+			name !== undefined &&
+			name.quoted !== true &&
+			isStatic(name)
+			? [name.value]
+			: [];
+	});
+}
+
 const RUNS_IN_THIS_SHELL = new Set([".", "alias", "eval", "source", "trap"]);
 const SETS_VARIABLES = new Set([
 	"declare",

@@ -23,6 +23,7 @@ import {
 	settledRepos,
 } from "../../session-repos.ts";
 import {
+	bunScriptNames,
 	literalVariables,
 	SCRIPT_FLAG,
 	type ShellStep,
@@ -1825,10 +1826,13 @@ function expandStatePaths(command: string, env: Env): string {
 		: withVars;
 }
 
-const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/i;
+const RECORD_NAME = /(?<![\w.-])(?:gates|session-repos)(?![\w.-])/gi;
+const SCRIPT_NAME = /^(?:gates|session-repos)$/i;
 
-const SCRIPT_NAME =
-	/(^|[\n;&|(])([ \t]*bun run) (?:gates|session-repos)(?=$|[\s;&|)])/g;
+function namesRecord(text: string): boolean {
+	const scripts = bunScriptNames(text).filter((name) => SCRIPT_NAME.test(name));
+	return [...text.matchAll(RECORD_NAME)].length > scripts.length;
+}
 
 function namesRecordFolder(
 	command: string,
@@ -1837,9 +1841,7 @@ function namesRecordFolder(
 ): boolean {
 	const state = stateDir(env);
 	return (
-		RECORD_NAME.test(
-			withoutNoteBodies(command).replaceAll(SCRIPT_NAME, "$1$2"),
-		) ||
+		namesRecord(withoutNoteBodies(command)) ||
 		(state !== undefined &&
 			(command.includes(state) ||
 				command.includes(files.realPath(state) ?? state)))
