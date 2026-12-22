@@ -56,6 +56,14 @@
 			"obligation": "OB-mcp-fields"
 		},
 		{
+			"path": "src/astack/hook/dispatch.ts",
+			"obligation": "SG-guard-error"
+		},
+		{
+			"path": "tests/astack/dispatch.test.ts",
+			"obligation": "SG-guard-error"
+		},
+		{
 			"path": ".astack/**",
 			"obligation": "SG-preserve"
 		},
@@ -125,7 +133,8 @@
 				"SG-conformance",
 				"SG-preserve",
 				"SG-generated",
-				"OB-mcp-fields"
+				"OB-mcp-fields",
+				"SG-guard-error"
 			]
 		}
 	},

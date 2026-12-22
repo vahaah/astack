@@ -157,6 +157,8 @@ A handler can name a failure verdict, and the dispatcher uses it when the handle
 When the merge guard throws, it denies each MCP merge call and each merge command that its shell parse finds. The deny names the error.
 Each other handler still fails open.
 
+> Amended 2026-12-22: The failure verdict of a guard can throw too, for example on text that nests too deep to parse. The dispatcher then denies the call, names the guard and the error, and keeps the verdicts of the other handlers. Before this change, one such error replaced each verdict with an allow. A quality check still fails open, and so does a handler with no failure verdict.
+
 ### D6. The merge guard guards against mistakes
 
 The merge guard stops an agent that merges by mistake.

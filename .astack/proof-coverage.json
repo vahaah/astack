@@ -376,7 +376,7 @@
 		},
 		{
 			"criterion": "SG-guard-error",
-			"controls": ["sg-guard-error"]
+			"controls": ["sg-guard-error", "sg-guard-error-twice"]
 		},
 		{
 			"criterion": "SG-scratch",
