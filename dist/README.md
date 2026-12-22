@@ -9,6 +9,7 @@ This folder holds generated files. The source repository keeps them under `dist/
 | Claude Code | `claude-code/` | Add this repository as the marketplace `astack`. Then install `astack@astack`. |
 | Codex | `claude-code/` and `codex/` | `codex/README.md` |
 | Cursor | `cursor/astack/` | `cursor/astack/README.md` |
+| Antigravity | `antigravity/astack/` | `antigravity/astack/README.md` |
 | Grok Bot | `grok-bot/` | `grok-bot/README.md` |
 | Other Agent Skills clients | `agentskills/` | `agentskills/README.md` |
 
@@ -32,7 +33,7 @@ ln -s <repository root>/rules/postgres.md ~/.claude/rules/astack-postgres.md
 
 ## The CLI
 
-The hooks and many skills run the `astack` CLI. It needs Node 22 or later, or Bun. The Claude Code and Cursor plugins hold a copy in `bin/`. For CI, git hooks and other tools, run the package of this repository at a release tag:
+The hooks and many skills run the `astack` CLI. It needs Node 22 or later, or Bun. The Claude Code, Cursor and Antigravity plugins hold a copy in `bin/`. For CI, git hooks and other tools, run the package of this repository at a release tag:
 
 ```sh
 bunx github:vahaah/astack#v0.6.4 --help

@@ -58,6 +58,20 @@ describe("the dist of this repo", () => {
 		expect(result.ok ? [] : result.error).toEqual([]);
 	});
 
+	test("the Antigravity skills name the CLI of their own plugin, and the portable skills name the package", () => {
+		const callers = (root: string, cli: string) =>
+			[...(result.ok ? result.value.tree : [])]
+				.filter(([path]) => path.startsWith(`${root}/skills/`))
+				.filter(([, entry]) => textOf(entry).includes(cli))
+				.map(([path]) => path.slice(root.length));
+		const portable = callers("agentskills", "bunx github:");
+		expect(portable).not.toEqual([]);
+		expect(callers("antigravity/astack", "bunx github:")).toEqual([]);
+		expect(
+			callers("antigravity/astack", '"<skill-dir>/../../bin/astack"'),
+		).toEqual(portable);
+	});
+
 	test("[control:dist-grok-count] the Grok Bot guide counts installed skills once", () => {
 		if (!result.ok) throw new Error(result.error.join("\n"));
 		const tree = result.value.tree;

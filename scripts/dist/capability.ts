@@ -1,6 +1,7 @@
 export const TARGETS = [
 	"claude-code",
 	"cursor",
+	"antigravity",
 	"codex",
 	"grok-bot",
 	"agentskills",
@@ -53,6 +54,22 @@ function cursor(item: Item): Decision {
 		case "cli":
 		case "manifest":
 			return EMIT;
+	}
+}
+
+function antigravity(item: Item): Decision {
+	switch (item) {
+		case "astack-skills":
+		case "hooks":
+		case "cli":
+		case "manifest":
+			return EMIT;
+		case "rule-card":
+			return fallback(
+				"the owner adds AGENTS.fragment.md of the Agent Skills build to GEMINI.md",
+			);
+		case "agents":
+			return omit("no test shows how an Antigravity plugin runs its agents");
 	}
 }
 
@@ -116,6 +133,8 @@ export function capability(item: Item, target: Target): Decision {
 			return claudeCode(item);
 		case "cursor":
 			return cursor(item);
+		case "antigravity":
+			return antigravity(item);
 		case "codex":
 			return codex(item);
 		case "grok-bot":

@@ -108,7 +108,9 @@ function verdictOf(
 		[
 			`astack blocked ${subject}, because one plan is one PR:`,
 			...reasons.map((reason) => `- ${reason}`),
-			"Open a second PR only when the owner says so.",
+			context.tool === "antigravity"
+				? "Antigravity does not show astack who wrote a message. When the owner wants a second PR, open it in Claude Code or Codex."
+				: "Open a second PR only when the owner says so.",
 		].join("\n"),
 	);
 }

@@ -24,7 +24,7 @@ export function cursorSkillNames(text: string): string {
 		);
 }
 
-function renamed(verdict: Verdict): Verdict {
+export function flatSkillNames(verdict: Verdict): Verdict {
 	switch (verdict.kind) {
 		case "allow":
 			return verdict;
@@ -103,7 +103,7 @@ export function encodeCursor(
 	original: Verdict,
 	attended = true,
 ): HookOutput {
-	const verdict = renamed(original);
+	const verdict = flatSkillNames(original);
 	switch (event) {
 		case "preToolUse":
 		case "beforeShellExecution":

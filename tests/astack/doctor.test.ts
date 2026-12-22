@@ -854,6 +854,33 @@ describe("astack doctor", () => {
 		]);
 	});
 
+	test.each<[NonNullable<Snapshot["antigravity"]>, string, string]>([
+		[
+			{ version: "0.6.5", hooks: "native" },
+			"ok",
+			"astack plugin 0.6.5 with the Antigravity hooks",
+		],
+		[
+			{ version: "0.6.4", hooks: "none" },
+			"note",
+			"astack plugin 0.6.4 has no hooks, so the lowest enforcement rung is 5, text only. Install dist/antigravity/astack",
+		],
+		[
+			{ version: "0.6.4", hooks: "other" },
+			"fail",
+			"astack plugin 0.6.4 holds the hooks of another client. Antigravity runs them, but they protect nothing. Uninstall it, and install dist/antigravity/astack",
+		],
+	])(
+		"[control:agy-doctor] reports the astack plugin of Antigravity as %p",
+		(antigravity, level, text) => {
+			expect(
+				diagnose(snapshot({ antigravity })).filter(
+					(item) => item.area === "antigravity",
+				),
+			).toMatchObject([{ level, text }]);
+		},
+	);
+
 	test("fails on a local Cursor plugin beside an imported Claude copy", () => {
 		const findings = diagnose(
 			snapshot({ cursor: { local: "0.1.0", imported: ["astack@astack"] } }),

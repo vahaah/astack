@@ -4,7 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Amends: 0010 D4
-Amended by: 0039 D1 for a lasting grant and 0039 D2 for the CoCode merge tool
+Amended by: 0039 D1 for a lasting grant and 0039 D2 for the CoCode merge tool. Also 0042 D3 for Antigravity
 
 ## Context
 
@@ -90,6 +90,8 @@ They do not show that the TypeScript code refines the model.
 [The proof matrix](../../.astack/proof-coverage.json) links SG-framed-prompt, SG-base-authority, SG-mcp-merge and SG-guard-error of the [session guard requirements](../reference/session-guards.md) to their controls.
 The merge guard, dispatch, Cursor hook, STE and hook suites run each control through the normal test gate.
 The negative control must violate `MergeNeedsAuthority` with a counterexample, and the unchanged model must pass again with the same state counts.
+
+> Amended 2026-12-22: In Antigravity, a standing profile gives no merge. ADR 0042 D3 denies each merge there, because astack cannot see a full stop.
 
 ### D2. A standing profile covers only the PRs of its own repo
 

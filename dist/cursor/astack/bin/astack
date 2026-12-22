@@ -47,14 +47,19 @@ cursor_allow() {
 	esac
 }
 
+no_opinion() {
+	case "$2" in
+	cursor) cursor_allow "$3" ;;
+	antigravity) echo '{}' ;;
+	esac
+}
+
 if [ -z "$runtime" ]; then
 	echo "astack: found no node $floor or later and no bun, so the astack checks did not run. Set ASTACK_RUNTIME to the path of node or bun." >&2
 	if [ "$1" != hook ]; then
 		exit 1
 	fi
-	if [ "$2" = cursor ]; then
-		cursor_allow "$3"
-	fi
+	no_opinion "$@"
 	exit 0
 fi
 if [ "$1" != hook ]; then
@@ -73,15 +78,21 @@ case "$status:${runtime##*/}" in
 	*)
 		if [ "$major" -lt "$floor" ]; then
 			echo "astack: $runtime is node $version, which is older than node $floor, so the astack checks did not run. Set ASTACK_RUNTIME to the path of node $floor or later or bun." >&2
-			if [ "$2" = cursor ]; then
-				cursor_allow "$3"
-			fi
+			no_opinion "$@"
 			exit 0
 		fi
 		;;
 	esac
 	;;
 esac
+if [ "$2" = antigravity ] && { [ "$status" != 0 ] || [ -z "$output" ]; }; then
+	if [ "$3" = PreToolUse ] && [ "$status" != 0 ]; then
+		echo '{"decision":"deny","reason":"astack blocked this call, because the astack CLI stopped with an error, so no guard examined the call. Ask the owner to run astack doctor, or to disable the astack plugin in Antigravity."}'
+	else
+		echo '{}'
+	fi
+	exit 0
+fi
 if [ "$2" = cursor ] && [ -z "$output" ]; then
 	cursor_allow "$3"
 	exit 0

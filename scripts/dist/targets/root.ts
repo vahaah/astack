@@ -3,6 +3,7 @@ import { ASTACK_RULES, ruleLinkName } from "../../../src/astack/rules.ts";
 import { type Build, PUBLIC_REPO } from "../build.ts";
 import { type FileTree, textFile } from "../tree.ts";
 import { AGENTSKILLS_ROOT } from "./agentskills.ts";
+import { ANTIGRAVITY_ROOT } from "./antigravity.ts";
 import { CLAUDE_ROOT } from "./claude-code.ts";
 import { CODEX_ROOT } from "./codex.ts";
 import { CURSOR_ROOT } from "./cursor.ts";
@@ -75,6 +76,7 @@ function readme(build: Build): string {
 		`| Claude Code | \`${CLAUDE_ROOT}/\` | Add this repository as the marketplace \`astack\`. Then install ${series(ids.map((id) => `\`${id}\``))}. |`,
 		`| Codex | \`${CLAUDE_ROOT}/\` and \`${CODEX_ROOT}/\` | \`${CODEX_ROOT}/README.md\` |`,
 		`| Cursor | \`${CURSOR_ROOT}/\` | \`${CURSOR_ROOT}/README.md\` |`,
+		`| Antigravity | \`${ANTIGRAVITY_ROOT}/\` | \`${ANTIGRAVITY_ROOT}/README.md\` |`,
 		`| Grok Bot | \`${GROK_ROOT}/\` | \`${GROK_ROOT}/README.md\` |`,
 		`| Other Agent Skills clients | \`${AGENTSKILLS_ROOT}/\` | \`${AGENTSKILLS_ROOT}/README.md\` |`,
 		"",
@@ -97,7 +99,7 @@ function readme(build: Build): string {
 		"",
 		"## The CLI",
 		"",
-		`The hooks and many skills run the \`astack\` CLI. It needs Node 22 or later, or Bun. The Claude Code and Cursor plugins hold a copy in \`bin/\`. For CI, git hooks and other tools, run the package of this repository at a release tag:`,
+		`The hooks and many skills run the \`astack\` CLI. It needs Node 22 or later, or Bun. The Claude Code, Cursor and Antigravity plugins hold a copy in \`bin/\`. For CI, git hooks and other tools, run the package of this repository at a release tag:`,
 		"",
 		"```sh",
 		`bunx github:${PUBLIC_REPO}#v${build.version} --help`,

@@ -92,7 +92,7 @@ It is a source metric, not a token, call, time or cost figure, and `docs/runbook
 One pure core serves every tool. Decoders and encoders sit at the edge.
 
 ```ts
-type Tool = "claude-code" | "cursor"
+type Tool = "claude-code" | "cursor" | "antigravity"
 type HookEvent =
   | { kind: "write"; path: string; before: string | undefined; after: string }
   | { kind: "edit"; path: string; before: string; after: string }
@@ -114,7 +114,7 @@ encode: (tool: Tool, event: string, v: Verdict) => { stdout: string; stderr: str
 
 - One dispatcher entry per event. The events are SessionStart, UserPromptSubmit, PreToolUse and Stop. astack never registers SubagentStop. Every entry runs `astack hook <tool> <event>`.
 - The PreToolUse matcher is the fixed set `Edit|Write|MultiEdit|NotebookEdit|Bash|apply_patch|mcp__.*`. Routing lives in the CLI, so `hooks.json` stays the same byte for byte across releases. Codex ties hook trust to that hash.
-- The decoder turns a Codex `apply_patch` into one edit or write event per file. A decode failure returns `undefined`, and the dispatcher allows (fail open).
+- The decoder turns a Codex `apply_patch` into one edit or write event per file. A decode failure returns `undefined`, and the dispatcher allows (fail open). In Antigravity, a tool call that the decoder cannot read gets a deny, as [ADR 0042](adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) says.
 - `processPorts` in `src/astack/ports.ts` binds the files, git and profile ports once for each hook call. Each `Context` holds them in `ports`, and the decoder reads through `files.readText`. A handler and each helper that it calls read the repo, git and the profile only through these ports. One call reads the profile and the git root of a canonical folder once. The state folder stays outside the ports.
 - The handler registry is `src/astack/hook/handlers/*.ts`. `handlers/index.ts` lists the modules in one readonly array, with no dynamic load. The handlers are comments, types, ste-artifact, plan-file, ticket, pr-body, merge-guard, duplicate-pr, outbound, destructive, ste-reply, turn and plan-pointer.
 - Deferred. The instruction-file and push-note handlers are not built yet. No hook enforces what they would check.
@@ -489,6 +489,7 @@ The build validates the files that each client receives.
 - Codex reads that plugin with user-only skill policies and four trusted hook hashes.
 - Cursor gets a flat plugin with rules, references, agents, and its hook adapters.
 - Cursor cloud gets project skills and the CLI through the cloud install guide.
+- Antigravity gets a native plugin with portable skills, the CLI and three hooks.
 - Grok Build reads the native plugin and its hooks.
 - Grok Bot gets private skills and reference files, with no astack hooks.
 - Other Agent Skills clients get portable skills and the rules fragment.

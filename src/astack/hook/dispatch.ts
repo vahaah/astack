@@ -5,6 +5,7 @@ import type { Env } from "../process.ts";
 import { sectionOf } from "../profile.ts";
 import { chainSteps } from "../shell.ts";
 import { decode } from "./decode/index.ts";
+import type { Decoded } from "./decode/types.ts";
 import type { HookOutput } from "./encode/base.ts";
 import { encode } from "./encode/index.ts";
 import {
@@ -15,6 +16,7 @@ import {
 	type Handler,
 	type HookEvent,
 	type HookEventName,
+	message,
 	projectDirOf,
 	type Tool,
 	type Verdict,
@@ -115,30 +117,27 @@ export function judge(
 	events: readonly HookEvent[],
 	context: Context,
 ): Verdict {
-	const verdict = combineAll(
-		judgeEach(handlers, events, context).map(({ verdict }) => verdict ?? ALLOW),
-	);
+	const verdicts = new Map<string, Verdict>();
+	for (const { verdict = ALLOW } of judgeEach(handlers, events, context)) {
+		const key = `${verdict.kind} ${message(verdict)}`;
+		if (!verdicts.has(key)) verdicts.set(key, verdict);
+	}
+	const verdict = combineAll([...verdicts.values()]);
 	const line = verdict.kind === "deny" ? chainLine(events) : undefined;
 	return line === undefined || verdict.kind !== "deny"
 		? verdict
 		: deny(`${line}\n${verdict.reason}`);
 }
 
-function verdictFor(
+export function judgeDecoded(
 	tool: Tool,
 	event: HookEventName,
-	stdin: string,
+	decoded: Decoded,
 	env: Env,
 	deps: HookDeps,
 	ports: Ports,
 ): Verdict {
-	const decoded = decode(tool, event, JSON.parse(stdin), {
-		env,
-		cwd: deps.cwd,
-		readText: ports.files.readText,
-		ownerInput: ports.files.ownerInput,
-	});
-	if (!decoded || decoded.events.length === 0) return ALLOW;
+	if (decoded.events.length === 0) return ALLOW;
 	return judge(deps.handlers, decoded.events, {
 		tool,
 		event,
@@ -155,6 +154,23 @@ function verdictFor(
 		),
 		...(decoded.session ? { session: decoded.session } : {}),
 	});
+}
+
+function verdictFor(
+	tool: Tool,
+	event: HookEventName,
+	stdin: string,
+	env: Env,
+	deps: HookDeps,
+	ports: Ports,
+): Verdict {
+	const decoded = decode(tool, event, JSON.parse(stdin), {
+		env,
+		cwd: deps.cwd,
+		readText: ports.files.readText,
+		ownerInput: ports.files.ownerInput,
+	});
+	return decoded ? judgeDecoded(tool, event, decoded, env, deps, ports) : ALLOW;
 }
 
 export function runHook(

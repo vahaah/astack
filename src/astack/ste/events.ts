@@ -62,7 +62,11 @@ export type EventEntry = Pick<
 
 export const UNKNOWN_RELEASE = "unknown";
 
-const MANIFESTS = [".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"];
+const MANIFESTS = [
+	".claude-plugin/plugin.json",
+	".cursor-plugin/plugin.json",
+	"plugin.json",
+];
 
 export function judged(
 	verdict: Verdict,

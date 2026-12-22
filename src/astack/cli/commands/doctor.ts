@@ -14,6 +14,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { unattendedReason } from "../../attended.ts";
 import { readCodexHooks } from "../../codex-hooks.ts";
 import {
+	type AntigravityState,
 	type ClaudeProfile,
 	type CodexState,
 	type CursorState,
@@ -307,6 +308,22 @@ function cursor(home: string): CursorState | undefined {
 	};
 }
 
+function antigravity(home: string): AntigravityState | undefined {
+	const root = join(home, ".gemini", "config", "plugins", "astack");
+	const manifest = readJson(join(root, "plugin.json"));
+	if (!isJson(manifest)) return undefined;
+	const hooks = readOptional(join(root, "hooks.json"));
+	return {
+		version: String(manifest.version ?? "of unknown version"),
+		hooks:
+			hooks === undefined
+				? "none"
+				: hooks.includes("hook antigravity PreToolUse")
+					? "native"
+					: "other",
+	};
+}
+
 function profileState(cwd: string): ProfileState {
 	const repo = repoRoot(cwd) ?? cwd;
 	const path = join(repo, PROFILE_PATH);
@@ -377,6 +394,7 @@ export async function gather(io: Io): Promise<Snapshot> {
 	const claude = claudeProfiles(
 		listed.filter((dir) => !skipList.includes(dir)),
 	);
+	const agy = antigravity(home);
 	return {
 		skipped: {
 			file: skipFilePath(home),
@@ -386,6 +404,7 @@ export async function gather(io: Io): Promise<Snapshot> {
 		claude,
 		codex: await codex(io, home),
 		cursor: cursor(home),
+		...(agy === undefined ? {} : { antigravity: agy }),
 		agentsSkills: list(join(home, ".agents", "skills")),
 		claudeSkills: claudeSkillFolders(claude, home),
 		profile: profileState(io.cwd),

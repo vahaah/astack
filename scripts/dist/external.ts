@@ -19,6 +19,7 @@ import { codexTrustKey } from "../../src/astack/doctor.ts";
 import type { CheckReport } from "./checks.ts";
 import type { Plugin } from "./codemods.ts";
 import { isUserOnly, type Skill } from "./skills.ts";
+import { ANTIGRAVITY_ROOT } from "./targets/antigravity.ts";
 import { CLAUDE_ROOT } from "./targets/claude-code.ts";
 import { CURSOR_ROOT } from "./targets/cursor.ts";
 import { CLI_PATH } from "./targets/root.ts";
@@ -264,6 +265,7 @@ function versionFindings(distRoot: string): string[] {
 		CLI_PATH,
 		`${CLAUDE_ROOT}/astack/bin/astack.js`,
 		`${CURSOR_ROOT}/bin/astack.js`,
+		`${ANTIGRAVITY_ROOT}/bin/astack.js`,
 	].flatMap((script) => {
 		const result = run(["node", join(distRoot, script), "--version"], distRoot);
 		const printed = result.stdout.trim();
@@ -350,6 +352,6 @@ export function cliSmoke(distRoot: string): CheckReport {
 		id: "cli",
 		errors,
 		summary:
-			"node runs the package CLI, each of the 3 bundles prints the release version, a copy of bin/ outside the repository loads, and the Cursor launcher prints valid JSON with no PATH and allows a plain command",
+			"node runs the package CLI, each of the 4 bundles prints the release version, a copy of bin/ outside the repository loads, and the Cursor launcher prints valid JSON with no PATH and allows a plain command",
 	};
 }
