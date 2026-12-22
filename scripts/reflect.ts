@@ -10,7 +10,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { zstdDecompressSync } from "node:zlib";
 import { coCodeSession, ownerInput } from "../src/astack/cocode.ts";
@@ -41,6 +41,7 @@ Counts the denials of astack by class. It prints no command, path or message tex
 const SHOWN_CHARACTERS = 3000;
 const DAY_MS = 86_400_000;
 const DEFAULT_DAYS = 30;
+const STALE_LOCK_MS = 60_000;
 
 type SessionFile = { readonly client: Client; readonly path: string };
 type Found = {
@@ -57,10 +58,15 @@ function names(dir: string, recursive: boolean): readonly string[] | undefined {
 	}
 }
 
-function configFolders(home: string, name: string): readonly string[] {
-	return (names(home, false) ?? [])
+function configFolders(
+	home: string,
+	name: string,
+	configured: string | undefined,
+): readonly string[] {
+	const found = (names(home, false) ?? [])
 		.filter((entry) => entry === name || entry.startsWith(`${name}-`))
 		.map((entry) => join(home, entry));
+	return [...new Set([...found, ...(configured ? [resolve(configured)] : [])])];
 }
 
 function filesIn(
@@ -98,7 +104,11 @@ function claudeFiles(
 	folders: readonly string[] | undefined,
 ): Found {
 	const slugs = folders?.map((path) => path.replace(/[^A-Za-z0-9]/g, "-"));
-	const lists = configFolders(home, ".claude").map((config) => {
+	const lists = configFolders(
+		home,
+		".claude",
+		process.env.CLAUDE_CONFIG_DIR,
+	).map((config) => {
 		const projects = join(config, "projects");
 		return names(projects, false)
 			?.filter(
@@ -121,7 +131,7 @@ function claudeFiles(
 function codexFiles(home: string): Found {
 	return filesIn(
 		"codex",
-		configFolders(home, ".codex").flatMap((config) => [
+		configFolders(home, ".codex", process.env.CODEX_HOME).flatMap((config) => [
 			join(config, "sessions"),
 			join(config, "archived_sessions"),
 		]),
@@ -203,6 +213,9 @@ function claimed(path: string): (() => void) | undefined {
 	const lock = `${path}.lock`;
 	try {
 		mkdirSync(dirname(path), { recursive: true });
+		const held = statSync(lock, { throwIfNoEntry: false });
+		if (held && Date.now() - held.mtimeMs > STALE_LOCK_MS)
+			rmSync(lock, { force: true });
 		closeSync(openSync(lock, "wx"));
 		return () => rmSync(lock, { force: true });
 	} catch {
@@ -282,16 +295,16 @@ function scan(home: string, { all, json, window }: Options): number {
 	return 0;
 }
 
-function scanAll(home: string, options: Options, now: Date): number {
+function mayScanAll(now: Date): boolean {
 	const env = process.env;
 	const state = stateDir(env);
 	const record = state && join(state, "reflect", "last-scan");
 	const release = record && claimed(record);
 	if (!record || !release) {
 		console.error(
-			"reflect: another scan of all projects runs, or the state folder refuses a write. No session was read.",
+			"reflect: another scan of all projects starts now, or the state folder refuses a write. No session was read.",
 		);
-		return 1;
+		return false;
 	}
 	try {
 		const coCode = coCodeSession(env);
@@ -310,10 +323,10 @@ function scanAll(home: string, options: Options, now: Date): number {
 		);
 		if (grant.kind === "refused") {
 			console.error(`reflect: ${grant.reason} No session was read.`);
-			return 1;
+			return false;
 		}
 		writeFileSync(record, `${now.toISOString()}\n`);
-		return scan(home, options);
+		return true;
 	} finally {
 		release();
 	}
@@ -355,7 +368,7 @@ function main(argv: readonly string[]): number {
 		return 1;
 	}
 	const options = { all: values["all-projects"], json: values.json, window };
-	return options.all ? scanAll(home, options, now) : scan(home, options);
+	return options.all && !mayScanAll(now) ? 1 : scan(home, options);
 }
 
 if (import.meta.main)

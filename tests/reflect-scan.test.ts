@@ -5,7 +5,9 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	renameSync,
 	rmSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -366,6 +368,41 @@ INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creat
 		expect(scan.status).toBe(1);
 		expect(scan.stdout).toBe("");
 		expect(scan.stderr).toContain("another scan");
+		const old = new Date(Date.now() - 120_000);
+		utimesSync(join(folder, "last-scan.lock"), old, old);
+		expect(busy.run(["--all-projects"], busy.env).status).toBe(0);
+	});
+
+	test("two scans that start together give one result", async () => {
+		const { home, env } = granted("race");
+		const start = () =>
+			Bun.spawn(
+				[
+					process.execPath,
+					join(ROOT, "scripts/reflect.ts"),
+					"--all-projects",
+					"--since",
+					"2026-12-01",
+				],
+				{
+					env: { HOME: home, PATH: process.env.PATH ?? "", ...env },
+					stdout: "pipe",
+					stderr: "pipe",
+				},
+			).exited;
+		const codes = await Promise.all([start(), start(), start()]);
+		expect(codes.toSorted()).toEqual([0, 1, 1]);
+	});
+
+	test("a client folder outside the home folder counts, and a folder that is named twice counts once", () => {
+		const { home, run } = machine("configured");
+		const outside = join(TEMP, "outside");
+		renameSync(join(home, ".codex"), join(outside));
+		const scan = run([], {
+			CLAUDE_CONFIG_DIR: join(home, ".claude"),
+			CODEX_HOME: outside,
+		});
+		expect(JSON.parse(scan.stdout)).toMatchObject({ files: 2, sessions: 2 });
 	});
 
 	const underTerminal = (home: string, args: string[], env: object = {}) =>
@@ -435,7 +472,7 @@ INSERT INTO \${p}messages VALUES ('t','r','m','user','{"createdBy":"user","creat
 		put(
 			`.claude/projects/${slug}/twin.jsonl`,
 			jsonl([
-				use("t", "twin", DAY, ROOT.replaceAll("-", "/")),
+				use("t", "twin", DAY, ROOT.replace(/\/([^/]*)$/, "-$1")),
 				result("t", DENIAL, "twin"),
 			]),
 		);
