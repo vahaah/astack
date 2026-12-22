@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Use for /astack-plan, \"I am building X\", a ticket key, or /plan with new work. Plans work from one ticket in one PR to a programme of many months. It asks for the goal and the one decision that the work drives. It grills the owner on their calls. It writes one plan file that astack check-plan proves, and resumes a plan by slug, path or ticket key."
 license: "MIT"
 metadata:
-  astack-version: "0.6.2"
+  astack-version: "0.6.3"
   source: "astack"
 ---
 
@@ -143,7 +143,7 @@ Read each skill only when its stage starts. Non-new modes read only their refere
 
 Read by-path skills with `astack skill-path <plugin>:<skill> [<path>]`.
 Run each `astack` command as its own Bash call (never chained) so `Bash(astack:*)` covers it.
-When `astack` is off PATH, run `bunx github:vahaah/astack#v0.6.2`. On nonzero exit, say so once and use `references/fallbacks.md`. Name the `astack-mode` Reflect playbook when it fits.
+When `astack` is off PATH, run `bunx github:vahaah/astack#v0.6.3`. On nonzero exit, say so once and use `references/fallbacks.md`. Name the `astack-mode` Reflect playbook when it fits.
 
 ## Recover after a compaction
 

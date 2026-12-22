@@ -2,7 +2,7 @@
 name: "astack-write-ticket"
 description: "Write, refine or split Linear and GitHub issues. Use the shared templates and a ten-point rubric before filing."
 metadata:
-  astack-version: "0.6.2"
+  astack-version: "0.6.3"
 ---
 
 # Write a ticket

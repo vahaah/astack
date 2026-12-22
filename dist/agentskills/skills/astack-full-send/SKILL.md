@@ -3,7 +3,7 @@ name: "astack-full-send"
 description: "Use for /astack-full-send or \"full send\". The owner does not watch the thread. The agent proves, reviews, files, babysits and merges the change on its own."
 license: "MIT"
 metadata:
-  astack-version: "0.6.2"
+  astack-version: "0.6.3"
   source: "astack"
   disable-model-invocation: "true"
 ---
