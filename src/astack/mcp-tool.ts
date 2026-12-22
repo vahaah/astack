@@ -19,22 +19,25 @@ export type LinearWrite = {
 	readonly noun: "issue" | "comment";
 	readonly update: boolean;
 	readonly fields: Fields;
-	readonly body: string | undefined;
+	readonly texts: readonly string[];
 };
 
 const LINEAR = /linear/i;
 const NEW_VERBS = new Set(["save", "create", "post"]);
 const UPDATE_VERBS = new Set(["update", "edit"]);
+const TEXT_FIELDS = {
+	issue: ["description", "body", "content"],
+	comment: ["body", "content"],
+} as const;
 
-function writtenText(value: unknown): string | undefined {
-	if (typeof value === "string") return value;
-	if (!Array.isArray(value)) return undefined;
-	const replaced = value
+function writtenText(value: unknown): string[] {
+	if (typeof value === "string") return [value];
+	if (!Array.isArray(value)) return [];
+	return value
 		.map(fieldsOf)
 		.flatMap((op) =>
 			op.type === "replace" && typeof op.value === "string" ? [op.value] : [],
 		);
-	return replaced.length > 0 ? replaced.join("\n\n") : undefined;
 }
 
 export function linearWrite(
@@ -55,10 +58,7 @@ export function linearWrite(
 		noun,
 		update: updates || (typeof fields.id === "string" && fields.id !== ""),
 		fields,
-		body:
-			writtenText(fields.description) ??
-			writtenText(fields.body) ??
-			writtenText(fields.content),
+		texts: TEXT_FIELDS[noun].flatMap((name) => writtenText(fields[name])),
 	};
 }
 

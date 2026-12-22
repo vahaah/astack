@@ -103,7 +103,8 @@ function patchTexts(value: unknown): string[] {
 function linearVerdict(event: EventOf<"mcp">): Verdict {
 	const write = linearWrite(event.server, event.tool, event.input);
 	if (write?.noun !== "issue") return ALLOW;
-	const { fields: input, update, body } = write;
+	const { fields: input, update, texts } = write;
+	const body = texts.find((part) => part.trim() !== "") ?? texts[0];
 	const title = text(input.title) ?? "";
 	const labels = [...labelNames(input.labels), ...labelNames(input.addLabels)];
 	const patchText = [
@@ -111,7 +112,7 @@ function linearVerdict(event: EventOf<"mcp">): Verdict {
 		...patchTexts(input.description),
 	];
 	const notes: string[] = [];
-	const emails = emailAddresses([title, body ?? "", ...patchText].join("\n"));
+	const emails = emailAddresses([title, ...texts, ...patchText].join("\n"));
 	if (emails.length > 0) notes.push(personalDataNote(emails));
 	const fromTemplate =
 		!update &&

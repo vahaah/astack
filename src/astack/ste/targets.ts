@@ -197,7 +197,7 @@ function fieldTargets(
 	surface: Surface,
 	enforcement: Enforcement,
 	title: string | undefined,
-	body: string | undefined,
+	...bodies: readonly (string | undefined)[]
 ): readonly Target[] {
 	return [
 		...(title !== undefined && !title.includes("\n")
@@ -211,9 +211,9 @@ function fieldTargets(
 					},
 				]
 			: []),
-		...(body !== undefined
-			? [{ subject, text: body, surface, enforcement }]
-			: []),
+		...bodies.flatMap((body) =>
+			body === undefined ? [] : [{ subject, text: body, surface, enforcement }],
+		),
 	];
 }
 
@@ -223,7 +223,7 @@ function linearTargets(write: LinearWrite): readonly Target[] {
 		"ticket",
 		write.update ? "advise" : "deny",
 		write.noun === "issue" ? text(write.fields.title) : undefined,
-		text(write.body),
+		...write.texts.map(text),
 	);
 }
 

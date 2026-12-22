@@ -1206,6 +1206,7 @@
 			"controls": [
 				"tracker-write-text",
 				"tracker-other-tools",
+				"tracker-each-text",
 				"tracker-write-headings"
 			]
 		},

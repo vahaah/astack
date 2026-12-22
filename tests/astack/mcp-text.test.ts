@@ -97,6 +97,31 @@ describe("a Linear write tool", () => {
 		]);
 	});
 
+	test.each<[string, object, string[], string]>([
+		["save_comment", { body: " ", content: TEXT }, [TEXT], "deny"],
+		[
+			"save_comment",
+			{ body: "Short.", content: TEXT },
+			["Short.", TEXT],
+			"deny",
+		],
+		["save_comment", { description: "Short.", body: TEXT }, [TEXT], "deny"],
+		["save_issue", { description: "", body: TEXT }, [TEXT], "deny"],
+		[
+			"save_issue",
+			{ description: "Short.", content: TEXT },
+			["Short.", TEXT],
+			"deny",
+		],
+	])(
+		"[control:tracker-each-text] %s with %j gives each of its texts to the STE check",
+		(tool, input, texts, enforcement) => {
+			expect(
+				checked(LINEAR, tool, input).map(([, text, level]) => [text, level]),
+			).toEqual(texts.map((text) => [text, enforcement]));
+		},
+	);
+
 	test.each([
 		"CreateIssueLabel",
 		"CreateIssueTemplate",
@@ -191,6 +216,24 @@ describe("the headings of a Linear issue", () => {
 		expect(
 			ticketVerdict("CreateIssue", { title: "Export", template: { id: ID } }),
 		).toEqual({ kind: "allow" });
+	});
+
+	test("an empty description on an update still gets the heading note", () => {
+		expect(
+			said(ticketVerdict("update_issue", { id: "ABC-1", description: "" })),
+		).toContain("issue update leaves out");
+	});
+
+	test("an email address in a second text field is counted", () => {
+		expect(
+			said(
+				ticketVerdict("update_issue", {
+					id: "ABC-1",
+					description: FEATURE,
+					body: "Contact: sam@client.io",
+				}),
+			),
+		).toContain("contains an email address (s***@client.io)");
 	});
 
 	test.each(["patch", "replace"])(
