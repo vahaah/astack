@@ -25,6 +25,7 @@ import {
 	readChangeProof,
 	type Stage,
 } from "../../src/astack/change-proof/contract.ts";
+import { anyGlob, globMatches } from "../../src/astack/glob.ts";
 import { andThen } from "../../src/astack/result.ts";
 import {
 	git,
@@ -523,5 +524,58 @@ describe("the scope check", () => {
 		expect(stops.map(({ message }) => message)).toEqual([
 			"no scope row covers the changed path hole.md; scope row idle/** covers no changed path",
 		]);
+	});
+
+	const scopeStops = (rows: readonly string[], changed: readonly string[]) =>
+		referenceStops(
+			{
+				...readChangeProof(JSON.stringify(validProof("a".repeat(40)))).proof,
+				scope: rows.map((path) => ({ path, obligation: "P1" })),
+			},
+			{
+				files: new Map(),
+				modelFiles: new Map(),
+				changed: changed.map((path) => ({ path, present: true })),
+				base: { manifest: "a", diff: "a" },
+			},
+			new Set(["domain", "category", "abstraction", "model", "negative"]),
+		).map(({ message }) => message);
+
+	test("a row with no folder covers a nested file also when the root file changes", () => {
+		expect(scopeStops(["README.md"], ["README.md", "pkg/README.md"])).toEqual(
+			[],
+		);
+	});
+
+	test("each mix of rows and paths gives the holes and idle rows of the glob rules", () => {
+		const paths = ["a.md", "p/a.md", "p/q/a.md", "p/b.ts", "b.ts"];
+		const rows = [
+			...paths,
+			"./p/a.md",
+			"*.md",
+			"p/*",
+			"p/**",
+			"**/a.md",
+			"?.ts",
+		];
+		fc.assert(
+			fc.property(
+				fc.uniqueArray(fc.constantFrom(...rows), { minLength: 1 }),
+				fc.uniqueArray(fc.constantFrom(...paths), { minLength: 1 }),
+				(scope, changed) => {
+					const problems = [
+						...changed
+							.filter((path) => !anyGlob(scope, path))
+							.map((path) => `no scope row covers the changed path ${path}`),
+						...scope
+							.filter((row) => !changed.some((path) => globMatches(row, path)))
+							.map((row) => `scope row ${row} covers no changed path`),
+					];
+					expect(scopeStops(scope, changed)).toEqual(
+						problems.length === 0 ? [] : [problems.join("; ")],
+					);
+				},
+			),
+		);
 	});
 });

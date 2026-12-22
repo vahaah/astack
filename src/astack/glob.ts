@@ -32,6 +32,10 @@ export function globToRegExp(glob: string): RegExp {
 	return new RegExp(`^${globSource(anchored)}$`);
 }
 
+export function matchesOnlyItself(glob: string): boolean {
+	return glob.includes("/") && !glob.startsWith("./") && !/[*?]/.test(glob);
+}
+
 export function globMatches(pattern: string, relPath: string): boolean {
 	return globToRegExp(pattern).test(relPath.replace(/^\.\//, ""));
 }

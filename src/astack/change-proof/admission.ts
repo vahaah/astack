@@ -6,7 +6,7 @@ import {
 	type FilesCell,
 } from "../domain/rules.ts";
 import type { WitnessStop, WitnessVerdict } from "../domain/witness-run.ts";
-import { globToRegExp } from "../glob.ts";
+import { globToRegExp, matchesOnlyItself } from "../glob.ts";
 import { all, andThen, err, map, ok, type Result } from "../result.ts";
 import { checkDrift, parseMatrix, type Source } from "../spec-drift.ts";
 import {
@@ -743,7 +743,7 @@ function scopeCheck(proof: ChangeProof, view: RepoView): Check {
 	const rows = new Set(proof.scope.map((row) => row.path));
 	const names = new Set(changed.map((entry) => entry.path));
 	const matchers = [...rows]
-		.filter((path) => !names.has(path))
+		.filter((path) => !matchesOnlyItself(path))
 		.map(globToRegExp);
 	if (changed.length === 0)
 		return fail(`the candidate has no change from base ${view.base.diff}`);
