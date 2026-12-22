@@ -1962,7 +1962,8 @@ const SETS_VARIABLES = new Set([
 	"unset",
 	"wait",
 ]);
-const SHELL_SETS = new Set(["OLDPWD", "OPTARG", "PWD", "REPLY", "_"]);
+const SHELL_OWNED =
+	/^(?:_|(?:BASH|COMP|EPOCH|READLINE)\w*|ARG[CV]|COPROC|(?:OLD)?PWD|OPT(?:ARG|ERR|IND)|DIRSTACK|ERRNO|FUNCNAME|FUNCSTACK|GROUPS|HISTC(?:HARS|MD)|LINENO|MAPFILE|S?RANDOM|REPLY|SECONDS|(?:PIPE)?STATUS|(?:CD|F|MAIL|MAN|MODULE_)?PATH|FIGNORE|PSVAR|WATCH|MATCH|MBEGIN|MEND|R?PS\d|[RS]?PROMPT\d?|E?[UG]ID|USERNAME)$/i;
 const ENV_NAME = /^[A-Za-z_]\w*(?=$|\+?=|\[)/;
 const LITERAL_PATH = /^\/[\w./@+-]+$/;
 
@@ -1974,12 +1975,11 @@ function hidesVariableName(words: readonly Word[]): boolean {
 		return (
 			args[0]?.dynamic === true || args[0]?.value.startsWith("-v") === true
 		);
+	const names = args.filter((arg) => arg.dynamic || arg.value !== "-r");
 	return (
 		SETS_VARIABLES.has(program.value) &&
-		args.some(
-			(arg) =>
-				!isStatic(arg) || !(ENV_NAME.test(arg.value) || arg.value === "-r"),
-		)
+		(names.length === 0 ||
+			names.some((arg) => !isStatic(arg) || !ENV_NAME.test(arg.value)))
 	);
 }
 
@@ -2058,7 +2058,7 @@ export function literalVariables(command: string): LiteralVariables {
 			if (
 				isStatic(word) &&
 				LITERAL_PATH.test(value) &&
-				!SHELL_SETS.has(name) &&
+				!SHELL_OWNED.test(name) &&
 				named.filter((other) => other === name).length === 1 &&
 				onlyReadAfterwards(text, name)
 			)
