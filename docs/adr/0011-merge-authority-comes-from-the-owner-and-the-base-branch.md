@@ -172,6 +172,43 @@ Branch protection and required reviews are the control for a hostile agent.
 A prompt that is not a person's prompt leaves the grant of the turn as it is.
 The next prompt of a person sets the grant again, or ends it.
 
+> Amended 2026-12-22: A clause gives no grant when its sentence ends in a question mark and it opens with a fact word.
+> The fact words are `when`, `why`, `what`, `how`, `who`, `which` and `are`. So "When will we merge?" gives no grant.
+> "can you merge it?" and "When green, merge it" still give one.
+
+> Amended 2026-12-22: "I allow you to merge" and "I delegate merge to you" give a grant.
+> The clause must open with `I` and one of `allow`, `approve`, `authorise`, `authorize`, `delegate`, `give` or `want`.
+> Then `you to merge` or `merge to you` must follow with no word between.
+> A question gives no grant in this form, and each word after the form must be known.
+> The known words are a PR number or link, `and`, `prs` and filler such as `it`, `this`, `now` or `please`.
+> One condition can end the clause: `when`, `once`, `if` or `after`, then green CI, such as `green` or `CI is green`.
+> Each other clause of the whole prompt must obey the same rule. So "I allow you to merge. Do it after I review." gives none.
+> The prompt can hold only letters, digits, `#`, `_`, `/` and sentence marks. So a link with a `-` in its repo name gives none.
+> A harmless sentence, such as "Tell me when it is done.", also gives none. The owner can write "merge #12" instead.
+
+> Amended 2026-12-22: Spaces can separate the PR numbers of a grant, so "merge 12 13 14" covers all three.
+> The whole prompt must be one plain merge order with letters, digits, `#`, `_`, `/` and sentence marks only.
+> Before `merge`, only polite filler such as "please" or "go ahead" can stand, and one "can you" or "could you".
+> The "I allow you to merge" form can hold such a list too.
+> So "did you merge 12 13?" and "it could merge 12 13" cover only 12, as before.
+> Each number must have the same form, with or without `#`. Only known filler or green CI can follow the list.
+> A bare number from 2000 to 2099 can follow only a number of the same range, because it can be a year.
+> A link or a number after a sentence mark, such as `.13`, never extends the list.
+> When one rule fails, only the first number and the numbers that `and` or a comma joins to it count.
+> So "merge 12 2 and 3 are blocked" covers only 12.
+> A later clause with a number and a negation, `hold`, `skip`, `except` or `wait` removes that number from the grant.
+> A count after `no` or `without` stays, such as "All 12 tests pass with no failures.", when the clause orders no hold.
+
+> Amended 2026-12-22: A sentence gives no merge grant when a condition in it waits for the owner or for an approval.
+> So "merge once I approve", "merge #12 when approved" and "Once approved, merge it" give none.
+> A later clause also takes the grant back in these fixed forms, after lead-in words such as "please" or "but first":
+> `hold`, `pause` or `wait`, a check that `I`, `we` or `the owner` must still do, and `my review` with no result word.
+> A condition on a check of the owner, such as "Do it after I review.", is one of these forms too.
+> Examples are "Merge #12. Wait for my approval." and "Merge it. I need to review it first."
+> When such a clause names a PR and each grant lists its PR numbers, only that PR leaves the grant.
+> Limit: the parser reads fixed forms, not the meaning. Another wording of a later hold can keep the grant, as before.
+> "merge when green", "merge after CI passes" and "I reviewed it. Merge it." still give a grant.
+
 ## Consequences
 
 - Easier: the owner can give standing authority and trust that a session write does not widen it.

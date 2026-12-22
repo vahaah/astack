@@ -119,7 +119,7 @@ function repoSlug(value: string): string {
 		.toLowerCase()
 		.replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
 		.replace(/^[^@/]+@/, "")
-		.replace(/\/+$/, "")
+		.replace(/(?<!\/)\/+$/, "")
 		.replace(/\.git$/, "")
 		.split(/[/:]/)
 		.slice(-2)

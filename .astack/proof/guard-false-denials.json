@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"change": "guard-false-denials",
-	"base": "8b828aa8ac17cb13b7a5f5c35f3f814fb1f92699",
+	"base": "f179e7dedc35c5f29bfa132b50ad9896e546ca0c",
 	"scope": [
 		{
 			"path": "src/astack/shell.ts",
