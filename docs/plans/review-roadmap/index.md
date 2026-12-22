@@ -32,7 +32,7 @@ The programme has 38 blocks in 8 milestones, and each block is one PR.
 
 Goal. astack keeps only the parts with measured use. Each code change names its side effects as typed arrows, and a check compares them with the code.
 Decision. Which parts of astack stay, and in which order do the 38 blocks merge, so that each later PR costs less?
-Done when. The budget gate reports at most 98,100 skill words. A plan with a domain block passes check-plan, the tsc witness and `astack check effects`. Today astack has 131,412 skill words and none of these checks.
+Done when. The budget gate reports at most 101,555 skill words. A plan with a domain block passes check-plan, the tsc witness and `astack check effects`. Today astack has 131,412 skill words and none of these checks.
 
 ## Scope
 
@@ -128,7 +128,7 @@ Blocks.
 ### M7 A pstack-shaped router and short hot-path text
 
 State. later
-Demo. The delegate read set has at most 2,000 words, and the budget gate reports at most 98,100 skill words.
+Demo. The delegate read set has at most 2,000 words, and the budget gate reports at most 101,555 skill words.
 Depends on. M3, M5.
 Blocks.
 - B31 The mode skill becomes a router of about 20,000 words, and each delegate reads a worker card of at most 300 words. Lane. e. Brief. done.

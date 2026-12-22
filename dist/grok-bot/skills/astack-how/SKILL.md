@@ -3,7 +3,7 @@ name: "astack-how"
 description: "Explain how code works, its architecture, its owners, or where a change belongs. Use for walkthroughs and teaching requests. Use why for design reasons."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.3"
+  astack-version: "0.6.4"
 ---
 
 # How

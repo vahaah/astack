@@ -1,4 +1,4 @@
-<!-- astack 0.6.3 -->
+<!-- astack 0.6.4 -->
 ## The astack CLI
 
 The skills run the `astack` CLI. When `astack` is not on PATH, run `node <plugin root>/bin/astack.js` in its place. The plugin root is the folder above the `skills` folder of the skill.
@@ -116,4 +116,4 @@ Plan migrations around table locks and rollout order.
 Test tenant access with the affected roles.
 Use the PostgreSQL checklist in `astack:code-review` for reviews.
 
-<!-- /astack 0.6.3 -->
+<!-- /astack 0.6.4 -->

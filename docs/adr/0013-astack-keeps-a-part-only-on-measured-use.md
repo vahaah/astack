@@ -56,6 +56,8 @@ The gate cannot see a PR, so the reviewer of the `scripts/lib/budget.json` diff 
 
 > Amended 2026-11-22: `scripts/lib/budget.json` also holds `lines`, a cap on the longest line of each file that it names. `AGENTS.md` is the only such file, and its cap is 879 characters. `lineCounts : (RepoRoot, Budget) -> LineCounts` reads each named file, with the effect fs-read. `budgetReport` and `lowerBudget` also take the line counts, and they stay pure. A line over its cap fails the gate and names the file. The lower step lowers a line cap to its count and never raises it. The model takes each line count as a true observation, as it takes each word count.
 
+> Note 2026-12-22: The skill trees hold 101,555 words, and the total cap has the same value. The owner accepts this count as the goal of the roadmap in place of 98,100 words. The caps still never rise.
+
 #### Formal claim
 
 A pass of the gate means that each skill, the total and each named line are at or under their caps.

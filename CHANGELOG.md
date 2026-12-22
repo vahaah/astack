@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.4
+
+- `astack check proof` prints each gap that it can find in one run, before a model run. It stopped at the first gap before.
+- `astack proof init <change>` starts a proof record. It fills the base, the paths and the model, and it leaves each judgment field empty.
+- A blank negative control no longer makes the proof check run without end.
+- New trails and agent records go to `~/.local/state/agent-store`. A run with an old file in `~/.local/state/pstack` continues in that file.
+- The board of `astack check-plan` marks a block as `merged?` when a commit subject names it. The mark closes nothing.
+
+### Upgrade
+
+- Add `Edit(~/.local/state/agent-store/**)` to the allowed permissions of Claude Code. Without it, an agent can ask before it writes a trail.
+- Keep the old `pstack` rule while a run still uses an old file. No data moves.
+
 ## 0.6.3
 
 - The skills take 20 changes of the upstream repos. A code review now includes uncommitted and untracked work, and a GitHub close posts its reason first.
