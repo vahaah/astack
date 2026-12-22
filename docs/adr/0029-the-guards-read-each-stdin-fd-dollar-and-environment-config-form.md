@@ -102,6 +102,8 @@ A step with `-c`, `-e`, `--eval` or `--command` gets the deny when the command n
 >
 > `astack check <name>`, `astack check-<name>` and `astack skill-path` have no write operands when the command writes no file. `check proof` and `check pr-head` stay writers, because one fills a cache and the other runs `git fetch`.
 
+> Amended 2026-12-22: `tr` is a read. `uniq` with one operand or none is a read, because its second operand is an output file. `rg` is a read with no `--pre` and no `--hostname-bin`. The git verbs `diff`, `log`, `show`, `grep`, `status` and `rev-parse` are reads with only `-C` and `--no-pager` before the verb. `--output`, `--ext-diff`, `--textconv`, `--open-files-in-pager` and `git grep -O` keep them writers. So does a `GIT_`, `PAGER` or `RIPGREP_CONFIG_PATH` setting in the line, because such a setting can run a program. Each word before a `--` must be static, and a glob ends the rule. The operands of git resolve against its `-C` folder, so `git -C sub diff --output=../<path>` now gets the deny. The script operand of `sed` is no path, and `sed` stays a writer of its file operands. An unknown program keeps the parent folder match. This replaces the `tr / _` entry of the consequences.
+
 ### D7. A `core.hooksPath` target must hold the active hooks
 
 A target passes when git uses it now.

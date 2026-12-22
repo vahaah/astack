@@ -486,7 +486,9 @@
 				"sg-output-redirects",
 				"sg-step-writes",
 				"sg-gate-folder-unplaced",
-				"sg-gate-name"
+				"sg-gate-name",
+				"sg-parent-reads",
+				"sg-parent-writes"
 			]
 		},
 		{

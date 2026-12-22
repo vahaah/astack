@@ -4,6 +4,7 @@ import { READ_ONLY_GIT } from "../../git.ts";
 import {
 	type GitInvocation,
 	type GitRead,
+	gitInvocation,
 	HOOKS_PATH_KEY,
 	isLongForm,
 	isPlaceVariable,
@@ -25,6 +26,7 @@ import {
 	literalVariables,
 	SCRIPT_FLAG,
 	type ShellStep,
+	sedScripts,
 	shellSteps,
 	stepWrites,
 	type Word,
@@ -1736,6 +1738,31 @@ function isGit(word: Word | undefined): boolean {
 	return word !== undefined && !word.dynamic && word.value === "git";
 }
 
+function operandLocations(
+	step: ShellStep,
+	words: readonly Word[],
+	env: Env,
+): readonly Location[] {
+	const scripts = sedScripts(step.words).filter((word) => !word.dynamic);
+	const git = isGit(step.words[0])
+		? gitInvocation(step.values, step.dir)
+		: undefined;
+	const operands =
+		git === undefined
+			? []
+			: step.words.slice(step.words.length - git.args.length);
+	const place = step.words.slice(0, step.words.length - operands.length);
+	const dir =
+		git === undefined || place.some((word) => word.dynamic)
+			? step.dir
+			: git.dir;
+	return words.map((word) =>
+		scripts.includes(word)
+			? { paths: [], unknown: false }
+			: located(operands.includes(word) ? { ...step, dir } : step, word, env),
+	);
+}
+
 function reaches(files: FilePorts, folder: string, path: string): boolean {
 	return (
 		inFolder(files, folder, path) ||
@@ -1846,7 +1873,7 @@ function recordFolderReasons(
 	const names = namesRecordFolder(expanded, env, files);
 	const literals = literalVariables(expanded);
 	return shellSteps(expanded, cwd, undefined, literals).flatMap((step) => {
-		const writes = stepWrites(step);
+		const writes = stepWrites(step, expanded);
 		const words = [
 			...writes.redirects,
 			...(writes.operands.kind === "none" ? [] : step.words),
@@ -1855,7 +1882,7 @@ function recordFolderReasons(
 			writes.operands.kind === "any" &&
 			writes.operands.script &&
 			!isGit(step.words[0]);
-		const locations = words.map((word) => located(step, word, env));
+		const locations = operandLocations(step, words, env);
 		const label = shown(step.words) || "A redirect";
 		const paths = locations.flatMap((location) => location.paths);
 		const reached = folders.filter((folder) =>

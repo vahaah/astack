@@ -1512,43 +1512,99 @@ describe("the gate record folder", () => {
 	);
 
 	test.each([
-		["HOME", "tr a b > .local/state/astack/gates/x"],
-		["HOME", "uniq a .local/state/astack/gates/x"],
-		["HOME", "uniq . ."],
-		["HOME", "rg --pre ./run foo ."],
-		["HOME", "rg --pre=./run foo ."],
-		["HOME", "rg --hostname-bin=./run foo ."],
-		["HOME", "rg foo . > .local/state/astack/gates/x"],
-		["HOME", "git diff --output=.local/state/astack/gates/x"],
-		["HOME", "git diff --output .local/state/astack/gates/x"],
-		["HOME", "git diff --outpu=.local/state/astack/gates/x"],
-		["HOME", "git diff --ext-diff -- ."],
-		["HOME", "git log -p --ext-diff -- ."],
-		["HOME", "git show --textconv HEAD -- ."],
-		["HOME", "git grep -O./run foo -- ."],
-		["HOME", "git grep -nO foo -- ."],
-		["HOME", "git grep --open-files-in-pager=./run foo -- ."],
-		["HOME", "git -c diff.external=./run diff -- ."],
-		["HOME", "git --config-env=diff.external=X diff -- ."],
-		["HOME", "GIT_EXTERNAL_DIFF=./run git diff -- ."],
-		["HOME", "git -p diff -- ."],
-		["HOME", "git add ."],
-		["HOME", "git -C .local/state/astack/gates clean -n x"],
-		["HOME", "git -C .local/state/astack clean -n gates"],
-		["HOME", "./tool ."],
-		["HOME", "sed -i s/a/b/ .local/state/astack/gates/a.json"],
-		["HOME", "sed s/a/b/ .local/state/astack/gates/a.json"],
-		["HOME", 'sed "s/a/$X/" gates/a.json'],
-	])("from %s, %s stays denied", (_, command) => {
-		const home = join(root, "home-twins");
-		mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
-		expect(
-			destructive.run(shell(command, home), {
-				...context(home),
-				env: { HOME: home },
-			}).kind,
-		).toBe("deny");
-	});
+		["tr / _"],
+		["echo a | tr '/' '-'"],
+		["uniq ."],
+		["sort a | uniq -c"],
+		["rg foo ."],
+		["rg -n 'a\\b' . -g '!x'"],
+		["git diff -- ."],
+		["git status ."],
+		["git -C sub diff -- .."],
+		["git --no-pager log --oneline -- ."],
+		["git show HEAD -- ."],
+		["git grep -n foo -- ."],
+		["git rev-parse ."],
+		["git -C sub add ."],
+		['git -C "$D" log --oneline -- "$F" # gates'],
+		["sed 's/a=//'"],
+		["sed -n -e 's/a=//p' b"],
+	])(
+		"[control:sg-parent-reads] from the home folder, %s passes, because it writes nothing there",
+		(command) => {
+			const home = join(root, "home-reads");
+			mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
+			mkdirSync(join(home, "sub"), { recursive: true });
+			expect(
+				destructive.run(shell(command, home), {
+					...context(home),
+					env: { HOME: home },
+				}),
+			).toEqual({ kind: "allow" });
+		},
+	);
+
+	test.each([
+		["tr a b > .local/state/astack/gates/x"],
+		["uniq a .local/state/astack/gates/x"],
+		["uniq . ."],
+		["rg --pre ./run foo ."],
+		["rg --pre=./run foo ."],
+		["rg --hostname-bin=./run foo ."],
+		["rg foo . > .local/state/astack/gates/x"],
+		["git diff --output=.local/state/astack/gates/x"],
+		["git diff --output .local/state/astack/gates/x"],
+		["git diff --outpu=.local/state/astack/gates/x"],
+		["git diff --ext-diff -- ."],
+		["git log -p --ext-diff -- ."],
+		["git show --textconv HEAD -- ."],
+		["git grep -O./run foo -- ."],
+		["git grep -nO foo -- ."],
+		["git grep --open-files-in-pager=./run foo -- ."],
+		["git -c diff.external=./run diff -- ."],
+		["git --config-env=diff.external=X diff -- ."],
+		["GIT_EXTERNAL_DIFF=./run git diff -- ."],
+		["git -p diff -- ."],
+		["git -C ./ add ."],
+		["git -C sub add .."],
+		['git -C "$D" add .'],
+		["git -C sub diff --output=../.local/state/astack/gates/x"],
+		["git -C sub --paginate diff -- .."],
+		["git diff $X -- . # gates"],
+		['git diff "$X" -- . # gates'],
+		["git -C $D diff -- . # gates"],
+		['rg "$X" . # gates'],
+		["export GIT_EXTERNAL_DIFF=./run; git diff -- ."],
+		["export RIPGREP_CONFIG_PATH=./rc; rg foo ."],
+		["RIPGREP_CONFIG_PATH=./rc rg foo ."],
+		["git log -p --ext -- ."],
+		["git diff --textconv -- ."],
+		["git stash push -- ."],
+		["uniq -- a ."],
+		["sed -i '' s/a=// b"],
+		["sed --in-place s/a/b/ .local/state/astack/gates/a.json"],
+		["sed -n p ."],
+		["sed -e s/a=// .local/state/astack/gates/a.json"],
+		["git add ."],
+		["git -C .local/state/astack/gates clean -n x"],
+		["git -C .local/state/astack clean -n gates"],
+		["./tool ."],
+		["sed -i s/a/b/ .local/state/astack/gates/a.json"],
+		["sed s/a/b/ .local/state/astack/gates/a.json"],
+		['sed "s/a/$X/" gates/a.json'],
+	])(
+		"[control:sg-parent-writes] from the home folder, %s stays denied",
+		(command) => {
+			const home = join(root, "home-twins");
+			mkdirSync(join(home, ".local/state/astack/gates"), { recursive: true });
+			expect(
+				destructive.run(shell(command, home), {
+					...context(home),
+					env: { HOME: home },
+				}).kind,
+			).toBe("deny");
+		},
+	);
 
 	test("[control:sg-gate-folder-home] issue 64 read-only commands pass under a default HOME state layout while writes stay denied", () => {
 		const home = join(root, "home-64");

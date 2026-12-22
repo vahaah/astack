@@ -1592,6 +1592,7 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 		"shasum",
 		"stat",
 		"tail",
+		"tr",
 		"wc",
 	].map((name): [string, ReadRule] => [name, ALWAYS]),
 	["[", { kind: "check", allows: testReadsOnly }],
@@ -1600,7 +1601,71 @@ const READ_PROGRAMS: ReadonlyMap<string, ReadRule> = new Map<string, ReadRule>([
 	["find", { kind: "check", allows: findReadsOnly }],
 	["file", { kind: "check", allows: fileReadsOnly }],
 	["astack", { kind: "check", allows: astackReadsOnly }],
+	["git", { kind: "check", allows: gitReadsOnly }],
+	["rg", { kind: "check", allows: rgReadsOnly }],
+	["uniq", { kind: "check", allows: uniqReadsOnly }],
 ]);
+
+function isOneArgument(word: Word): boolean {
+	return word.splits !== true && word.expands !== true;
+}
+
+function isPlainArgument(word: Word): boolean {
+	return !word.dynamic && isOneArgument(word);
+}
+
+function uniqReadsOnly(args: readonly Word[]): boolean {
+	return (
+		args.every(isStatic) &&
+		args.filter((arg) => !/^-./.test(arg.value) || arg.value === "--").length <=
+			1
+	);
+}
+
+const RG_RUNS_PROGRAM = /^--(?:pre|hostname-bin)(?:=|$)/;
+
+function rgReadsOnly(args: readonly Word[]): boolean {
+	return args.every(
+		(arg) => isPlainArgument(arg) && !RG_RUNS_PROGRAM.test(arg.value),
+	);
+}
+
+const GIT_READ_VERBS = new Set([
+	"diff",
+	"grep",
+	"log",
+	"rev-parse",
+	"show",
+	"status",
+]);
+const GIT_WRITES_OR_RUNS = /^--(?:ou|op|ext(?:$|-)|textc)/;
+const GREP_OPENS_PAGER = /^-[A-Za-z0-9]*O/;
+
+function gitReadsOnly(args: readonly Word[]): boolean {
+	let at = 0;
+	for (;;) {
+		const flag = args[at];
+		if (flag === undefined || !isPlainArgument(flag)) return false;
+		if (flag.value === "-C") {
+			const folder = args[at + 1];
+			if (folder === undefined || !isOneArgument(folder)) return false;
+			at += 2;
+		} else if (flag.value === "--no-pager") at++;
+		else break;
+	}
+	const verb = args[at]?.value ?? "";
+	const rest = args.slice(at + 1);
+	const dashes = rest.findIndex((arg) => arg.value === "--" && !arg.dynamic);
+	return (
+		GIT_READ_VERBS.has(verb) &&
+		(dashes < 0 ? rest : rest.slice(0, dashes)).every(
+			(arg) =>
+				isPlainArgument(arg) &&
+				!GIT_WRITES_OR_RUNS.test(arg.value) &&
+				!(verb === "grep" && GREP_OPENS_PAGER.test(arg.value)),
+		)
+	);
+}
 
 const READS_ONLY_CHECKS = new Set([
 	"adr",
@@ -1666,20 +1731,49 @@ function writesNoOperand(words: readonly Word[]): boolean {
 	}
 }
 
-export function stepWrites(step: ShellStep): StepWrites {
+const RUNS_FROM_SETTINGS = new Set(["git", "rg"]);
+const PROGRAM_SETTING = /\b(?:GIT_\w+|PAGER|RIPGREP_CONFIG_PATH)\b/;
+
+export function stepWrites(step: ShellStep, line = ""): StepWrites {
+	const settingRunsProgram =
+		RUNS_FROM_SETTINGS.has(step.values[0] ?? "") &&
+		[line, ...step.env.map((word) => word.value)].some((text) =>
+			PROGRAM_SETTING.test(text),
+		);
 	return {
 		redirects: step.simple.redirects
 			.filter(opensFile)
 			.map((redirect) => redirect.target),
-		operands: writesNoOperand(step.words)
-			? NO_OPERANDS
-			: {
-					kind: "any",
-					script: step.words
-						.slice(1)
-						.some((arg) => SCRIPT_FLAG.test(arg.value)),
-				},
+		operands:
+			!settingRunsProgram && writesNoOperand(step.words)
+				? NO_OPERANDS
+				: {
+						kind: "any",
+						script: step.words
+							.slice(1)
+							.some((arg) => SCRIPT_FLAG.test(arg.value)),
+					},
 	};
+}
+
+const SED_FLAGS = /^-[nErsuz]+$/;
+const SED_EXPRESSION = /^-[nErsuz]*e$/;
+
+export function sedScripts(words: readonly Word[]): readonly Word[] {
+	const [program, ...args] = words;
+	if (!isKeyword(program, "sed")) return [];
+	const scripts: Word[] = [];
+	for (let at = 0; at < args.length; at++) {
+		const arg = args[at];
+		if (arg === undefined || !isPlainArgument(arg)) return scripts;
+		if (SED_FLAGS.test(arg.value)) continue;
+		if (SED_EXPRESSION.test(arg.value)) {
+			const script = args[++at];
+			if (script !== undefined) scripts.push(script);
+		} else
+			return scripts.length > 0 || arg.value.startsWith("-") ? scripts : [arg];
+	}
+	return scripts;
 }
 
 export interface ShellWrite {
