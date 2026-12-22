@@ -214,6 +214,21 @@ describe("the MCP PR tools of GitHub and the host", () => {
 		},
 	);
 
+	test.each([" ", "widget"])(
+		"[control:repository-field] the host update reads %p as no other repo",
+		(repository) => {
+			const text = reason(
+				mcp(
+					"pull_request_update",
+					{ number: 12, body: "A note.", repository },
+					strict,
+					"cocode",
+				),
+			);
+			expect(text).toContain('must be "Part of <key>"');
+		},
+	);
+
 	test("the same tool name on another server gets no check", () => {
 		expect(
 			mcp("pull_request_create", { title: "t", body: "x" }, strict, "other"),
