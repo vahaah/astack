@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.2
+
+- In CoCode, a message that is only a merge order, such as "merge #12 when green", now lasts through CI notifications for at most 24 hours.
+- A hold, a close or reopen of the PR, a stop of a run and an owner message that the guard did not read end that grant.
+- "merge when green" with no number covers the one open PR of the current branch.
+- The CoCode merge tool passes under the same checks as `gh pr merge`. The call must name the PR, the repo and the full head commit.
+- The denial names the cause of an ended grant and prints the words that give it again.
+
+### Upgrade
+
+- Other text beside the order keeps the grant in its turn, such as "Fix the lint error, then merge #12". Write "merge #12 when green" alone.
+- When the work is in a separate worktree, name the PR number.
+- A deployment still needs your words in the same turn.
+
 ## 0.6.1
 
 - A question such as "When will we merge?" gives no merge grant. "I allow you to merge" gives one, and "merge 12 13 14" covers all three PRs.
