@@ -190,13 +190,13 @@ Model evidence does not establish private reasoning or full implementation corre
 | `/pr-review-hardening` | `astack:pr-review-hardening`. Cap and minimum from the profile, default cap 2. A blocking finding names a concrete failure |
 | "create pr", "file a pr" | mode `create-pr.md`. Gates, deslop, no-comments, an STE body, the profile PR rules, push. Then one hardening pass where the profile says so (Q6) |
 | "update from main" | mode playbook `refresh.md`. Merge origin/main, rerun gates, read new ADRs and migrations, compare the D rows with the ticket intent |
-| "merge", "merge when green" | The `astack:mode` Shipping playbook. Authority from the profile or a grant in this turn |
+| "merge", "merge when green" | The `astack:mode` Shipping playbook. Authority from the profile or a live grant of the owner |
 | "full send", "full stop" | `astack:full-send` and `astack:full-stop`, read by path. "full send" is a merge grant for its prompt. "full stop" never merges (ADR 0009) |
 | UI polish, mobile | control-ui, a persona walk, the repo UI kit, argent on mobile |
 | "pause", "prompt for next session", "clean worktrees" | The `astack:mode` Pause safely playbook (hard stop), `astack session handoff`, Worktree cleanup |
 
 The card also holds the standing rules. They apply without the mode.
-- Autonomy. Push after green gates. Open and update PRs. Merge only with a grant from the profile or from this turn.
+- Autonomy. Push after green gates. Open and update PRs. Merge only with a live grant from the profile or the owner.
 - Owner gates. Stop for accounts, secrets, paid infrastructure, production data writes with no grant and destructive resets. Stop for a force-push to a shared branch, `--admin` merges and messages to clients.
 - Questions. Ask only human calls. Ask all ready calls in one round, each with a recommendation and lettered options. "agree" accepts all. Never ask for a fact. Ask one at a time only for a value that the owner types, such as a secret or an account.
 - Delivery. One plan is one PR. A PR can serve more than one ticket. Split a PR only on an owner call. Follow-ups update the open PR.
@@ -442,7 +442,7 @@ Before `gh pr merge`, the guard reads the current input again and compares the d
 If the database, schema or SQLite runtime is unavailable, the prompt gives no grant.
 The profile on the base branch still governs standing authority.
 
-A strict merge order for named PRs lasts through notifications in CoCode, as [ADR 0039](adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) says.
+A message that is only a merge order for named PRs lasts through notifications in CoCode, as [ADR 0039](adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) says.
 The guard keeps the PR numbers, the origin repo and a start time for each PR.
 It also keeps a digest of the last owner message that it read.
 At a wake, it reads the newest owner message or stop of the thread again, also a queued message, and compares the digest.

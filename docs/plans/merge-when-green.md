@@ -103,7 +103,8 @@ An empty message, another script and an emoji end the grant too.
 A grant message with a stop word gives only its turn grant.
 
 A review of the build found that the loose parser of the turn grant is too weak here.
-So a lasting grant needs a strict merge order, and each other statement about a merge or a held PR ends it.
+So a lasting grant needs a message that is only a merge order.
+Each other statement about a merge or a held PR ends it.
 The stop button of the owner ends it too.
 
 A message also ends the grant when it names a merge and gives no new grant, except in a question. The full-stop run ends it too.

@@ -245,6 +245,8 @@ const REFUSAL_TEXT: Readonly<Record<Refusal, string>> = {
 		"The owner stopped a run or sent a message that astack did not read, so the merge grant ended.",
 	machine:
 		"A message that is not from the owner came in the turn of the owner, so the merge grant ended.",
+	elsewhere:
+		"The merge grant counts only in a turn of the owner or after a notification. This turn is neither, or astack could not read the thread.",
 	expired: `The merge grant is older than ${GRANT_HOURS} hours, so it ended.`,
 	reopened: "The PR closed or opened again after the merge grant.",
 	newer: "The PR is newer than the merge grant.",

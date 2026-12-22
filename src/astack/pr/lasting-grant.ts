@@ -47,6 +47,7 @@ export type PrLife = {
 export type WakeMerge = {
 	readonly number: number;
 	readonly repo: string | undefined;
+	readonly woken: boolean;
 	readonly newest: string | undefined;
 	readonly now: number;
 	readonly life: PrLife | undefined;
@@ -55,6 +56,7 @@ export type WakeMerge = {
 export type Refusal =
 	| EndCause
 	| "none"
+	| "elsewhere"
 	| "expired"
 	| "reopened"
 	| "newer"
@@ -75,6 +77,8 @@ const HOLD_WORDS = new Set([
 	"leave",
 	"meant",
 	"mind",
+	"minute",
+	"moment",
 	"myself",
 	"neither",
 	"nevermind",
@@ -92,8 +96,10 @@ const HOLD_WORDS = new Set([
 	"until",
 ]);
 const NEGATED_VERB = /n't$/;
-const OWNER_CHECK =
-	/\b(?:i|i'll|i'd|me|my|we|we'll|let's)\b[^.!?\n]{0,60}\b(?:review|check|look|test|verify|confirm|approve|decide)\b/;
+const CHECK = "(?:review|check|look|test|verif|confirm|approv|decid|try|read)";
+const OWNER_CHECK = new RegExp(
+	`\\b(?:i|we|us|me)\\b[^.!?\\n]{0,60}\\b${CHECK}|\\bmy (?:own )?${CHECK}|(?:^|[.!?\\n])\\s*${CHECK}\\w*ing\\b`,
+);
 const GREEN_CI =
 	"(?:only )?(?:when|once|if|after|as soon as) (?:(?:all|the|it|it's|its|they) )*(?:(?:ci|checks?|tests?) )?(?:(?:is|are) )?(?:green|pass(?:es)?)";
 const AFTER_GREEN_CI = new RegExp(`\\b${GREEN_CI}\\b`, "g");
@@ -106,6 +112,9 @@ const ASKS_AGENT = `(?:can|could) you (?:${LEAD} )*`;
 const RELEASE = "and (?:then )?(?:release|publish)(?: it| v?\\d+(?:\\.\\d+)+)?";
 const MERGE_ORDER = new RegExp(
 	`^(?:${LEAD} )*(${ASKS_AGENT})?(?:squash-)?merge(?: (${PR_LIST}|it|(?:this|the)(?: current)?(?: pr)?))?(?: now| please)*(?: ${GREEN_CI})?(?: ${RELEASE})?(?: now| please)*$`,
+);
+const BESIDE_ORDER = new RegExp(
+	`^(?:(?:${LEAD} )*${LEAD}|${GREEN_CI}|(?:${LEAD} )*${RELEASE.replace("and ", "(?:and )?")})$`,
 );
 const TYPOGRAPHY: Readonly<Record<string, string>> = {
 	"’": "'",
@@ -121,9 +130,8 @@ const TYPOGRAPHY: Readonly<Record<string, string>> = {
 };
 const OTHER_SCRIPT = /[^\s\x20-\x7e]/;
 const MERGE_WORD = /^merg/;
-const REPO_WORD = /\brepo(?:s|sitory|sitories)?\b/;
-const PR_WORD = /^prs?$/;
 const PR_NUMBER = /^(?:#?|https:\/\/\S+\/pull\/)([1-9]\d{0,6})$/;
+const HIDDEN_TEXT = /[`>]/;
 
 function plainText(text: string): string {
 	return text
@@ -172,45 +180,39 @@ function mergeOrder({
 		: undefined;
 }
 
-function namesOtherRepo(text: string, repo: string): boolean {
-	const plain = plainText(text);
+function onlyOrders(text: string): readonly (readonly number[])[] {
+	if (holds(text) || HIDDEN_TEXT.test(text)) return [];
+	const clauses = clausesOf(text);
+	const orders = clauses.map(mergeOrder);
+	const plain = clauses.every(
+		({ tokens }, at) =>
+			orders[at] !== undefined || BESIDE_ORDER.test(tokens.join(" ")),
+	);
+	return plain ? orders.filter((order) => order !== undefined) : [];
+}
+
+function linksOnlyTo(text: string, repo: string): boolean {
 	const link = `https://github.com/${repo.toLowerCase()}/pull/`;
-	return (
-		REPO_WORD.test(plain) ||
-		plain
-			.split(/[\s,;()<>[\]"]+/)
-			.some(
-				(word) =>
-					word.includes("/") &&
-					!(
-						word.startsWith(link) &&
-						/^\d+[.!?:]*$/.test(word.slice(link.length))
-					),
-			)
+	return [...plainText(text).matchAll(/https?:\S*/g)].every(([url]) =>
+		url.startsWith(link),
 	);
 }
 
 export function wantsBranchPr({ text, grant }: OwnerPrompt): boolean {
-	const clauses = clausesOf(text);
-	const others = clauses.filter((clause) => mergeOrder(clause) === undefined);
+	const [order, ...more] = onlyOrders(text);
 	return (
 		grant.kind === "any" &&
-		clauses.length - others.length === 1 &&
-		!/\d/.test(text) &&
-		!holds(text) &&
-		!others.some(
-			(clause) =>
-				saysMerge(clause) || clause.tokens.some((token) => PR_WORD.test(token)),
-		)
+		more.length === 0 &&
+		order?.length === 0 &&
+		!/\d/.test(text)
 	);
 }
 
 function namedPrs(prompt: OwnerPrompt): readonly number[] {
 	const { text, grant, repo, branchPr } = prompt;
-	if (repo === undefined || holds(text) || namesOtherRepo(text, repo))
-		return [];
-	const listed = clausesOf(text)
-		.flatMap((clause) => mergeOrder(clause) ?? [])
+	if (repo === undefined || !linksOnlyTo(text, repo)) return [];
+	const listed = onlyOrders(text)
+		.flat()
 		.filter((number) => grantCovers(grant, number));
 	if (listed.length > 0) return listed;
 	return branchPr !== undefined && wantsBranchPr(prompt) ? [branchPr] : [];
@@ -245,7 +247,11 @@ function keptBy(grant: LastingGrant, prompt: OwnerPrompt): LastingGrant {
 			(prompt.grant.kind === "none" || mergeOrder(clause) === undefined),
 	);
 	if (fullStop || holds(text) || withdraws) return endLasting(grant, "hold");
-	const named = new Set(statements.flatMap(({ tokens }) => numbersIn(tokens)));
+	const named = new Set(
+		statements.flatMap(({ tokens }) =>
+			(tokens.join(" ").match(/\d+/g) ?? []).map(Number),
+		),
+	);
 	return endLasting(grant, "hold", (number) => named.has(number));
 }
 
@@ -271,12 +277,13 @@ export function refusal(
 	grant: LastingGrant,
 	merge: WakeMerge,
 ): Refusal | undefined {
-	const { number, repo, newest, now, life } = merge;
+	const { number, repo, woken, newest, now, life } = merge;
 	if (repo === undefined || grant.repo?.toLowerCase() !== repo.toLowerCase())
 		return "none";
 	const held = grant.prs.find((pr) => pr.number === number);
 	if (held === undefined)
 		return grant.ended.find((pr) => pr.number === number)?.cause ?? "none";
+	if (!woken) return "elsewhere";
 	if (newest === undefined || newest !== grant.message) return "unread";
 	if (now < held.since || now - held.since >= GRANT_MS) return "expired";
 	if (life === undefined) return "unknown";

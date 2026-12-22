@@ -19,7 +19,8 @@ The six source classes are user, absent, frame, machine, verified CoCode input a
 An automatic input clears the earlier turn grant. A machine handoff outside CoCode leaves it alone.
 
 `lasting` holds the PRs that the guard keeps for a wake, and `owed` holds the PRs that the owner still allows.
-Only a verified CoCode prompt adds a PR to them, and only with a PR number. A clause that withholds a merge empties them.
+Only a verified CoCode prompt adds a PR to them.
+The model leaves out an order with no number, for which the code reads the one open PR of the branch. The merge guard tests cover it. A clause that withholds a merge empties them.
 `Wake` stands for a notification. It drops the turn grant and keeps the lasting one.
 `Lapse` stands for each fact that the saved file does not show.
 These facts are an unread owner message, a stop of a run, 24 hours, a close and a reopen.

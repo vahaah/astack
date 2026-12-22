@@ -34,6 +34,7 @@ A PR that is newer than the grant gets no merge from it. With no PR times, the l
 
 `pull_request_merge` of the server `cocode` passes in a CoCode session of Claude Code when `gh pr merge` passes.
 The call must name `number`, `repository` and the full `expectedHeadSha`, and the PR must have that head.
+`method` can be `merge`, `squash` or `rebase`.
 `auto`, `stack`, `environmentId` and each unknown key get a deny, because the tool then picks a PR, a machine or a later head.
 Each other MCP merge tool keeps the deny of ADR 0011 D4.
 
@@ -41,17 +42,17 @@ Each other MCP merge tool keeps the deny of ADR 0011 D4.
 
 The Shipping playbook states this rule. No check proves it, because the guard cannot read the intent of a push.
 
-### D4. A lasting grant needs a strict merge order for PRs of one repo
+### D4. A lasting grant needs a message that is only a merge order
 
-The turn grant reads a loose sentence, such as "update merge guard tests". That is too weak for 24 hours.
-So a lasting grant needs one clause that is only a merge order.
-The clause can hold polite lead words, "can you", the PR numbers and a green CI condition, and nothing else.
-A question such as "did you merge #12?" is no order.
+The turn grant reads a merge order inside a longer message. That is too weak for 24 hours.
+In "When the client confirms, merge #12", the condition stands outside the order.
+So a lasting grant needs a message with nothing but merge orders for PRs of one repo.
+Polite lead words, "can you", "agree", a green CI condition and "and release" can stand beside the order.
+Each other word keeps the grant in its turn. A quote and a code block do that too.
+Then the denial after a wake prints the exact words that give the grant.
 
-The repo is the GitHub origin of the project folder.
-A text that names another repo, a path or the word "repo" gives no lasting grant.
-"merge when green" covers the one open PR of the current branch in that repo. A PR from a fork does not count.
-The message then holds no number and no other statement about a PR or a merge.
+The repo is the GitHub origin of the project folder, and a link to another repo gives no lasting grant.
+"merge when green" with no number covers the one open PR of the current branch in that repo. A PR from a fork does not count.
 With no such PR, the grant stays in its turn. A "full send" grant stays in its turn too.
 
 ### D5. Each doubt in a later owner message ends the grant
@@ -59,12 +60,12 @@ With no such PR, the grant stays in its turn. A "full send" grant stays in its t
 A later owner message ends the grant when it holds a negation or a word of a broad stop list.
 Examples are "wait", "hold", "stop", "later", "first", "until", "only", "nevermind", "close" and "draft".
 An empty message, a message in another script and an emoji end it too, because the parser cannot read them.
-So does a check that the owner wants to do, such as "let me review it".
+So does a check that the owner does, such as "let me review it" or "I'm testing it".
 
-A statement about a merge that is no strict order ends the grant. A statement that names a held PR ends the grant of that PR.
+A statement about a merge that is no merge order ends the grant. A statement with the number of a held PR ends the grant of that PR.
 A question ends nothing by itself. The full-stop run ends the grant.
-A message with such a word gives only a turn grant itself. "only when green" and "after CI passes" do not count as such words.
-"what is the status?" and "agree" keep the grant. "agree" never gives one.
+A machine message that comes in the turn of the owner ends it too.
+"what is the status?" and "agree" keep the grant. "agree" alone never gives one.
 
 ### D6. The newest act of the owner must be the one that the guard last read
 
@@ -112,5 +113,6 @@ rung R4
 - End the grant at each owner message. The owner rejected it, because a status question then brings the second merge message back.
 - Trust the saved file with no read of the newest owner message. The owner rejected it, because a missed "wait" then merges.
 - Fill missing values of the merge tool from the thread. The owner rejected it, because the tool then picks the PR.
+- List each word that makes an order conditional. Rejected because the list is open, and a missed word merges.
 - Reuse the loose parser of the turn grant for the lasting grant. Rejected because "did you merge it?" then merges the PR of the branch after the next CI wake.
 - Read the newest owner message from the turn items. Rejected because a queued message has no turn item yet.

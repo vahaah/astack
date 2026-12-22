@@ -170,7 +170,7 @@ You land with a merge grant, then plan the next session.
 5. **Review.** `/astack:code-review` on two axes: standards and spec.
 6. **Open the PR** from the session that owns the ticket.
 7. **Harden.** `/astack:pr-review-hardening` reproduces each finding before it counts, and stops when the run is not clean.
-8. **Merge** only with a grant in the profile or in that turn.
+8. **Merge** only with a live grant from the profile or the owner.
 9. **Plan the next session.**
 
 The rule card routes each session, and it wins where this page differs. This page states the limits of each check. The card is [marketplace/plugins/astack/skills/mode/references/card.md](marketplace/plugins/astack/skills/mode/references/card.md).
@@ -252,7 +252,7 @@ A user rule in the rules folder can add a route. It cannot remove one.
 - Push after the gates are green.
 - Open the pull request.
 - Update the pull request when the work changes.
-- Merge only with a grant from the profile or from this turn.
+- Merge only with a live grant from the profile or the owner.
 - Stop for an account, a secret, paid infrastructure, a production write with no grant, or a destructive reset.
 - Stop for a force-push to a shared branch, an `--admin` merge, or a message to a client.
 - Ask only for a choice that belongs to you.

@@ -66,12 +66,11 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    Give the changed tests, documentation, or lint configuration fresh checks and review.
    A lane with no build output cannot prove that alternative equivalence.
    Rerun it when carrying its verdict requires that proof.
-   A development server is one such lane.
    Verify any other changed behavior again.
 
 4. Hold each deployment for the owner's words.
 
-   Land a deployment only when the owner's words in this turn name that release or deployment.
+   Land a deployment only when the owner's words in this turn or in the live merge grant name it.
    Otherwise report the jobs and stop.
 
 5. Land one PR at a time from bottom to top.
@@ -88,9 +87,9 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 
    Merge the run's lowest unmerged PR with `gh pr merge <pr> --squash`.
    Run it as its own Bash call.
-   The CoCode `pull_request_merge` tool also passes with `number`, `repository` and the full `expectedHeadSha`.
+   The CoCode `pull_request_merge` tool passes with `number`, `repository`, the full `expectedHeadSha` and `method: squash`.
    In CoCode, a grant for a named PR lasts through notifications for at most 24 hours.
-   Under it, push only a CI or review fix for that PR. For each other change, ask again.
+   Under it, push only a CI or review fix for that PR. Else ask again.
    A PR based on its parent's branch merges into that branch.
    It does not merge into trunk.
    In the next Bash call, read back the result with `gh pr view <pr> --json state,mergedAt,baseRefName`.

@@ -2663,7 +2663,7 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			inRepo(({ say, merge }) => {
 				say("merge #12 when green");
 				say("merge #12 when green", fields);
-				expect(merge().exit).toBe(2);
+				expect(merge().stderr).toContain("This turn is neither");
 			}),
 		);
 

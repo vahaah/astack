@@ -376,7 +376,7 @@ function examinedMerge(
 	const wake = coCode
 		? context.ports.files.ownerWake?.(context.env, context.session ?? "")
 		: undefined;
-	const lasting = wake ? loadLasting(store) : NO_LASTING;
+	const lasting = coCode ? loadLasting(store) : NO_LASTING;
 	const inputs: MergeInputs = {
 		call,
 		chained,
@@ -385,6 +385,7 @@ function examinedMerge(
 			refusal(lasting, {
 				number: pr.number,
 				repo: slugOf(pr.url),
+				woken: wake !== undefined,
 				newest: wake?.newest,
 				now: reads.now(),
 				life: pr.life,
