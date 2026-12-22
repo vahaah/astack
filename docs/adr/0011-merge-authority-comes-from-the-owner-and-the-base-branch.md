@@ -173,11 +173,13 @@ The next prompt of a person sets the grant again, or ends it.
 > The known words are a PR number or link, `and`, `prs` and filler such as `it`, `this`, `now` or `please`.
 > One condition can end the clause: `when`, `once`, `if` or `after`, then green CI, such as `green` or `CI is green`.
 > Each other clause of the whole prompt must obey the same rule. So "I allow you to merge. Do it after I review." gives none.
+> The prompt can hold only letters, digits, `#`, `_`, `/` and sentence marks. So a link with a `-` in its repo name gives none.
 > A harmless sentence, such as "Tell me when it is done.", also gives none. The owner can write "merge #12" instead.
 
 > Amended 2026-12-22: Spaces can separate the PR numbers of a grant, so "merge 12 13 14" covers all three.
-> The whole prompt must be one plain merge order with letters, digits, `#` and sentence marks only.
+> The whole prompt must be one plain merge order with letters, digits, `#`, `_`, `/` and sentence marks only.
 > Before `merge`, only polite filler such as "please" or "go ahead" can stand, and one "can you" or "could you".
+> The "I allow you to merge" form can hold such a list too.
 > So "did you merge 12 13?" and "it could merge 12 13" cover only 12, as before.
 > Each number must have the same form, with or without `#`. Only known filler or green CI can follow the list.
 > A bare number from 2000 to 2099 can follow only a number of the same range, because it can be a year.
