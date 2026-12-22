@@ -77,6 +77,9 @@ const NOT_A_PR_MERGE = new Set([
 
 const FILLER = new Set(["the", "latest", "current"]);
 
+const ASKS_FOR_FACTS =
+	/^(?:when|why|what|how|who|which)(?:'s|'re|'ll|'d)?$|^are$/;
+
 function prose(prompt: string): string {
 	let fenced = false;
 	return prompt
@@ -174,6 +177,7 @@ function clauseGrant(
 	{ tokens, question, opensPrompt }: Clause,
 	fullSendAllowed: boolean,
 ): MergeGrant {
+	const asksForFacts = question && ASKS_FOR_FACTS.test(tokens[0] ?? "");
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index] ?? "";
 		const fullSend =
@@ -193,6 +197,7 @@ function clauseGrant(
 			if (invoked || bare) return { kind: "any" };
 			continue;
 		}
+		if (asksForFacts) continue;
 		if (before.some((word) => OWNER_MERGES.has(word))) continue;
 		if (before.slice(-3).some((word) => BLOCKERS.has(word))) continue;
 		if (

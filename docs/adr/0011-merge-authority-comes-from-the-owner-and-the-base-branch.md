@@ -162,6 +162,10 @@ Branch protection and required reviews are the control for a hostile agent.
 A prompt that is not a person's prompt leaves the grant of the turn as it is.
 The next prompt of a person sets the grant again, or ends it.
 
+> Amended 2026-12-22: A clause gives no grant when its sentence ends in a question mark and it opens with a fact word.
+> The fact words are `when`, `why`, `what`, `how`, `who`, `which` and `are`. So "When will we merge?" gives no grant.
+> "can you merge it?" and "When green, merge it" still give one.
+
 ## Consequences
 
 - Easier: the owner can give standing authority and trust that a session write does not widen it.
