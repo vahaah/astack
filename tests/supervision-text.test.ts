@@ -75,7 +75,7 @@ const STATUS_WORDS = ["status", "what waits on me"];
 const STARTS_NO_WORK = /only reads?\b.*starts no work/i;
 
 describe("the store of trails, agent records and resume notes", () => {
-	test("new work uses agent-store, a read falls back to the old path, and an old trail grows in place", () => {
+	test("new work uses agent-store, a read falls back to the old path, and an old file grows in place", () => {
 		const store = section(read("references/paths-and-wakeups.md"), "Store");
 		const paths = store.match(/`~\/\.local\/state\/[^`]+`/g);
 		expect(paths).toEqual([
@@ -85,7 +85,7 @@ describe("the store of trails, agent records and resume notes", () => {
 		expect(store).toMatch(
 			/When a file is not there, read `~\/\.local\/state\/pstack\//,
 		);
-		expect(store).toMatch(/Append to an old trail in place\./);
+		expect(store).toMatch(/Append to an old file in place\./);
 	});
 });
 

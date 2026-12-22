@@ -33,7 +33,7 @@ The astack skills read their reference files and run the `astack` CLI. Add these
 ["Read(~/.claude/plugins/**)", "Bash(astack:*)", "Edit(~/.local/state/agent-store/**)", "Write(~/.local/state/agent-store/**)", "Edit(~/.local/state/pstack/**)", "Write(~/.local/state/pstack/**)"]
 ```
 
-Add `Read(~/.claude-<profile>/plugins/**)` for each extra Claude Code profile directory, and `Read(<marketplace dir>/**)` when the marketplace is a local directory. The two `agent-store` rules cover the store, where long-running playbooks keep decision trails, agent records and resume notes. The two `pstack` rules cover the old store path. Keep them while a run still uses an old trail.
+Add `Read(~/.claude-<profile>/plugins/**)` for each extra Claude Code profile directory, and `Read(<marketplace dir>/**)` when the marketplace is a local directory. The two `agent-store` rules cover the store, where long-running playbooks keep decision trails, agent records and resume notes. The two `pstack` rules cover the old store path. Keep them while a run still uses an old file.
 
 ## Language review packs
 

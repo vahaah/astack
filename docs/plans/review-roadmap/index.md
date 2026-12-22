@@ -157,7 +157,8 @@ Blocks.
 - Which tickets hold two guards. One guard stops a process kill, and one stops the close of the PR of another person.
 - Which reading of a `*.ts` code root B36 picks. check-plan reads it in each folder, and check effects reads it only at the repo root.
 - Whether B36 keeps the advice for a module that only loses an effect class.
-- Which change joins the staged body readers of `shell.ts` with `stepWrites`, and which one shares the `gh api` flag parsing of the merge guard and the outbound guard.
+- Which change joins the staged body readers of `shell.ts` with `stepWrites`.
+- Which change shares the `gh api` flag parsing of the merge guard and the outbound guard.
 
 ## Premises
 
