@@ -99,8 +99,8 @@ def start(args):
     open(paths.log, "ab").close()
     pid, master = pty.fork()
     if pid == 0:
+        set_size(0, args.rows, args.cols)
         os.execvpe(args.command[0], args.command, dict(os.environ, TERM=args.term))
-    set_size(master, args.rows, args.cols)
     deadline = time.monotonic() + args.timeout if args.timeout > 0 else None
     pending = b""
     status = None
