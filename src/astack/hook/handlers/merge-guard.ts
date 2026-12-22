@@ -20,7 +20,13 @@ import {
 	preflightReasons,
 	stateReasons,
 } from "../../pr/merge.ts";
-import { type ShellStep, shellSteps, type Word } from "../../shell.ts";
+import {
+	carriedTexts,
+	ENV_ASSIGNMENT,
+	type ShellStep,
+	shellSteps,
+	type Word,
+} from "../../shell.ts";
 import {
 	ALLOW,
 	type Context,
@@ -330,10 +336,45 @@ function mergeVerdict(
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
-function mayMerge(step: ShellStep, source: string): boolean {
-	return [source, ...step.values, ...(step.simple.substitutions ?? [])].some(
-		(value) => MERGE_TEXT.test(value),
+const MERGE_BASE = /\bmerge-base\b/gi;
+const MERGE_WORD = /^merges?$/i;
+const GLOB_CHARACTER = /[*?[{]/;
+
+function givesMergeWord(text: string): boolean {
+	return MERGE_TEXT.test(text.replace(MERGE_BASE, ""));
+}
+
+function folderOfProgram(program: string): string {
+	const slash = program.lastIndexOf("/");
+	return MERGE_WORD.test(program.slice(slash + 1))
+		? program
+		: program.slice(0, slash + 1);
+}
+
+function reachesHiddenProgram(step: ShellStep, source: string): boolean {
+	const [program = "", ...args] = step.values;
+	const carried = carriedTexts(source).map((text) =>
+		text === program ? folderOfProgram(text) : text,
 	);
+	return (
+		[
+			folderOfProgram(program),
+			...args,
+			...(step.simple.substitutions ?? []),
+			...carried,
+		].some(givesMergeWord) ||
+		carried.some(
+			(text) => ENV_ASSIGNMENT.test(text) && GLOB_CHARACTER.test(text),
+		)
+	);
+}
+
+function mayMerge(step: ShellStep, source: string): boolean {
+	const texts = [source, ...step.values, ...(step.simple.substitutions ?? [])];
+	if (!texts.some((value) => MERGE_TEXT.test(value))) return false;
+	return step.unreadable === "program" && !NAMES_GH.test(source)
+		? reachesHiddenProgram(step, source)
+		: true;
 }
 
 function examinesMerge(

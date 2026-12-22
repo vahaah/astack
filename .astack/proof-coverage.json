@@ -454,7 +454,12 @@
 		},
 		{
 			"criterion": "SG-dynamic-word",
-			"controls": ["sg-dynamic-word", "sg-parse-ending"]
+			"controls": [
+				"sg-dynamic-word",
+				"sg-parse-ending",
+				"sg-hidden-merge",
+				"sg-hidden-read"
+			]
 		},
 		{
 			"criterion": "SG-api-merge",

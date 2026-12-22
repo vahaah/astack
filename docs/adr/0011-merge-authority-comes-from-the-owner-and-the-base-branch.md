@@ -157,6 +157,8 @@ The merge guard stops an agent that merges by mistake.
 It is not a security boundary against a hostile agent, which can write the grant file or call the REST API with its own tool.
 Branch protection and required reviews are the control for a hostile agent.
 
+> Amended 2026-12-22: A step whose program a variable gives is a possible merge when a merge word can reach it. The guard reads the words and substitutions of the step. It also reads each assignment, loop list, here-string, heredoc, pipe, redirect and variable-setting program of the command. The text `merge-base`, a comment, a note body and an argument of another static program do not count. Neither does a longer file name of the hidden program itself, such as `red-merge.sh`. An assignment with a glob still counts, and so does `gh` or `pr merge` in any place of a command that holds a merge word. `eval`, `source` and a shell with an unreadable script keep the search of the full text. A replay of 106 past denials of this class held no merge, and 71 of them stay denied.
+
 ### D7. A turn grant stays until the next prompt of a person
 
 A prompt that is not a person's prompt leaves the grant of the turn as it is.

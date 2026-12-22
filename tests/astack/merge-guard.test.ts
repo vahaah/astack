@@ -910,6 +910,52 @@ describe("the merge guard", () => {
 		expect(bash(guard(GREEN), command).exit).toBe(2);
 	});
 
+	test.each([
+		"ls *; $X pr merge 5",
+		"ls *; $X pr 'merge' 5",
+		"ls *; m=merge; $X pr $m 5",
+		`ls *; m=merg; $X pr \${m}e 5`,
+		"ls *; for m in merge; do $X pr $m 5; done",
+		"ls *; read m <<< merge; $X pr $m 5",
+		"ls *; read m <<'EOF'\nmerge\nEOF\n$X pr $m 5",
+		"ls *; printf -v m merge; $X pr $m 5",
+		"ls *; set -- pr merge 5; $X $@",
+		"ls *; echo merge | while read m; do $X pr $m 5; done",
+		"ls *; echo pr merge 5 | xargs $X",
+		"ls *; $X pr $(echo merge) 5",
+		"ls *; echo merge > /tmp/q; $X pr $(cat /tmp/q) 5",
+		"ls *; cat > /tmp/q <<'EOF'\nmerge\nEOF\n$X pr $(cat /tmp/q) 5",
+		"ls *; cat > /tmp/q <<'EOF'\nmerge\nEOF\nread m < /tmp/q; $X pr $m 5",
+		"ls *; f() { $X pr $1 5; }; f merge",
+		"ls *; $X/merge",
+		'ls *; $X -c "$y"; eval "$z"; echo merge',
+		'ls *; source "$z"; bash -c "$y"; echo merge',
+		"ls *; env -Z $X; echo merge",
+		"G='/opt/homebrew/bin/g?'; $G pr $m 5; echo merge",
+		"a=g; b='?'; $a$b pr $m 5; echo merge",
+	])(
+		"[control:sg-hidden-merge] %p can give a merge word to a hidden program beside a glob, so it is denied",
+		(command) => {
+			expect(bash(guard(GREEN), command).exit).toBe(2);
+		},
+	);
+
+	test.each([
+		`\${S}/red-merge.sh`,
+		'$A check ste $M; echo "{merge}"',
+		"$A check ste a.md; git merge-base HEAD main | cut -c1-9; ls *.md",
+		"$A x $(git merge-base HEAD main) [a]",
+		"$A check ste a.md; jq . journal.merged.json; ls *",
+		"$A x a.md; git commit -m 'Explain the merge commit [skip]'",
+		"cat > /tmp/n.md <<'EOF'\nThe merge commit is on main.\nEOF\n$A x 'a*'",
+		"$A x *.md # after the merge",
+	])(
+		"[control:sg-hidden-read] %p gives no merge word to its hidden program, so it passes",
+		(command) => {
+			expect(bash(guard(GREEN), command)).toEqual({ exit: 0, stderr: "" });
+		},
+	);
+
 	test("a closing word in the merge commit text is denied before the read", () => {
 		const reads: Reads = [];
 		const handler = guard(GREEN, reads);

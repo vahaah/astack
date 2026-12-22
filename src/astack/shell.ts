@@ -1974,6 +1974,38 @@ export function literalVariables(command: string): LiteralVariables {
 	return literals;
 }
 
+function setsShellState(words: readonly Word[]): boolean {
+	const [program] = words;
+	return (
+		program === undefined ||
+		program.dynamic ||
+		program.expands === true ||
+		program.value === "set" ||
+		program.value === "printf" ||
+		RUNS_IN_THIS_SHELL.has(program.value) ||
+		SETS_VARIABLES.has(program.value)
+	);
+}
+
+export function carriedTexts(command: string): readonly string[] {
+	const text = withoutNoteBodies(command);
+	if (!definesNoCommand(text)) return [text];
+	const simples = parseShell(text);
+	return simples.flatMap((simple, at) => {
+		const { env, words, unreadable } = plainForm(simple.words);
+		const carries =
+			unreadable !== undefined ||
+			setsShellState(words) ||
+			opensOutput(simple) ||
+			simples[at + 1]?.piped === true;
+		return [
+			...(carries ? simple.words : env).map((word) => word.value),
+			...(simple.stdin === undefined ? [] : [simple.stdin]),
+			...(simple.substitutions ?? []),
+		];
+	});
+}
+
 const ESCAPES: Readonly<Record<string, string>> = {
 	n: "\n",
 	t: "\t",
