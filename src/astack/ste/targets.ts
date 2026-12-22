@@ -196,21 +196,23 @@ function fieldTargets(
 	subject: string,
 	surface: Surface,
 	enforcement: Enforcement,
-	title: string | undefined,
-	...bodies: readonly (string | undefined)[]
+	titles: readonly (string | undefined)[],
+	bodies: readonly (string | undefined)[],
 ): readonly Target[] {
 	return [
-		...(title !== undefined && !title.includes("\n")
-			? [
-					{
-						subject: `the title of ${subject}`,
-						text: title,
-						surface,
-						enforcement,
-						titleLines: TITLE_LINES,
-					},
-				]
-			: []),
+		...titles.flatMap((title) =>
+			title === undefined || title.includes("\n")
+				? []
+				: [
+						{
+							subject: `the title of ${subject}`,
+							text: title,
+							surface,
+							enforcement,
+							titleLines: TITLE_LINES,
+						},
+					],
+		),
 		...bodies.flatMap((body) =>
 			body === undefined ? [] : [{ subject, text: body, surface, enforcement }],
 		),
@@ -222,14 +224,16 @@ function linearTargets(write: LinearWrite): readonly Target[] {
 		`this Linear ${write.noun}`,
 		"ticket",
 		write.update ? "advise" : "deny",
-		write.noun === "issue" ? text(write.fields.title) : undefined,
-		...write.texts.map(text),
+		write.noun === "issue"
+			? write.levels.map((fields) => text(fields.title))
+			: [],
+		write.texts.map(text),
 	);
 }
 
 function githubTargets(tool: string, input: Fields): readonly Target[] {
-	const title = text(input.title);
-	const body = text(input.body);
+	const title = [text(input.title)];
+	const body = [text(input.body)];
 	switch (tool) {
 		case "create_issue":
 			return fieldTargets("this GitHub issue", "ticket", "deny", title, body);
@@ -244,18 +248,12 @@ function githubTargets(tool: string, input: Fields): readonly Target[] {
 		case "update_issue":
 			return fieldTargets("this GitHub issue", "ticket", "advise", title, body);
 		case "add_issue_comment":
-			return fieldTargets(
-				"this issue comment",
-				"ticket",
-				"deny",
-				undefined,
-				body,
-			);
+			return fieldTargets("this issue comment", "ticket", "deny", [], body);
 		case "pull_request_review_write":
 		case "create_pull_request_review":
 		case "add_comment_to_pending_review":
 		case "add_reply_to_pull_request_comment":
-			return fieldTargets("this PR review", "pr", "deny", undefined, body);
+			return fieldTargets("this PR review", "pr", "deny", [], body);
 		default:
 			return [];
 	}
@@ -274,8 +272,8 @@ export function mcpTargets(
 			"this PR body",
 			"pr",
 			"deny",
-			text(fields.title),
-			text(fields.body),
+			[text(fields.title)],
+			[text(fields.body)],
 		);
 	if (/github/i.test(server)) return githubTargets(tool, fields);
 	return [];

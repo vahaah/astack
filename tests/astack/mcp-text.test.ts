@@ -122,6 +122,33 @@ describe("a Linear write tool", () => {
 		},
 	);
 
+	test.each<[object, string[], string]>([
+		[{ input: {}, body: TEXT }, [TEXT], "deny"],
+		[{ input: { body: "Short." }, body: TEXT }, [TEXT, "Short."], "deny"],
+		[{ input: { body: TEXT }, body: " " }, [TEXT], "deny"],
+		[{ input: { id: ID, body: TEXT } }, [TEXT], "deny"],
+		[{ id: ID, input: { body: TEXT } }, [TEXT], "advise"],
+	])(
+		"[control:tracker-both-levels] save_comment with %j gives the texts of both levels",
+		(input, texts, enforcement) => {
+			expect(
+				checked(LINEAR, "save_comment", input).map(([, text, level]) => [
+					text,
+					level,
+				]),
+			).toEqual(texts.map((text) => [text, enforcement]));
+		},
+	);
+
+	test("a nested title gets the check beside an outer title", () => {
+		expect(
+			checked(LINEAR, "save_issue", {
+				title: "Export",
+				input: { title: "Import" },
+			}).map(([, text]) => text),
+		).toEqual(["Export", "Import"]);
+	});
+
 	test.each([
 		"CreateIssueLabel",
 		"CreateIssueTemplate",
@@ -216,6 +243,37 @@ describe("the headings of a Linear issue", () => {
 		expect(
 			ticketVerdict("CreateIssue", { title: "Export", template: { id: ID } }),
 		).toEqual({ kind: "allow" });
+	});
+
+	test("a nested template does not lift the heading deny", () => {
+		expect(
+			ticketVerdict("CreateIssue", {
+				title: "Export",
+				input: { template: { id: ID } },
+			}).kind,
+		).toBe("deny");
+	});
+
+	test("a nested id or a nested complete text does not lift the heading deny", () => {
+		for (const nested of [{ id: ID }, { description: FEATURE }])
+			expect(
+				ticketVerdict("save_issue", {
+					input: nested,
+					title: "Export",
+					description: TEXT,
+				}).kind,
+			).toBe("deny");
+	});
+
+	test("a label beside a nested input counts", () => {
+		expect(
+			said(
+				ticketVerdict("CreateIssue", {
+					input: { title: "Export", description: TEXT },
+					labels: [{ name: "Bug" }],
+				}),
+			),
+		).toContain("this new bug issue");
 	});
 
 	test("an empty description on an update still gets the heading note", () => {

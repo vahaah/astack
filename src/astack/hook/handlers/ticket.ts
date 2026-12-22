@@ -103,21 +103,25 @@ function patchTexts(value: unknown): string[] {
 function linearVerdict(event: EventOf<"mcp">): Verdict {
 	const write = linearWrite(event.server, event.tool, event.input);
 	if (write?.noun !== "issue") return ALLOW;
-	const { fields: input, update, texts } = write;
+	const { levels, update, texts } = write;
+	const { template } = fieldsOf(event.input);
 	const body = texts.find((part) => part.trim() !== "") ?? texts[0];
-	const title = text(input.title) ?? "";
-	const labels = [...labelNames(input.labels), ...labelNames(input.addLabels)];
-	const patchText = [
-		...patchTexts(input.patch),
-		...patchTexts(input.description),
-	];
+	const title = levels.flatMap((fields) => text(fields.title) ?? []).join("\n");
+	const labels = levels.flatMap((fields) => [
+		...labelNames(fields.labels),
+		...labelNames(fields.addLabels),
+	]);
+	const patchText = levels.flatMap((fields) => [
+		...patchTexts(fields.patch),
+		...patchTexts(fields.description),
+	]);
 	const notes: string[] = [];
 	const emails = emailAddresses([title, ...texts, ...patchText].join("\n"));
 	if (emails.length > 0) notes.push(personalDataNote(emails));
 	const fromTemplate =
 		!update &&
 		(body === undefined || body.trim() === "") &&
-		Boolean(text(input.template) ?? text(fieldsOf(input.template).id));
+		Boolean(text(template) ?? text(fieldsOf(template).id));
 	if (!fromTemplate && (body !== undefined || !update)) {
 		const kind = detectTicketKind({ title, labels, body: body ?? "" });
 		const required = TICKET_HEADINGS[kind];

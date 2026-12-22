@@ -159,7 +159,7 @@
 			}
 		],
 		"composites": [],
-		"equality": "Two writes are equal when their noun, update flag, fields and texts are equal. The server and the tool name are fixed for one arrow, and an unmatched tool gives undefined.",
+		"equality": "Two writes are equal when their noun, update flag, field levels and texts are equal. The server and the tool name are fixed for one arrow, and an unmatched tool gives undefined.",
 		"laws": [],
 		"typedWitness": "src/astack/ste/targets.ts"
 	},
@@ -168,7 +168,7 @@
 		"callersKnow": [
 			"A tool that is no tracker write gives undefined, and the hook then passes it.",
 			"The update flag selects advice, and its absence selects a deny.",
-			"The texts are raw and in field order, and each caller decides what a blank text means.",
+			"The texts are raw, outer level first, and in field order, and each caller decides what a blank text means.",
 			"A PR action is create or update. Only the GitHub servers and the cocode server give one."
 		],
 		"deletionTest": "Without the shared reader, the STE target and the ticket handler each hold a name pattern. A rename of the tracker tools then turns both checks off.",

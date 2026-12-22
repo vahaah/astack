@@ -18,7 +18,7 @@ export function toolWords(tool: string): string[] {
 export type LinearWrite = {
 	readonly noun: "issue" | "comment";
 	readonly update: boolean;
-	readonly fields: Fields;
+	readonly levels: readonly Fields[];
 	readonly texts: readonly string[];
 };
 
@@ -53,12 +53,14 @@ export function linearWrite(
 	const updates = UPDATE_VERBS.has(verb);
 	if (!updates && !NEW_VERBS.has(verb)) return undefined;
 	const outer = fieldsOf(input);
-	const fields = isFields(outer.input) ? outer.input : outer;
+	const levels = isFields(outer.input) ? [outer, outer.input] : [outer];
 	return {
 		noun,
-		update: updates || (typeof fields.id === "string" && fields.id !== ""),
-		fields,
-		texts: TEXT_FIELDS[noun].flatMap((name) => writtenText(fields[name])),
+		update: updates || (typeof outer.id === "string" && outer.id !== ""),
+		levels,
+		texts: levels.flatMap((fields) =>
+			TEXT_FIELDS[noun].flatMap((name) => writtenText(fields[name])),
+		),
 	};
 }
 
