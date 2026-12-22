@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"change": "antigravity-hooks",
-	"base": "ff9dffe0078fb15c78a5ed546d0f0ccf673c7d61",
+	"base": "e69986e6f8c96ea0f2da825c91b088b1647ec256",
 	"scope": [
 		{
 			"path": ".astack/proof-coverage.json",
