@@ -1,5 +1,6 @@
 import { basename, resolve } from "node:path";
 import { ghRepoPrefix, inputString } from "./gh.ts";
+import { toolWords } from "./mcp-tool.ts";
 import type { Env } from "./process.ts";
 import {
 	pipeStageText,
@@ -613,13 +614,6 @@ function stringsIn(value: unknown): string[] {
 	if (typeof value === "object" && value !== null)
 		return Object.values(value).flatMap(stringsIn);
 	return [];
-}
-
-function toolWords(tool: string): string[] {
-	return tool
-		.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_")
-		.toLowerCase()
-		.split(/[^a-z]+/);
 }
 
 function isMcpWrite(call: McpCall): boolean {

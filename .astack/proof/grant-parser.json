@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"change": "grant-parser",
-	"base": "8b828aa8ac17cb13b7a5f5c35f3f814fb1f92699",
+	"base": "518568eaa81350c8ff3bb23bbaa4abda8dcc10a7",
 	"scope": [
 		{
 			"path": "src/astack/pr/grant.ts",
