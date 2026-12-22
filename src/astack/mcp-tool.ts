@@ -46,12 +46,15 @@ export function linearWrite(
 	input: unknown,
 ): LinearWrite | undefined {
 	if (!LINEAR.test(server) && !LINEAR.test(tool)) return undefined;
-	const words = toolWords(tool).filter((word) => word !== "linear");
-	const verb = words[0] ?? "";
+	const words = toolWords(tool);
+	const verb = words.find(
+		(word) => NEW_VERBS.has(word) || UPDATE_VERBS.has(word),
+	);
 	const noun = words.at(-1);
 	if (noun !== "issue" && noun !== "comment") return undefined;
+	if (verb === undefined) return undefined;
 	const updates = UPDATE_VERBS.has(verb);
-	if (!updates && !NEW_VERBS.has(verb)) return undefined;
+	if (updates && words.includes("bulk")) return undefined;
 	const outer = fieldsOf(input);
 	const levels = isFields(outer.input) ? [outer, outer.input] : [outer];
 	return {

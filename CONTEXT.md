@@ -270,8 +270,8 @@ _Code_: `src/astack/deny-store.ts`
 
 ### Tracker write
 
-A Linear MCP call whose tool name starts with a write verb and ends with the word issue or comment.
-Snake case and camel case names give the same write. Update and edit get advice, and a new text gets a deny.
+A Linear MCP call whose tool name holds a write verb and ends with the word issue or comment.
+Snake case and camel case names give the same write. A bulk update is no tracker write. Update and edit get advice, and a new text gets a deny.
 _Avoid_: Tool name list
 _Code_: `linearWrite`
 

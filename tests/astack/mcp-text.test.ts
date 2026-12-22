@@ -140,6 +140,21 @@ describe("a Linear write tool", () => {
 		},
 	);
 
+	test.each([
+		["bulk_create_issue", "issue", "deny"],
+		["v2_create_issue", "issue", "deny"],
+		["_create_issue", "issue", "deny"],
+		["agent_create_comment", "comment", "deny"],
+		["EditPullRequestComment", "comment", "advise"],
+	])(
+		"[control:tracker-verb-place] %s finds its verb at any place",
+		(tool, noun, enforcement) => {
+			expect(checked(LINEAR, tool, { body: TEXT })).toEqual([
+				[`this Linear ${noun}`, TEXT, enforcement],
+			]);
+		},
+	);
+
 	test("a nested title gets the check beside an outer title", () => {
 		expect(
 			checked(LINEAR, "save_issue", {
@@ -155,6 +170,7 @@ describe("a Linear write tool", () => {
 		"UpdateIssueView",
 		"DeleteComment",
 		"BulkUpdateIssue",
+		"bulk_update_issue",
 		"get_issue",
 		"ListIssues",
 	])("[control:tracker-other-tools] %s gets no check", (tool) => {
