@@ -188,7 +188,7 @@ function writes(values: readonly string[], parts: ApiParts): boolean {
 	return !staticGet && values.some((value) => METHOD_CHANGING_FLAG.test(value));
 }
 
-const PLAIN_ENDPOINT = /^[\w./{}-]+$/;
+const PLAIN_ENDPOINT = /^(?:[\w./-]|\{(?:owner|repo)\})+$/;
 const OTHER_PATH_FORM = /merg|\.\.|\/\//i;
 
 function onlyBodyIsDynamic(words: readonly Word[], parts: ApiParts): boolean {

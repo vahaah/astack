@@ -909,6 +909,7 @@ describe("the merge guard", () => {
 		'gh api -X PUT repos/o/r/pulls/1//merge --input "$L"',
 		'gh api -X PUT repos/o/r/pulls/1/Merge --input "$L"',
 		'gh api -X POST repos/o/r/merges --input "$L"',
+		'gh api -X PUT repos/o/r/pulls/12/{branch} --input "$L"',
 		'gh api -X POST ./graphql --input "$L"',
 		'gh api -X POST -H --input "$E" --input "$L"',
 		'gh api -X POST repos/o/r/issues --input="$L"',
