@@ -1,0 +1,216 @@
+{
+	"version": 1,
+	"change": "antigravity-cocode",
+	"base": "98b2bd4d1c5a803ab38aef8e534a22cd4b1480e1",
+	"scope": [
+		{
+			"path": ".astack/proof-coverage.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": ".astack/proof/antigravity-cocode.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": ".astack/proof/release-0.6.5.json",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": "README.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "docs/reference/antigravity-hooks.md",
+			"obligation": "AGY-cocode"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "scripts/dist/targets/antigravity.ts",
+			"obligation": "AGY-cocode"
+		},
+		{
+			"path": "src/astack/cli/commands/doctor.ts",
+			"obligation": "AGY-cocode"
+		},
+		{
+			"path": "src/astack/doctor.ts",
+			"obligation": "AGY-cocode"
+		},
+		{
+			"path": "tests/astack/doctor.test.ts",
+			"obligation": "AGY-cocode"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "src/astack/doctor.ts",
+			"symbol": "Snapshot"
+		},
+		"terms": ["Installed copy", "Codex hook trust"],
+		"invariants": [
+			{
+				"name": "Doctor says ok only for a hook that Codex trusts",
+				"modelRef": "OkMeansCodexTrusts"
+			},
+			{
+				"name": "An ok line needs a reply of Codex",
+				"modelRef": "OkNeedsReply"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0021-doctor-reports-the-trust-that-codex-enforces.md",
+				"decision": "D1"
+			},
+			{
+				"file": "docs/adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md",
+				"decision": "D1"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"AGY-cocode",
+				"AGY-install",
+				"CP-manifest-held",
+				"DT-TRUST",
+				"SG-generated",
+				"SG-preserve"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "artifact",
+			"contract": "One doctor run reads the installed copies one time and prints one finding for each CoCode folder of Antigravity that needs one. It writes nothing in those folders."
+		},
+		"objects": [
+			{
+				"name": "Io",
+				"link": {
+					"path": "src/astack/cli/io.ts",
+					"symbol": "Io"
+				}
+			},
+			{
+				"name": "Snapshot",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "Snapshot"
+				}
+			},
+			{
+				"name": "Finding",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "Finding"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "gather",
+				"from": "Io",
+				"to": "Snapshot",
+				"link": {
+					"path": "src/astack/cli/commands/doctor.ts",
+					"symbol": "gather"
+				},
+				"effects": ["fs-read", "spawn", "network", "env"]
+			},
+			{
+				"name": "diagnose",
+				"from": "Snapshot",
+				"to": "Finding",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "diagnose"
+				},
+				"effects": []
+			}
+		],
+		"composites": [],
+		"equality": "Two reports are equal when their findings have the same area, level and text in the same order.",
+		"laws": [],
+		"typedWitness": "src/astack/cli/commands/doctor.ts"
+	},
+	"abstraction": {
+		"hides": "The state folder of CoCode, the hashed folder name of each Antigravity instance and the place of the plugin manifest and hook file.",
+		"callersKnow": [
+			"Each CoCode folder of Antigravity gets its own finding.",
+			"An absent copy gives a warning only when ~/.gemini has the astack plugin.",
+			"The text names the folder that needs the copy."
+		],
+		"deletionTest": "Without this finding, doctor prints ok for the plugin in ~/.gemini while each Antigravity thread of CoCode runs with no astack guard.",
+		"alternatives": [
+			{
+				"name": "Let doctor or a session hook write the copy",
+				"rejectedBecause": "Doctor only reads installed copies, and a write in the state folder of another program needs an order of the owner."
+			},
+			{
+				"name": "Link the CoCode folder to the plugin in ~/.gemini",
+				"rejectedBecause": "The CoCode code records that Antigravity denies reads through a link that leaves its folder."
+			},
+			{
+				"name": "Name the gap only in the docs",
+				"rejectedBecause": "The copy gets old at each release, and nobody sees it."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "codexFindings"
+				},
+				"modelAction": "Report"
+			}
+		],
+		"omitted": [
+			"The model covers the hook trust of Codex and has no Antigravity state. The agy-cocode and agy-doctor controls examine the Antigravity findings.",
+			"This change does not touch the modeled Codex verdict. The model runs because it covers the file."
+		]
+	},
+	"model": {
+		"module": "formal/DoctorTrust.tla",
+		"config": "formal/DoctorTrust.cfg",
+		"dependencies": [],
+		"bounds": [
+			"One hook, 3 releases with a new content hash each, and a managed flag that the start state picks.",
+			"Each order of the release, trust, toggle, read and report steps, with a read that can fail."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"OkMeansCodexTrusts",
+			"OkNeedsReply",
+			"ListedReportIsExact"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/DoctorTrust.tla",
+		"action": "Report",
+		"original": "enabled /\\ CodexStatus \\in {\"trusted\", \"managed\"}",
+		"replacement": "trustedHash = HookHash",
+		"defect": "A doctor that reads only the trusted hook hash prints ok after a release, when Codex marks the hook modified and skips it.",
+		"expect": {
+			"kind": "invariant",
+			"name": "OkMeansCodexTrusts"
+		}
+	},
+	"limits": [
+		"The live CoCode tests ran on macOS with a force-push only. On Linux only the launcher got a test.",
+		"The folder layout belongs to CoCode and has no public contract. After a change of it, doctor finds no folder and prints no finding.",
+		"Doctor compares versions and the hook command, not each file of the copy.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}

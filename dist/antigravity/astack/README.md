@@ -16,6 +16,21 @@ The CLI needs Node 22 or later, or Bun.
 
 Do not let `agy plugin install` convert the astack plugin of another client. Its hooks run, but they protect nothing.
 
+## CoCode
+
+CoCode starts Antigravity with its own folder, and `agy plugin install` does not write there. Without a copy of the plugin in that folder, astack guards no Antigravity thread of CoCode.
+After each install or update, run these commands in the folder that holds `antigravity/`:
+
+```sh
+for config in ~/.cocode/userdata/providers/antigravity/*/config; do
+  mkdir -p "$config/plugins"
+  rm -rf "$config/plugins/astack"
+  cp -R ./antigravity/astack "$config/plugins/astack"
+done
+```
+
+Then start a new thread. `astack doctor` warns when the copy is absent or has another version.
+
 ## Hooks
 
 | Event | What astack does |

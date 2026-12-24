@@ -375,7 +375,7 @@ Use the local-copy procedure in [`dist/cursor/astack/README.md`](dist/cursor/ast
 
 ### Antigravity
 
-Install the native build with `agy plugin install "$ASTACK_RELEASE/dist/antigravity/astack"`. Then follow [`dist/antigravity/astack/README.md`](dist/antigravity/astack/README.md). Do not let `agy` convert the Claude Code plugin, because the converted hooks protect nothing.
+Install the native build with `agy plugin install "$ASTACK_RELEASE/dist/antigravity/astack"`. Then follow [`dist/antigravity/astack/README.md`](dist/antigravity/astack/README.md). Do not let `agy` convert the Claude Code plugin, because the converted hooks protect nothing. CoCode needs its own copy of the plugin, and that README gives the step.
 
 ### Grok Bot
 
@@ -431,7 +431,7 @@ Point the `astack` CLI link of the Codex install at the new release. Run step 4 
 
 For Cursor, move the old local copy to a backup. Copy the new build as [`dist/cursor/astack/README.md`](dist/cursor/astack/README.md) says. Then reload Cursor. Start a new cloud agent after an update.
 
-For Antigravity, run `agy plugin uninstall astack`, install the new build and start a new session.
+For Antigravity, run `agy plugin uninstall astack`, install the new build and start a new session. With CoCode, do the copy step of [`dist/antigravity/astack/README.md`](dist/antigravity/astack/README.md) again.
 
 For Grok Bot and other Agent Skills clients, install the new files as their guides say.
 

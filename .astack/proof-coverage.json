@@ -1426,6 +1426,10 @@
 		{
 			"criterion": "AGY-install",
 			"controls": ["agy-skill-path", "agy-doctor", "agy-prune"]
+		},
+		{
+			"criterion": "AGY-cocode",
+			"controls": ["agy-cocode"]
 		}
 	]
 }
