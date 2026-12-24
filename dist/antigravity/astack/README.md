@@ -22,7 +22,9 @@ CoCode starts Antigravity with its own folder, and `agy plugin install` does not
 After each install or update, run these commands in the folder that holds `antigravity/`:
 
 ```sh
+test -f ./antigravity/astack/plugin.json &&
 for config in ~/.cocode/userdata/providers/antigravity/*/config; do
+  test -d "$config" || continue
   mkdir -p "$config/plugins"
   rm -rf "$config/plugins/astack"
   cp -R ./antigravity/astack "$config/plugins/astack"

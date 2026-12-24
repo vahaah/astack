@@ -46,6 +46,10 @@
 		{
 			"path": "tests/astack/doctor.test.ts",
 			"obligation": "AGY-cocode"
+		},
+		{
+			"path": "tests/dist/antigravity-copy.test.ts",
+			"obligation": "AGY-cocode"
 		}
 	],
 	"domain": {
