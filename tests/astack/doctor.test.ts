@@ -960,14 +960,14 @@ describe("astack doctor", () => {
 				native,
 				{ version: "0.6.4+b", client: "antigravity" },
 				"warn",
-				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+				"astack plugin 0.6.4+b is not the 0.6.5+a of ~/.gemini. Install one release in both folders. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"an old copy with no hooks",
 				native,
 				{ version: "0.6.4+b" },
 				"warn",
-				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+				"astack plugin 0.6.4+b is not the 0.6.5+a of ~/.gemini. Install one release in both folders. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"the same copy",
@@ -1001,6 +1001,23 @@ describe("astack doctor", () => {
 			expect(await report(user, coCode)).toEqual([
 				{ area: "antigravity in CoCode", level, text },
 			]);
+		});
+
+		test("reports each CoCode folder", () => {
+			const plugin = { version: "0.6.5+a", hooks: "native" } as const;
+			expect(
+				diagnose(
+					snapshot({
+						antigravity: plugin,
+						coCodeAntigravity: [
+							{ config: "/one", plugin },
+							{ config: "/two", plugin: undefined },
+						],
+					}),
+				).flatMap((item) =>
+					item.area === "antigravity in CoCode" ? [item.level] : [],
+				),
+			).toEqual(["ok", "warn"]);
 		});
 
 		test("gives no finding when Antigravity has no astack plugin at all", async () => {

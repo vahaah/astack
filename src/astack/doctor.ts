@@ -593,7 +593,7 @@ function antigravityFindings({
 					finding(
 						area,
 						"warn",
-						`astack plugin ${plugin.version} is not the installed ${installed.version}. ${repair}`,
+						`astack plugin ${plugin.version} is not the ${installed.version} of ~/.gemini. Install one release in both folders. ${repair}`,
 					),
 				];
 			return [
