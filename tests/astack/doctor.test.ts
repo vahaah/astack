@@ -952,6 +952,13 @@ describe("astack doctor", () => {
 				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Replace <folder>/plugins/astack with dist/antigravity/astack",
 			],
 			[
+				"an old copy with no hooks",
+				native,
+				{ version: "0.6.4+b" },
+				"warn",
+				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Replace <folder>/plugins/astack with dist/antigravity/astack",
+			],
+			[
 				"the same copy",
 				native,
 				native,

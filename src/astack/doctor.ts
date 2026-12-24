@@ -586,7 +586,7 @@ function antigravityFindings({
 						];
 			const replace = `Replace ${target} with dist/antigravity/astack`;
 			if (
-				plugin.hooks === "native" &&
+				plugin.hooks !== "other" &&
 				installed !== undefined &&
 				plugin.version !== installed.version
 			)
