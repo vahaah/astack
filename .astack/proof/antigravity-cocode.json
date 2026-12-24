@@ -150,9 +150,9 @@
 	"abstraction": {
 		"hides": "The state folder of CoCode, the hashed folder name of each Antigravity instance and the place of the plugin manifest and hook file.",
 		"callersKnow": [
-			"Each CoCode folder of Antigravity gets its own finding.",
+			"Each CoCode folder of Antigravity that has a config folder is examined on its own.",
 			"An absent copy gives a warning only when ~/.gemini has the astack plugin.",
-			"The text names the folder that needs the copy."
+			"The repair is the CoCode step of the plugin README, and the text names the folder that the step writes."
 		],
 		"deletionTest": "Without this finding, doctor prints ok for the plugin in ~/.gemini while each Antigravity thread of CoCode runs with no astack guard.",
 		"alternatives": [
@@ -213,8 +213,9 @@
 	},
 	"limits": [
 		"The live CoCode tests ran on macOS with a force-push only. On Linux only the launcher got a test.",
-		"The folder layout belongs to CoCode and has no public contract. After a change of it, doctor finds no folder and prints no finding.",
-		"Doctor compares versions and the hook command, not each file of the copy.",
+		"The folder layout belongs to CoCode and has no public contract. After a move of the root or of the config folder, doctor prints no finding. After a move of the plugin folder only, doctor can print ok for a copy that CoCode does not load.",
+		"Doctor compares the version with the plugin in ~/.gemini, and it reads the hook command. With no plugin there, it compares no version.",
+		"Doctor does not compare each file, and it does not see a disabled plugin or a link in place of a copy.",
 		"Exact-head CI, review and every ordinary gate stay required."
 	]
 }

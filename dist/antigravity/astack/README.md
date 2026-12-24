@@ -18,7 +18,7 @@ Do not let `agy plugin install` convert the astack plugin of another client. Its
 
 ## CoCode
 
-CoCode starts Antigravity with its own folder, and `agy plugin install` does not write there. Without a copy of the plugin in that folder, astack guards no Antigravity thread of CoCode.
+CoCode starts Antigravity with its own folder, and `agy plugin install` does not write there. Without a copy of the plugin in that folder, the installed plugin guards no Antigravity thread of CoCode.
 After each install or update, run these commands in the folder that holds `antigravity/`:
 
 ```sh
@@ -31,7 +31,7 @@ for config in ~/.cocode/userdata/providers/antigravity/*/config; do
 done
 ```
 
-Then start a new thread. `astack doctor` warns when the copy is absent or has another version.
+Then start a new thread. `astack doctor` compares the copy with the plugin in `~/.gemini`. It warns when the copy is absent or has another version.
 
 ## Hooks
 

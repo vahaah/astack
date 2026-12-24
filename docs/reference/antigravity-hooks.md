@@ -10,14 +10,15 @@
 - [criterion:AGY-unreadable] A tool call that astack cannot read gets a deny that names the cause. So does an edit whose old text is not in the file one time. An error outside the handlers and a CLI that stops with an error give a deny too. SessionStart and Stop never block.
 - [criterion:AGY-merge] Each `gh pr merge` that can merge gets a deny, because no event shows who wrote a message. `--disable-auto` passes.
 - [criterion:AGY-install] `astack skill-path` finds the skills of the installed Antigravity plugin. `astack doctor` reports that plugin, and it fails when the plugin holds the hooks of another client. A session start deletes session state older than 14 days.
-- [criterion:AGY-cocode] `astack doctor` reads each Antigravity folder of CoCode. With the plugin installed in `~/.gemini`, a folder with no copy or with another version gives a warning that names the target folder. A copy with the hooks of another client fails.
+- [criterion:AGY-cocode] `astack doctor` reads each Antigravity folder of CoCode that has a `config` folder. With the plugin installed in `~/.gemini`, a folder with no copy or with another version gives a warning that names the target folder. A copy with the hooks of another client fails. The copy step of the README writes nothing when CoCode has no such folder.
 
 ## Tested facts
 
-The live tests ran on 2026-12-22 with `agy` 1.6.2 on macOS, in print mode, with a hook file in `.agents/hooks.json` of a scratch folder.
+The live tests ran on 2026-12-22 with `agy` 1.6.2 on macOS, in print mode. All but the first row used a hook file in `.agents/hooks.json` of a scratch folder.
 
 | Question | Result |
 |---|---|
+| Do the hooks of an installed plugin run? | Yes. With the plugin from `agy plugin install`, astack blocked a force-push to `main` and `gh pr merge`. |
 | Does the astack guard work? | Yes. The built launcher blocked a force-push to `main`, and `ls` ran. |
 | Can `PreToolUse` block a command? | Yes. `{"decision":"deny","reason":"..."}` with exit 0 stops it, and the agent gets the reason. |
 | What does `{}` mean? | No opinion. The command ran. |
@@ -61,5 +62,7 @@ So a converted package that lists astack hooks is no proof that the guards work.
 
 - The Antigravity app and the IDE.
 - A live session on Linux.
+- A link in place of the copy in the CoCode folder. Doctor does not tell a link from a copy.
+- A CoCode home that is not `~/.cocode`. Doctor does not read it.
 - A tool call of a subagent.
 - `manage_task` and MCP calls in a live session. Their arguments come from the hook documentation.
