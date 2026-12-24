@@ -882,7 +882,9 @@ describe("astack doctor", () => {
 	);
 
 	describe("[control:agy-cocode] the Antigravity folder of CoCode", () => {
-		type Copy = { readonly version: string; readonly client?: string };
+		type Copy =
+			| "broken"
+			| { readonly version: string; readonly client?: string };
 		const native = { version: "0.6.5+a", client: "antigravity" };
 
 		async function report(
@@ -901,9 +903,11 @@ describe("astack doctor", () => {
 				mkdirSync(root, { recursive: true });
 				writeFileSync(
 					join(root, "plugin.json"),
-					JSON.stringify({ name: "astack", version: copy.version }),
+					copy === "broken"
+						? "{"
+						: JSON.stringify({ name: "astack", version: copy.version }),
 				);
-				if (copy.client !== undefined)
+				if (copy !== "broken" && copy.client !== undefined)
 					writeFileSync(
 						join(root, "hooks.json"),
 						`./bin/astack hook ${copy.client} PreToolUse`,
@@ -942,21 +946,28 @@ describe("astack doctor", () => {
 				native,
 				undefined,
 				"warn",
-				"CoCode starts Antigravity with its own folder, and that folder has no astack plugin. So astack guards no Antigravity thread there. Copy dist/antigravity/astack to <folder>/plugins/astack",
+				"CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"a copy with a broken manifest",
+				native,
+				"broken",
+				"warn",
+				"CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"an old copy",
 				native,
 				{ version: "0.6.4+b", client: "antigravity" },
 				"warn",
-				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Replace <folder>/plugins/astack with dist/antigravity/astack",
+				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"an old copy with no hooks",
 				native,
 				{ version: "0.6.4+b" },
 				"warn",
-				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Replace <folder>/plugins/astack with dist/antigravity/astack",
+				"astack plugin 0.6.4+b is not the installed 0.6.5+a. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"the same copy",
@@ -977,14 +988,14 @@ describe("astack doctor", () => {
 				native,
 				{ version: "0.6.5+a", client: "claude-code" },
 				"fail",
-				"astack plugin 0.6.5+a holds the hooks of another client. Antigravity runs them, but they protect nothing. Replace <folder>/plugins/astack with dist/antigravity/astack",
+				"astack plugin 0.6.5+a holds the hooks of another client. Antigravity runs them, but they protect nothing. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 			[
 				"a copy with no hooks",
 				native,
 				{ version: "0.6.5+a" },
 				"note",
-				"astack plugin 0.6.5+a has no hooks, so the lowest enforcement rung is 5, text only. Replace <folder>/plugins/astack with dist/antigravity/astack",
+				"astack plugin 0.6.5+a has no hooks, so the lowest enforcement rung is 5, text only. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
 			],
 		])("reports %s", async (_name, user, coCode, level, text) => {
 			expect(await report(user, coCode)).toEqual([

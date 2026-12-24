@@ -573,7 +573,7 @@ function antigravityFindings({
 					}),
 				]),
 		...coCodeAntigravity.flatMap(({ config, plugin }) => {
-			const target = `${config}/plugins/astack`;
+			const repair = `Run the CoCode step of dist/antigravity/astack/README.md, which writes ${config}/plugins/astack`;
 			if (plugin === undefined)
 				return installed === undefined
 					? []
@@ -581,10 +581,9 @@ function antigravityFindings({
 							finding(
 								area,
 								"warn",
-								`CoCode starts Antigravity with its own folder, and that folder has no astack plugin. So astack guards no Antigravity thread there. Copy dist/antigravity/astack to ${target}`,
+								`CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. ${repair}`,
 							),
 						];
-			const replace = `Replace ${target} with dist/antigravity/astack`;
 			if (
 				plugin.hooks !== "other" &&
 				installed !== undefined &&
@@ -594,11 +593,11 @@ function antigravityFindings({
 					finding(
 						area,
 						"warn",
-						`astack plugin ${plugin.version} is not the installed ${installed.version}. ${replace}`,
+						`astack plugin ${plugin.version} is not the installed ${installed.version}. ${repair}`,
 					),
 				];
 			return [
-				antigravityFinding(area, plugin, { none: replace, other: replace }),
+				antigravityFinding(area, plugin, { none: repair, other: repair }),
 			];
 		}),
 	];
