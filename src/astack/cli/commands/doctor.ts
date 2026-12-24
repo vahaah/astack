@@ -16,6 +16,7 @@ import { readCodexHooks } from "../../codex-hooks.ts";
 import {
 	type AntigravityState,
 	type ClaudeProfile,
+	type CoCodeAntigravity,
 	type CodexState,
 	type CursorState,
 	diagnose,
@@ -308,8 +309,8 @@ function cursor(home: string): CursorState | undefined {
 	};
 }
 
-function antigravity(home: string): AntigravityState | undefined {
-	const root = join(home, ".gemini", "config", "plugins", "astack");
+function antigravity(config: string): AntigravityState | undefined {
+	const root = join(config, "plugins", "astack");
 	const manifest = readJson(join(root, "plugin.json"));
 	if (!isJson(manifest)) return undefined;
 	const hooks = readOptional(join(root, "hooks.json"));
@@ -322,6 +323,14 @@ function antigravity(home: string): AntigravityState | undefined {
 					? "native"
 					: "other",
 	};
+}
+
+function coCodeAntigravity(home: string): CoCodeAntigravity[] {
+	const root = join(home, ".cocode/userdata/providers/antigravity");
+	return list(root)
+		.map((id) => join(root, id, "config"))
+		.filter((config) => existsSync(config))
+		.map((config) => ({ config, plugin: antigravity(config) }));
 }
 
 function profileState(cwd: string): ProfileState {
@@ -394,7 +403,7 @@ export async function gather(io: Io): Promise<Snapshot> {
 	const claude = claudeProfiles(
 		listed.filter((dir) => !skipList.includes(dir)),
 	);
-	const agy = antigravity(home);
+	const agy = antigravity(join(home, ".gemini", "config"));
 	return {
 		skipped: {
 			file: skipFilePath(home),
@@ -405,6 +414,7 @@ export async function gather(io: Io): Promise<Snapshot> {
 		codex: await codex(io, home),
 		cursor: cursor(home),
 		...(agy === undefined ? {} : { antigravity: agy }),
+		coCodeAntigravity: coCodeAntigravity(home),
 		agentsSkills: list(join(home, ".agents", "skills")),
 		claudeSkills: claudeSkillFolders(claude, home),
 		profile: profileState(io.cwd),

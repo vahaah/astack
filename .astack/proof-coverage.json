@@ -75,6 +75,7 @@
 		"tests/astack/managed.test.ts",
 		"tests/astack/watch-pr/policy.test.ts",
 		"tests/dist/external.test.ts",
+		"tests/dist/antigravity-copy.test.ts",
 		"tests/dist/real.test.ts",
 		"tests/pr-review-profile.test.ts",
 		"tests/astack/verdict.test.ts",
@@ -1426,6 +1427,10 @@
 		{
 			"criterion": "AGY-install",
 			"controls": ["agy-skill-path", "agy-doctor", "agy-prune"]
+		},
+		{
+			"criterion": "AGY-cocode",
+			"controls": ["agy-cocode", "agy-cocode-copy"]
 		}
 	]
 }

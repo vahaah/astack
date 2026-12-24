@@ -881,6 +881,150 @@ describe("astack doctor", () => {
 		},
 	);
 
+	describe("[control:agy-cocode] the Antigravity folder of CoCode", () => {
+		type Copy =
+			| "broken"
+			| { readonly version: string; readonly client?: string };
+		const native = { version: "0.6.5+a", client: "antigravity" };
+
+		async function report(
+			user: Copy | undefined,
+			coCode: Copy | undefined,
+		): Promise<readonly Finding[]> {
+			const home = mkdtempSync(join(tmpdir(), "astack-doctor-cocode-"));
+			const folder = join(
+				home,
+				".cocode/userdata/providers/antigravity/one/config",
+			);
+			const put = (config: string, copy: Copy | undefined): void => {
+				mkdirSync(config, { recursive: true });
+				if (copy === undefined) return;
+				const root = join(config, "plugins/astack");
+				mkdirSync(root, { recursive: true });
+				writeFileSync(
+					join(root, "plugin.json"),
+					copy === "broken"
+						? "{"
+						: JSON.stringify({ name: "astack", version: copy.version }),
+				);
+				if (copy !== "broken" && copy.client !== undefined)
+					writeFileSync(
+						join(root, "hooks.json"),
+						`./bin/astack hook ${copy.client} PreToolUse`,
+					);
+			};
+			try {
+				put(join(home, ".gemini/config"), user);
+				put(folder, coCode);
+				const findings = diagnose(
+					await gather({
+						out: () => {},
+						err: () => {},
+						cwd: home,
+						env: { HOME: home, ASTACK_RUNTIME: process.execPath },
+						today: "2026-01-01",
+						now: new Date("2026-01-01T00:00:00Z"),
+						scriptPath: undefined,
+					}),
+				);
+				return findings
+					.filter((item) => item.area === "antigravity in CoCode")
+					.map((item) => ({
+						...item,
+						text: item.text.replaceAll(folder, "<folder>"),
+					}));
+			} finally {
+				rmSync(home, { recursive: true, force: true });
+			}
+		}
+
+		test.each<
+			[string, Copy | undefined, Copy | undefined, Finding["level"], string]
+		>([
+			[
+				"no copy",
+				native,
+				undefined,
+				"warn",
+				"CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"a copy with a broken manifest",
+				native,
+				"broken",
+				"warn",
+				"CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"an old copy",
+				native,
+				{ version: "0.6.4+b", client: "antigravity" },
+				"warn",
+				"astack plugin 0.6.4+b is not the 0.6.5+a of ~/.gemini. Install one release in both folders. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"an old copy with no hooks",
+				native,
+				{ version: "0.6.4+b" },
+				"warn",
+				"astack plugin 0.6.4+b is not the 0.6.5+a of ~/.gemini. Install one release in both folders. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"the same copy",
+				native,
+				native,
+				"ok",
+				"astack plugin 0.6.5+a with the Antigravity hooks",
+			],
+			[
+				"a copy with no plugin in ~/.gemini",
+				undefined,
+				native,
+				"ok",
+				"astack plugin 0.6.5+a with the Antigravity hooks",
+			],
+			[
+				"the hooks of another client",
+				native,
+				{ version: "0.6.5+a", client: "claude-code" },
+				"fail",
+				"astack plugin 0.6.5+a holds the hooks of another client. Antigravity runs them, but they protect nothing. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+			[
+				"a copy with no hooks",
+				native,
+				{ version: "0.6.5+a" },
+				"note",
+				"astack plugin 0.6.5+a has no hooks, so the lowest enforcement rung is 5, text only. Run the CoCode step of dist/antigravity/astack/README.md, which writes <folder>/plugins/astack",
+			],
+		])("reports %s", async (_name, user, coCode, level, text) => {
+			expect(await report(user, coCode)).toEqual([
+				{ area: "antigravity in CoCode", level, text },
+			]);
+		});
+
+		test("reports each CoCode folder", () => {
+			const plugin = { version: "0.6.5+a", hooks: "native" } as const;
+			expect(
+				diagnose(
+					snapshot({
+						antigravity: plugin,
+						coCodeAntigravity: [
+							{ config: "/one", plugin },
+							{ config: "/two", plugin: undefined },
+						],
+					}),
+				).flatMap((item) =>
+					item.area === "antigravity in CoCode" ? [item.level] : [],
+				),
+			).toEqual(["ok", "warn"]);
+		});
+
+		test("gives no finding when Antigravity has no astack plugin at all", async () => {
+			expect(await report(undefined, undefined)).toEqual([]);
+		});
+	});
+
 	test("fails on a local Cursor plugin beside an imported Claude copy", () => {
 		const findings = diagnose(
 			snapshot({ cursor: { local: "0.1.0", imported: ["astack@astack"] } }),

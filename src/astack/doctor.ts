@@ -67,6 +67,11 @@ export type AntigravityState = {
 	readonly hooks: "native" | "none" | "other";
 };
 
+export type CoCodeAntigravity = {
+	readonly config: string;
+	readonly plugin: AntigravityState | undefined;
+};
+
 export type ProfileState =
 	| { readonly kind: "absent"; readonly repo: string }
 	| { readonly kind: "invalid"; readonly repo: string }
@@ -102,6 +107,7 @@ export type Snapshot = {
 	readonly codex: CodexState | undefined;
 	readonly cursor: CursorState | undefined;
 	readonly antigravity?: AntigravityState;
+	readonly coCodeAntigravity?: readonly CoCodeAntigravity[];
 	readonly agentsSkills: readonly string[];
 	readonly claudeSkills?: readonly SkillFolder[];
 	readonly profile: ProfileState;
@@ -528,8 +534,11 @@ function codexFindings(codex: CodexState): Finding[] {
 	return findings;
 }
 
-function antigravityFinding({ version, hooks }: AntigravityState): Finding {
-	const area = "antigravity";
+function antigravityFinding(
+	area: string,
+	{ version, hooks }: AntigravityState,
+	repair: { readonly none: string; readonly other: string },
+): Finding {
 	const copy = `astack plugin ${version}`;
 	switch (hooks) {
 		case "native":
@@ -538,15 +547,60 @@ function antigravityFinding({ version, hooks }: AntigravityState): Finding {
 			return finding(
 				area,
 				"note",
-				`${copy} has no hooks, so the lowest enforcement rung is 5, text only. Install dist/antigravity/astack`,
+				`${copy} has no hooks, so the lowest enforcement rung is 5, text only. ${repair.none}`,
 			);
 		case "other":
 			return finding(
 				area,
 				"fail",
-				`${copy} holds the hooks of another client. Antigravity runs them, but they protect nothing. Uninstall it, and install dist/antigravity/astack`,
+				`${copy} holds the hooks of another client. Antigravity runs them, but they protect nothing. ${repair.other}`,
 			);
 	}
+}
+
+function antigravityFindings({
+	antigravity: installed,
+	coCodeAntigravity = [],
+}: Snapshot): Finding[] {
+	const area = "antigravity in CoCode";
+	return [
+		...(installed === undefined
+			? []
+			: [
+					antigravityFinding("antigravity", installed, {
+						none: "Install dist/antigravity/astack",
+						other: "Uninstall it, and install dist/antigravity/astack",
+					}),
+				]),
+		...coCodeAntigravity.flatMap(({ config, plugin }) => {
+			const repair = `Run the CoCode step of dist/antigravity/astack/README.md, which writes ${config}/plugins/astack`;
+			if (plugin === undefined)
+				return installed === undefined
+					? []
+					: [
+							finding(
+								area,
+								"warn",
+								`CoCode starts Antigravity with its own folder, and that folder has no readable astack plugin. So the installed plugin guards no Antigravity thread there. ${repair}`,
+							),
+						];
+			if (
+				plugin.hooks !== "other" &&
+				installed !== undefined &&
+				plugin.version !== installed.version
+			)
+				return [
+					finding(
+						area,
+						"warn",
+						`astack plugin ${plugin.version} is not the ${installed.version} of ~/.gemini. Install one release in both folders. ${repair}`,
+					),
+				];
+			return [
+				antigravityFinding(area, plugin, { none: repair, other: repair }),
+			];
+		}),
+	];
 }
 
 function cursorFindings(cursor: CursorState): Finding[] {
@@ -955,9 +1009,7 @@ export function diagnose(snapshot: Snapshot): Finding[] {
 		),
 		...(snapshot.codex === undefined ? [] : codexFindings(snapshot.codex)),
 		...(snapshot.cursor === undefined ? [] : cursorFindings(snapshot.cursor)),
-		...(snapshot.antigravity === undefined
-			? []
-			: [antigravityFinding(snapshot.antigravity)]),
+		...antigravityFindings(snapshot),
 		finding(
 			"grok-bot",
 			"note",
