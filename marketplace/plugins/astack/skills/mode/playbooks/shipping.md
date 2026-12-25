@@ -80,12 +80,12 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
 
    Merge the run's lowest unmerged PR with `gh pr merge <pr> --squash`.
    Run it as its own Bash call.
-   The CoCode `pull_request_merge` tool passes with `number`, `repository`, the full `expectedHeadSha` and `method: squash`.
+   The CoCode `pull_request_merge` tool passes with `number`, `repository`, the full `expectedHeadSha` and `method: squash`. A stacked PR also needs `stack: true`.
    In CoCode, a grant for a named PR lasts through notifications for at most 24 hours.
-   Under it, push only a CI or review fix for that PR. Else ask again.
+   Under it, push only CI or review fixes for that PR. Else ask.
    A PR based on its parent's branch merges into that branch.
    It does not merge into trunk.
-   In the next Bash call, read back the result with `gh pr view <pr> --json state,mergedAt,baseRefName`.
+   Then read it back with `gh pr view <pr> --json state,mergedAt,baseRefName`.
    A successful merge command can mean that a merge queue accepted the PR.
    Confirm that the PR is merged and its base is trunk.
    Arm `--auto` only when the verdict covers the current PR head.

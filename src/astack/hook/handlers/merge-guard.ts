@@ -9,8 +9,11 @@ import {
 	type PrTarget,
 	type ReadBranchPr,
 	type ReadPullRequest,
+	type ReadUnmergedBelow,
 	readPullRequestWithGh,
 	repoOfUrl,
+	type StackTarget,
+	unmergedBelowWithGh,
 } from "../../pr/github.ts";
 import { mergeGrantIn, NO_GRANT, startsFullStop } from "../../pr/grant.ts";
 import {
@@ -345,6 +348,7 @@ type GuardReads = {
 	readonly pullRequest: ReadPullRequest;
 	readonly branchPr: ReadBranchPr;
 	readonly now: () => number;
+	readonly unmergedBelow: ReadUnmergedBelow;
 };
 
 type ExaminedMerge = {
@@ -353,6 +357,7 @@ type ExaminedMerge = {
 	readonly setsEnv: boolean;
 	readonly target: PrTarget;
 	readonly head?: string;
+	readonly stack?: StackTarget | undefined;
 };
 
 function slugOf(url: string): string | undefined {
@@ -365,8 +370,24 @@ function slugOf(url: string): string | undefined {
 const NO_AUTHOR =
 	"Antigravity does not show astack who wrote a message, so astack cannot verify a merge grant or a full stop here. Ask the owner to merge, or merge in Claude Code or Codex.";
 
+function stackReasons(
+	stack: StackTarget,
+	unmergedBelow: ReadUnmergedBelow,
+): readonly string[] {
+	const below = unmergedBelow(stack);
+	if (below === undefined)
+		return [
+			`astack could not read the stack of #${stack.number}, so it cannot see which PRs a stack merge takes along. Run gh auth status, or let the owner merge.`,
+		];
+	return below.length === 0
+		? []
+		: [
+				`${below.map((number) => `#${number}`).join(", ")} below #${stack.number} in its stack are not merged, and a stack merge takes them along. Merge the lowest PR first.`,
+			];
+}
+
 function examinedMerge(
-	{ call, chained, setsEnv, target, head }: ExaminedMerge,
+	{ call, chained, setsEnv, target, head, stack }: ExaminedMerge,
 	context: Context,
 	reads: GuardReads,
 ): Verdict {
@@ -410,6 +431,8 @@ function examinedMerge(
 				]
 			: []),
 	];
+	if (reasons.length === 0 && stack !== undefined)
+		reasons.push(...stackReasons(stack, reads.unmergedBelow));
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
@@ -808,7 +831,7 @@ function coCodeMergeVerdict(
 ): Verdict {
 	const parsed = coCodeMergeCall(input);
 	if (!parsed.ok) return deny(mergeDenial([parsed.error]));
-	const { number, repo, head } = parsed.value;
+	const { number, repo, head, stack } = parsed.value;
 	const selector = String(number);
 	return examinedMerge(
 		{
@@ -825,6 +848,7 @@ function coCodeMergeVerdict(
 			setsEnv: false,
 			target: { selector, repo, dir: context.cwd },
 			head,
+			stack: stack ? { number, repo, dir: context.cwd } : undefined,
 		},
 		context,
 		reads,
@@ -920,8 +944,9 @@ export function mergeGuard(
 	pullRequest: ReadPullRequest,
 	branchPr: ReadBranchPr = () => undefined,
 	now: () => number = Date.now,
+	unmergedBelow: ReadUnmergedBelow = () => undefined,
 ): Handler {
-	const reads: GuardReads = { pullRequest, branchPr, now };
+	const reads: GuardReads = { pullRequest, branchPr, now, unmergedBelow };
 	return defineHandler({
 		id: "merge-guard",
 		on: ["prompt", "shell", "mcp"],
@@ -951,4 +976,9 @@ export function mergeGuard(
 	});
 }
 
-export const handler = mergeGuard(readPullRequestWithGh, branchPrWithGh);
+export const handler = mergeGuard(
+	readPullRequestWithGh,
+	branchPrWithGh,
+	Date.now,
+	unmergedBelowWithGh,
+);

@@ -38,6 +38,12 @@ The call must name `number`, `repository` and the full `expectedHeadSha`, and th
 `auto`, `stack`, `environmentId` and each unknown key get a deny, because the tool then picks a PR, a machine or a later head.
 Each other MCP merge tool keeps the deny of ADR 0011 D4.
 
+> Amended 2026-12-25: `stack: true` passes when each lower PR in the GitHub stack of the PR is merged.
+> GitHub refuses `gh pr merge` and the plain tool call for a PR in a stack, so such a PR had no merge path.
+> A stack merge takes each open PR below along. With each lower PR merged, it lands exactly the PR that the guard examined.
+> The guard reads the stack after each other check passes, and only for a call with `stack: true`.
+> A lower PR that is not merged gets a deny that names it, also a closed one. A stack that astack cannot read in full gets a deny too.
+
 ### D3. A later push under the grant is only a CI or review fix on that PR
 
 The Shipping playbook states this rule. No check proves it, because the guard cannot read the intent of a push.

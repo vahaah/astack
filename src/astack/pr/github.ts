@@ -232,6 +232,71 @@ export const readPullRequestWithGh: ReadPullRequest = (target) => {
 	return pullRequestFrom(view, graph);
 };
 
+export type StackTarget = {
+	readonly number: number;
+	readonly repo: string;
+	readonly dir: string;
+};
+
+export type ReadUnmergedBelow = (
+	target: StackTarget,
+) => readonly number[] | undefined;
+
+const STACK_FACTS = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      stackEntry { position }
+      stack { size entries(first: 100) { nodes { position pullRequest { number state } } } }
+    }
+  }
+}`;
+
+export function unmergedBelowFrom(
+	graph: unknown,
+): readonly number[] | undefined {
+	const pull = at(graph, "data", "repository", "pullRequest");
+	const stack = at(pull, "stack");
+	if (stack === null) return [];
+	const own = at(pull, "stackEntry", "position");
+	const entries = at(stack, "entries", "nodes");
+	if (
+		typeof own !== "number" ||
+		!Array.isArray(entries) ||
+		entries.length !== at(stack, "size")
+	)
+		return undefined;
+	const unmerged: number[] = [];
+	for (const entry of entries) {
+		const position = at(entry, "position");
+		const number = at(entry, "pullRequest", "number");
+		const state = at(entry, "pullRequest", "state");
+		if (typeof position !== "number") return undefined;
+		if (position >= own) continue;
+		if (typeof number !== "number" || typeof state !== "string")
+			return undefined;
+		if (state !== "MERGED") unmerged.push(number);
+	}
+	return unmerged;
+}
+
+export const unmergedBelowWithGh: ReadUnmergedBelow = (target) => {
+	const [owner = "", name = ""] = target.repo.split("/");
+	return unmergedBelowFrom(
+		ghJson(target.dir, [
+			"api",
+			"graphql",
+			"-f",
+			`query=${STACK_FACTS}`,
+			"-f",
+			`owner=${owner}`,
+			"-f",
+			`name=${name}`,
+			"-F",
+			`number=${target.number}`,
+		]),
+	);
+};
+
 export type Visibility = "public" | "private" | "internal" | "unknown";
 
 export type ReadVisibility = (slug: string, dir: string) => Visibility;
