@@ -382,6 +382,7 @@
 			"controls": [
 				"sg-cocode-merge",
 				"sg-cocode-call",
+				"sg-stack-below",
 				"cocode-merge-parity",
 				"sg-model-wake"
 			]

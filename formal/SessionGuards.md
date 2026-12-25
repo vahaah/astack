@@ -165,7 +165,7 @@ The wrapper law is not one of the eight category laws, so the proof matrix lists
 | `lasting`, `NamedPRs` and `LastingAfter` | `nextLasting` in `src/astack/pr/lasting-grant.ts`, and `saveLasting` in `src/astack/pr/grant-store.ts` |
 | `run`, `Wake` and the unread message of `Lapse` | `ownerWake` in `src/astack/cocode.ts` |
 | `stale` and the times of `Lapse` | `refusal` in `src/astack/pr/lasting-grant.ts`, and `life` of the PR read in `src/astack/pr/github.ts` |
-| The channel `cocode` of `Merge` | `coCodeMergeCall` in `src/astack/pr/cocode-merge.ts`, and `coCodeMergeVerdict` of the merge guard |
+| The channel `cocode` of `Merge` | `coCodeMergeCall` in `src/astack/pr/cocode-merge.ts`, and `coCodeMergeVerdict` of the merge guard. With `stack: true`, `stackReasons` denies a PR in no GitHub stack and a PR with an unmerged PR below |
 | `ModeOf`, `StartsFullStop` and the `mode` of `Merge` | `startsFullStop` and `saveFullStop`, which write the full-stop record for each prompt that starts the run. `preflightReasons` denies each merge while `loadFullStop` gives `present`. `--disable-auto` passes |
 | The `fault` of `Merge` | A guard error, and a session with no path for the full-stop record. Then `loadFullStop` gives `unknown`, and `grantReasons` denies a merge that rests only on a standing grant. With no path, no grant record exists either, so each merge gets a deny |
 | `Scratch` and `Write` | `scratchWrite` and `isScratchPath` in the comment, type and doc STE hooks |

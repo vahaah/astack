@@ -7,6 +7,7 @@ import { coCodeMergeCall } from "../../pr/cocode-merge.ts";
 import {
 	branchPrWithGh,
 	type PrTarget,
+	type PullRequestState,
 	type ReadBranchPr,
 	type ReadPullRequest,
 	readPullRequestWithGh,
@@ -365,6 +366,25 @@ function slugOf(url: string): string | undefined {
 const NO_AUTHOR =
 	"Antigravity does not show astack who wrote a message, so astack cannot verify a merge grant or a full stop here. Ask the owner to merge, or merge in Claude Code or Codex.";
 
+function stackReasons({ number, stack }: PullRequestState): readonly string[] {
+	if (stack === undefined)
+		return [
+			`astack could not read the stack of #${number}, so it cannot see which PRs a stack merge takes along. Run gh auth status, or let the owner merge.`,
+		];
+	switch (stack.kind) {
+		case "none":
+			return [
+				`#${number} is in no GitHub stack, and CoCode then makes a stack from each open PR below it. Leave stack out of the merge tool call.`,
+			];
+		case "listed":
+			return stack.unmergedBelow.length === 0
+				? []
+				: [
+						`${stack.unmergedBelow.map((below) => `#${below}`).join(", ")} below #${number} in its stack are not merged, and a stack merge can take them along. Merge each open one first, and take a closed one out of the stack.`,
+					];
+	}
+}
+
 function examinedMerge(
 	{ call, chained, setsEnv, target, head }: ExaminedMerge,
 	context: Context,
@@ -409,6 +429,7 @@ function examinedMerge(
 					`The head of #${pr.number} is ${pr.head}, not ${head}. Read the PR again, and give its head.`,
 				]
 			: []),
+		...(pr && target.stack === true ? stackReasons(pr) : []),
 	];
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
@@ -808,7 +829,7 @@ function coCodeMergeVerdict(
 ): Verdict {
 	const parsed = coCodeMergeCall(input);
 	if (!parsed.ok) return deny(mergeDenial([parsed.error]));
-	const { number, repo, head } = parsed.value;
+	const { number, repo, head, stack } = parsed.value;
 	const selector = String(number);
 	return examinedMerge(
 		{
@@ -823,7 +844,7 @@ function coCodeMergeVerdict(
 			},
 			chained: false,
 			setsEnv: false,
-			target: { selector, repo, dir: context.cwd },
+			target: { selector, repo, dir: context.cwd, stack },
 			head,
 		},
 		context,

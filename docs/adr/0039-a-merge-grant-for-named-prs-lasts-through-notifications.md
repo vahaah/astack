@@ -38,6 +38,13 @@ The call must name `number`, `repository` and the full `expectedHeadSha`, and th
 `auto`, `stack`, `environmentId` and each unknown key get a deny, because the tool then picks a PR, a machine or a later head.
 Each other MCP merge tool keeps the deny of ADR 0011 D4.
 
+> Amended 2026-12-25: `stack: true` passes when GitHub lists the PR in a stack and each lower PR of that stack is merged.
+> GitHub refuses `gh pr merge` and the plain tool call for a PR in a stack, so such a PR had no merge path.
+> A stack merge takes each open PR below along. With each lower PR merged, it lands only the PR that the guard examined.
+> A lower PR that is not merged gets a deny that names it, also a closed one. A stack that astack cannot read in full gets a deny too.
+> A PR in no GitHub stack gets a deny with `stack: true`. CoCode then makes a stack from the open PRs below and merges them.
+> The stack comes in the GraphQL call that reads the threads, only for a call with `stack: true`. A third call can pass the time limit of the hook, and the tool call then goes ahead.
+
 ### D3. A later push under the grant is only a CI or review fix on that PR
 
 The Shipping playbook states this rule. No check proves it, because the guard cannot read the intent of a push.

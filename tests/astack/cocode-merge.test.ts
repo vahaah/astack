@@ -12,23 +12,34 @@ describe("[control:sg-cocode-call] coCodeMergeCall", () => {
 			const input = method === undefined ? CALL : { ...CALL, method };
 			expect(coCodeMergeCall(input)).toEqual({
 				ok: true,
-				value: { number: 12, repo: "o/r", head: HEAD },
+				value: { number: 12, repo: "o/r", head: HEAD, stack: false },
 			});
 		},
 	);
+
+	test.each([true, false])("the call keeps stack %p", (stack) => {
+		expect(coCodeMergeCall({ ...CALL, stack })).toEqual({
+			ok: true,
+			value: { number: 12, repo: "o/r", head: HEAD, stack },
+		});
+	});
 
 	test.each([
 		["no object", null, "no input object"],
 		["a list", [CALL], "no input object"],
 		["a text", JSON.stringify(CALL), "no input object"],
 		["auto", { ...CALL, auto: false }, "Leave auto out"],
-		["stack", { ...CALL, stack: true }, "Leave stack out"],
+		["a text stack", { ...CALL, stack: "true" }, "in stack"],
 		[
 			"another machine",
 			{ ...CALL, environmentId: "x" },
 			"Leave environmentId out",
 		],
-		["two keys", { ...CALL, stack: true, auto: true }, "Leave auto, stack out"],
+		[
+			"two keys",
+			{ ...CALL, environmentId: "x", auto: true },
+			"Leave auto, environmentId out",
+		],
 		["no number", { ...CALL, number: undefined }, "PR number"],
 		["a text number", { ...CALL, number: "12" }, "PR number"],
 		["zero", { ...CALL, number: 0 }, "PR number"],
@@ -47,7 +58,13 @@ describe("[control:sg-cocode-call] coCodeMergeCall", () => {
 	});
 
 	test("each unknown key gives an error", () => {
-		const known = ["number", "repository", "expectedHeadSha", "method"];
+		const known = [
+			"number",
+			"repository",
+			"expectedHeadSha",
+			"method",
+			"stack",
+		];
 		fc.assert(
 			fc.property(
 				fc.string({ minLength: 1 }).filter((key) => !known.includes(key)),

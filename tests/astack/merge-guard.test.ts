@@ -33,6 +33,8 @@ import {
 	type PullRequestState,
 	pullRequestFrom,
 	readPullRequestWithGh,
+	type StackState,
+	stackStateFrom,
 } from "../../src/astack/pr/github.ts";
 import { type MergeGrant, mergeGrantIn } from "../../src/astack/pr/grant.ts";
 import { grantStore, loadGrant } from "../../src/astack/pr/grant-store.ts";
@@ -2288,6 +2290,51 @@ describe("the GitHub read", () => {
 		expect(branchPrFrom(undefined)).toBeUndefined();
 	});
 
+	describe("[control:sg-stack-below] stackStateFrom", () => {
+		const entry = (position: number, number: number, state: string) => ({
+			position,
+			pullRequest: { number, state },
+		});
+		const pull = (position: number, size: number, nodes: unknown[]) => ({
+			stackEntry: { position },
+			stack: { size, entries: { nodes } },
+		});
+		const nodes = [
+			entry(1, 10, "MERGED"),
+			entry(2, 11, "OPEN"),
+			entry(3, 12, "OPEN"),
+		];
+		const listed = (...unmergedBelow: number[]) => ({
+			kind: "listed" as const,
+			unmergedBelow,
+		});
+
+		test.each([
+			["the lowest open PR", pull(2, 3, nodes), listed()],
+			["a PR above an open PR", pull(3, 3, nodes), listed(11)],
+			[
+				"a PR above a closed PR",
+				pull(2, 2, [entry(1, 10, "CLOSED"), entry(2, 11, "OPEN")]),
+				listed(10),
+			],
+			[
+				"a PR in no stack",
+				{ stackEntry: null, stack: null },
+				{ kind: "none" as const },
+			],
+			["a list that is not complete", pull(3, 4, nodes), undefined],
+			["a list without the PR itself", pull(4, 3, nodes), undefined],
+			[
+				"a hidden PR below",
+				pull(2, 2, [{ position: 1, pullRequest: null }, entry(2, 11, "OPEN")]),
+				undefined,
+			],
+			["a reply with no stack fields", {}, undefined],
+		])("%s", (_, facts, state) => {
+			expect(stackStateFrom(facts)).toEqual(state);
+		});
+	});
+
 	test("a reply of the wrong shape gives no state", () => {
 		expect(pullRequestFrom(view, { data: null })).toBeUndefined();
 		expect(pullRequestFrom({}, graph("SUCCESS", []))).toBeUndefined();
@@ -2359,6 +2406,7 @@ describe("the GitHub read", () => {
 			`#!/bin/sh\necho "$@" >> "${root}/gh.log"\nif [ "$1" = pr ]; then cat "${root}/view.json"; else cat "${root}/graph.json"; fi\n`,
 		);
 		chmodSync(join(bin, "gh"), 0o755);
+		const graphqlLog = () => readFileSync(join(root, "gh.log"), "utf8");
 		const path = process.env.PATH;
 		process.env.PATH = `${bin}:${path}`;
 		try {
@@ -2369,6 +2417,15 @@ describe("the GitHub read", () => {
 			});
 			expect(pr?.checks).toBe("success");
 			expect(pr?.openThreads).toBe(0);
+			expect(graphqlLog()).not.toContain("stackEntry");
+			readPullRequestWithGh({
+				selector: "12",
+				repo: "o/r",
+				dir: project,
+				stack: true,
+			});
+			expect(graphqlLog()).toContain("stackEntry { position }");
+			expect(graphqlLog().match(/api graphql/g)).toHaveLength(2);
 			branchPrWithGh(project, "topic", "o/r");
 		} finally {
 			process.env.PATH = path;
@@ -2399,6 +2456,7 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 		now: number;
 		pr: PullRequestState;
 		branchPr: number | undefined;
+		stack: StackState | undefined;
 		realGit: boolean;
 	};
 	function fixture(more: Partial<Host> = {}) {
@@ -2407,6 +2465,7 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			now: T0,
 			pr: GREEN,
 			branchPr: undefined,
+			stack: { kind: "listed", unmergedBelow: [] },
 			realGit: false,
 			...more,
 		};
@@ -2460,8 +2519,9 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			handlers: [
 				turn,
 				mergeGuard(
-					({ selector, repo }) => ({
+					({ selector, repo, stack }) => ({
 						...host.pr,
+						stack: stack ? host.stack : undefined,
 						number: Number(selector),
 						url: `https://github.com/${repo ?? "o/r"}/pull/${selector}`,
 					}),
@@ -2861,7 +2921,6 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 			test.each([
 				["auto", { auto: true }],
 				["auto false", { auto: false }],
-				["stack", { stack: true }],
 				["environmentId", { environmentId: "x" }],
 				["an unknown key", { admin: true }],
 				["no number", { number: undefined }],
@@ -2875,6 +2934,33 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 					expect(tool(more).exit).toBe(2);
 				}),
 			);
+
+			test("a stack merge passes only when each PR below is merged", () =>
+				inRepo(({ say, tool, wake, host }) => {
+					const stacked = (more: object = {}) => tool({ stack: true, ...more });
+					expect(stacked().exit).toBe(2);
+					say("merge #12 when green");
+					expect(stacked()).toEqual(PASS);
+					wake();
+					expect(stacked()).toEqual(PASS);
+					expect(stacked({ expectedHeadSha: BASE_TIP }).exit).toBe(2);
+
+					host.stack = { kind: "listed", unmergedBelow: [10, 11] };
+					expect(stacked().stderr).toContain(
+						"#10, #11 below #12 in its stack are not merged",
+					);
+					expect(tool()).toEqual(PASS);
+
+					host.stack = { kind: "none" };
+					expect(stacked().stderr).toContain("#12 is in no GitHub stack");
+					expect(tool()).toEqual(PASS);
+
+					host.stack = undefined;
+					expect(stacked().stderr).toContain(
+						"astack could not read the stack of #12",
+					);
+					expect(tool()).toEqual(PASS);
+				}));
 
 			test("each other merge tool keeps its deny with a valid grant", () =>
 				inRepo(({ say, send }) => {
@@ -2933,6 +3019,7 @@ describe("[control:sg-cocode-owner] CoCode owner input", () => {
 											else queue(text);
 											const gh = merge().exit;
 											expect(tool().exit).toBe(gh);
+											expect(tool({ stack: true }).exit).toBe(gh);
 											if (gh === 0) passed++;
 										}
 									},

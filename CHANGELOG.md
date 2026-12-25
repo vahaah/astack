@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In CoCode, the merge tool can merge a PR of a GitHub stack with `stack: true`. Each lower PR of the stack must be merged first. A PR in no GitHub stack gets a denial with that option.
+
 ## 0.6.5
 
 - Antigravity has its own astack plugin in `dist/antigravity/astack`, with 28 skills, the CLI and hooks that work. The hooks block unsafe commands and add the session note.

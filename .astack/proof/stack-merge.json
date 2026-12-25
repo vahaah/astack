@@ -1,0 +1,224 @@
+{
+	"version": 1,
+	"change": "stack-merge",
+	"base": "69a11857d5423f2889895175a5da124e5bc409f1",
+	"scope": [
+		{
+			"path": "src/astack/pr/github.ts",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "src/astack/pr/cocode-merge.ts",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "src/astack/hook/handlers/merge-guard.ts",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "tests/astack/cocode-merge.test.ts",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "tests/astack/merge-guard.test.ts",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "formal/SessionGuards.md",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "docs/**",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "CHANGELOG.md",
+			"obligation": "SG-cocode-merge"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/**",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": ".astack/**",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "src/astack/pr/cocode-merge.ts",
+			"symbol": "CoCodeMerge"
+		},
+		"terms": ["Session guard", "Merge grant"],
+		"invariants": [
+			{
+				"name": "A merge needs a live authority of the owner",
+				"modelRef": "MergeNeedsAuthority"
+			},
+			{
+				"name": "No merge goes through another MCP tool",
+				"modelRef": "McpMergeDenied"
+			},
+			{
+				"name": "The full-stop run never merges",
+				"modelRef": "FullStopNeverMerges"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md",
+				"decision": "D2"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"SG-cocode-merge",
+				"SG-preserve",
+				"SG-generated",
+				"CP-manifest-held"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "artifact",
+			"contract": "One merge call gives one verdict. The guard reads the PR once, with the stack fields only for a call with stack true. It writes nothing on GitHub."
+		},
+		"objects": [
+			{
+				"name": "PrTarget",
+				"link": {
+					"path": "src/astack/pr/github.ts",
+					"symbol": "PrTarget"
+				}
+			},
+			{
+				"name": "PullRequestState",
+				"link": {
+					"path": "src/astack/pr/github.ts",
+					"symbol": "PullRequestState"
+				}
+			},
+			{
+				"name": "StackState",
+				"link": {
+					"path": "src/astack/pr/github.ts",
+					"symbol": "StackState"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "readPullRequestWithGh",
+				"from": "PrTarget",
+				"to": "PullRequestState",
+				"link": {
+					"path": "src/astack/pr/github.ts",
+					"symbol": "readPullRequestWithGh"
+				},
+				"effects": ["spawn", "network"]
+			}
+		],
+		"composites": [],
+		"equality": "Two stack states are equal when they have the same kind and list the same unmerged PR numbers in the same order.",
+		"laws": [],
+		"typedWitness": "src/astack/hook/handlers/merge-guard.ts"
+	},
+	"abstraction": {
+		"hides": "The GraphQL shape of a stack, the position of each entry and the test for a list that is not complete.",
+		"callersKnow": [
+			"A call with stack true passes only when the merge lands the PR that it names and no other PR.",
+			"A denial names each lower PR that is not merged.",
+			"A call with no stack asks GitHub for no stack field."
+		],
+		"deletionTest": "Without the stack read, a stack merge can land lower PRs that no guard examined, or a stacked PR has no merge path.",
+		"alternatives": [
+			{
+				"name": "Let stack true pass with no read",
+				"rejectedBecause": "GitHub then also merges each open PR below, with no check of its threads, CI or grant."
+			},
+			{
+				"name": "Let a PR in no stack pass",
+				"rejectedBecause": "CoCode then makes a stack from the open PRs below and merges them."
+			},
+			{
+				"name": "Read the stack in a third GitHub call",
+				"rejectedBecause": "Three calls of 4 seconds can pass the 10 second limit of the hook, and Claude Code then runs the tool call."
+			},
+			{
+				"name": "Ask for the stack fields in each PR read",
+				"rejectedBecause": "A GitHub server with no stack field fails the whole query, so each other merge gets a deny."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/hook/handlers/merge-guard.ts",
+					"symbol": "mergeGuard"
+				},
+				"modelAction": "Merge"
+			}
+		],
+		"omitted": [
+			"The model merges one PR for each step and has no stack. The stack rows of the merge guard tests examine the PRs below."
+		]
+	},
+	"model": {
+		"module": "formal/SessionGuards.tla",
+		"config": "formal/SessionGuards.cfg",
+		"dependencies": [],
+		"bounds": [
+			"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, three channels, a guard error or none, prompts of one or two of seven clause classes from six sources, notification wakes, and one lapse of a lasting grant between owner prompts.",
+			"Each combination of four path facts for one write and an optional commit.",
+			"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
+			"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
+			"A HEAD whose gates pass or fail under the base profile or an edited profile, one gate run, and one push or commit with or without a hook skip to three targets."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"GrantFromWords",
+			"GrantFromPerson",
+			"MergeNeedsAuthority",
+			"McpMergeDenied",
+			"GuardErrorDenies",
+			"FullStopNeverMerges",
+			"WriteChecksKept",
+			"ScratchSkipped",
+			"CommitSurfaceChecked",
+			"BroadLossDenied",
+			"DenialNeedsLoss",
+			"HookSkipNeedsGates",
+			"SessionRepoPasses"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/SessionGuards.tla",
+		"action": "Prompt",
+		"original": "/\\ lasting' = IF StartsFullStop(p, source) THEN {} ELSE lasting",
+		"replacement": "/\\ lasting' = IF StartsFullStop(p, source) THEN {} ELSE lasting \\cup NamedPRs(p)",
+		"defect": "The guard keeps the PR that a relay or a scheduled prompt names, so a later notification merges a PR that no person named.",
+		"expect": {
+			"kind": "invariant",
+			"name": "MergeNeedsAuthority"
+		}
+	},
+	"limits": [
+		"The guard reads the stack before the merge. A PR that somebody adds below after that read is not seen.",
+		"A stack with more than 100 entries gets a deny.",
+		"The tests use synthetic replies. One live read of three PRs agreed with GitHub on 2026-12-25.",
+		"Exact-head CI, review and every ordinary gate stay required."
+	]
+}
