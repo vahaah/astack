@@ -14,6 +14,10 @@ export type BaseAuthority =
 	| { readonly kind: "absent"; readonly commit: string }
 	| { readonly kind: "unread"; readonly reason: string };
 
+export type StackState =
+	| { readonly kind: "none" }
+	| { readonly kind: "listed"; readonly unmergedBelow: readonly number[] };
+
 export type PullRequestState = {
 	readonly number: number;
 	readonly url: string;
@@ -27,12 +31,14 @@ export type PullRequestState = {
 	readonly checkedHead: string | undefined;
 	readonly authority: BaseAuthority;
 	readonly life?: PrLife | undefined;
+	readonly stack?: StackState | undefined;
 };
 
 export type PrTarget = {
 	readonly selector: string | undefined;
 	readonly repo: string | undefined;
 	readonly dir: string;
+	readonly stack?: boolean;
 };
 
 export type ReadPullRequest = (
@@ -59,7 +65,13 @@ function text(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
 }
 
-const PULL_REQUEST_FACTS = `query($owner: String!, $name: String!, $number: Int!, $profile: String!) {
+const STACK_FACTS = `
+      stackEntry { position }
+      stack { size entries(first: 100) { nodes { position pullRequest { number state } } } }`;
+
+const pullRequestFacts = (
+	stack: boolean,
+) => `query($owner: String!, $name: String!, $number: Int!, $profile: String!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
@@ -68,7 +80,7 @@ const PULL_REQUEST_FACTS = `query($owner: String!, $name: String!, $number: Int!
       createdAt
       timelineItems(last: 1, itemTypes: [CLOSED_EVENT, REOPENED_EVENT]) {
         nodes { ... on ClosedEvent { createdAt } ... on ReopenedEvent { createdAt } }
-      }
+      }${stack ? STACK_FACTS : ""}
     }
     object(expression: $profile) { ... on Blob { text isBinary isTruncated } }
   }
@@ -142,6 +154,32 @@ function lifeFrom(pull: unknown): PrLife | undefined {
 		: { createdAt, closedOrReopenedAt };
 }
 
+export function stackStateFrom(pull: unknown): StackState | undefined {
+	const stack = at(pull, "stack");
+	if (stack === null) return { kind: "none" };
+	const own = at(pull, "stackEntry", "position");
+	const entries = at(stack, "entries", "nodes");
+	if (
+		typeof own !== "number" ||
+		!Array.isArray(entries) ||
+		entries.length !== at(stack, "size") ||
+		!entries.some((entry) => at(entry, "position") === own)
+	)
+		return undefined;
+	const unmergedBelow: number[] = [];
+	for (const entry of entries) {
+		const position = at(entry, "position");
+		const number = at(entry, "pullRequest", "number");
+		const state = at(entry, "pullRequest", "state");
+		if (typeof position !== "number") return undefined;
+		if (position >= own) continue;
+		if (typeof number !== "number" || typeof state !== "string")
+			return undefined;
+		if (state !== "MERGED") unmergedBelow.push(number);
+	}
+	return { kind: "listed", unmergedBelow };
+}
+
 export function repoOfUrl(
 	url: string,
 ): { readonly owner: string; readonly name: string } | undefined {
@@ -180,6 +218,7 @@ export function pullRequestFrom(
 		checkedHead: text(at(commit, "oid")),
 		authority: baseAuthorityFrom(repository, base),
 		life: lifeFrom(pull),
+		stack: stackStateFrom(pull),
 	};
 }
 
@@ -219,7 +258,7 @@ export const readPullRequestWithGh: ReadPullRequest = (target) => {
 		"api",
 		"graphql",
 		"-f",
-		`query=${PULL_REQUEST_FACTS}`,
+		`query=${pullRequestFacts(target.stack === true)}`,
 		"-f",
 		`owner=${repo.owner}`,
 		"-f",
@@ -230,71 +269,6 @@ export const readPullRequestWithGh: ReadPullRequest = (target) => {
 		`profile=${baseProfileExpression(base)}`,
 	]);
 	return pullRequestFrom(view, graph);
-};
-
-export type StackTarget = {
-	readonly number: number;
-	readonly repo: string;
-	readonly dir: string;
-};
-
-export type ReadUnmergedBelow = (
-	target: StackTarget,
-) => readonly number[] | undefined;
-
-const STACK_FACTS = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      stackEntry { position }
-      stack { size entries(first: 100) { nodes { position pullRequest { number state } } } }
-    }
-  }
-}`;
-
-export function unmergedBelowFrom(
-	graph: unknown,
-): readonly number[] | undefined {
-	const pull = at(graph, "data", "repository", "pullRequest");
-	const stack = at(pull, "stack");
-	if (stack === null) return [];
-	const own = at(pull, "stackEntry", "position");
-	const entries = at(stack, "entries", "nodes");
-	if (
-		typeof own !== "number" ||
-		!Array.isArray(entries) ||
-		entries.length !== at(stack, "size")
-	)
-		return undefined;
-	const unmerged: number[] = [];
-	for (const entry of entries) {
-		const position = at(entry, "position");
-		const number = at(entry, "pullRequest", "number");
-		const state = at(entry, "pullRequest", "state");
-		if (typeof position !== "number") return undefined;
-		if (position >= own) continue;
-		if (typeof number !== "number" || typeof state !== "string")
-			return undefined;
-		if (state !== "MERGED") unmerged.push(number);
-	}
-	return unmerged;
-}
-
-export const unmergedBelowWithGh: ReadUnmergedBelow = (target) => {
-	const [owner = "", name = ""] = target.repo.split("/");
-	return unmergedBelowFrom(
-		ghJson(target.dir, [
-			"api",
-			"graphql",
-			"-f",
-			`query=${STACK_FACTS}`,
-			"-f",
-			`owner=${owner}`,
-			"-f",
-			`name=${name}`,
-			"-F",
-			`number=${target.number}`,
-		]),
-	);
 };
 
 export type Visibility = "public" | "private" | "internal" | "unknown";

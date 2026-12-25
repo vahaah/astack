@@ -93,47 +93,54 @@
 	"category": {
 		"carrier": {
 			"kind": "artifact",
-			"contract": "One merge call gives one verdict. The guard reads the stack once, after each other check passes, and only for a call with stack true. It writes nothing on GitHub."
+			"contract": "One merge call gives one verdict. The guard reads the PR once, with the stack fields only for a call with stack true. It writes nothing on GitHub."
 		},
 		"objects": [
 			{
-				"name": "StackTarget",
+				"name": "PrTarget",
 				"link": {
 					"path": "src/astack/pr/github.ts",
-					"symbol": "StackTarget"
+					"symbol": "PrTarget"
 				}
 			},
 			{
-				"name": "ReadUnmergedBelow",
+				"name": "PullRequestState",
 				"link": {
 					"path": "src/astack/pr/github.ts",
-					"symbol": "ReadUnmergedBelow"
+					"symbol": "PullRequestState"
+				}
+			},
+			{
+				"name": "StackState",
+				"link": {
+					"path": "src/astack/pr/github.ts",
+					"symbol": "StackState"
 				}
 			}
 		],
 		"arrows": [
 			{
-				"name": "unmergedBelowWithGh",
-				"from": "StackTarget",
-				"to": "ReadUnmergedBelow",
+				"name": "readPullRequestWithGh",
+				"from": "PrTarget",
+				"to": "PullRequestState",
 				"link": {
 					"path": "src/astack/pr/github.ts",
-					"symbol": "unmergedBelowWithGh"
+					"symbol": "readPullRequestWithGh"
 				},
 				"effects": ["spawn", "network"]
 			}
 		],
 		"composites": [],
-		"equality": "Two stack reads are equal when they list the same unmerged PR numbers in the same order, or when both are unread.",
+		"equality": "Two stack states are equal when they have the same kind and list the same unmerged PR numbers in the same order.",
 		"laws": [],
 		"typedWitness": "src/astack/hook/handlers/merge-guard.ts"
 	},
 	"abstraction": {
 		"hides": "The GraphQL shape of a stack, the position of each entry and the test for a list that is not complete.",
 		"callersKnow": [
-			"A call with stack true merges only the PR that it names.",
+			"A call with stack true passes only when the merge lands the PR that it names and no other PR.",
 			"A denial names each lower PR that is not merged.",
-			"A call with no stack reads no stack."
+			"A call with no stack asks GitHub for no stack field."
 		],
 		"deletionTest": "Without the stack read, a stack merge can land lower PRs that no guard examined, or a stacked PR has no merge path.",
 		"alternatives": [
@@ -142,11 +149,15 @@
 				"rejectedBecause": "GitHub then also merges each open PR below, with no check of its threads, CI or grant."
 			},
 			{
-				"name": "Permit a write to the asynchronous merge endpoint through gh api",
-				"rejectedBecause": "The guard must then parse each field form of gh api as a merge call, and the CoCode tool already gives a typed input."
+				"name": "Let a PR in no stack pass",
+				"rejectedBecause": "CoCode then makes a stack from the open PRs below and merges them."
 			},
 			{
-				"name": "Read the stack in the query that reads each PR",
+				"name": "Read the stack in a third GitHub call",
+				"rejectedBecause": "Three calls of 4 seconds can pass the 10 second limit of the hook, and Claude Code then runs the tool call."
+			},
+			{
+				"name": "Ask for the stack fields in each PR read",
 				"rejectedBecause": "A GitHub server with no stack field fails the whole query, so each other merge gets a deny."
 			}
 		],

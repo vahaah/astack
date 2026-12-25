@@ -447,7 +447,7 @@ The guard keeps the PR numbers, the origin repo and a start time for each PR.
 It also keeps a digest of the last owner message that it read.
 At a wake, it reads the newest owner message or stop of the thread again, also a queued message, and compares the digest.
 A hold word, a close or reopen of the PR, 24 hours and an unread owner message each end the grant.
-The CoCode tool `pull_request_merge` passes under the same checks when it names the PR, the repo and the full head. With `stack: true`, each lower PR in the GitHub stack must be merged. Each other MCP merge tool gets a deny.
+The CoCode tool `pull_request_merge` passes under the same checks when it names the PR, the repo and the full head. With `stack: true`, the PR must be in a GitHub stack, and each lower PR of it must be merged. Each other MCP merge tool gets a deny.
 
 Each tool uses its own shape. Claude Code and Codex get `{"decision":"block","reason":...}` with exit 0 from the same command. Cursor saves the `afterAgentResponse` text under `conversation_id` and `generation_id`, and `stop` returns `followup_message` with `loop_limit: 1`. A `loop_count` of 0 starts a new chain. A stop that did not complete, such as an abort, sends no follow-up. A Cursor background agent gets `ASTACK_ATTENDED=0` from the `sessionStart` env, so its replies get no rewrite. Grok Bot has no hook, so replies get only the rule card in skill text. The signals of `codex exec` and `cursor-agent -p` are not probed, so those runs can still get a rewrite (`docs/ste-targets.md`).
 

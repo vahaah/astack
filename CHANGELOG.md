@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- In CoCode, the merge tool can merge a PR of a GitHub stack with `stack: true`. Each lower PR must be merged first, and each check of `gh pr merge` stays.
+- In CoCode, the merge tool can merge a PR of a GitHub stack with `stack: true`. Each lower PR of the stack must be merged first. A PR in no GitHub stack gets a denial with that option.
 
 ## 0.6.5
 

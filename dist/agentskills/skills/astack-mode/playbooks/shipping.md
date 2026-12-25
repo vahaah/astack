@@ -78,9 +78,9 @@ A merge that starts such a job is a deployment under Autonomy in `SKILL.md`.
    Then wait until its checks pass again.
    Use step 3 to decide whether the verdict covers the new head.
 
-   Merge the run's lowest unmerged PR with `gh pr merge <pr> --squash`.
+   Merge the lowest PR with `gh pr merge <pr> --squash`.
    Run it as its own Bash call.
-   The CoCode `pull_request_merge` tool passes with `number`, `repository`, the full `expectedHeadSha` and `method: squash`. A stacked PR also needs `stack: true`.
+   The CoCode `pull_request_merge` tool passes with `number`, `repository`, the full `expectedHeadSha` and `method: squash`. A PR in a GitHub stack needs `stack: true`.
    In CoCode, a grant for a named PR lasts through notifications for at most 24 hours.
    Under it, push only CI or review fixes for that PR. Else ask.
    A PR based on its parent's branch merges into that branch.

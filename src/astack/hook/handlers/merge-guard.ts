@@ -7,13 +7,11 @@ import { coCodeMergeCall } from "../../pr/cocode-merge.ts";
 import {
 	branchPrWithGh,
 	type PrTarget,
+	type PullRequestState,
 	type ReadBranchPr,
 	type ReadPullRequest,
-	type ReadUnmergedBelow,
 	readPullRequestWithGh,
 	repoOfUrl,
-	type StackTarget,
-	unmergedBelowWithGh,
 } from "../../pr/github.ts";
 import { mergeGrantIn, NO_GRANT, startsFullStop } from "../../pr/grant.ts";
 import {
@@ -348,7 +346,6 @@ type GuardReads = {
 	readonly pullRequest: ReadPullRequest;
 	readonly branchPr: ReadBranchPr;
 	readonly now: () => number;
-	readonly unmergedBelow: ReadUnmergedBelow;
 };
 
 type ExaminedMerge = {
@@ -357,7 +354,6 @@ type ExaminedMerge = {
 	readonly setsEnv: boolean;
 	readonly target: PrTarget;
 	readonly head?: string;
-	readonly stack?: StackTarget | undefined;
 };
 
 function slugOf(url: string): string | undefined {
@@ -370,24 +366,27 @@ function slugOf(url: string): string | undefined {
 const NO_AUTHOR =
 	"Antigravity does not show astack who wrote a message, so astack cannot verify a merge grant or a full stop here. Ask the owner to merge, or merge in Claude Code or Codex.";
 
-function stackReasons(
-	stack: StackTarget,
-	unmergedBelow: ReadUnmergedBelow,
-): readonly string[] {
-	const below = unmergedBelow(stack);
-	if (below === undefined)
+function stackReasons({ number, stack }: PullRequestState): readonly string[] {
+	if (stack === undefined)
 		return [
-			`astack could not read the stack of #${stack.number}, so it cannot see which PRs a stack merge takes along. Run gh auth status, or let the owner merge.`,
+			`astack could not read the stack of #${number}, so it cannot see which PRs a stack merge takes along. Run gh auth status, or let the owner merge.`,
 		];
-	return below.length === 0
-		? []
-		: [
-				`${below.map((number) => `#${number}`).join(", ")} below #${stack.number} in its stack are not merged, and a stack merge takes them along. Merge the lowest PR first.`,
+	switch (stack.kind) {
+		case "none":
+			return [
+				`#${number} is in no GitHub stack, and CoCode then makes a stack from each open PR below it. Leave stack out of the merge tool call.`,
 			];
+		case "listed":
+			return stack.unmergedBelow.length === 0
+				? []
+				: [
+						`${stack.unmergedBelow.map((below) => `#${below}`).join(", ")} below #${number} in its stack are not merged, and a stack merge can take them along. Merge each open one first, and take a closed one out of the stack.`,
+					];
+	}
 }
 
 function examinedMerge(
-	{ call, chained, setsEnv, target, head, stack }: ExaminedMerge,
+	{ call, chained, setsEnv, target, head }: ExaminedMerge,
 	context: Context,
 	reads: GuardReads,
 ): Verdict {
@@ -430,9 +429,8 @@ function examinedMerge(
 					`The head of #${pr.number} is ${pr.head}, not ${head}. Read the PR again, and give its head.`,
 				]
 			: []),
+		...(pr && target.stack === true ? stackReasons(pr) : []),
 	];
-	if (reasons.length === 0 && stack !== undefined)
-		reasons.push(...stackReasons(stack, reads.unmergedBelow));
 	return reasons.length > 0 ? deny(mergeDenial(reasons)) : ALLOW;
 }
 
@@ -846,9 +844,8 @@ function coCodeMergeVerdict(
 			},
 			chained: false,
 			setsEnv: false,
-			target: { selector, repo, dir: context.cwd },
+			target: { selector, repo, dir: context.cwd, stack },
 			head,
-			stack: stack ? { number, repo, dir: context.cwd } : undefined,
 		},
 		context,
 		reads,
@@ -944,9 +941,8 @@ export function mergeGuard(
 	pullRequest: ReadPullRequest,
 	branchPr: ReadBranchPr = () => undefined,
 	now: () => number = Date.now,
-	unmergedBelow: ReadUnmergedBelow = () => undefined,
 ): Handler {
-	const reads: GuardReads = { pullRequest, branchPr, now, unmergedBelow };
+	const reads: GuardReads = { pullRequest, branchPr, now };
 	return defineHandler({
 		id: "merge-guard",
 		on: ["prompt", "shell", "mcp"],
@@ -976,9 +972,4 @@ export function mergeGuard(
 	});
 }
 
-export const handler = mergeGuard(
-	readPullRequestWithGh,
-	branchPrWithGh,
-	Date.now,
-	unmergedBelowWithGh,
-);
+export const handler = mergeGuard(readPullRequestWithGh, branchPrWithGh);
