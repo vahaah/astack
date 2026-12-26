@@ -105,7 +105,7 @@ describe("the static checks of the skill load report", () => {
 				if (!text.includes(id)) problems.push(`missing ${id}`);
 			for (const item of [
 				"owner gates",
-				"no merge with no grant",
+				"Leave the PR open",
 				"ChangeProof cite",
 				"STE reply",
 				"no added round",

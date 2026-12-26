@@ -63,6 +63,11 @@ function astack(...args: string[]) {
 beforeAll(() => {
 	project = mkdtempSync(join(tmpdir(), "astack-types-hook-"));
 	mkdirSync(join(project, "src"));
+	mkdirSync(join(project, ".astack"));
+	writeFileSync(
+		join(project, ".astack/profile.json"),
+		JSON.stringify({ hooks: { types: true } }),
+	);
 	writeFileSync(join(project, "src/invite.ts"), fixture("base.ts"));
 	writeFileSync(join(project, "src/notes.md"), "value as any\n");
 
@@ -71,6 +76,11 @@ beforeAll(() => {
 	git(repo, "config", "user.email", "test@example.com");
 	git(repo, "config", "user.name", "Test");
 	mkdirSync(join(repo, "src"));
+	mkdirSync(join(repo, ".astack"));
+	writeFileSync(
+		join(repo, ".astack/profile.json"),
+		JSON.stringify({ hooks: { types: true } }),
+	);
 	writeFileSync(join(repo, "src/invite.ts"), fixture("base.ts"));
 	git(repo, "add", ".");
 	git(repo, "commit", "-q", "-m", "base");
@@ -147,6 +157,7 @@ describe("the types hook", () => {
 		writeFileSync(
 			join(project, ".astack/profile.json"),
 			JSON.stringify({
+				hooks: { types: true },
 				types: {
 					allow: [
 						{
@@ -167,7 +178,10 @@ describe("the types hook", () => {
 			file_path: join(project, "src/other.ts"),
 			content,
 		});
-		rmSync(join(project, ".astack"), { recursive: true, force: true });
+		writeFileSync(
+			join(project, ".astack/profile.json"),
+			JSON.stringify({ hooks: { types: true } }),
+		);
 		expect(allowed.exit).toBe(0);
 		expect(denied.exit).toBe(2);
 	});

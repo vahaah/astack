@@ -119,6 +119,38 @@ describe("the profile scans", () => {
 	});
 });
 
+describe("hardening uses only the proof requirements the repo adopts", () => {
+	test("a local review can run without a profile, reviewer or proof manifest", () => {
+		const skill = read(`${engine}/SKILL.md`);
+		const choice = sectionLines(skill, "Choose the procedure").join("\n");
+		expect(choice).toMatch(
+			/Without a profile.*local procedure.*Do not require.*reviewer.*proof manifest/,
+		);
+		expect(sectionLines(skill, "Local procedure").join("\n")).toContain(
+			"End the local procedure here",
+		);
+	});
+
+	test("omitting change-proof adds no gate, while a declared gate blocks every change and cannot replace CI", () => {
+		const skill = read(`${engine}/SKILL.md`);
+		const gate = read(`${engine}/references/gate.md`);
+		const profile = read(`${engine}/references/profile.md`);
+		expect(skill).toContain("A hardening profile can omit `change-proof`");
+		expect(gate).toMatch(/declares `change-proof`.*every change/i);
+		expect(gate).toContain(
+			"only exit 0 with a final line that starts with `ok: proof `",
+		);
+		expect(profile).toContain("A declared gate must block on failure");
+		expect(profile).toMatch(/path filters.*suppression.*`--summary`/);
+		expect(profile).toContain(
+			"Give each blocking CI job a gate that runs the same command",
+		);
+		expect(profile).not.toContain(
+			"refuses a profile that omits or weakens this gate",
+		);
+	});
+});
+
 describe("the one keep list of the repo", () => {
 	const retiredRow =
 		"| `comments` | object | none | Retired. The comment gate and the marker rule read only `commentKeep` in `.astack/profile.json`. The check command passes a profile that still sets `comments.keep_patterns`, and apply refuses it. |";
@@ -1117,7 +1149,7 @@ describe("the base, the diff and the gates of the run", () => {
 		"When `git diff --quiet origin/<base>...HEAD` exits 0, the branch has no change to review. Stop with principled incompletion, and create no branch.",
 		"CI tests the merge of the branch into the base, so the gates need every commit of the base. When `git merge-base --is-ancestor origin/<base> HEAD` fails, the branch lacks base commits. With `base.sync` set to `merge`, run `git merge origin/<base>`. With `none`, print `git log --oneline HEAD..origin/<base>` and stop with principled incompletion.",
 		"Print `BASE_SHA` as the output of `git rev-parse origin/<base>`. Every diff of the run is `git diff <BASE_SHA>...HEAD`.",
-		"Print `WORKTREE` as the output of `git rev-parse --show-toplevel`. Start every command of the run with `cd <WORKTREE> &&`, because a tool call can start in another directory.",
+		"Print `WORKTREE` as the output of `git rev-parse --show-toplevel`. Use the verified worktree as the working directory of each command.",
 	])("the engine says %s", (sentence) => {
 		expect(engineSkill).toContain(sentence);
 	});
@@ -1362,10 +1394,6 @@ describe("a failed gh is never a run with no PR", () => {
 			"The gate run does the head check of SKILL.md again.",
 		],
 		[
-			"marketplace/plugins/astack/README.md",
-			"It says what the merge guard reads, and has no step that acts on a PR.",
-		],
-		[
 			seed,
 			"Setup copies this seed into a product repo, where an agent can run with no astack. So it keeps the manual head check and the no-PR rule.",
 		],
@@ -1492,9 +1520,9 @@ describe("the ready report names what the merge starts", () => {
 	);
 	const readStarted = "Read what the merge starts";
 	const holdDeploy =
-		"Land a deployment only when the owner's words in this turn name that release or deployment.";
+		"For a release or deployment, verify the scope of permission for that action. Report any missing approval.";
 
-	test("the ready report reads the started workflows before it asks for the merge, names each publish or deploy job, and a deploy still needs the owner's words", () => {
+	test("the ready report identifies publish and deploy jobs before landing and checks deployment permission", () => {
 		expect(readyRow.indexOf(readStarted)).toBeGreaterThan(-1);
 		expect(readyRow.indexOf(readStarted)).toBeLessThan(
 			readyRow.indexOf("Report it as ready to merge"),
@@ -1605,7 +1633,7 @@ describe("a PR that changes CI", () => {
 			sectionLines(ciPins, "What each exit code means").join(" "),
 		);
 	const ciCheck = [
-		"`astack check ci-pins --base <BASE_SHA>`, and print its output and its exit code. It exits 3 when the diff changes only paths under `.github/workflows/` or `.github/actions/`, or in the folder of a local action that a workflow uses. For exit 3, each tool version that CI sets up stays the same, and the last line starts with `ci_proof:`. The check reads the tools of the setup steps, the runner, the container and service images and the ref of a remote reusable workflow. It does not read a tool that a `run` step or a script installs, so the review examines such a change. Exit 3 also permits the manifest that `check proof --base` reads, its declared `ratification.proofRecord` files under `formal/` and each deleted manifest. The committed manifest must pass the full schema, and its base must be an ancestor of the actual merge base. Each record must be non-executable UTF-8 Markdown with all required sections and references. Records cannot also supply ADRs, glossary, implementation, witness, matrix, model, or negative inputs. These records grant no proof result. The current proof gate stays blocking in every mode. For exit 3 with another changed file or a failed proof record, the last line starts with `ci_mixed:`. A red gate can then come from that file, so each gate blocks. A version file is a file that a workflow or an action names in a `-version-file` input. The check exits 1 when the diff changes a version file and the version that the setup action reads from it changes. It also exits 1 when it cannot read an exact version from a version file at `BASE_SHA` or at `HEAD`. It also exits 1 when the diff changes CI and a tool version that CI sets up, or when it cannot read such a version.",
+		"`astack check ci-pins --base <BASE_SHA>`, and print its output and its exit code. It exits 3 when the diff changes only paths under `.github/workflows/` or `.github/actions/`, or in the folder of a local action that a workflow uses. For exit 3, each tool version that CI sets up stays the same, and the last line starts with `ci_proof:`. The check reads the tools of the setup steps, the runner, the container and service images and the ref of a remote reusable workflow. It does not read a tool that a `run` step or a script installs, so the review examines such a change. Exit 3 also permits the manifest that `check proof --base` reads, its declared `ratification.proofRecord` files under `formal/` and each deleted manifest. The committed manifest must pass the full schema, and its base must be an ancestor of the actual merge base. Each record must be non-executable UTF-8 Markdown with all required sections and references. Records cannot also supply ADRs, glossary, implementation, witness, matrix, model, or negative inputs. These records grant no proof result. A declared `change-proof` gate blocks in every mode. For exit 3 with another changed file or a failed proof record, the last line starts with `ci_mixed:`. A red gate can then come from that file, so each gate blocks. A version file is a file that a workflow or an action names in a `-version-file` input. The check exits 1 when the diff changes a version file and the version that the setup action reads from it changes. It also exits 1 when it cannot read an exact version from a version file at `BASE_SHA` or at `HEAD`. It also exits 1 when the diff changes CI and a tool version that CI sets up, or when it cannot read such a version.",
 		"When it exits 0 and its last line starts with `ok:`, the run goes on. When it exits 3 and its last line starts with `ci_proof:`, the run goes on in mode `ci_proof`. When it exits 3 and its last line starts with `ci_mixed:`, the run goes on in mode `ci_mixed`. Otherwise stop with principled incompletion. With no node and no bun, the launcher prints a note and exits 0, so the exit code alone is not a pass.",
 		"Another change to a version file, such as a new dependency in `package.json`, gets the gates of the run.",
 		"The gates mirror the CI that astack apply read, and CI runs the workflows of the PR, so only CI can prove a CI change.",
@@ -1707,7 +1735,7 @@ describe("a PR that changes CI", () => {
 			"In mode `ci_proof`, a red gate is advisory",
 		);
 		expect(advisoryRule).toContain(
-			"The required current proof gate stays blocking. No attribution makes a failed proof advisory.",
+			"A declared `change-proof` gate stays blocking. No attribution makes a failed proof advisory.",
 		);
 	});
 
@@ -1890,7 +1918,7 @@ describe("the review range and the reviewer set", () => {
 		const area =
 			"the profile, a file under `.github/`, a `package.json` or a script that a gate runs";
 		expect(stepWith(engineSkill, "Launch the reviewers")).toContain(
-			`\`references/review.md\` says how, and when the review checklist \`\${CLAUDE_SKILL_DIR}/references/checklist.md\` applies.`,
+			`\`references/review.md\` says how, and when the review checklist \`references/checklist.md\` applies.`,
 		);
 		expect(
 			sentencesFrom(review, "## Checklist pass", "## comment-analyzer"),

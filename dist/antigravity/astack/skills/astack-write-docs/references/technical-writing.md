@@ -45,7 +45,7 @@ Give each document one mode. Keep the modes separate.
 
 ## Load statements one at a time (STE rules)
 
-The astack rule card holds the sentence length, voice and punctuation rules. These rules add to it.
+Use these conventions when the user or repo requests STE.
 
 - Put a warning or a condition before its action, as in "To delete the document, click Delete."
 - Keep articles. "Remove the backup file" is clearer than "Remove backup file".

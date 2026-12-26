@@ -13,7 +13,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { zstdDecompressSync } from "node:zlib";
-import { coCodeSession, ownerInput } from "../src/astack/cocode.ts";
+import { coCodeSession, isOwnerInput } from "../src/astack/cocode.ts";
 import { runProcess } from "../src/astack/process.ts";
 import { stateDir } from "../src/astack/state.ts";
 import { cleanEnv } from "./lib/exec.ts";
@@ -314,8 +314,7 @@ function mayScanAll(now: Date): boolean {
 				coCode,
 				ownerSaid:
 					coCode &&
-					ownerInput(env, env.CLAUDE_CODE_SESSION_ID ?? "", OWNER_WORDS) !==
-						undefined,
+					isOwnerInput(env, env.CLAUDE_CODE_SESSION_ID ?? "", OWNER_WORDS),
 				person: isPerson(),
 				lastScan: lastScan(record),
 			},

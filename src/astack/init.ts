@@ -232,7 +232,7 @@ export function initProfile(
 		);
 	return ok({
 		tracker: trackerJson(tracker, flags.requirePartOf),
-		merge: { authority: "turn" },
+		...(flags.ste === undefined ? {} : { hooks: { ste: true } }),
 		ste: { mode: flags.ste ?? "advise", technicalNouns: [] },
 		plan: {
 			...(facts.glossary === undefined ? {} : { glossary: facts.glossary }),
@@ -318,7 +318,7 @@ export function initNextSteps(
 	return [
 		"## Next steps",
 		"",
-		"Review the profile. To change a value, edit the file. You can also run astack init again with flags and --force.",
+		"Review the profile. Use hooks to select extra checks. Use merge only for an explicit merge policy.",
 		"",
 		"Commit the profile on a new branch. astack init never makes a commit.",
 		...code([
@@ -344,9 +344,9 @@ export function initNextSteps(
 		"",
 		"To show the plugins to each teammate who opens this repo in Claude Code, add this block to .claude/settings.json. Use a GitHub source, never a local folder.",
 		...code(settingsWiring(MARKETPLACE_REPO)),
-		"To add the review loop, run /astack:pr-review-hardening in the repo. When the repo has no review profile, the skill writes a draft of .claude/pr-review-hardening.profile.md for your approval.",
+		"To review a change, run /astack:pr-review-hardening. Without a review profile, the skill uses the local review procedure.",
 		"",
-		"To add the flow config, run /astack:setup in the repo. It writes docs/agents/ and an Agent skills section.",
+		"For optional tracker, domain or model settings, run /astack:setup.",
 	];
 }
 

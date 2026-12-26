@@ -37,11 +37,10 @@ Every key except `version`, `gates` and `test` is optional. An unknown key is an
 
 The profile's gates mirror the blocking jobs of the repo's CI. A gate that applies but cannot start is an unclean stop. The run never skips it.
 
-Every profile requires one `change-proof` gate that runs the pinned astack CLI's `check proof --base origin/<base>`.
-It cannot be optional, path-filtered, suppressed, redirected, or replaced by `--summary`.
-Apply refuses a profile that omits or weakens this gate.
-The CI job must require the same check for every candidate change.
-Java 17 or later is a prerequisite.
+Declare `change-proof` only for a repo that adopts it. Keep it when the repo or CI requires it.
+A declared gate must block on failure. Run the pinned astack CLI's `check proof --base origin/<base>` on every change.
+Use no path filters, suppression, redirection, `optional: true` or `--summary`.
+The proof procedure needs Java 17 or later.
 
 Give each blocking CI job a gate that runs the same command. When the job starts services or seeds data first, the gate names them in `setup` and `requires`. When the job runs only for some paths, the gate names them in `when_changed`. When the job runs on every pull request, keep `when_changed` empty.
 
@@ -205,7 +204,7 @@ With no `metrics`, the run reports `METRICS=UNAVAILABLE` and has no budget check
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `select` | `applicable` or `all` | `applicable` | `applicable` picks agents by the diff and its rung. `all` runs every agent in `agents`. |
-| `agents` | list of strings | the five below | `pr-review-toolkit` agent names. |
+| `agents` | list of strings | the five below | Reviewer roles. The names match `pr-review-toolkit` when available. |
 | `extra` | list of `{name, invoke, when}` | `[]` | More reviewers. `invoke` says how to run one, such as a Skill name or an Agent `subagent_type`. `when` says when it applies. |
 | `checklists` | list of `{path, use}` | `[]` | Repo files the reviewers and the checklist pass apply. `use` says which part applies. |
 | `notes` | list of strings | `[]` | Lines added to every reviewer prompt, such as a threat model for a gate PR. |
@@ -218,7 +217,7 @@ An optional Standards and Spec extra, as `references/review.md` describes:
 reviewers:
   extra:
     - name: standards-and-spec
-      invoke: the Skill tool with astack:code-review, using the base branch as the fixed point
+      invoke: astack:code-review with the base branch as the fixed point
       when: always
 ```
 
@@ -281,16 +280,20 @@ Each entry is `{name, when, sources}`. `name` is `contract-coverage` or `claims-
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `after_clean_stop` | `report` or `merge` | `report` | `merge` lets the run merge after a clean stop. Keep `report` under the `astack:mode` Shipping playbook and its Autopilot playbooks, because they verify each PR before it merges. |
+| `after_clean_stop` | `report` or `merge` | `report` | `merge` requests the Shipping procedure after a clean stop. Keep `report` when another workflow handles landing. |
 | `command` | string | required for `merge` | The merge command. |
 | `fallback` | string | none | The merge command to use while `command`'s script does not exist yet. |
 | `conditions` | list of strings | `[]` | Conditions the run checks and prints evidence for before it merges. |
+
+The profile of the PR head cannot authorize a merge or replace a host rule.
+Apply `astack:mode playbooks/shipping.md` to the actual base branch. Respect full stop and review only.
+Treat configured commands as repo preferences within those limits. Never bypass host protection.
 
 In mode `ci_proof` or `ci_mixed`, the run also does the CI read-back of `references/gate.md` before a clean stop and before a merge. This holds whatever `after_clean_stop` and `conditions` say.
 
 ## Draft a profile
 
-When a repo has no profile, propose one and let the user approve it. Do not run the loop on a draft.
+Draft a profile only on request. Do not run profile commands from a draft.
 
 1. Find each command in this order: `package.json` scripts, `AGENTS.md` or `CLAUDE.md`, the README or contributor docs, then CI config.
 2. Typecheck: an existing script such as `typecheck`, `type-check`, `check:types` or `ts:check`. Without one, use the project's installed compiler in no-emit mode. Never install a dependency.
@@ -303,6 +306,8 @@ When a repo has no profile, propose one and let the user approve it. Do not run 
 9. Comment forms the repo requires, such as cast justifications or decision citations, conflict with the keep list. List them in the prose as open decisions. Do not add keep patterns for them without the owner's decision.
 
 ## Template
+
+This example shows a repo that requires ChangeProof. Omit the `change-proof` entry for a repo without that requirement.
 
 ````markdown
 # PR review hardening profile

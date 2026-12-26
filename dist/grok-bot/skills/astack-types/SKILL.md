@@ -1,13 +1,13 @@
 ---
 name: "astack-types"
-description: "Use when you write or review TypeScript or Swift types. The house type and FP conventions as 25 rules, each with an example and the tool that enforces it. Swift, Effect and the astack type hook are in direct references."
+description: "Write or review TypeScript and Swift types, errors, effects and property tests."
 metadata:
   astack-version: "0.6.5"
 ---
 
 # Types
 
-Use functional conventions in plain TypeScript.
+Follow the user and repo instructions first. Use the relevant guidelines for TypeScript or Swift.
 Model data with algebraic types and match every variant.
 Write total functions.
 Return failures and absence as values.
@@ -17,13 +17,12 @@ Compose small functions with readonly data.
 These conventions need no FP library.
 Use Effect only where the repo already uses it.
 Then follow `references/effect.md`.
-Use category theory in internal contracts, typed notation, laws, and witnesses.
+Use formal notation and witnesses when the task or repo calls for them.
 Keep production names in the domain language.
 Do not add higher-kinded encodings to repeat the notation.
-A stricter repo rule takes priority.
 
 Each rule identifies its enforcement.
-"hook" means the astack type hook.
+"hook" means the astack type hook when the repo enables it.
 "tsc" names a compiler flag, and "Biome" names a lint rule.
 "law" means a property test, and "review" means reviewer judgment.
 Find property test forms in `references/laws.md` and TypeScript examples in `references/typescript-practices.md`.
@@ -168,6 +167,6 @@ Keep functional conventions within these limits.
 Read the reference only when its branch applies.
 The 25 rules above stay the shared index.
 
-- Swift. Run `astack skill-path astack:types references/swift.md`, and read the path it prints. It maps the rules to enums, structs, `Result` and typed `throws`.
-- The type hook. Run `astack skill-path astack:types references/hook.md`, and read the path it prints. It lists the patterns that the hook denies, the `types` settings of `.astack/profile.json`, and `astack check-types` for a tool with no hooks.
+- [Swift](references/swift.md) maps the rules to enums, structs, `Result` and typed `throws`.
+- [Type hook](references/hook.md) lists denied patterns, the `types` settings of `.astack/profile.json` and the manual `astack check-types` command.
 - Effect. Rule 24 points to `references/effect.md`.

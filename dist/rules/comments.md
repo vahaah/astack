@@ -25,9 +25,12 @@ paths:
 
 # Comments
 
-Write no comment by default. Names, types and tests carry intent. A comment stays only when a keep clause below covers it, or when one of its lines matches a `commentKeep` pattern in the repo's `.astack/profile.json`. When you are not sure a clause covers it, delete the comment. Before you open a PR, run `/astack:no-comments`. If it is unavailable, apply the keep clauses below yourself.
+Follow the comment conventions of the repo.
+Use this checklist for a requested comment review or when the repo selects it.
+Keep any line that matches a `commentKeep` pattern in `.astack/profile.json`.
 
-The reviewer uses "I" below. `/how` and `/why` are the `astack:how` and why skills. They set disable-model-invocation, so read the SKILL.md that `astack skill-path astack:how` or `astack skill-path astack:why` prints and follow it. `MUST KILL` is a flag the reviewer puts in its report. When you write code, make the rename, extraction or type change it would ask for. Never write `MUST KILL` in a file.
+The reviewer uses "I" below. A `MUST KILL` finding belongs in the report.
+Read the related code before changing it. Use the available tools to trace its history.
 
 ## Keep clauses
 

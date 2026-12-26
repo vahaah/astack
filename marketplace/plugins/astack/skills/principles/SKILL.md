@@ -1,9 +1,11 @@
 ---
 name: principles
-description: Use when you need an engineering principle for core design, architecture, verification, delegation or meta structure. Read the reference file of each principle that applies.
+description: Find guidance on an engineering decision, its costs and the evidence to check it.
 ---
 
 # Principles
 
-The Principles section of `astack:mode` (`SKILL.md`) holds the full index of all 24 principles.
-Locate any principle file with `astack skill-path astack:principles references/<name>.md` and read it in full before applying it.
+Start with the user goal and repo constraints.
+Use the Principles index in `../mode/SKILL.md` to find a relevant `references/<name>.md`.
+When available, `astack skill-path astack:principles references/<name>.md` also locates the file.
+Apply the guidance to the actual decision. Explain the practical effect when it matters.

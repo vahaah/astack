@@ -61,7 +61,7 @@ function decide(event: EventOf<"reply">, context: Context): ReplyDecision {
 
 export const handler = defineHandler({
 	id: ID,
-	quality: "ste",
+	group: "ste",
 	on: ["reply"],
 	run: (event, context) => {
 		if (event.subagent || !event.interactive) return ALLOW;

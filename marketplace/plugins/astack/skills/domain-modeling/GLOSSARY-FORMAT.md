@@ -33,7 +33,10 @@ _Avoid_: Client, buyer, account
 
 ## Single and multiple contexts
 
-Split the glossary under a root `CONTEXT-MAP.md` when one word correctly means different things in two parts of the repo.
+Within one context, replace an ambiguous noun with a precise term for each concept.
+Different meanings alone do not justify a new context.
+When separate contexts use the same noun, define it locally in each glossary.
+Use `CONTEXT-MAP.md` to link the glossaries and show how their models interact.
 The map lists each context, its location and its relationships:
 
 ```md
@@ -52,14 +55,14 @@ The map lists each context, its location and its relationships:
 - **Ordering ↔ Billing**: Shared types for `CustomerId` and `Money`
 ```
 
-The contexts card is the one `domain` fence under `## Contexts` of the map, else of `CONTEXT.md`.
+For an astack domain plan, the contexts card is the one `domain` fence under `## Contexts` of the map, else of `CONTEXT.md`.
 A card context groups code owners, so one glossary can hold several.
 
 Use the existing files to select the structure:
 
 - If `CONTEXT-MAP.md` exists, read it to locate the contexts.
 - If only a root `CONTEXT.md` exists, start with one context.
-- If neither exists, create a root `CONTEXT.md` when you resolve the first term.
+- If the user wants a new glossary, start with `CONTEXT.md`.
 
 For multiple contexts, select the context that matches the topic.
 Ask when the topic does not identify one.

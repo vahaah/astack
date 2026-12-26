@@ -195,7 +195,7 @@ describe("parseRegistry", () => {
 		expect(source.split(original).length - 1).toBe(1);
 		expect(body.split(original).length - 1).toBe(1);
 		expect(readFileSync(join(ROOT, conformance.test), "utf8")).toMatch(
-			/\[(?:control):sg-conformance-merge\]/,
+			/\[(?:control):sg-conformance-hook-policy\]/,
 		);
 	});
 

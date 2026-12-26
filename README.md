@@ -5,19 +5,22 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
-    <img alt="The astack name and the tagline above two rows of steps. The first row is Goal, Plan, Build and Proof. The second row is Review, PR, Harden and Merge. Build starts with a failing test. Merge needs your grant. A return arrow has the label f compose g. The caption says that this composition is an analogy. astack checks only the parse and admit steps of the proof as a composition." src="docs/hero-light.svg" width="720">
+    <img alt="The astack name and the tagline above two rows of steps. The first row is Goal, Plan, Build and Proof. The second row is Review, PR, Harden and Merge. Build starts with a failing test. Merge follows the host rules. A return arrow has the label f compose g. The caption says that this composition is an analogy. astack checks only the parse and admit steps of the proof as a composition." src="docs/hero-light.svg" width="720">
   </picture>
 </p>
 
 <p align="center"><a href="#quickstart">Install</a> · <a href="#how-it-works">Workflow</a> · <a href="marketplace/plugins/astack/skills/mode/references/card.md">Rule card</a></p>
 
-astack is a plugin and CLI for AI coding agents such as Claude Code, Codex and Cursor. It plans the work with you, names each side effect, builds test-first, runs a model check of each risky change and reviews it. It asks you at each decision that is yours, such as a plan choice or a merge. To start, follow the [Quickstart](#quickstart).
+astack adds skills and a CLI to coding agents such as Claude Code, Codex and Cursor.
+Use a skill on its own or select a workflow for your repo.
+The agent follows your instructions and the rules in `AGENTS.md`.
+Start with the [Quickstart](#quickstart).
 
 - 28 skills: instructions for plans, builds, reviews, pull requests, tickets, documents and the control of terminal, web and mobile apps.
 - 5 subagents: 2 read-only reviewers for TypeScript and PostgreSQL, and 3 helpers that the skills start.
 - 5 rules files: the rule card, the coding and comment rules, and the TypeScript and PostgreSQL packs.
-- Hooks that Claude Code, Codex, Cursor, Grok Build and Antigravity run on agent events, such as a prompt, a tool call or a reply. Their 13 handlers check replies, types, comments, plans, PR and ticket text. They stop a merge or a destructive command without your grant, and a listed name in public GitHub text.
-- The `astack` CLI for plan sessions and 16 checks. One check is the [change proof](#change-proof): the domain terms and decision records (ADRs) of each change, and a TLA+ model check of each risky change. The rule card asks the agent for it in every session. A repo that runs the `change-proof` gate blocks a change without it.
+- Hooks for Claude Code, Codex, Cursor, Grok Build and Antigravity. Their 12 handlers protect work, check outbound text and run the checks that your repo selects.
+- The `astack` CLI for plan sessions and 16 checks. These include the [change proof](#change-proof) for repos that require a contract and a model check.
 
 ## Contents
 
@@ -42,17 +45,20 @@ astack is a plugin and CLI for AI coding agents such as Claude Code, Codex and C
 
 ## What is checked, and where
 
+Protection against work loss runs without repo settings. The outbound guard needs a local deny list to recognize private names.
+Choose [automatic checks](#hook-profiles) separately from [merge rules](#merges).
+
 | Layer | What runs | Where | What it guarantees |
 |---|---|---|---|
 | Skills and rules | Instructions the agent follows: plan, TDD, deslop, review, hardening | In the agent | Nothing by itself. They guide the agent, and a model can still ignore them |
-| Hooks | `astack hook claude-code <event>` for Claude Code, Codex and Grok Build. Cursor uses `astack hook cursor <event>`, and Antigravity uses `astack hook antigravity <event>` | In the client, on each event | Claude Code, Codex and Grok Build deny with exit 2. Cursor and Antigravity always exit 0 and write JSON. A pre-tool Write, shell or MCP deny can block. A type, comment or STE finding after an edit or a reply is saved and returned as a follow-up at stop. Fails open on a thrown handler, but a merge guard error refuses the merge, and an outbound guard error refuses the GitHub text write. In Antigravity, a call that astack cannot read and each merge get a deny. Grok Bot has no hooks |
+| Hooks | `astack hook` for the active client | On agent events | The default guards protect work and outbound text. The repo selects any other checks. Grok Bot has no hooks |
 | CLI checks | `astack check …` (see [The CLI](#the-cli)) | Locally and in CI | A pass or a fail for the property that check names. `review-growth` warns and still exits 0. `ci-pins` can exit 3 |
-| CI | This repo's Check workflow runs `bun run check` on a push to main and on each pull request. A product repo runs its own workflows. The hardening profile gates mirror those jobs, and the agent runs them, including `change-proof` | On the runner, and in the hardening run | A pull request workflow tests the merge of the head into the base. GitHub reports the check on the head. The proof gate diffs from the merge base, and the manifest `base` must be an ancestor of it |
-| You | Grants for merges, accounts, secrets, money and destructive actions, and the choices in each plan round | In the conversation or the profile | Every decision astack does not automate |
+| CI | This repo's Check workflow runs `bun run check` on a push to main and on each pull request. A product repo runs its own workflows. The hardening profile mirrors those jobs and may include `change-proof` | On the runner, and in the hardening run | A pull request workflow tests the merge of the head into the base. GitHub reports the check on the head. The proof gate diffs from the merge base, and the manifest `base` must be an ancestor of it |
+| You | The task, scope and any decisions that need your input | In the conversation or repo instructions | The agent follows these instructions and the host rules |
 
 ```mermaid
 flowchart TD
-  goal[You name the goal] --> plan["/astack:plan: grill rounds, you choose"]
+  goal[Example with all checks] --> plan["Choose a plan with /astack:plan"]
   plan --> spec["Spec and tickets (write-ticket)"]
   spec --> build["Build on a branch, failing test first (tdd)"]
   build --> gates{"Gates: lint, types, tests, astack check …"}
@@ -63,37 +69,37 @@ flowchart TD
   review --> pr[Open the PR]
   pr --> ci{CI on the pushed head}
   ci --> harden["/astack:pr-review-hardening: reproduce each finding"]
-  harden --> grant{Your merge grant}
-  grant --> merge[Merge]
-  hooks[["Hooks: merge guard, destructive-command guard, reply, type and comment checks"]] -.-> build
+  harden --> policy{Repo and host rules}
+  policy --> merge[Merge]
+  hooks[["Hooks: work loss, outbound text and selected checks"]] -.-> build
   hooks -.-> pr
-  hooks -.-> merge
 ```
 
 <details>
 <summary>Text version of the flow chart</summary>
 
-You name the goal. `/astack:plan` asks for your choices.
+In this example, the repo uses the full workflow. You name the goal. `/astack:plan` asks for your choices.
 Spec and ticket skills split the work. The agent builds on a branch, starting from a failing test.
 The gates run lint, types, tests and the astack checks. A failure returns to the build.
 The `change-proof` gate checks the contract and ADRs and runs TLC. A failure returns to the build.
 The agent reviews the branch and opens the PR.
 CI runs on the pushed head. A pull request workflow tests the merge into the base.
-Hardening reproduces each finding. The merge happens only with your grant.
-Hooks watch the build, the PR and the merge in clients that support hooks.
+Hardening reproduces each finding. The agent follows the merge policy of the base branch.
+The host enforces branch protection.
 
 </details>
 
 ## Quickstart
 
-Install the signed release `v0.4.0`. Use that tag only after it is on [the release list](https://github.com/vahaah/astack/releases).
+Choose a signed tag from [the release list](https://github.com/vahaah/astack/releases). Check its release notes for the hook defaults.
 
 The CLI runs on Node 22 or later, or on Bun. `bun run check` and `bun run apply` need Bun. `astack check proof` and the `change-proof` gate also need Java 17 or later. The checker fetches the pinned TLA+ `tla2tools.jar` v1.7.4 and verifies its SHA-256 on every use. See the [formal-model runbook](docs/runbooks/formal-models.md).
 
-> **Upgrading a repo that already uses astack?** Releases with the proof gate make `change-proof` a mandatory gate on `bun run apply`. A repo without a proof manifest, a TLA+ model and a governing ADR fails that gate. Follow the [migration guide](docs/runbooks/change-proof-migration.md) in one adoption PR before you apply the new profile.
+A repo can use the skills and review tools without formal proof.
+If your repo requires that gate, follow the [migration guide](docs/runbooks/change-proof-migration.md).
 
 ```sh
-ASTACK_TAG=v0.4.0
+ASTACK_TAG='<signed tag>'
 ASTACK_RELEASE="$HOME/.local/share/astack/releases/$ASTACK_TAG"
 git clone --branch "$ASTACK_TAG" --depth 1 https://github.com/vahaah/astack.git "$ASTACK_RELEASE"
 ```
@@ -114,22 +120,24 @@ claude plugin marketplace add "$ASTACK_CURRENT"
 claude plugin install astack@astack
 ```
 
-Then link the shared rules as [`dist/README.md`](dist/README.md) describes, with `$ASTACK_CURRENT` as the repository root. Run `doctor` to examine the setup:
+To add shared instructions, link the rules you want from [`dist/README.md`](dist/README.md). Use `$ASTACK_CURRENT` as the repository root. Run `doctor` to examine the setup.
 
 ```sh
 "$ASTACK_RELEASE/dist/claude-code/astack/bin/astack" doctor
 ```
 
-Start work with `/astack:mode` (flat builds such as Cursor use `/astack-mode`). With no argument it reads the plan, the tracker and git, then does the next step. Or say what you want in plain words, such as "I am building X" or "merge when green".
+Describe the task in your own words. To find a playbook, use `/astack:mode` or `/astack-mode` in flat builds such as Cursor.
 
 ## How it works
+
+Use only the skills you need. The examples below show a project that selects the full workflow.
 
 ### The daily path
 
 ```mermaid
 flowchart TD
-  name[You name the work] --> pick{The rule card}
-  pick --> plan["New work: /astack:plan"]
+  name[You name the work] --> pick{The requested task}
+  pick --> plan["Requested plan with /astack:plan"]
   pick --> build[One clear change: build on a branch]
   pick --> bug[A bug report: show the failure]
   plan --> build
@@ -140,7 +148,7 @@ flowchart TD
   clean --> review[Review the branch]
   review --> openPr[Open the pull request]
   openPr --> harden[Harden when the profile asks]
-  harden --> land[Land with a merge grant]
+  harden --> land[Follow repo rules to merge]
   land --> next[Plan the next session]
   classDef cmd font-family:monospace
   classDef gate stroke-width:2px
@@ -152,28 +160,20 @@ flowchart TD
 <summary>Text version of the daily path chart</summary>
 
 You name the work.
-The rule card selects the route.
-New work starts with `/astack:plan`, then a build.
+The request selects the route.
+An explicit astack plan starts with `/astack:plan`, then a build.
 One clear change goes straight to a build on a branch.
 A bug report shows the failure, then you write the root cause, then you build.
 The build runs the gates.
 You clean the diff, review the branch and open the pull request.
 You harden when the profile asks.
-You land with a merge grant, then plan the next session.
+Merge under the repo rules, then plan the next session.
 
 </details>
 
-1. **Plan.** `/astack:plan` asks for the goal and the one decision the work drives. Later rounds ask only for choices that belong to you, each with one recommendation and lettered options.
-2. **Build.** On a branch or worktree, never on the default branch. A feature grows one slice at a time, and each slice starts with a test that fails. A bug fix starts with `Root cause: X because Y`.
-3. **Run the gates.** Lint, type check, tests and doc checks, matching CI. Run them again after the clean-up and after each fix. Report the counts in the PR.
-4. **Clean the diff.** `/astack:deslop` and the comment check.
-5. **Review.** `/astack:code-review` on two axes: standards and spec.
-6. **Open the PR** from the session that owns the ticket.
-7. **Harden.** `/astack:pr-review-hardening` reproduces each finding before it counts, and stops when the run is not clean.
-8. **Merge** only with a live grant from the profile or the owner.
-9. **Plan the next session.**
-
-The rule card routes each session, and it wins where this page differs. This page states the limits of each check. The card is [marketplace/plugins/astack/skills/mode/references/card.md](marketplace/plugins/astack/skills/mode/references/card.md).
+For a small change, start with the code and run the relevant repo checks.
+Use the [rule card](marketplace/plugins/astack/skills/mode/references/card.md) to find optional steps.
+A ticket key alone starts no planning interview. Use the host plan mode for a native plan.
 
 ### One plan session is one pull request
 
@@ -205,70 +205,38 @@ When no wave remains, `astack session checkpoint` records the point.
 
 </details>
 
-Start a session with `astack session start <plan>`. The steps sit in waves. Workers build them in worktrees, and the main thread lands the commits in plan order. `astack session checkpoint` prints a package. The session skill posts that package on the PR. `astack board <plan>` shows the PRs to merge first, the active sessions and the work you can start. The board is a view. Do not commit it.
+For an astack plan, `astack session start <plan>` starts the next session.
+Work in sequence by default. For requested parallel work, the main thread integrates commits in plan order.
+Use `astack session checkpoint` to format a progress report or `astack board <plan>` to inspect the programme.
 
-### Words that select a route
+### Common requests
 
-#### Start
-
-| You say | astack does |
+| You ask for | What the agent does |
 |---|---|
-| "I am building X", or a ticket key | `/astack:plan` asks for the goal and the deciding choice, then grill rounds follow |
-| "go", or "do your recommendation" | Records `delegate: on` and continues |
-| "resume" | Reads the plan, tracker and git, then continues |
-| "status" | Lists each item that waits on you, and starts no work |
-| "I need it fast" | Quick tier, at most one grill round |
-| A bug or error report | Bug-fix path, root cause written before the fix |
-| `/goal`, or "continue the board" | Programme tier, at most 5 sessions |
+| A bug fix | Reproduce the failure and trace its cause |
+| A plan | Use the host plan mode or the requested `/astack:plan` format |
+| Status | Read the work state and report pending decisions |
+| Review only | Report findings without edits or a merge |
+| A PR | Run the repo checks and create or update the PR |
+| "babysit" | Watch the PR through CI and review |
+| "merge when green" | Merge after the required checks pass under the repo rules |
+| "full send" | `astack:full-send` takes the change through merge under the repo rules |
+| "full stop" | `astack:full-stop` leaves the PR open and reports readiness |
 
-#### During
+### Merges
 
-| You say | astack does |
-|---|---|
-| "comments" | Triages each PR comment, then fixes failing checks |
-| "babysit" | The `astack:mode` Babysit playbook watches the PR through CI and review bots, and stops at merge-ready |
-| "council" | `astack:council` gets a review from each model of the `council members` role and loops until they agree |
-| "sol loop" | `astack:sol-loop` gets a review from the `sol-loop reviewer` model in rounds |
-| "take over" | The session pickup playbook of `astack:mode` finishes the work of another person and keeps their credit |
-| "modernize" | The refresh reference of `astack:mode` brings an old PR up to date, or recommends a rework or a close |
-| "catch up" | `astack:catch-up` drops old work that nobody needs, or updates it with a merge and gives a short summary |
-| UI polish, or a mobile check | `astack:control-ui` walks the journey as a real persona |
-| "pause" | Hard stop with a hand-off prompt |
+Use the native PR tools. Read the applicable `AGENTS.md` files and the merge settings in `.astack/profile.json` on the target branch.
+The host enforces branch protection. The agent follows the task and any repo restrictions.
+If the repo has no merge settings, astack adds no approval step.
+A review request or a request to stop before merge still ends before the merge.
 
-#### Ship
+Set `merge.authority` to `turn` to require explicit approval.
+List exceptions in `merge.standingBases`. With `standing`, the profile requires no extra approval.
+Set `merge.requireChecks` to `true` to require passing checks on the current head.
+Use host rules for mandatory enforcement.
 
-| You say | astack does |
-|---|---|
-| "create pr", or "file a pr" | Gates, deslop, the comment check and the PR text. One hardening run follows when the profile sets `after_create_pr` to `harden` |
-| "update from main" | Merges the PR base, or `main`, and runs the gates again |
-| "merge when green" | Ships, if a grant exists |
-| "full send" | `astack:full-send` takes the change to a merged PR while you are away. The words are a merge grant for that prompt |
-| "full stop" | `astack:full-stop` does the same work, but stops with the PR ready for you to merge. The merge guard refuses each merge after that prompt |
-
-A user rule in the rules folder can add a route. It cannot remove one.
-
-### Rules that always apply
-
-- Push after the gates are green.
-- Open the pull request.
-- Update the pull request when the work changes.
-- Merge only with a live grant from the profile or the owner.
-- Stop for an account, a secret, paid infrastructure, a production write with no grant, or a destructive reset.
-- Stop for a force-push to a shared branch, an `--admin` merge, or a message to a client.
-- Ask only for a choice that belongs to you.
-- Give one recommendation and lettered choices.
-- The word "agree" accepts the recommendations of the last round.
-- One plan is one pull request.
-- Put follow-up work in the open pull request.
-- Report the gate counts.
-- Walk the journey as a real persona.
-- Measure a claim before you make it.
-- Keep the state in the plan, the tracker and git.
-- Write each reply in ASD-STE100 Simplified Technical English.
-- Give the result first.
-- A checkpoint reply has 6 lines or fewer.
-- Fix a broken skill or rule in astack.
-- Leave the copy in a project repository unchanged.
+Earlier versions of `astack init` and apply wrote `turn` by default.
+Review that setting on upgrade. Keep it only if the repo requires approval.
 
 ## Why astack
 
@@ -281,16 +249,15 @@ astack stands on other people's work. It adapts text from four MIT projects, lis
 | [Matt Pocock's skills](https://github.com/mattpocock/skills) | Small, composable engineering skills (grilling, TDD, review, triage) that work with any model | You want individual skills to pick from |
 | [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | The Cursor team's skills for CI, PRs and review | You work mainly in Cursor and want its team's flow |
 | [tstack](https://github.com/t3dotgg/tstack) | Theo Browne's skills that take a change to a merged PR, watch it, and get reviews from several model families | You want those skills as their author maintains them |
-| astack | One opinionated path from goal to merge, built for several clients | You want the same workflow, hooks and stops across clients |
+| astack | Skills, hooks and a CLI for several clients | You want the same repo checks across clients |
 
-What astack adds on top:
+astack adds the following features.
 
-- **Checks as well as guidance.** Hooks check reply language, types and comments. The workflow guards stay on in every profile. Hooks can fail open, and Grok Bot has none. A gate runs in CI only when a workflow runs it.
-- **Owner stops.** The agent stops before merges with no grant, money, accounts, secrets and destructive resets.
-- **CI parity.** The companion config lists `ciOnlyGates` and `ciParity`. Apply compares the hardening gates with the repo workflows and writes those gates into the hardening profile.
-- **One source, many clients.** A capability map decides what each client build receives.
+- Hooks protect work and check public GitHub text against the outbound deny list. Each repo can enable checks for language, types, comments and workflow.
+- Use the native merge tool. A merge needs extra permission only when the task or repo requires it.
+- The companion config lists `ciOnlyGates` and `ciParity`. Apply compares the hardening gates with the repo workflows and writes those gates into the hardening profile.
+- A capability map decides what each client build receives.
 
-The trade-off is that astack is opinionated. If its path does not fit, the projects above are good places to start.
 
 ## Foundations
 
@@ -478,9 +445,9 @@ The [review checks runbook](docs/runbooks/review-checks.md) gives the commands f
 
 ### Change proof
 
-Each change adds its own manifest at `.astack/proof/<change>.json` and deletes each manifest of its base. `astack check proof` reads the one manifest there, and with `--base` the one that the diff adds. A tree with no manifest there reads the legacy `.astack/proof.json`. The manifest names a fixed `base` commit, the `scope` paths and their obligations. It also names the TLA+ model references and the domain contract. That contract is the glossary, the aggregate, the terms and the invariants. The registry `formal/models.json` and the `proof.minRung` floor set the proof rung, so a docs-only diff starts no Java process. The check fails when any part is missing or stale. With `--base <ref>`, the diff starts at the merge base of the ref and `HEAD`. The manifest `base` can be older than that merge base, so a merge to main keeps the proof of a PR valid. Without `--base`, the diff starts at the manifest `base`, so a merge of main puts the paths of main in scope. So pass `--base origin/<base>` in the proof job of CI and in the `change-proof` gate. Do not move `base` after such a merge. Fetch enough git history in CI for `base` and the merge base to resolve.
+In repos that use this gate, each change adds its own manifest at `.astack/proof/<change>.json` and deletes each manifest of its base. `astack check proof` reads the one manifest there, and with `--base` the one that the diff adds. A tree with no manifest there reads the legacy `.astack/proof.json`. The manifest names a fixed `base` commit, the `scope` paths and their obligations. It also names the TLA+ model references and the domain contract. That contract is the glossary, the aggregate, the terms and the invariants. The registry `formal/models.json` and the `proof.minRung` floor set the proof rung, so a docs-only diff starts no Java process. The check fails when any part is missing or stale. With `--base <ref>`, the diff starts at the merge base of the ref and `HEAD`. The manifest `base` can be older than that merge base, so a merge to main keeps the proof of a PR valid. Without `--base`, the diff starts at the manifest `base`, so a merge of main puts the paths of main in scope. So pass `--base origin/<base>` in the proof job of CI and in the `change-proof` gate. Do not move `base` after such a merge. Fetch enough git history in CI for `base` and the merge base to resolve.
 
-`bun run apply` requires one gate named `change-proof`. That gate cannot be optional or limited to some paths. Its command runs `astack check proof`, such as `astack check proof --base origin/main`. `review-growth` warns and still exits 0. `spec-drift` exits 1 when a link is missing. Neither replaces the proof gate. Add `interrogate` only when you want that review.
+To require proof, add one gate named `change-proof` to the review profile. That gate must block on failure and cover every path. Its command runs `astack check proof`, such as `astack check proof --base origin/main`. `review-growth` warns and still exits 0. `spec-drift` exits 1 when a link is missing. Neither replaces the proof gate. Add `interrogate` only when you want that review.
 The [formal-model runbook](docs/runbooks/formal-models.md) gives the required workflow and the retry tutorial.
 The [migration guide](docs/runbooks/change-proof-migration.md) explains adoption in existing repositories.
 
@@ -492,23 +459,22 @@ Cursor calls `astack hook cursor <event>`. `encodeCursor` always exits 0 and wri
 
 Antigravity calls `astack hook antigravity <event>` for session start, tool use and stop. It exits 0 and prints JSON. [The Antigravity page](docs/reference/antigravity-hooks.md) gives the rules and the tested facts.
 
-`afterFileEdit` and `afterAgentResponse` do not block. An edit saves a type, comment or STE finding. The reply event saves the reply text. At `stop`, a saved finding comes back as `followup_message`.
+`afterFileEdit` and `afterAgentResponse` do not block. An edit saves a type, comment or STE finding. The reply event saves text only when the repo enables STE. At `stop`, a saved finding comes back as `followup_message`.
 
-In Cursor, deny means a follow-up prompt, unless the change goes through `preToolUse` on Write. That event can refuse the write before it lands. A shell or MCP deny still blocks through the permission JSON. If a handler throws, the action is allowed, but a merge guard error refuses the merge. An outbound guard error refuses the GitHub text write. If `gh` cannot list pull requests, the duplicate-PR guard allows the action.
+Cursor can refuse a write before it runs or report a problem after the edit. A shell or MCP denial blocks the action.
 
-| Handler | Runs on | What it does | Off under `minimal` |
+| Handler | Runs on | What it does | Group |
 |---|---|---|---|
-| `merge-guard` | prompt, shell, MCP | Denies a merge with no grant in the profile or the turn. In CoCode, a grant for a named PR lasts through CI notifications for at most 24 hours. It reads the pull request with `gh`. It reads the plain form of each step, so `time`, `sudo`, braces or `bash -c` before `gh pr merge` give the verdict of the plain command. It denies each `gh api` merge of a PR, and a GraphQL body that it cannot read. After a prompt that starts the full-stop run, it denies each merge until the next prompt of the owner | No |
-| `destructive` | shell, write, edit | Denies `supabase db reset`, including a package script that runs it, and a force-push to a shared branch such as `main`, when there is no owner grant. It denies a git command that discards uncommitted work, such as `git reset --hard`, `git checkout -- .`, `git clean -f` or `git archive` piped to `tar -x`. On a clean tree, it allows them. It allows them too in a repo or worktree that this session made with `git init`, `git clone` or `git worktree add`, and each other gate stays there. It reads the plain form of each step, so a wrapper such as `env`, `sudo` or `xargs` gives the verdict of the plain command. A git step with a variable in a flag, an operand or its folder gets a deny. It denies a shell whose script it cannot read, such as a script from a file or an fd. It denies a hook skip on `git commit` or `git push`, which is `--no-verify`, `HUSKY=0`, `LEFTHOOK=0` or a `core.hooksPath` folder that does not hold the active hooks. Such a folder needs each active hook in HEAD as an executable file with the same bytes, and no working-tree change. A `core.hooksPath` with a `..` segment or a symlink is a hook skip too. Git config from the environment and an include key are hook skips, unless static `GIT_CONFIG_KEY_<n>` pairs set no hook key. So are an exported or a dynamic `HUSKY` or `LEFTHOOK` value. A push of a HEAD that `astack gates run` recorded as green can skip the hooks. The record holds the profile blob at the merge base, and the push passes only when the source holds that blob too. A write into the gate record folder gets a deny | No |
-| `duplicate-pr` | prompt, shell, MCP | Denies `gh pr create` for a branch that already has an open PR, or a body that shares a ticket key with an open PR. It also denies a `Part of` link to an open PR, and a second open PR of one session, worktree, repo and base. A stacked base or a split instruction in the last person's prompt passes | No |
-| `outbound` | shell, MCP | Denies a GitHub issue, PR, release, gist, repo or API text with a name of the outbound deny list when a target is public or unknown. The reason names only the hash prefix. Run `bun run deny sync` once on each machine to write the copy | No |
-| `pr-body`, `ticket` | shell, MCP | Check PR headings and issue text, including `Part of` links | No |
-| `plan-file` | write and edit | Denies a plan write over the byte cap, or a new checkbox, `Status:` line or register table | No |
-| `plan-pointer` | session start | Adds a note that points the session at its plan. It does not deny | No |
-| `turn` | prompt, reply | Keeps per-turn state in the state folder. The STE follow-up note is skipped when `ste` is off | No |
-| `ste-reply`, `ste-artifact` | reply; write, edit, shell, MCP | ASD-STE100 checks | Yes |
-| `types` | write, edit, shell | Denies a rise in unsafe type patterns | Yes |
-| `comments` | write, edit, shell | Denies a comment that no keep rule covers | Yes |
+| `destructive` | shell, write, edit | Protects uncommitted work and state records. Stops database resets and force-pushes to shared branches. Workflow checks also detect skipped git hooks | Default |
+| `duplicate-pr` | prompt, shell, MCP | Denies `gh pr create` for a branch that already has an open PR, or a body that shares a ticket key with an open PR. It also denies a `Part of` link to an open PR, and a second open PR of one session, worktree, repo and base. A stacked base or a split instruction in the last person's prompt passes | `workflow` |
+| `outbound` | shell, MCP | Denies a GitHub issue, PR, release, gist, repo or API text with a name of the outbound deny list when a target is public or unknown. The reason names only the hash prefix. Run `bun run deny sync` once on each machine to write the copy | Default |
+| `pr-body`, `ticket` | shell, MCP | Check PR headings and issue text, including `Part of` links | `workflow` |
+| `plan-file` | write and edit | Denies a plan write over the byte cap, or a new checkbox, `Status:` line or register table | `workflow` |
+| `plan-pointer` | session start | Adds a note that points the session at its plan. It does not deny | `workflow` |
+| `turn` | session start, prompt, reply | Clears old session records on startup. Keeps turn state for the selected groups | `ste` or `workflow` |
+| `ste-reply`, `ste-artifact` | reply; write, edit, shell, MCP | ASD-STE100 checks | `ste` |
+| `types` | write, edit, shell | Denies a rise in unsafe type patterns | `types` |
+| `comments` | write, edit, shell | Denies a comment that no keep rule covers | `comments` |
 
 ## Applying astack to a repo
 
@@ -521,13 +487,13 @@ In Cursor, deny means a follow-up prompt, unless the change goes through `preToo
 | Node 22 or later (`engines`) | The CLI and hooks. CI uses Node 24.13.1 |
 | Bun (CI pins 1.4.3) | `bun run check`, `bun run apply` and the other repo scripts |
 | Java 17 or later | `astack check proof` and the `change-proof` gate |
-| `gh`, authenticated | `check pr-head`, `watch-pr`, and the merge and duplicate-PR guards |
+| `gh`, authenticated | `check pr-head`, `watch-pr`, the duplicate PR check and visibility checks for outbound text |
 
 | File or variable | Meaning |
 |---|---|
-| `.astack/profile.json` | Tracker, merge grant, hook profile, STE mode, plan folders, `domain`, `commentKeep`, `managed`, `neutral`, `types` and `maxCommentLines`. Gates are not in this file |
+| `.astack/profile.json` | Tracker, merge policy, hook profile, STE mode, plan folders, `domain`, `commentKeep`, `managed`, `neutral`, `types` and `maxCommentLines`. Gates are not in this file |
 | `.astack/proof/<change>.json` | The ChangeProof manifest of one change. Prepare it in the repo. Apply does not write it. With none there, the check reads the legacy `.astack/proof.json` |
-| `.claude/pr-review-hardening.profile.md` | The hardening profile. Its gates mirror CI, including the mandatory `change-proof` gate |
+| `.claude/pr-review-hardening.profile.md` | The hardening profile. Its gates mirror CI, including `change-proof` when the repo selects it |
 | `ASTACK_TLC_JAR` | Absolute path of a pinned `tla2tools.jar` outside the repo |
 | `ASTACK_PROOF_TIMEOUT_MS` | Whole number from 1 to 60000. It can only lower the 60 second deadline of each TLC run |
 | `ASTACK_STATE_DIR` | State folder. Else `$XDG_STATE_HOME/astack`, else `~/.local/state/astack` |
@@ -540,7 +506,10 @@ A push of a `v*` tag runs `.github/workflows/release.yml`. `scripts/release.ts` 
 
 ## Hook profiles
 
-Strict is the default. Minimal turns off the STE, type and comment checks. Each group can be overridden with a Boolean. The workflow guards stay on. An invalid `hooks` object keeps the strict policy.
+Without settings, astack protects against work loss and leaks. Choose any additional checks in `.astack/profile.json`.
+The `strict` preset enables all four groups. The `minimal` preset enables only `workflow`.
+An explicit boolean overrides a preset. An invalid `hooks` section selects no optional checks.
+This example adds type checks to the workflow checks.
 
 ```json
 {
@@ -555,7 +524,7 @@ Put this in `.astack/profile.json`. See [the hook profile guide](docs/runbooks/h
 
 ## Language review packs
 
-The TypeScript pack covers `.ts`, `.tsx`, `.mts` and `.cts`. The PostgreSQL pack covers SQL in PostgreSQL repos. The optional `typescript-reviewer` and `postgres-reviewer` agents share those checklists and use only the Read, Grep and Glob tools. The parent agent runs the proof and makes the fixes. The other three agents, `explorer`, `delegate` and `comment-judge`, are helpers that the skills start. They are not limited to Read, Grep and Glob.
+The TypeScript pack covers `.ts`, `.tsx`, `.mts` and `.cts`. The PostgreSQL pack covers SQL in PostgreSQL repos. The optional `typescript-reviewer` and `postgres-reviewer` agents share those checklists and use only the Read, Grep and Glob tools. The parent agent runs any required proof and makes the fixes. The other three agents, `explorer`, `delegate` and `comment-judge`, are helpers that the skills start. They are not limited to Read, Grep and Glob.
 
 ## Build and verify
 

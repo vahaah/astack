@@ -42,7 +42,9 @@ Commit companion changes before an apply that records its provenance.
 Apply reads each project config with these rules.
 
 `projects/<name>.json` in the companion holds the apply config for one project.
-Its `tracker`, `merge`, `ste`, `domain` and `keepPatterns` fields become the repo's `.astack/profile.json`.
+Its `tracker`, `merge`, `hooks`, `ste`, `domain` and `keepPatterns` fields become the repo's `.astack/profile.json`.
+Apply adds no merge policy or optional hook groups unless the config sets them.
+See [Hook profiles](hook-profiles.md) for the settings and upgrade steps.
 Its `commentConflicts` list the open comment-rule conflicts, and its `commentDecisions` record the owner's decisions.
 `projects/<name>/pr-review-hardening.profile.md` is the hardening profile of that repo.
 

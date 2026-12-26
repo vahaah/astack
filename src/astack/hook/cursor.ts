@@ -8,10 +8,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import { hookPolicy } from "../hook-profile.ts";
 import type { FilePorts, Ports } from "../ports.ts";
 import type { Env } from "../process.ts";
-import { sectionOf } from "../profile.ts";
 import { sessionFileName, stateDir } from "../state.ts";
 import {
 	type CursorEvent,
@@ -22,6 +20,7 @@ import {
 import type { Decoded } from "./decode/types.ts";
 import {
 	type HookDeps,
+	hookSettings,
 	judge,
 	judgeEach,
 	processHookDeps,
@@ -275,8 +274,7 @@ function contextFor(
 		tool: "cursor",
 		event: canonicalEvent(event),
 		cwd: decoded.cwd,
-		projectDir: workspace,
-		hooks: hookPolicy(sectionOf(ports.profile.readProfile(workspace), "hooks")),
+		...hookSettings(ports, decoded.cwd, workspace),
 		env,
 		today: deps.today,
 		ports,
@@ -318,7 +316,7 @@ function canonicalFile(files: FilePorts, path: string): string {
 }
 
 function canResolveProblem(handler: Handler, context: Context): boolean {
-	return handler.quality !== "comments" || context.hooks?.ste !== false;
+	return handler.group !== "comments" || context.hooks?.ste !== false;
 }
 
 function typeHandoff(
@@ -455,11 +453,10 @@ function refreshProblems(
 		const handler = deps.handlers.find(
 			(candidate) => candidate.id === problem.handler,
 		);
-		if (
-			handler?.quality !== undefined &&
-			context.hooks?.[handler.quality] === false
-		)
-			return [];
+		const active =
+			handler?.group === undefined || context.hooks?.[handler.group] !== false;
+		const handoff = handler?.id === "comments" && context.hooks?.types === true;
+		if (!active && !handoff) return [];
 		const current = currentFile(context.ports.files, problem.path);
 		if (current.kind === "missing") {
 			deps.store.removeProblem(problem);
@@ -491,8 +488,7 @@ function refreshProblems(
 			],
 			refresh,
 		)[0];
-		if (judgment === undefined) return [];
-		const verdict = judgment.verdict;
+		const verdict = active ? judgment?.verdict : ALLOW;
 		if (verdict === undefined)
 			return [
 				{
@@ -502,7 +498,7 @@ function refreshProblems(
 			];
 		if (verdict.kind !== "deny") {
 			let handedOff: Verdict = ALLOW;
-			if (handler.id === "comments" && context.hooks?.types !== false) {
+			if (handoff) {
 				const result = typeHandoff(
 					problem,
 					current.text,
@@ -519,7 +515,7 @@ function refreshProblems(
 					];
 				handedOff = result;
 			}
-			if (canResolveProblem(handler, context))
+			if (active && canResolveProblem(handler, context))
 				deps.store.removeProblem(problem);
 			return handedOff.kind === "deny"
 				? [{ kind: "denied", reason: handedOff.reason }]
@@ -550,8 +546,19 @@ function outcome(
 	switch (event) {
 		case "afterAgentResponse": {
 			const text = replyText(raw);
-			if (session !== undefined && text !== undefined)
+			if (session === undefined || text === undefined) return ALLOW;
+			const decoded = decodeCursor(event, raw, {
+				env,
+				cwd: deps.cwd,
+				readText: ports.files.readText,
+				reply: undefined,
+			});
+			if (
+				decoded &&
+				hookSettings(ports, decoded.cwd, decoded.projectDir).hooks.ste
+			)
 				deps.store.saveReply(session, text);
+			else deps.store.takeReply(session);
 			return ALLOW;
 		}
 		case "afterFileEdit":

@@ -24,7 +24,6 @@ import type {
 	Verdict,
 } from "../../src/astack/hook/events.ts";
 import { handler as destructive } from "../../src/astack/hook/handlers/destructive.ts";
-import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 
 let root = "";
@@ -562,17 +561,17 @@ describe("the plain form of a git step", () => {
 
 	test.each(
 		forms
-			.filter((form) => form.group === "unknown-dollar")
+			.filter(
+				(form) =>
+					form.group === "unknown-dollar" && form.command.startsWith("git "),
+			)
 			.map((form) => form.command),
 	)(
-		'[control:sg-unknown-dollar] %s is denied with no grant, because bash reads $"..." as a quoted string and astack reads each other unknown $ form as a variable',
+		'[control:sg-unknown-dollar] the destructive guard denies %s when Bash reads $"..." as a quoted string',
 		(command) => {
-			const guard = command.startsWith("gh")
-				? mergeGuard(() => undefined)
-				: destructive;
-			expect(reason(guard.run(shell(command, dirty), context(dirty)))).not.toBe(
-				"",
-			);
+			expect(
+				reason(destructive.run(shell(command, dirty), context(dirty))),
+			).toContain(OWNER_GATE);
 		},
 	);
 
@@ -693,6 +692,10 @@ describe("the plain form of a git step", () => {
 		[
 			"M=--hard; git reset $M",
 			"astack cannot read git reset $M, because a variable or a command substitution gives a flag or an operand of git reset. astack did not run the command. Write $M as a literal and run it again.",
+		],
+		[
+			"git reset $+x",
+			"astack cannot read git reset $+x, because a variable or a command substitution gives a flag or an operand of git reset.",
 		],
 		[
 			'git push -u origin "$(git branch --show-current)"',

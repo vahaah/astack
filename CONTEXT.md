@@ -16,7 +16,6 @@ context Plan : src/astack/plan/**, src/astack/cli/commands/check/plan.ts, src/as
 context Delivery : src/astack/watch-pr/**, src/astack/ci-pins.ts, src/astack/stack-config.ts, src/astack/stack-edge.ts, src/astack/migrations.ts, src/astack/review-growth.ts, src/astack/review-record.ts, src/astack/review-store.ts, src/astack/pr-review-profile.ts, src/astack/cli/commands/check/ci-pins.ts, src/astack/cli/commands/check/stack-config.ts, src/astack/cli/commands/check/migrations.ts, src/astack/cli/commands/check/review-growth.ts, src/astack/cli/commands/check/hardening-profile.ts
 context Install : src/astack/cli/*.ts, src/astack/cli/commands/*.ts, src/astack/cli/commands/check/index.ts, src/astack/codex-hooks.ts, src/astack/codex-trust.ts, src/astack/commit-style.ts, src/astack/doctor.ts, src/astack/hook-profile.ts, src/astack/init.ts, src/astack/managed.ts, src/astack/marketplace.ts, src/astack/profile.ts, src/astack/public-repo.ts, src/astack/repo-facts.ts, src/astack/rules.ts, src/astack/skill-path.ts
 cap  TypeCheck [fs-read, fs-write, spawn, env] @ src/astack/domain/witness-run.ts: typeCheck(write)
-cap  GrantStore [fs-read, fs-write] @ src/astack/pr/grant-store.ts: loadGrant(read), saveGrant(write), loadLasting(read), saveLasting(write), loadFullStop(read), saveFullStop(write)
 cap  Sources [fs-read, spawn] @ src/astack/domain/sources.ts: moduleSources(read)
 cap  ReviewStore [fs-read, fs-write] @ src/astack/review-store.ts: loadRecord(read), saveRecord(write)
 cap  DenyStore [fs-read, fs-write] @ src/astack/deny-store.ts: readDenyList(read), writeDenyList(write)
@@ -32,7 +31,7 @@ pure src/astack/domain/witness.ts
 pure src/astack/domain/imports.ts
 pure src/astack/domain/effects.ts
 pure src/astack/domain/effect-change.ts
-pure src/astack/pr/grant.ts
+pure src/astack/pr/split.ts
 pure src/astack/review-record.ts
 pure src/astack/deny-list.ts
 pure src/astack/outbound.ts
@@ -245,28 +244,12 @@ The files, git and profile reads that one hook call gives to each handler throug
 _Avoid_: Hook IO, disk helpers
 _Code_: `src/astack/ports.ts`
 
-### Merge grant
+### Hook policy
 
-The PRs that an agent can merge with no new question to the owner.
-It comes from the base branch authority of the PR.
-It also comes from merge words or an un-negated "full send" clause in a person's prompt of the current turn.
-_Avoid_: Approval, green light
-_Code_: `MergeGrant`
-
-### Lasting grant
-
-A merge grant for named PRs of one repo that a CoCode notification wake can use.
-It ends at a hold of the owner, a close or reopen of the PR, an unread owner message or after 24 hours.
-_Avoid_: Standing grant, auto-merge
-_Code_: `LastingGrant`
-
-### Grant store
-
-The state files that keep the merge grant, the lasting grant and the full-stop record of one session between hook calls.
-`saveGrant` returns an error with the grant path, and the merge guard still allows the prompt.
-A store with no state folder or no session id saves nothing and loads no grant.
-_Avoid_: Grant cache, grant file
-_Code_: `src/astack/pr/grant-store.ts`
+The four hook groups that a repo selects for its workflow, writing, types and comments.
+The checks for work loss and leaks always run.
+_Avoid_: Merge grant, global preset
+_Code_: `HookPolicy`
 
 ### Outbound deny list
 
@@ -291,22 +274,22 @@ _Code_: `splitInstructionIn`
 
 ### Base branch authority
 
-The merge keys of `.astack/profile.json` at the tip of the base branch of a PR, read with the PR.
-An absent or unreadable file gives turn authority. A working-tree edit gives nothing.
+The merge rules of the repo at the tip of the PR base branch.
+The agent reads them before merging. A local edit changes no rule on the base branch.
 _Avoid_: Local profile, working-tree grant
-_Code_: `BaseAuthority`
+_Code_: `MergeConfig`
 
 ### Harness frame
 
 A tag, or a bracket label that is not a Markdown link, at the start of a prompt that a host relays.
-A framed prompt is never a person's prompt, unless a host outside the CoCode SDK marks it with the source `user`.
+Only an explicit `user` source can mark a framed prompt as a direct request from a person.
 _Avoid_: Wrapper text, system prompt
 _Code_: `humanPrompt`
 
 ### Unattended session
 
 A session that the host starts with `CLAUDE_CODE_SESSION_ATTENDED=0` or with an `sdk` entrypoint.
-A prompt with no source field needs proof of the current owner input from CoCode.
+In this session, only a direct prompt with a `user` source counts as a person's input.
 _Avoid_: Background mode, headless override
 _Code_: `unattendedReason`
 
@@ -450,7 +433,7 @@ _Code_: `buildTemplate`
 ### Waiting item
 
 A call that only the owner can take.
-Examples are a green PR with no merge grant, an open question, a draft finding and an owner gate.
+Examples are a PR that needs a review under the repo rules, an open question, a draft finding and an owner gate.
 A status ask lists each waiting item on its own line. A checkpoint reply names up to 3 and gives their count past 3.
 _Avoid_: Pending call, owner todo
 _Code_: `marketplace/plugins/astack/skills/mode/references/resume.md`

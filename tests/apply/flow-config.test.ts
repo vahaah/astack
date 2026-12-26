@@ -137,7 +137,7 @@ describe("renderIssueTracker", () => {
 		expect(strict).toContain(
 			"A PR names its ticket on the first line of its body as `Part of ABC-123`.",
 		);
-		expect(strict).toContain("refuses a PR body without that line");
+		expect(strict).not.toContain("refuses a PR body without that line");
 		const loose = renderIssueTracker({ ...linear, requirePartOf: false });
 		expect(loose).toContain("When a PR serves a ticket, name it");
 		expect(loose).not.toContain("refuses a PR body without that line");
@@ -266,10 +266,10 @@ describe("renderTriageLabels", () => {
 	test("a bug label without the word bug says that the hook takes such a bug from its headings or its title", () => {
 		const doc = renderTriageLabels(githubWithClaims);
 		expect(doc).toContain(
-			'Category roles map to existing labels: `bug` is the `defect` label and `enhancement` is the `enhancement` label. The `defect` label does not contain the word "bug". So the astack hook takes an issue with that label as a bug only from its headings or its title. Give a bug the `Steps to reproduce` heading.\n',
+			'Category roles map to existing labels: `bug` is the `defect` label and `enhancement` is the `enhancement` label. The `defect` label does not contain the word "bug". The optional workflow check then uses the headings or title to identify a bug. Give a bug the `Steps to reproduce` heading.\n',
 		);
 		expect(renderTriageLabels(github)).toContain(
-			'The astack hook files an issue whose label contains the word "bug" with the bug headings.\n',
+			'Use the bug headings for each issue with a label that contains the word "bug".\n',
 		);
 		expect(wantedLabels(githubWithClaims)).toContain("defect");
 	});

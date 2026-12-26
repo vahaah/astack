@@ -1,6 +1,6 @@
 ---
 name: "astack-mode"
-description: "Use for /astack-mode, \"what next\", \"go\" or \"resume\". The owner's way of work as a router over astack playbooks and skills. With no argument, it reads the plan, the tracker and git and does the next frontier step. It handles the delegation grant and keeps replies in STE."
+description: "Find the relevant astack playbook for a request or resume current work."
 license: "MIT"
 metadata:
   astack-version: "0.6.5"
@@ -10,34 +10,58 @@ metadata:
 
 # astack mode
 
-This skill routes work to the playbooks and skills in `astack`. A stricter repo rule wins, then `astack`.
-After compaction, read `SKILL.md` again. Delegates read `SKILL.md` and `references/worker.md`.
+Follow the user and repo instructions first. Prefer native tools, the current checkout and the existing workflow.
+Read `references/card.md` for the defaults. Use only the parts of a playbook that fit the task.
+A skill name does not authorize writes, delegation, publication or a merge.
 
-## Triggers
+## Route the request
 
-Apply `astack.md`. When absent, read `references/card.md`.
-Every change follows [the required proof contract](references/change-proof.md), including docs, config and hotfixes. Cite it in briefs and run `astack check proof` before delivery.
+Start with the goal and the requested limits. Use `references/routes.md` for specialist requests.
+Read a referenced file relative to this skill. Use `astack skill-path astack:<name>` if available.
+With no matching playbook, do the task directly.
 
-- Fork that a run can settle: prototype it with `playbooks/prototype.md`. Ask only the owner calls of the card Questions rule, with 1 to 4 questions and 2 to 4 options.
-- Code: model the data shape first under Model the Domain. Load `astack-coding-rules` before the first edit, `astack-coding-guide` in the playbook chat, and tell each code delegate to load `astack-coding-rules`.
-- Cross-function code: read `references/architect.md` of `astack-codebase-design` and compare designs in parallel.
-- Parallel fan-out: `astack-arena`, its Coverage and race part for coverage, races and gauntlets, and its phases for bakeoffs.
-- Contested design: review failure scenarios. Run `references/interrogate.md` of `astack-pr-review-hardening` only on a user or profile ask.
-- Multi-step work: write the throughput checkpoint from Feature step 3.
-- Prose, docs, PR bodies and commits: use `astack-write-docs` and Replies below.
-- Post-build, pre-review: run `/astack-deslop` (includes `/astack-no-comments`) and commit its edits.
-- UI or CLI: drive with `/astack-control-ui`, or its `references/cli.md` for a CLI or TUI, and reproduce bugs yourself first.
-- Benchmarks or metrics: read the Performance checklist of the explain-the-number principle before acting or reporting.
-- PR status asks, "babysit", "watch this PR": run Babysit (`playbooks/babysit.md`). Declare the mode first. Never run `drive` in a phase agent.
-- Green stack landing: run Shipping (`playbooks/shipping.md`). Verify each PR independently and land only the contiguous verified run from the root.
-- Review-bot comments: triage skeptically with `playbooks/review-bot-triage.md`.
-- Broken skill: fix it in its own PR in astack, never silently work around it.
-- Long or autonomous work: keep a decision trail with `references/decision-trail.md`.
+- For a status request, read only the Status part of `references/resume.md`. For a pause, use `playbooks/pause-safely.md`.
+- For a bug, reproduce it and trace the cause with `playbooks/bug-fix.md`. For other code, see `playbooks/feature.md` or `playbooks/refactoring.md`.
+- For an explicit planning request, use the host plan or `astack-plan` as requested. A ticket alone starts no planning session.
+- For PR work, see `references/create-pr.md`, `references/refresh.md`, `playbooks/babysit.md` and `playbooks/shipping.md`.
+- For review only, give findings. Make no edits, publish no comments and never merge.
+- For delegates, use `references/subagents.md` and `references/worker.md`. Work directly unless delegation fits the request and the host permits it.
+
+## Playbooks
+
+Choose a file under `playbooks/` only when it helps.
+
+| Task | Files |
+|---|---|
+| Build | `feature.md`, `bug-fix.md`, `refactoring.md`, `prototype.md`, `visual-parity.md`, `authoring-a-skill.md` |
+| Investigate | `investigation.md`, `runtime-forensics.md`, `trace-forensics.md`, `perf-issue.md`, `hillclimb.md`, `eval.md` |
+| Deliver | `review-bot-triage.md`, `babysit.md`, `shipping.md`, `fork-sync.md`, `autopilot-full.md`, `autopilot-stack.md` |
+| Coordinate | `session-pickup.md`, `pause-safely.md`, `worktree-cleanup.md`, `reflect.md`, `orchestrate.md`, `autonomous-run.md` |
+
+## Continue current work
+
+Read the latest request and check the branch and working tree. Read a relevant plan or tracker when one exists.
+For a PR, confirm the repository, base and head through the host. Report a failed lookup.
+Continue the next step in scope. When the goal is unclear, ask only for the decision that changes the work.
+
+| State | Next step |
+|---|---|
+| The user wants a status report | Describe completed work, pending checks and open decisions |
+| The open PR is green and clean | Read what the merge starts in Shipping. Report it as ready to merge and name each publish or deploy job, or say that there is none |
+| The task includes landing a PR | Apply Shipping to the actual base and current head |
+| The user wants an existing plan session | Read `references/resume.md` and the selected plan |
+
+## Checks and replies
+
+Run the relevant repo checks. Use [ChangeProof](references/change-proof.md) only when the user or repo requires it.
+Keep the user format. Report results, evidence and remaining risks. Use STE only on request or under repo rules.
+
+For a programme checkpoint, give the result, next step and each waiting item.
+Past 3 waiting items, give their count and say that "status" lists them.
 
 ## Principles
 
-Read each file with `astack skill-path astack:principles references/<name>.md` before applying it.
-In your reply, name each principle that shaped a decision and what it changed. Cite only files read this session.
+Read the relevant file in `../astack-principles/references/` when a decision needs more detail.
 
 - `laziness-protocol`. Use when sizing a diff. Ship the smallest change.
 - `foundational-thinking`. Use before logic. Define core types and state first.
@@ -60,89 +84,6 @@ In your reply, name each principle that shaped a decision and what it changed. C
 - `sequence-verifiable-units`. Use on multi-step work. Split into small green commits.
 - `test-behavior-not-implementation`. Use when writing tests. Call public interfaces and assert exact results.
 - `explain-the-number`. Use before reporting metrics. State bounds and rule out confounders.
-- `guard-the-context-window`. Use on large sweeps. Delegate reads and return short notes.
-- `never-block-on-the-human`. Use on reversible work. Proceed and stop only at owner gates.
+- `guard-the-context-window`. Use on large sweeps. Keep focused notes.
+- `never-block-on-the-human`. Use on reversible work. Check facts before you ask.
 - `encode-lessons-in-structure`. Use on a repeating mistake. Enforce via lint, type or test.
-
-## Autonomy
-
-Complete reversible work in scope without extra permission asks. Use only tools the harness permits. A delegation grant never removes harness restrictions or substitutes an unavailable named model.
-
-Send external messages only on explicit user instructions or an authorizing invoked skill, and name that skill in your reply. Client messages stay an owner gate. Ticket updates and evaluations need task authority and all owner gates.
-
-Always pause for these irreversible writes, plus every rule-card and grant owner gate: shared-branch force-push, deployment, data deletion and customer message.
-
-"Don't stop", "going to bed", "run until done" and "be fully autonomous" mean continue. They never bypass an owner gate or harness rule.
-
-Give candid judgment on approaches and added scope. Say "this doesn't earn its place" when work fails to earn its place.
-
-## Subagents
-
-Before an Agent call, read `references/subagents.md`.
-Before a wait, store use or transcript read, read `references/paths-and-wakeups.md`.
-Delegates read `SKILL.md` and `references/worker.md`.
-
-## Replies
-
-Write every reply clean in ASD-STE100 Simplified Technical English, also short replies. Give the result first. Do not repeat agreed items.
-
-- Write short declarative sentences with one thought each, ending in a period. Never use a long dash or mid-sentence colon connector (unslop rule 14).
-- Keep each section that the playbook reply names. Describe consumer and maintainer impact before implementation details.
-- Never fabricate links or citations. Label each claim (`measured`, `inferred` or `guess`) in the same sentence. Never hand the human a check you can run.
-- Use PR links `https://github.com/<owner>/<repo>/pull/<number>`. `astack-comment-judge` holds the comment rules.
-
-Keep a checkpoint reply to 6 lines or fewer.
-Give the commit or PR link, gate counts, next step and each waiting item, in that order.
-Past 3 waiting items, give their count and say that "status" lists them.
-
-## Route the request
-
-The router with no argument follows "With no argument, do the next step".
-Otherwise read `references/routes.md` with the user's request and the last owner message. Open the first matching playbook or skill.
-
-Reference playbooks: `references/refresh.md` ("update from main"), `references/resume.md` ("resume"), `references/create-pr.md` ("create pr").
-
-## Playbooks
-
-Copy the matched playbook's steps into the task list before starting. Keep skipped steps with `skip: <reason>`.
-Use `playbooks/autonomous-run.md` for large cross-cutting work or when no playbook fits. Start planning-shaped work with `/astack-plan`, and run its playbook only after an execution grant. Headless, `--afk`, subagent or workflow runs use the unattended path, record defaults and wait for answers unless an execution grant exists.
-
-Playbooks under `playbooks/`: `authoring-a-skill.md`, `autonomous-run.md`, `autopilot-full.md`, `autopilot-stack.md`, `babysit.md`, `bug-fix.md`, `eval.md`, `feature.md`, `fork-sync.md`, `hillclimb.md`, `investigation.md`, `orchestrate.md`, `pause-safely.md`, `perf-issue.md`, `prototype.md`, `refactoring.md`, `reflect.md`, `review-bot-triage.md`, `runtime-forensics.md`, `session-pickup.md`, `shipping.md`, `trace-forensics.md`, `visual-parity.md`, `worktree-cleanup.md`.
-
-## With no argument, do the next step
-
-Read the state. Run each command as its own Bash call, in parallel. Never chain them with `&&`.
-
-```sh
-astack check-plan --brief
-git status --short --branch
-git log --oneline -5
-astack check pr-head
-```
-
-Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
-After `stop: HEAD does not hold PR_HEAD`, pull the PR branch. Then run `astack check pr-head` again. When `UNPUSHED` lists a commit, push it first.
-When the branch has a PR, read `gh pr view --json number,state,isDraft,reviewDecision,mergeStateStatus`.
-A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
-
-Then take the first row that matches, and do that step. Do not only name it.
-
-| State | Next step |
-|---|---|
-| The open PR has review threads that are not resolved, or red CI | `playbooks/babysit.md` (`triage` mode) |
-| The branch is behind its base and the owner asked for a sync before | `references/refresh.md` |
-| The branch has a finished build and no PR | `references/create-pr.md` |
-| The open PR is green, has no open threads, and the profile wants a hardening run that did not run on this head | `astack-pr-review-hardening` |
-| The open PR is green and clean | Read what the merge starts, as the Shipping playbook says. Report it as ready to merge, and name each publish or deploy job, or say that there is none. Merge only with a grant, through that playbook |
-| A plan has a `now` step with no branch that meets its Exit | Build that step with the route that the plan names. Read `references/resume.md` |
-| A draft plan has open questions | `/astack-plan <slug>`. It asks the queued round |
-| Nothing above | Ask the owner what to build. Recommend one option from the tracker frontier |
-
-## The delegation grant
-
-"go", "do your recommendation", "use your recommendation" or "use best practices and our previous decisions" gives a delegation grant. Adding "ultracode" also requests workflows where they help.
-
-- Record the grant: set `delegate: on` in the active plan frontmatter and commit it next. With no plan, keep it for the session. "ask me", "stop deciding" or plan end sets `delegate: off`.
-- Decide under the grant: settle facts and empirical forks through `playbooks/prototype.md` or evidence, never a human question. Decide clear owner calls as `delegated` with reason. Otherwise apply the recommended default as `default`, queue it, explain alternatives, and print no shorthand reply token. Continue to the next step without asking "should I continue?".
-- Owner gates always stop work. They cover accounts, secrets, paid infrastructure, ungranted production writes and destructive resets. They also cover shared-branch force-push, `--admin` merge, ungranted merge, money, legal sign-off and client messages.
-- Checkpoints: `checkpoints: report` is default (PR comment, 6 lines or fewer in chat, continue). `approve` stops only on `approve ui` or `approve one-way`. Two bare "go" turns offer `checkpoints: report`.

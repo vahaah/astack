@@ -20,9 +20,10 @@ Scale the design to the change. A mechanical fix needs no full eval.
 2. Add the controls. Run an unchanged control arm on the same task and model cells as the variant. Add a negative-control task that the variant must not change. For an edit with more than one part, add an ablation arm that removes one part at a time.
 3. Create a separate working directory for each candidate with its variant installed. Add context that an ordinary task would have, such as a project skeleton and skills the candidate would naturally read.
 4. Write one prompt that a user would naturally type. Pilot the control arm once, unscored. Replace each task that is too easy or too hard to show a difference, then freeze the design.
-5. Spawn N candidates in parallel on different models under the `arena` skill's Phase B. Give each the same prompt. Choose each subagent's model and effort for the job under the Subagents rules. When variance can change the verdict, run 2 or more trials in each cell. Report the spread, and call a gap inside it inconclusive.
-6. Grade with deterministic checks first. Use a judge only for the criteria that no check decides. Spawn one blinded judge from another model family under the `arena` skill's Phase C. Give it the outputs under sanitized labels and the rubric.
-7. Verify instruction use from transcripts rather than candidate claims. Find each transcript through Transcripts in `references/paths-and-wakeups.md`. A headless `claude -p` transcript uses the slug of its own working directory. Never glob across `~/.claude/projects/*/`. Examine which files each candidate opened. Make sure that the variant arm opened the variant. Make sure that no arm read another arm, the variant's git history or another run. Grade from those files and the code shape, never from the candidate's claims.
+5. Use the requested models and host tools. Give each candidate the same prompt.
+   When variance can change the verdict, run multiple trials and report the spread.
+6. Use deterministic checks first. For a requested judge, supply the rubric and anonymous outputs.
+7. Verify the input and outputs of each run with permitted evidence. Report any gap in isolation or coverage.
 8. Read every candidate output from start to end yourself. Compare it with the judge's verdict.
 
 ## Reply

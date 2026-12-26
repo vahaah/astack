@@ -55,6 +55,16 @@ function scratch(): string {
 	return dir;
 }
 
+function strictWorkspace(): string {
+	const dir = scratch();
+	mkdirSync(join(dir, ".astack"));
+	writeFileSync(
+		join(dir, ".astack/profile.json"),
+		JSON.stringify({ hooks: { profile: "strict" } }),
+	);
+	return dir;
+}
+
 function deps(
 	handlers: readonly Handler[],
 	store: CursorStore = fileStore(scratch()),
@@ -461,7 +471,11 @@ describe("the Cursor hook runner", () => {
 			run: (event) =>
 				event.text === "draft" ? continueWith("Send it again.") : ALLOW,
 		});
-		const hookDeps = deps([seen(events), rewrite]);
+		const hookDeps = deps(
+			[seen(events), rewrite],
+			fileStore(scratch()),
+			strictWorkspace(),
+		);
 		expect(
 			run(
 				"afterAgentResponse",
@@ -496,7 +510,7 @@ describe("the Cursor hook runner", () => {
 	});
 
 	test("the comment handler catches a ticket tag that an edit added", () => {
-		const dir = scratch();
+		const dir = strictWorkspace();
 		const file = join(dir, "b.ts");
 		writeFileSync(
 			file,
@@ -552,7 +566,7 @@ describe("astack hook cursor", () => {
 function liveCursor(
 	options: { session?: string; state?: string; name?: string } = {},
 ) {
-	const dir = scratch();
+	const dir = strictWorkspace();
 	const file = join(dir, options.name ?? "value.ts");
 	const state = options.state ?? scratch();
 	const session = options.session ?? "live-cursor";
@@ -724,10 +738,9 @@ describe("fresh Cursor file judgments", () => {
 
 	test("[control:tel-refresh] refresh keeps the STE ledger and the event log unchanged and creates no reply claim", () => {
 		const flow = liveCursor({ name: "note.md" });
-		mkdirSync(join(flow.dir, ".astack"));
 		writeFileSync(
 			join(flow.dir, ".astack/profile.json"),
-			JSON.stringify({ ste: { mode: "deny" } }),
+			JSON.stringify({ hooks: { profile: "strict" }, ste: { mode: "deny" } }),
 		);
 		flow.edit("Read the file.\n", "Ensure the file exists.\n");
 		const ledger = join(flow.state, "ste", flow.session, "ledger.json");

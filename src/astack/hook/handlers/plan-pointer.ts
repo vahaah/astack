@@ -4,6 +4,7 @@ import { ALLOW, defineHandler, note } from "../events.ts";
 
 export const handler = defineHandler({
 	id: "plan-pointer",
+	group: "workflow",
 	on: ["session-start"],
 	run: (event, context) => {
 		const text = sessionStartContext(

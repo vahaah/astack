@@ -2,7 +2,7 @@
 
 The rubric has ten points.
 Each point passes, fails or does not apply.
-File a ticket only when every applicable point passes.
+Use this rubric when the user or repo requests it. Resolve each applicable point before filing.
 There is no partial credit or total score.
 A failure requires a correction or a question.
 

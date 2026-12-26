@@ -15,7 +15,7 @@ import {
 import { prAction } from "../../mcp-tool.ts";
 import type { Ports } from "../../ports.ts";
 import { linkFindings } from "../../pr/links.ts";
-import { partOfRequired } from "../../pr/profile.ts";
+import { partOfRequired } from "../../profile.ts";
 import { type ShellStep, shellSteps } from "../../shell.ts";
 import { stagedReader } from "../body-reader.ts";
 import {
@@ -141,6 +141,7 @@ function mcpPr(event: EventOf<"mcp">, context: Context): PrText | undefined {
 
 export const handler = defineHandler({
 	id: "pr-body",
+	group: "workflow",
 	on: ["shell", "mcp"],
 	run: (event, context) => {
 		switch (event.kind) {

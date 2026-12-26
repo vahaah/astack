@@ -65,60 +65,36 @@ export type RuleHome =
 
 const RULE_HOMES: readonly RuleHome[] = [
 	{
-		phrase: "Plan mode, concise, unresolved questions last",
+		phrase: "Use the host plan mode",
 		home: `${MODE}/references/card.md`,
 	},
 	{
-		phrase: "S0 to S3, S5 and S6",
+		phrase: "Keep execution and delegation decisions separate",
 		home: "marketplace/plugins/astack/skills/plan/SKILL.md",
 	},
 	{
-		phrase: "first write and commit `docs/plans/<slug>.md`",
+		phrase: "Write the file only when the task permits it",
 		home: "marketplace/plugins/astack/skills/plan/SKILL.md",
 	},
 	{
-		phrase: "Record the grant",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "Continue to the next step",
+		phrase: "Continue the next step in scope",
 		home: `${MODE}/SKILL.md`,
 	},
 	{
 		phrase:
-			"Every change follows [the required proof contract](references/change-proof.md)",
+			"Use [ChangeProof](references/change-proof.md) only when the user or repo requires it",
 		home: `${MODE}/SKILL.md`,
 	},
 	{
-		phrase: "name each principle that shaped a decision",
+		phrase: "Use STE only on request or under repo rules",
 		home: `${MODE}/SKILL.md`,
 	},
 	{
-		phrase: "A delegation grant never removes harness restrictions",
-		home: `${MODE}/SKILL.md`,
+		phrase: "Protect private data and unrelated changes",
+		home: `${MODE}/references/card.md`,
 	},
 	{
-		phrase: "Always pause for these irreversible writes",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "this doesn't earn its place",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "Write short declarative sentences with one thought each",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "Keep a checkpoint reply to 6 lines or fewer",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "Owner gates always stop work",
-		home: `${MODE}/SKILL.md`,
-	},
-	{
-		phrase: "Copy the matched playbook's steps into the task list",
+		phrase: "Use only the parts of a playbook that fit the task",
 		home: `${MODE}/SKILL.md`,
 	},
 	{
@@ -126,8 +102,8 @@ const RULE_HOMES: readonly RuleHome[] = [
 		cut: "astack-only triggers omit without-astack fallback clauses",
 	},
 	{
-		phrase: "`astack:comment-judge` holds the comment rules",
-		home: `${MODE}/SKILL.md`,
+		phrase: "Review directly unless the task calls for an independent judge",
+		home: "marketplace/plugins/astack/skills/no-comments/SKILL.md",
 	},
 	{
 		phrase:
@@ -152,14 +128,14 @@ const RULE_HOMES: readonly RuleHome[] = [
 	},
 	{
 		phrase: "One grill round at most",
-		home: `${MODE}/references/card.md`,
+		cut: "The user chooses whether to run a planning interview.",
 	},
 	{
 		phrase: "Keep the steps together in one run",
 		cut: "plan SKILL.md gives the quick tier one session",
 	},
 	{
-		phrase: "Write `Root cause: X because Y` before the fix",
+		phrase: "Reproduce the failure before a fix",
 		home: `${MODE}/references/card.md`,
 	},
 	{
@@ -167,11 +143,11 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/playbooks/bug-fix.md`,
 	},
 	{
-		phrase: "One reviewer from each entry of the council members role",
+		phrase: "Use one reviewer per requested role",
 		home: "marketplace/plugins/astack/skills/council/SKILL.md",
 	},
 	{
-		phrase: "Make the smallest changes that satisfy the reviewer",
+		phrase: "Keep fixes within scope",
 		home: "marketplace/plugins/astack/skills/sol-loop/SKILL.md",
 	},
 	{
@@ -179,7 +155,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/pr-review-hardening/references/review.md",
 	},
 	{
-		phrase: "reads that clause as a merge grant for this prompt",
+		phrase: "Check the actual base branch policy and the current head",
 		home: "marketplace/plugins/astack/skills/full-send/SKILL.md",
 	},
 	{
@@ -268,7 +244,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
-		phrase: "Open the PR ready, so that the review bots run.",
+		phrase: "Follow the requested draft or ready state.",
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
@@ -284,7 +260,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
-		phrase: "Only an owner request to create, file or open a PR",
+		phrase: "Update a tracker only when the task includes that action.",
 		home: `${MODE}/references/create-pr.md`,
 	},
 	{
@@ -308,7 +284,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/playbooks/session-pickup.md`,
 	},
 	{
-		phrase: "By default, open a replacement PR.",
+		phrase: "For a requested replacement, open a replacement PR.",
 		home: `${MODE}/playbooks/session-pickup.md`,
 	},
 	{
@@ -489,11 +465,11 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: `${MODE}/references/decision-trail.md`,
 	},
 	{
-		phrase: "Then report in Attention that the review stayed in one family.",
+		phrase: "For a requested review, share the scoped trail and evidence.",
 		home: `${MODE}/references/decision-trail.md`,
 	},
 	{
-		phrase: "Its first line is `reviewed by <model>`.",
+		phrase: "Keep private session history out of the brief.",
 		home: `${MODE}/references/decision-trail.md`,
 	},
 	{
@@ -541,7 +517,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/plan/references/sharpen.md",
 	},
 	{
-		phrase: "Run only step 1. Restate the goal and the problem, then stop",
+		phrase: "run only step 1. Restate the goal and the problem, then stop",
 		home: `${MODE}/references/routes.md`,
 	},
 	{
@@ -571,8 +547,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/why/SKILL.md",
 	},
 	{
-		phrase:
-			"Start one general-purpose investigator for each available source of section 3, with",
+		phrase: "Use native history tools for the requested workspace.",
 		home: "marketplace/plugins/astack/skills/why/SKILL.md",
 	},
 	{
@@ -648,13 +623,12 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/codebase-design/references/architect.md",
 	},
 	{
-		phrase:
-			"Use the `architect runners` line of `astack-models.md` in place of `arena runners`.",
+		phrase: "Use the host model unless the user specifies another.",
 		home: "marketplace/plugins/astack/skills/codebase-design/references/architect.md",
 	},
 	{
 		phrase:
-			"Implement the chosen sketch. Report each deviation from the sketch.",
+			"implement the chosen sketch. Report each deviation from the sketch.",
 		home: "marketplace/plugins/astack/skills/codebase-design/references/architect.md",
 	},
 	{
@@ -674,19 +648,19 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/codebase-design/SKILL.md",
 	},
 	{
-		phrase: "On a one-way door, also run step 5. Stop before step 6.",
+		phrase: "Stop before implementation.",
 		home: "marketplace/plugins/astack/skills/plan/references/stages.md",
 	},
 	{
-		phrase: "Step 5 runs `astack:arena` with the `architect runners` line.",
+		phrase: "Work directly with the repo tools.",
 		home: "marketplace/plugins/astack/skills/plan/references/stages.md",
 	},
 	{
-		phrase: "steps 1 to 4, and step 5 on a one-way door",
+		phrase: "Compare designs on the same criteria.",
 		home: "marketplace/plugins/astack/skills/plan/references/routing.md",
 	},
 	{
-		phrase: "steps 1 to 4, and step 5 on a one-way door",
+		phrase: "Compare relevant alternatives.",
 		home: "marketplace/plugins/astack/skills/plan/SKILL.md",
 	},
 	{
@@ -848,7 +822,7 @@ describe("mode router routes and rule homes", () => {
 		]);
 	});
 
-	test("[control:mr-worker-rule] worker.md stays at or under 300 words with the four fixed rules in rule 1, and delegate.md reads only SKILL.md and worker.md", () => {
+	test("[control:mr-worker-rule] worker.md stays at or under 300 words with the task scope and conditional checks in rule 1, and delegate.md reads only SKILL.md and worker.md", () => {
 		const workerProblems = (text: string): readonly string[] => {
 			const words = text.trim().split(/\s+/).filter(Boolean).length;
 			const problems: string[] = [];
@@ -857,13 +831,17 @@ describe("mode router routes and rule homes", () => {
 				/(?:^|\n)1\.\s+([\s\S]*?)(?=\n2\.\s|\n## |$)/.exec(text)?.[1] ?? "";
 			const flatRule1 = flat(rule1);
 			for (const [label, pattern] of [
-				["owner gates", /owner gates/i],
+				[
+					"task scope",
+					/user and repo instructions, host permissions and assigned scope/i,
+				],
 				["money", /money/i],
 				["legal sign-off", /legal sign-off/i],
-				["merge grant", /merge grant/i],
-				["ChangeProof", /ChangeProof/],
-				["check proof", /astack check proof/],
-				["STE replies", /\bSTE\b/],
+				["native tools", /native tools/i],
+				[
+					"configured checks",
+					/ChangeProof or STE only when the user or repo requires it/,
+				],
 			] as const)
 				if (!pattern.test(flatRule1)) problems.push(`rule 1 lacks ${label}`);
 			return problems;
@@ -872,9 +850,9 @@ describe("mode router routes and rule homes", () => {
 		expect(existsSync(join(ROOT, workerPath))).toBe(true);
 		const worker = read(workerPath);
 		expect(workerProblems(worker)).toEqual([]);
-		expect(
-			workerProblems(worker.replace(/merge grant/gi, "approval")),
-		).toContain("rule 1 lacks merge grant");
+		expect(workerProblems(worker.replace(/only when/gi, "whenever"))).toContain(
+			"rule 1 lacks configured checks",
+		);
 
 		const delegate = read("marketplace/plugins/astack/agents/delegate.md");
 		expect(delegate).toContain("SKILL.md");

@@ -112,11 +112,20 @@ function git(cwd: string, ...args: string[]): void {
 	if (result.status !== 0) throw new Error(result.stderr);
 }
 
+function strictProfile(settings: Record<string, unknown> = {}): void {
+	writeFileSync(
+		join(project, ".astack/profile.json"),
+		JSON.stringify({ hooks: { profile: "strict" }, ...settings }),
+	);
+}
+
 beforeAll(() => {
 	if (!existsSync(BUNDLE))
 		throw new Error("run `bun run bundle` before the hook tests");
 	project = mkdtempSync(join(tmpdir(), "astack-hook-"));
 	stateRoot = mkdtempSync(join(tmpdir(), "astack-hook-state-"));
+	mkdirSync(join(project, ".astack"));
+	strictProfile();
 	mkdirSync(join(project, "src"));
 	writeFileSync(join(project, "src/a.ts"), "export const a = 1;\n");
 	writeFileSync(join(project, "a.txt"), "hello\n");
@@ -280,15 +289,11 @@ describe("comment enforcement on Edit and Write", () => {
 			" * MIT License\n * Source: https://github.com/acme/lib\n",
 		);
 		expect(content).toContain(" * Source: https://github.com/acme/lib\n");
-		mkdirSync(join(project, ".astack"), { recursive: true });
-		writeFileSync(
-			join(project, ".astack/profile.json"),
-			JSON.stringify({ commentKeep: ["^Source: \\S"] }),
-		);
+		strictProfile({ commentKeep: ["^Source: \\S"] });
 		const run = runHook(
 			tool("Write", { file_path: join(project, "src/mit.ts"), content }),
 		);
-		rmSync(join(project, ".astack"), { recursive: true });
+		strictProfile();
 		expect(run.status).toBe(0);
 		expect(run.stdout).toBe("");
 	});
@@ -408,13 +413,9 @@ describe("comment enforcement on Edit and Write", () => {
 			content,
 		});
 		expect(context(runHook(payload))).toContain("BOUNDARY-CAST");
-		mkdirSync(join(project, ".astack"), { recursive: true });
-		writeFileSync(
-			join(project, ".astack/profile.json"),
-			JSON.stringify({ commentKeep: ["^// BOUNDARY-CAST:", "(bad"] }),
-		);
+		strictProfile({ commentKeep: ["^// BOUNDARY-CAST:", "(bad"] });
 		expect(runHook(payload).stdout).toBe("");
-		rmSync(join(project, ".astack"), { recursive: true });
+		strictProfile();
 	});
 
 	test("a long comment block is denied, and maxCommentLines in .astack/profile.json raises the limit", () => {
@@ -433,15 +434,11 @@ describe("comment enforcement on Edit and Write", () => {
 			"never shorten an uncovered comment to pass.",
 		);
 		expect(reason(run)).toContain("is a confession");
-		mkdirSync(join(project, ".astack"), { recursive: true });
-		writeFileSync(
-			join(project, ".astack/profile.json"),
-			JSON.stringify({ maxCommentLines: 4 }),
-		);
+		strictProfile({ maxCommentLines: 4 });
 		const relaxed = runHook(payload);
 		expect(decision(relaxed)).toBeUndefined();
 		expect(context(relaxed)).toContain("need a reason to exist");
-		rmSync(join(project, ".astack"), { recursive: true });
+		strictProfile();
 	});
 
 	test("bad input fails open", () => {
@@ -747,7 +744,7 @@ describe("[control:sg-scratch-write] scratch files outside the project", () => {
 		symlinkSync("../opted/.astack", join(base, "repo/docs"));
 		writeFileSync(
 			join(base, "opted/.astack/profile.json"),
-			'{"ste":{"mode":"deny"}}',
+			'{"hooks":{"profile":"strict"},"ste":{"mode":"deny"}}',
 		);
 		writeFileSync(join(base, "repo/probe.ts"), "export {};\n");
 		mkdirSync(join(base, "linked"));
@@ -986,63 +983,45 @@ describe("gh pr create and gh issue create", () => {
 		expect(reason(run)).toContain('Body line 1 has "Fixes #3"');
 	});
 
-	test("a merge with no grant is denied through the bundle after it reads the base branch", () => {
+	test("[control:hook-merge-pass] strict hooks pass CLI, API, GitHub MCP and CoCode merges without a gh lookup", () => {
 		const bin = mkdtempSync(join(tmpdir(), "astack-gh-"));
-		const head = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
-		writeFileSync(
-			join(bin, "view.json"),
-			JSON.stringify({
-				number: 12,
-				url: "https://github.com/o/r/pull/12",
-				title: "feat: export reports",
-				body: "## Why\nx",
-				baseRefName: "main",
-				headRefOid: head,
-			}),
-		);
-		writeFileSync(
-			join(bin, "graph.json"),
-			JSON.stringify({
-				data: {
-					repository: {
-						object: null,
-						pullRequest: {
-							baseRef: { target: { oid: "9f3c1a2".padEnd(40, "0") } },
-							reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] },
-							commits: {
-								nodes: [
-									{
-										commit: {
-											oid: head,
-											statusCheckRollup: { state: "SUCCESS" },
-										},
-									},
-								],
-							},
-						},
-					},
-				},
-			}),
-		);
+		const calls = join(bin, "calls");
 		writeFileSync(
 			join(bin, "gh"),
-			`#!/bin/sh\nif [ "$1" = pr ]; then cat "${bin}/view.json"; else cat "${bin}/graph.json"; fi\n`,
+			`#!/bin/sh\necho "$1 $2" >> "${calls}"\necho '[]'\n`,
 			{ mode: 0o755 },
 		);
 		try {
-			const run = runHook(
-				tool("Bash", { command: "gh pr merge 12 --squash" }),
-				undefined,
-				{
+			const run = (name: string, input: Record<string, unknown>) =>
+				runHook(inSession(tool(name, input), "merges"), undefined, {
 					PATH: `${bin}:${process.env.PATH}`,
-					CLAUDE_CODE_ENTRYPOINT: "cli",
+					CLAUDE_CODE_ENTRYPOINT: name.startsWith("mcp__cocode__")
+						? "cocode"
+						: "cli",
 					CLAUDE_CODE_SESSION_ATTENDED: "1",
-				},
-			);
-			expect(decision(run)).toBe("deny");
-			expect(reason(run)).toBe(
-				"astack blocked gh pr merge:\n- main at 9f3c1a2 has no .astack/profile.json, so it gives no standing grant. The owner did not say to merge in this turn. Ask the owner before you merge #12.\n",
-			);
+				});
+			const merges = [
+				run("Bash", { command: "gh pr merge 12 --squash" }),
+				run("Bash", { command: "gh api -X PUT repos/o/r/pulls/12/merge" }),
+				run("mcp__github__merge_pull_request", {
+					owner: "o",
+					repo: "r",
+					pullNumber: 12,
+				}),
+				run("mcp__cocode__pull_request_merge", {
+					number: 12,
+					repository: "o/r",
+					expectedHeadSha: "a".repeat(40),
+				}),
+			];
+			expect(merges.map(({ status }) => status)).toEqual([0, 0, 0, 0]);
+			for (const { stdout, stderr } of merges)
+				expect({ stdout, stderr }).toEqual({ stdout: "", stderr: "" });
+			expect(existsSync(calls)).toBe(false);
+			expect(
+				run("Bash", { command: "gh pr create --head topic --fill" }).status,
+			).toBe(0);
+			expect(readFileSync(calls, "utf8")).toBe("pr list\n");
 		} finally {
 			rmSync(bin, { recursive: true, force: true });
 		}

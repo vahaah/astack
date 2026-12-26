@@ -18,22 +18,8 @@ Create a temporary driver only when the repo has none.
 
 ## Choose the session type
 
-Run `command -v tmux`.
-If it succeeds, use tmux.
-Otherwise use the bundled PTY driver, which needs `python3`.
-
-For a session that must outlive one tool call, start Bash with `run_in_background: true`.
-The start command reports its exit through a notification.
-Use Monitor for output while the session runs.
-Match every outcome that needs action, including failures:
-
-```bash
-tail -n 0 -F "$DIR/output.log" | grep --line-buffered -E 'ready|Error|panic|Traceback|Killed'
-```
-
-The start command already reports the exit, so the filter need not match it.
-For one condition, prefer a Bash command that exits when the condition holds.
-Run a long wait in the background.
+Prefer the native terminal tools. For an isolated session, use tmux when available or the bundled PTY driver with Python.
+For a session that spans tool calls, use the host process and completion tools. Check for both success and failure.
 
 Keep session files in a temporary directory from `mktemp -d` or in the session scratchpad.
 Keep a reusable test in the repo only when the user requests one.
@@ -63,7 +49,7 @@ The driver starts a command in a pseudo-terminal.
 It appends output to `<dir>/output.log`.
 A control pipe in that directory accepts input.
 
-Start it with `run_in_background: true`.
+Use a host session that stays open between calls.
 It prints `exit <code>` when the command ends:
 
 ```bash

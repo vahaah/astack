@@ -231,6 +231,7 @@ export type DomainEnv = {
 };
 
 export type CheckEnv = {
+	readonly checkSte?: boolean;
 	readonly root: string;
 	readonly today: string;
 	readonly adrDir: string;

@@ -7,7 +7,7 @@ import { type FileTree, mount, textFile, union } from "../tree.ts";
 export const GROK_ROOT = "grok-bot";
 
 export const RULES_DESCRIPTION =
-	"Use at the start of every task. The astack standing rules for plans, code, comments, tickets, PRs and replies.";
+	"Use for the astack workflow when the user or repo selects it. Follow the repo rules for plans, code, tickets, PRs and replies.";
 
 export function syncSkill(version: string): string {
 	return renderFrontmatter(
@@ -23,7 +23,7 @@ export function syncSkill(version: string): string {
 			"",
 			"# astack sync",
 			"",
-			`Install or refresh the astack skills from the public repository \`${PUBLIC_REPO}\`.`,
+			`Use the native skill manager to install or refresh skills from the public repository \`${PUBLIC_REPO}\`.`,
 			"",
 			"1. Read the saved `astack-rules` skill before you save any skill. Remember its `astack-version` and `astack-skills` metadata.",
 			"2. If no saved rules skill exists, treat this as a first install. Start with an empty old skill list.",
@@ -50,7 +50,7 @@ function readme(build: Build, count: number): string {
 		"",
 		`This folder holds ${count} skills for Grok Bot, including \`astack-rules\` and \`astack-sync\`.`,
 		"",
-		"Grok Bot gets no hooks. Grok Bot has no hook support, and this plan has no team marketplace. So nothing enforces the astack rules in Grok Bot. Git hooks and CI that run the astack CLI are the only gates for its work.",
+		"Grok Bot has no astack hooks. Follow the repo instructions. Git hooks, CI and host branch protection still apply.",
 		"",
 		"## Install",
 		"",
@@ -62,7 +62,7 @@ function readme(build: Build, count: number): string {
 		"4. Enable the saved skills for this Bot under `Connect apps` and `Private skills`.",
 		"5. Read one imported reference file and run the CLI before you report a complete install.",
 		"",
-		"`skills/astack-rules/SKILL.md` holds the astack rules. Ask the bot to add its text to the bot memory too. Then the rules apply when no skill runs.",
+		"Use `skills/astack-rules/SKILL.md` when you want the full workflow. You can also use each skill on its own.",
 		"",
 		"The skills run the `astack` CLI. The bot can run it from the published package:",
 		"",

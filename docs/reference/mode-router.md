@@ -6,9 +6,9 @@ The [design](../design.md) describes how `astack:mode` routes requests and sizes
 ## Acceptance criteria
 
 - [criterion:MR-delegate-set] `scripts/skill-load-report.ts` lists `mode/SKILL.md` and `mode/references/worker.md` as the delegate read set at or under 2,000 source words, with `mode/SKILL.md` at most 1,700 words.
-- [criterion:MR-worker-rule] `mode/references/worker.md` stays at or under 300 words. Rule 1 names owner gates (including money and legal sign-off), the merge grant, ChangeProof with `astack check proof` and STE replies. `agents/delegate.md` reads only `SKILL.md` and `worker.md` from mode.
+- [criterion:MR-worker-rule] `mode/references/worker.md` stays at or under 300 words. It names limits on money and legal approval, the repo merge rules and any proof and writing rules that apply. `agents/delegate.md` reads only `SKILL.md` and `worker.md` from mode.
 - [criterion:MR-principle-index] `mode/SKILL.md` names each of the 24 principle references once, and `principles/SKILL.md` lists none.
-- [criterion:MR-routes] Each row of `mode/references/routes.md` holds at least one owner word that no card row holds. Its Fallbacks table names no mode playbook.
+- [criterion:MR-routes] No card row covers all the owner words of a row in `mode/references/routes.md`. Its Fallbacks section points to native tools.
 - [criterion:MR-state] `mode/playbooks/session-pickup.md` points to "Read the state" of `resume.md`, and no file under `mode/` calls a transcript or prior trail authoritative.
 - [criterion:MR-no-stale-name] No tracked Markdown or JSON file outside `docs/adr/`, `docs/plans/`, `upstream/`, `dist/` and `CHANGELOG.md` names a retired mode reference or removed heading.
 - [criterion:MR-no-lost-rule] Each rule removed from a retired route row or folded reference keeps a verified home phrase or a cut reason.

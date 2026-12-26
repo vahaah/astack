@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { hookPolicy } from "../hook-profile.ts";
 import { todayIso } from "../plan/files.ts";
 import { type Ports, processPorts } from "../ports.ts";
@@ -17,7 +18,6 @@ import {
 	type HookEvent,
 	type HookEventName,
 	message,
-	projectDirOf,
 	type Tool,
 	type Verdict,
 } from "./events.ts";
@@ -54,7 +54,7 @@ function failureVerdict(
 	try {
 		return handler.failed?.(event, error, context);
 	} catch (second) {
-		if (handler.quality !== undefined) return undefined;
+		if (handler.group !== undefined) return undefined;
 		const cause = second instanceof Error ? second.message : String(second);
 		return deny(
 			`astack blocked this call, because its ${handler.id} check failed with "${cause}" and could not examine it. Ask the owner to run it.`,
@@ -62,26 +62,38 @@ function failureVerdict(
 	}
 }
 
+export function hookSettings(ports: Ports, cwd: string, workspace?: string) {
+	const start =
+		workspace &&
+		workspace !== cwd &&
+		isAbsolute(ports.files.relativePath(workspace, cwd))
+			? workspace
+			: cwd;
+	const projectDir = ports.files.workTree(start) ?? workspace ?? cwd;
+	const hooks = hookPolicy(
+		sectionOf(ports.profile.readProfile(projectDir), "hooks"),
+	);
+	return { projectDir, hooks };
+}
+
 export function judgeEach(
 	handlers: readonly Handler[],
 	events: readonly HookEvent[],
 	context: Context,
 ): readonly Judgment[] {
-	const hooks =
-		context.hooks ??
-		hookPolicy(
-			sectionOf(
-				context.ports.profile.readProfile(projectDirOf(context)),
-				"hooks",
-			),
-		);
-	const checked = { ...context, hooks };
+	const checked =
+		context.hooks === undefined
+			? {
+					...context,
+					...hookSettings(context.ports, context.cwd, context.projectDir),
+				}
+			: { ...context, hooks: context.hooks };
 	return events.flatMap((event) =>
 		handlers
 			.filter(
 				(handler) =>
 					handler.on.includes(event.kind) &&
-					(handler.quality === undefined || hooks[handler.quality]),
+					(handler.group === undefined || checked.hooks[handler.group]),
 			)
 			.map((handler) => {
 				let verdict: Verdict | undefined;
@@ -146,12 +158,6 @@ export function judgeDecoded(
 		env,
 		today: deps.today,
 		ports,
-		hooks: hookPolicy(
-			sectionOf(
-				ports.profile.readProfile(decoded.projectDir ?? decoded.cwd),
-				"hooks",
-			),
-		),
 		...(decoded.session ? { session: decoded.session } : {}),
 	});
 }
@@ -168,7 +174,7 @@ function verdictFor(
 		env,
 		cwd: deps.cwd,
 		readText: ports.files.readText,
-		ownerInput: ports.files.ownerInput,
+		hooks: (cwd, workspace) => hookSettings(ports, cwd, workspace).hooks,
 	});
 	return decoded ? judgeDecoded(tool, event, decoded, env, deps, ports) : ALLOW;
 }

@@ -1,6 +1,6 @@
 # External seats
 
-Use a CLI through Bash for a seat on another model family.
+Prefer the host tools for an authorized external reviewer or worker. Use these CLI examples only when explicitly permitted.
 The `astack-models.md` rule uses these external values:
 
 - `codex` runs `codex exec` on codex's configured default model.
@@ -15,12 +15,7 @@ The `astack-models.md` rule uses these external values:
 
 Before fan-out, run `command -v <cli>`.
 For cursor-agent, check sign-in with `cursor-agent status` too.
-The CLI of a runner or a worker can be missing or signed out.
-Then use a Claude subagent on `sonnet` for that seat.
-Report the fallback and the gap in model diversity.
-
-This fallback is for runners and workers only.
-A judge or a reviewer follows the rule of its calling skill.
+Report missing tools or access. Never replace a named model without permission.
 
 ## Write the brief
 
@@ -32,8 +27,8 @@ Inline the diff in its brief, or write the diff to `<out>/diff.txt` before the s
 
 ## Run it
 
-Start each seat with a Bash call that sets `run_in_background: true`.
-Put those calls in the same message as the Agent spawns.
+Use the host scheduling rules. Keep commands within the trusted workspace and permission limits.
+Do not use examples that require permission the user or host has withheld.
 
 Use these forms for a read-only reviewer or judge:
 
@@ -44,7 +39,7 @@ cursor-agent -p --mode ask --model <model> --workspace <repo> --output-format te
 cd <repo> && claude -p --permission-mode plan --add-dir <out> < <out>/brief.md > <out>/result.md
 ```
 
-In a Codex session, ask for one escalation for `claude` or `gemini`, which need the network and write their session files. A refusal is a blocker.
+Respect the host rules for network access, file writes and escalation. A refusal is a blocker.
 
 Give a runner or worker its own worktree before it writes:
 

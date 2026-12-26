@@ -1,8 +1,8 @@
-# Required change proof
+# Change proof
 
-Every code, configuration, docs, hotfix, review fix, and migration change requires a ChangeProof.
-Read-only questions have no delivery change to prove.
-A profile flag or minimal hook preset cannot disable it.
+Use this procedure only when the user or repo requires ChangeProof.
+Otherwise follow the existing repo checks. Missing adoption adds no delivery requirement.
+For an adopted proof, respect the scope defined by the repo. A hook preset does not cancel a required check.
 
 ## Composition first
 
@@ -49,11 +49,11 @@ Keep the existing tests, static checks, removal controls, review cap, and owner 
 A model result does not establish implementation correspondence.
 Semantic review checks domain meaning, abstraction suitability, and the model relation.
 
-## Missing adoption
+## Missing evidence
 
 An old CLI, missing model, absent witness, or missing tool blocks delivery.
 Prepare the required artifacts and tooling inside the authorized scope.
 Do not report a clean stop while a required obligation is missing.
 Do not reset a ledger or growth baseline to start again.
-The repo's adoption PR must add required CI and its matching companion gate.
+For a requested adoption, align CI and the repo checks.
 Keep an existing CI-pin stop visible until an authorized installation transition resolves it.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
@@ -195,15 +195,10 @@ describe("skill consolidation", () => {
 		);
 	});
 
-	test("the 6-line cap of catch-up covers only the summary, and each item for the owner gets its own line after it", () => {
-		const capLines = read(CATCH_UP)
-			.split("\n")
-			.filter((line) => /\b6 lines\b/.test(line));
-		expect(capLines).toEqual([
-			expect.stringContaining(
-				"summary of 6 lines or fewer. After the summary, give each item for the owner its own line",
-			),
-		]);
+	test("catch-up lists the result for each item without a reply limit", () => {
+		const text = read(CATCH_UP);
+		expect(text).toContain("Give each item for the owner its own line");
+		expect(text).not.toMatch(/\b6 lines\b/);
 	});
 
 	test.each([`${SKILLS}/council/SKILL.md`, `${SKILLS}/sol-loop/SKILL.md`])(
@@ -231,21 +226,14 @@ describe("skill consolidation", () => {
 		},
 	);
 
-	test("after a pushback, full-stop keeps the PR a draft until the hand-off reply, because the merge guard holds no full-stop record in that turn", () => {
-		const lines = section(
-			read(`${SKILLS}/full-stop/SKILL.md`),
-			"Draft on pushback",
-		).split("\n");
-		expect(lines.filter((line) => line.includes("merge guard"))).toEqual([
-			expect.stringContaining(
-				"the merge guard holds no full-stop record, so it does not block a merge. Never run `gh pr merge` in this turn, other than with `--disable-auto`.",
-			),
-		]);
-		expect(lines.filter((line) => line.includes("`gh pr ready <n>`"))).toEqual([
-			expect.stringContaining(
-				"Keep the PR a draft until the hand-off reply. Run `gh pr ready <n>` as the last step before that reply",
-			),
-		]);
+	test("full-stop holds the draft on pushback and checks for automatic merges before each push", () => {
+		const text = read(`${SKILLS}/full-stop/SKILL.md`);
+		const draft = section(text, "Draft on pushback");
+		expect(section(text, "No merge")).toContain("Never merge the PR");
+		expect(text).toMatch(/before each push.*auto-merge/i);
+		expect(draft).toContain("Keep the PR a draft until the hand-off reply");
+		expect(draft).toContain("Never merge");
+		expect(draft).toContain("--allow-draft");
 	});
 
 	test("[control:sc-status] the read-only resume part is Status and starts no work", () => {
@@ -262,74 +250,80 @@ describe("skill consolidation", () => {
 		expect(council).not.toContain("Read: git diff <BASE_SHA>.");
 	});
 
-	test("[control:sc-code-model] the code roles and swarm workers default to opus, and an older rule gives up its sonnet default", () => {
-		const roles = [
-			"feature, refactoring",
-			"bug-fix",
-			"perf-issue",
-			"hillclimb",
-			"swarm workers",
-		];
-		const models = read(`${SKILLS}/setup/references/models.md`);
-		const conf = models.slice(models.indexOf("```conf"));
+	test("[control:sc-code-model] all skill and worker instructions keep the native model and merge tools available", () => {
+		const files = [SKILLS, "marketplace/plugins/astack/agents"].flatMap((dir) =>
+			readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
+				.filter((name) => name.endsWith(".md"))
+				.map((name) => join(dir, name)),
+		);
+		const entries = files.filter((path) => path.endsWith("/SKILL.md"));
+		expect(entries).toHaveLength(28);
+		const forced =
+			/^(?:model: (?!inherit$)|effort: )|(?:defaults? to|missing, use) `(?:opus|sonnet|haiku)`|merge guard|merge grant|with no merge authority|gh pr merge|pull_request_merge|run_in_background: true|write every reply in/i;
+		const violations = (text: string) =>
+			text.split("\n").filter((line) => forced.test(line));
 		expect(
-			roles.map((role) => conf.match(new RegExp(`^${role}: (.+)$`, "m"))?.[1]),
-		).toEqual(roles.map(() => "opus"));
-		const old = models
-			.split("\n")
-			.find((line) => line.startsWith("The old defaults are"));
-		expect(roles.filter((role) => !old?.includes(`\`${role}\``))).toEqual([]);
-		expect(old).toContain("`sonnet`");
-
-		const homes: readonly (readonly [string, string])[] = [
-			[
-				"mode/references/subagents.md",
-				"Code roles, prose and judgment default to `opus`.",
-			],
-			["mode/references/subagents.md", "with `opus` as the default model"],
-			["mode/playbooks/feature.md", "feature model, which defaults to `opus`"],
-			[
-				"mode/playbooks/refactoring.md",
-				"refactoring model, which defaults to `opus`",
-			],
-			["mode/playbooks/bug-fix.md", "bug-fix model, which defaults to `opus`"],
-			[
-				"mode/playbooks/perf-issue.md",
-				"perf-issue model, which defaults to `opus`",
-			],
-			[
-				"mode/playbooks/hillclimb.md",
-				"hillclimb model, which defaults to `opus`",
-			],
-			["arena/SKILL.md", "If the line is missing, use `opus`."],
-			[
-				"plan/references/stages.md",
-				"`astack:delegate` (`opus`, scratch worktree)",
-			],
-		];
+			violations("model: inherit\nmodel: opus\nRun `gh pr merge`."),
+		).toEqual(["model: opus", "Run `gh pr merge`."]);
 		expect(
-			homes.filter(
-				([path, phrase]) => !read(`${SKILLS}/${path}`).includes(phrase),
+			files.flatMap((file) =>
+				violations(read(file)).map((line) => `${file}: ${line}`),
 			),
 		).toEqual([]);
+		expect(read(`${SKILLS}/mode/references/subagents.md`)).toContain(
+			"Use the host model",
+		);
+		expect(read(`${SKILLS}/setup/references/models.md`)).toContain(
+			"inherit-parent",
+		);
+	});
 
-		const listed = spawnSync("git", ["ls-files", `${SKILLS}/**/*.md`], {
-			cwd: ROOT,
-			encoding: "utf8",
-		});
-		expect(listed.status).toBe(0);
-		const sonnetDefault =
-			/defaults? to `sonnet`|missing, use `sonnet`|`astack:delegate` \(`sonnet`/;
-		const stale = listed.stdout
-			.split("\n")
-			.filter(Boolean)
-			.flatMap((path) =>
-				read(path)
-					.split("\n")
-					.flatMap((line, index) =>
-						sonnetDefault.test(line) ? [`${path}:${index + 1}`] : [],
-					),
+	test("Shipping reads repo rules from the base and applies only explicit merge settings", () => {
+		const shipping = read(`${SKILLS}/mode/playbooks/shipping.md`);
+		const policy = section(shipping, "Merge policy");
+		expect(policy).toMatch(
+			/base branch.*`AGENTS\.md`.*`\.astack\/profile\.json`/,
+		);
+		expect(policy).toMatch(
+			/`merge\.authority: turn`.*approval.*`merge\.standingBases`/,
+		);
+		expect(policy).toMatch(/`merge\.authority: standing`.*permits/);
+		expect(policy).toMatch(/`merge\.requireChecks: true`.*current head/);
+		expect(policy).toContain(
+			"Without a merge policy, follow the task and the host",
+		);
+		expect(policy).toMatch(/full stop.*review only.*never merge/i);
+		for (const file of [
+			"full-send/SKILL.md",
+			"mode/playbooks/autopilot-full.md",
+			"mode/playbooks/autopilot-stack.md",
+			"pr-review-hardening/SKILL.md",
+			"mode/references/create-pr.md",
+		]) {
+			expect(read(join(SKILLS, file))).toContain("playbooks/shipping.md");
+		}
+	});
+
+	test("the default route uses the repo workflow and keeps formal proof optional", () => {
+		for (const file of [
+			"mode/references/card.md",
+			"mode/SKILL.md",
+			"coding-guide/SKILL.md",
+			"mode/references/worker.md",
+		]) {
+			const text = read(join(SKILLS, file));
+			expect(text).toMatch(/user.*repo/i);
+			expect(text).toMatch(/native tools/i);
+			expect(text).toMatch(/ChangeProof.*only when the user or repo/i);
+			expect(text).not.toMatch(
+				/every change follows|a delegation grant|6 lines or fewer|only .* grants a merge/i,
 			);
-		expect(stale).toEqual([]);
+		}
+	});
+
+	test("domain terms separate concepts within a context and allow local meanings across contexts", () => {
+		const domain = read(`${SKILLS}/domain-modeling/SKILL.md`);
+		expect(domain).toMatch(/one context.*distinct names/i);
+		expect(domain).toMatch(/across contexts.*same noun/i);
 	});
 });

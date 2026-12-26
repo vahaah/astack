@@ -7,11 +7,11 @@ Check law witnesses and model bounds. Test a failed write and its retry.
 Report structural widening of a brand, invalid template keys and unchecked numbers. Cite the changed line.
 Name the line where an error exposes raw input. Skip validated values and fixed error codes.
 
-The reviewers are the `pr-review-toolkit` agents. Launch them yourself, in parallel, with the Agent tool and `subagent_type: "pr-review-toolkit:<agent>"`. Tell each one to review `git -C <WORKTREE> diff <BASE_SHA>...<HEAD>`, with the path and both SHAs written out. A subagent can start in another directory, so a bare `git diff` can read another checkout.
-
-Never run `/pr-review-toolkit:review-pr <base>`. That command takes review aspects such as `all`, `code` or `tests`, not a branch. It also scopes itself from `git status` and `git diff`, which are empty on the clean tree that every iteration starts from.
-
-Never launch `pr-review-toolkit:code-simplifier`. It edits code, and the fix fence forbids that.
+For the configured workflow, use the host reviewer tools and configured roles.
+Run independent reviews in sequence when parallel calls are unavailable.
+Use `pr-review-toolkit` only where the repo selects it. Do not require a particular provider.
+Give each reviewer `git -C <WORKTREE> diff <BASE_SHA>...<HEAD>`, with the path and both SHAs written out.
+Keep reviewers read-only. Never count an unavailable reviewer as a completed launch.
 
 `reviewers.select` picks the set:
 
@@ -28,7 +28,7 @@ If a configured reviewer cannot be launched, stop with principled incompletion a
 
 Add an extra reviewer only through the profile, never on the fly.
 
-- `astack:code-review` reviews the changes since `<BASE_SHA>` on two axes: Standards, against the repo's rules and `astack:coding-rules`, and Spec, against the ticket the branch delivers. It is model-invocable, so `invoke` names the Skill tool and the base branch as its fixed point. Its two reports stay separate. Each finding is a candidate like any reviewer's, and it counts only after you reproduce it. It also reviews uncommitted work, so start from a clean tree.
+- `astack:code-review` reviews the changes since `<BASE_SHA>` on two axes: Standards, against the repo's rules and `astack:coding-rules`, and Spec, against the ticket the branch delivers. Use the base branch as the fixed point. Its two reports stay separate. Each finding is a candidate like any reviewer's, and it counts only after you reproduce it. It also reviews uncommitted work, so start from a clean tree.
 - The interrogate review is optional, and the user or profile must request it.
   Read it through `astack skill-path astack:pr-review-hardening references/interrogate.md`.
   Each configured reviewer runs a reproduction in an isolated worktree.

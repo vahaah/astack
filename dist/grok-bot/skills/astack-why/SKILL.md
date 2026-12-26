@@ -15,15 +15,14 @@ Cite what the authors wrote.
 Mark each inference as an inference.
 Say what the record does not answer.
 
-Do the whole investigation yourself, in one pass.
-Delegate no part of it.
+Prefer native history and PR tools. The GitHub commands below are examples.
 Do not write files, commit, or change external state.
 
 ## Current PR operations
 
 These rules apply when a task acts on the current branch's PR.
 They grant no write authority.
-Use the checkout of that PR before acting on it.
+Check the target PR through the host. When the astack CLI is available, use its head check.
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
@@ -68,11 +67,7 @@ Read further also when the code looks defensive.
 Examples of defensive code are null checks, retries, timeouts, rate limits, feature flags, egress guards, and OOM handlers.
 Its reason often lives in an incident, an error, or a runtime signal.
 
-First list the MCP tools of this session.
-Load a deferred tool before you call it.
-A server that offers only a sign-in tool is not signed in.
-Mark it unavailable.
-Tell the user how to sign in.
+Use available, authorized sources relevant to the question.
 
 | Source | Evidence that it can hold | Examples |
 |---|---|---|
@@ -84,17 +79,7 @@ Tell the user how to sign in.
 | Error tracking | Exceptions behind corrective or defensive code | Sentry, Rollbar, Bugsnag |
 | Analytics | Usage and experiment data behind thresholds and flags | Databricks, BigQuery, PostHog |
 
-Always read source control.
-Search each other source with the ticket IDs, PR numbers, symbols, and literal values of the anchor.
-Limit each search to the dates of the commits.
-Record an empty search as a result.
-
-Skip a source only for one of these reasons:
-
-- No matching tool is available in this session. Report that as a coverage gap.
-- The source is provably irrelevant. For example, a build script with no runtime path has no error history.
-
-A guess that a source is probably irrelevant is not a reason.
+Search by the commit dates, ticket IDs, PR numbers and symbols. Name material gaps in the record.
 
 ## 4. Weigh the evidence
 
@@ -124,45 +109,19 @@ Obey these rules too:
 
 ## 5. Present
 
-Use these headings:
-
-- `The Question`
-- `The Code in Question`
-- `What We Found`
-- `What We Can Reasonably Infer`
-- `Competing Hypotheses`
-- `What We Don't Know`
-- `Sources Consulted`
-- `Confidence Summary`
-
-Omit `What We Can Reasonably Infer` or `Competing Hypotheses` when it has no content.
-Keep evidence and interpretation in separate sections.
-`Sources Consulted` has one line for each source of step 3.
-Each line gives the search and its result, or the reason for the skip.
-
-If the question precedes a code change, add a `Preserve / Change / Avoid / Risk` constraint set after `Sources Consulted`.
-Use the history findings to support those constraints.
-
-Before you reply, check each claim in `What We Found` and `What We Can Reasonably Infer`.
-Give it a citation, or move it to inference or hypotheses.
+Lead with the best supported explanation and its source.
+Explain remaining uncertainty and the effect on any proposed change.
 
 ## Recall past work
 
 Use this section for "recall", "what did we do before" and a return to recent work.
 It rebuilds the work context from chat history, the shared record and live state.
-A why answer delegates nothing, but a recall can start the readers and investigators below.
 To resume one chat, use the Session pickup playbook of `astack-mode`.
 When the user gives a full state capsule with paths, branch and change, use it and skip the search.
 
 1. State the time window, the topic and the workspace before the search. "Recent" means the last 7 days. Never read the transcripts of another project without a request. Never cut "all" to a recent part in silence.
-2. Read the chat history at `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/<session-id>.jsonl`. `pwd -P | sed 's/[^A-Za-z0-9]/-/g'` prints the slug. Include the worktree folders `<slug>--claude-worktrees-<name>` and each `<session-id>/subagents/` folder.
-3. For more than two chats, give each of several parallel `haiku` readers its own part. Each reader sorts by modification time with `ls -t`, never by UUID. It skips this session and test noise. It returns one block for each chat, with its UUID, goal, decisions, open work, corrections, and PRs, tickets and branches.
-4. When the topic names a feature, file, area or bug, also read the shared record. Collect the code anchor as section 2 says. Start one general-purpose investigator for each available source of section 3, with no write access. It needs MCP tools, so do not use `Explore`. Ask about the current state, failed attempts and open user reports. Report each empty result and each missing source.
-5. Make sure that each PR, branch and ticket exists in `git` or `gh`. When the answer depends on real tool calls, read the full transcript.
-6. Reply with a brief in this order.
-   - A capsule of at most 5 bullets.
-   - One line for each thread, with one tag.
-   - At most 5 problems that came back.
-   - One next move.
+2. Use native history tools for the requested workspace. Keep other projects and private context out of the search.
+3. Check relevant sources from section 3 against current PRs, branches and tickets.
+4. Summarize decisions, attempted fixes, open work and what changed since the last discussion.
 
-   The tags are `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` and `[planned, not started]`. Cite chats by UUID and the shared record by PR, ticket or issue. Remove private context before public output.
+   The tags are `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` and `[planned, not started]`. Link to relevant sources where permitted. Remove private context before public output.

@@ -12,7 +12,7 @@
 | [0008](0008-ratified-landing-metadata-requires-an-explicit-opt-in.md) | Ratified landing metadata requires an explicit opt-in | Accepted |
 | [0009](0009-astack-adopts-tstack-as-a-frozen-upstream.md) | astack adopts tstack as a frozen upstream and owns the text of its nine skills | Accepted |
 | [0010](0010-session-guards-skip-scratch-writes-and-deny-broad-work-loss.md) | Session guards skip scratch writes, keep commit checks and deny broad work loss | Accepted |
-| [0011](0011-merge-authority-comes-from-the-owner-and-the-base-branch.md) | Merge authority comes from the owner and the base branch | Accepted |
+| [0011](0011-merge-authority-comes-from-the-owner-and-the-base-branch.md) | Merge authority comes from the owner and the base branch | Superseded by 0043 |
 | [0012](0012-change-proof-accepts-an-older-base.md) | Change proof accepts an older base | Accepted |
 | [0013](0013-astack-keeps-a-part-only-on-measured-use.md) | astack keeps a part only on measured use, and a word budget stops skill text from growing | Accepted |
 | [0014](0014-each-proof-stop-names-its-cause.md) | Each proof stop names its cause and the rule section of its stage | Accepted |
@@ -39,7 +39,8 @@
 | [0036](0036-the-mode-skill-routes-and-each-delegate-reads-a-worker-card.md) | The mode skill routes, and each delegate reads a worker card | Accepted |
 | [0037](0037-the-plan-skill-centers-on-the-domain-record-and-plan-export-goes.md) | The plan skill centers on the domain record, and plan export and drift go | Accepted |
 | [0038](0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md) | astack keeps 28 skills, catch-up drops or updates old work, and each model reference runs the newest model | Accepted |
-| [0039](0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) | A merge grant for named PRs lasts through notifications | Accepted |
+| [0039](0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) | A merge grant for named PRs lasts through notifications | Superseded by 0043 |
 | [0040](0040-a-reflect-scan-of-all-projects-needs-the-exact-owner-words.md) | A reflect scan of all projects needs the exact owner words, and prints no text | Accepted |
 | [0041](0041-each-proof-run-prints-every-stop-and-proof-init-writes-the-skeleton.md) | Each proof run prints every stop that it can find, and proof init writes an unfinished skeleton | Accepted |
 | [0042](0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) | The Antigravity hooks deny each call that astack cannot read, and each merge | Accepted |
+| [0043](0043-repos-select-checks-and-hosts-enforce-merges.md) | Repos select checks and hosts enforce merges | Accepted |

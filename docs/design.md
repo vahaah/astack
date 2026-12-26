@@ -81,8 +81,8 @@ The `managed` list names each primary and mirrored stub.
 
 Skills name their conditional reads.
 `astack:plan` lists the skills that each stage reads, and a mode other than new reads only what its reference names.
-The main router of `astack:mode` reads only `SKILL.md` with no argument, and adds `references/routes.md` for a routed request.
-An `astack:delegate`, and a role that cannot name itself, reads the delegate read set: `SKILL.md` and `references/worker.md`, as `agents/delegate.md` requires.
+The main router starts with `mode/SKILL.md`. It uses the rule card for defaults and `references/routes.md` for specialist requests.
+For a mode task, `astack:delegate` reads `SKILL.md` and `references/worker.md`.
 Branch-specific detail sits in direct references of `astack:types`, `astack:write-docs`, `astack:control-ui` and the hardening engine.
 `scripts/skill-load-report.ts` measures source words and bytes of these read sets.
 It is a source metric, not a token, call, time or cost figure, and `docs/runbooks/skill-load-measurement.md` names the limits.
@@ -106,7 +106,7 @@ type Verdict =
   | { kind: "note"; text: string }
   | { kind: "deny"; reason: string }
   | { kind: "continue"; prompt: string }
-type Handler = { readonly id: string; readonly on: readonly HookEvent["kind"][]; readonly run: (e: HookEvent, c: Context) => Verdict }
+type Handler = { readonly id: string; readonly group?: HookGroup; readonly on: readonly HookEvent["kind"][]; readonly run: (e: HookEvent, c: Context) => Verdict }
 decode: (tool: Tool, event: string, raw: unknown) => readonly HookEvent[] | undefined
 combine: (a: Verdict, b: Verdict) => Verdict
 encode: (tool: Tool, event: string, v: Verdict) => { stdout: string; stderr: string; exit: 0 | 2 }
@@ -116,14 +116,17 @@ encode: (tool: Tool, event: string, v: Verdict) => { stdout: string; stderr: str
 - The PreToolUse matcher is the fixed set `Edit|Write|MultiEdit|NotebookEdit|Bash|apply_patch|mcp__.*`. Routing lives in the CLI, so `hooks.json` stays the same byte for byte across releases. Codex ties hook trust to that hash.
 - The decoder turns a Codex `apply_patch` into one edit or write event per file. A decode failure returns `undefined`, and the dispatcher allows (fail open). In Antigravity, a tool call that the decoder cannot read gets a deny, as [ADR 0042](adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) says.
 - `processPorts` in `src/astack/ports.ts` binds the files, git and profile ports once for each hook call. Each `Context` holds them in `ports`, and the decoder reads through `files.readText`. A handler and each helper that it calls read the repo, git and the profile only through these ports. One call reads the profile and the git root of a canonical folder once. The state folder stays outside the ports.
-- The handler registry is `src/astack/hook/handlers/*.ts`. `handlers/index.ts` lists the modules in one readonly array, with no dynamic load. The handlers are comments, types, ste-artifact, plan-file, ticket, pr-body, merge-guard, duplicate-pr, outbound, destructive, ste-reply, turn and plan-pointer.
+- The handler registry is `src/astack/hook/handlers/*.ts`. `handlers/index.ts` lists the modules in one readonly array, with no dynamic load. The handlers are comments, types, ste-artifact, plan-file, ticket, pr-body, duplicate-pr, outbound, destructive, ste-reply, turn and plan-pointer.
 - Deferred. The instruction-file and push-note handlers are not built yet. No hook enforces what they would check.
 
-Quality hooks use `hooks.profile`, with `strict` as the default and `minimal` as the opt-out preset.
-The `ste`, `types`, and `comments` booleans override that preset.
-Invalid input retains strict checks and reports its field during validation.
-The dispatcher filters only marked quality handlers before execution.
-Every unmarked guard remains required.
+The default handlers protect work and check outbound text for leaks.
+A repo selects the other groups under `hooks` in its profile.
+The `strict` preset enables all four groups. The `minimal` preset enables only the workflow group.
+The `ste`, `types`, `comments` and `workflow` booleans override that preset.
+Invalid input selects no optional group. Validation reports its field.
+The dispatcher skips disabled handlers before they run.
+Hooks use the nearest profile inside the worktree. A nested repo starts with its own settings.
+The optional workflow uses host prompt metadata. No hook reads the local database of the host.
 The comment module honors disabled nested STE and the active type-suppression owner.
 CLI and CI quality checks remain independent.
 `docs/runbooks/hook-profiles.md` defines the overlap and private Cursor state.
@@ -135,13 +138,13 @@ CLI and CI quality checks remain independent.
 - The command registry is `src/astack/cli/commands/*.ts`. Each module exports `{ name, summary, usage, run }`, and `commands/index.ts` lists them. The commands are `hook`, `check <comments|types|ste|ticket|pr|plan|migrations|stack-config|ci-pins|pr-head|review-growth|spec-drift|proof|hardening-profile|effects>`, `plan`, `plan-ticket`, `session`, `stack`, `board`, `skill-path`, `managed`, `doctor`, `print`, `init`, `proof`, `watch-pr` and `review`.
 - Deferred. The `release`, `gates` and `ste` commands are not built yet. Section 5.5 describes `release`, and section 9.1 describes `ste review`.
 - The CLI stays pure toward trackers. It never holds a Linear or GitHub credential. Reads come as tracker JSON on stdin. Writes come out as a typed write plan that the skill runs through the Linear MCP or `gh`.
-- One exception covers reads of PR state. `watch-pr`, the merge guard and `check pr-head` run `gh` as a child process. `gh` holds the credential, and the CLI never reads or stores it. `check pr-head` also runs `git fetch origin <headRefOid>`, which writes Git objects and `FETCH_HEAD`. It reads the PR again at every call.
+- One exception covers reads of PR state. `watch-pr` and `check pr-head` run `gh` as a child process. `gh` holds the credential, and the CLI never reads or stores it. `check pr-head` also runs `git fetch origin <headRefOid>`, which writes Git objects and `FETCH_HEAD`. It reads the PR again at every call.
 
 The POSIX sh launcher `bin/astack` finds a runtime in a fixed order. It tries `$ASTACK_RUNTIME` first, then the path saved in `~/.local/state/astack/runtime`, then `bun` and `node` on PATH. Then it tries fixed paths, which are `/opt/homebrew/bin/{bun,node}`, `/usr/local/bin/{bun,node}`, `~/.bun/bin/bun`, `~/.volta/bin/node` and each `~/.nvm/versions/node/*/bin/node`, newest first. A GUI host often has only `/usr/bin:/bin` on PATH, so the fixed paths matter. It runs the first runtime that it finds and probes no version first. When a hook exits with a status other than 0 or 2, the launcher probes the version once. Below node 22, the engines floor, that hook exits 0 with one line on stderr. The CLI entry also stops below the floor. Then a hook exits 0, and each other command exits 1. `src/astack/cli/floor.ts` owns the floor. It follows a link to itself, so a link on PATH finds the bundle. A `bin/package.json` with `"type": "module"` sits beside the bundle, so a cache copy with no parent `package.json` loads it as an ES module. With no runtime, the launcher prints one advisory on stderr. A hook allows, and each other command exits 1.
 
 `astack doctor` exits 1 on a failure. For each installed tool it reports the runtime, or a failure when the tool finds none. `astack doctor --save-runtime` writes the runtime path. Doctor asks `codex app-server` for the hook trust, and `codex app-server` keeps state files in `CODEX_HOME`. `astack doctor --skip-profile <dir>` adds a Claude config folder that doctor checks to `~/.local/state/astack/skip-profiles`. Then doctor prints one note for that folder and checks nothing in it. Doctor writes only that skip file, the runtime file and the state of `codex app-server`.
 - It prints the lowest enforcement rung of each tool (section 10), the rule card link and size, and the parsed profile of the current repo.
-- It fails on duplicate plugin copies and on duplicate skill names in `~/.agents/skills` or in the skills folder of a profile. It reads the `hooks/list` reply of `codex app-server` through `src/astack/codex-hooks.ts`, the reader that the dist check also uses. It fails on an astack hook that Codex marks `modified` or `untrusted`, turns off or does not list. With no reply in 10 s, it compares the trusted hashes with the pins in `codex/hooks.trust.json`. Then it warns with the cause and prints no ok line for the hooks. It fails on output-style plugins that are on and on a runtime older than node 22. It also fails on a profile with astack and no rule card link.
+- It fails on duplicate plugin copies and on duplicate skill names in `~/.agents/skills` or in the skills folder of a profile. It reads the `hooks/list` reply of `codex app-server` through `src/astack/codex-hooks.ts`, the reader that the dist check also uses. It fails on an astack hook that Codex marks `modified` or `untrusted`, turns off or does not list. With no reply in 10 s, it compares the trusted hashes with the pins in `codex/hooks.trust.json`. Then it warns with the cause and prints no ok line for the hooks. It fails on an old runtime or an unreadable rule link. Host output styles and missing optional links give notes.
 - It checks `.claude/pr-review-hardening.profile.md` of the repo with the rule list that apply and `astack check hardening-profile` share, and fails on each problem with its repair. It notes a repo with no review profile.
 - In a git repo with a GitHub remote, it reads the protection of the default branch and the standing bases with `gh`. It reads at most 3 bases with 7 calls. It notes a base where a pushed edit of the review profile needs no review. A ruleset rule for `pull_request`, `update` or `required_status_checks` blocks such a push, and so do classic required checks that are not `off`. The first `gh` failure gives one note and ends the reads.
 - It notes Stop hooks of other plugins with their effect on the rewrite, and a cache copy that differs from the marketplace source in `dist/`.
@@ -149,9 +152,12 @@ The POSIX sh launcher `bin/astack` finds a runtime in a fixed order. It tries `$
 
 ## 4. /astack:mode and the rule card
 
-Mode routes work through its astack playbooks and references. A stricter repo rule wins, then astack. With no argument, mode reads the plan, tracker, and git state, then selects the next step.
-
-The route table lives in the always-on rule card `rules/astack.md`, so natural words route with no mode call. It uses the names that the owner types. A rule of the user in the rules folder can add routes, and it never removes one.
+Mode helps the agent find a playbook. The request and repo rules determine which steps apply.
+The card in `rules/astack.md` lists common requests. A task with no matching playbook uses the native tools directly.
+A ticket key alone starts no interview. A planning request alone starts no implementation or delegation.
+For status, inspect the current state and start no work. A request for review only permits no edits or merge.
+For a merge, read the repo instructions and explicit policy on the PR base branch. Use the host merge tool.
+Fix a skill or rule in astack, never in a project copy or an installed copy.
 
 S6 reviews the spec's failure scenarios and produces properties with verification obligations.
 Its historical gate ID stays `interrogate` for existing plans and trails.
@@ -161,54 +167,22 @@ The hardening iteration cap remains binding.
 `check spec-drift` reads criterion and control inventories independently from explicit source files.
 It checks links and exemptions without claiming test execution or semantic coverage.
 [The review checks runbook](runbooks/review-checks.md) defines their use and limits.
-[ChangeProof](adr/0005-every-change-carries-domain-and-formal-proof.md) requires a contract and a proof rung for every change workflow.
+[ChangeProof](adr/0005-every-change-carries-domain-and-formal-proof.md) requires a contract and a proof rung for each change in repos that use this gate.
 The registry `formal/models.json` selects the models of each changed path, and only the rung R4 runs TLC.
 [ADR 0012](adr/0012-change-proof-accepts-an-older-base.md) lets a PR proof keep an older manifest base.
 With `--base <ref>`, the diff starts at the merge base, and the manifest base must be an ancestor of it.
 [ADR 0016](adr/0016-each-change-carries-its-own-proof-manifest.md) gives each change its own manifest under `.astack/proof/`, so two open PRs never edit one proof file.
 It links DDD contracts, internal category notation, effective ADRs, formal models, and implementation controls.
-The proof gate stays independent of hook quality profiles.
+The review profile can omit the proof gate. When the repo selects it, the gate covers each change, independent of the hook groups.
 ADRs connect function signatures, laws, formal claims, abstraction relations, and executable controls.
 The manifest accepts one negative control or a nonempty array. At R4 each mutation starts from the original model. Each must give its named violation.
 Model evidence does not establish private reasoning or full implementation correctness.
-
-| Owner words | Route |
-|---|---|
-| "I am building X", a ticket key | `astack:plan`. S0 interviews for the goal and the one decision the work drives. Grill rounds follow |
-| `/plan` | plan mode, concise, unresolved questions last. With "I am building", `astack:plan` runs inside plan mode (section 5.3) |
-| `/grilling` | `astack:grilling` over the frontier. One recommendation and lettered options per question |
-| "go", "do your recommendation", "use best practices and our previous decisions" | a delegation grant, `delegate: on` (section 5.2). "agree", "next" and "approve" continue |
-| "resume", "status", "where are we", "what waits on me" | session pickup from the plan, tracker and git. A status ask gets the Status part of mode `resume.md`, which only reads and starts no work |
-| `/goal`, "continue the board" | programme tier, `astack board`, the `astack:mode` Orchestrate playbook, 5 sessions at most. Drain open PRs first |
-| hotfix, "I need it fast" | quick tier, one grill round at most |
-| bug, a Sentry issue, a tester report | The `astack:mode` Bug fix playbook and `astack:diagnosing-bugs`. Write `Root cause: X because Y` before the fix |
-| "comments", "check github comments" | the full triage. The `astack:mode` Babysit playbook with a bugbot-triage posture. Decide who is right, fix or dismiss with a reason, resolve threads, fix CI |
-| "babysit", "watch the PR" | The `astack:mode` Babysit playbook in `drive` mode. One watcher, stop at merge-ready |
-| "council", "sol loop" | `astack:council` and `astack:sol-loop`, read by path. Reviewers from the `council members` or `sol-loop reviewer` role, in rounds with a cap |
-| "modernize", "take over" | "Modernize a named PR" of mode `refresh.md` picks MODERNIZE, REWORK or CLOSE for an old PR. "Take over the work of another person" of mode `session-pickup.md` finishes that work and keeps the credit |
-| "catch up", "catch me up" | `astack:catch-up`, read by path. It drops own old work with clear evidence, or updates it with a merge. It never rebases, force-pushes or merges (ADR 0038) |
-| `/pr-review-hardening` | `astack:pr-review-hardening`. Cap and minimum from the profile, default cap 2. A blocking finding names a concrete failure |
-| "create pr", "file a pr" | mode `create-pr.md`. Gates, deslop, no-comments, an STE body, the profile PR rules, push. Then one hardening pass where the profile says so (Q6) |
-| "update from main" | mode playbook `refresh.md`. Merge origin/main, rerun gates, read new ADRs and migrations, compare the D rows with the ticket intent |
-| "merge", "merge when green" | The `astack:mode` Shipping playbook. Authority from the profile or a live grant of the owner |
-| "full send", "full stop" | `astack:full-send` and `astack:full-stop`, read by path. "full send" is a merge grant for its prompt. "full stop" never merges (ADR 0009) |
-| UI polish, mobile | control-ui, a persona walk, the repo UI kit, argent on mobile |
-| "pause", "prompt for next session", "clean worktrees" | The `astack:mode` Pause safely playbook (hard stop), `astack session handoff`, Worktree cleanup |
-
-The card also holds the standing rules. They apply without the mode.
-- Autonomy. Push after green gates. Open and update PRs. Merge only with a live grant from the profile or the owner.
-- Owner gates. Stop for accounts, secrets, paid infrastructure, production data writes with no grant and destructive resets. Stop for a force-push to a shared branch, `--admin` merges and messages to clients.
-- Questions. Ask only human calls. Ask all ready calls in one round, each with a recommendation and lettered options. "agree" accepts all. Never ask for a fact. Ask one at a time only for a value that the owner types, such as a secret or an account.
-- Delivery. One plan is one PR. A PR can serve more than one ticket. Split a PR only on an owner call. Follow-ups update the open PR.
-- Proof. Report gate counts. Walk the journey as a real persona. Measure before a claim, and open each cited file first. A zero result needs a positive control.
-- State. The plan, the tracker and git hold state, never a transcript. Record `git status --porcelain` and `git stash list` before a fan-out.
-- Replies. Write in STE. Give the result first. Do not repeat agreed items. Fix a broken skill or rule in astack, never in a project copy or an installed copy.
 
 ## 5. The long-term development model and astack:plan
 
 ### 5.1 Units
 
-The owner runs one loop at four scales. Only the container grows [plan-style].
+The following units apply to a requested astack plan. A native plan uses the host format.
 
 | Unit | Definition | Handle | Limit |
 |---|---|---|---|
@@ -224,31 +198,25 @@ The owner runs one loop at four scales. Only the container grows [plan-style].
 
 ### 5.2 Delivery shape, checkpoints and delegation
 
-The main shape is one big-bang PR per session. Parallel step workers build it in worktrees, in waves, and an integrator lane lands it.
-- Each step carries `Wave.`, `Lane.`, `Files.`, `Exit.` and `Proof.` lines. `Proof.` replaces `Verify.`, because "verify" is not an STE word.
-- In each wave, step workers run in parallel worktrees and commit on step branches. Where the profile of a repo says so, they run the `fable` alias. Judgment and the integrator run the `opus` alias (Q13). Each alias runs the newest model of its family.
-- The integrator lane is the main thread. It lands step commits on the session branch in plan order, runs the scoped gates and resolves conflicts.
+An astack session groups work for one PR. Work in sequence by default.
+Use the host model and tools. Parallel work requires a request from the user or repo and support from the host.
+Keep each writer in its own worktree. The main thread integrates changes in plan order and checks the result.
 - One editor works on each hot-file region per wave. The checker fails a plan when two steps in one wave list the same hot-file region.
-- `checkpoints: report` is the default. The session posts the package as a PR comment, gives 6 lines or fewer in chat with the link, and continues.
-- `approve` applies only to a step marked `Checkpoint. approve`, for UI-taste steps and one-way doors. A session with more than about 8 steps has one checkpoint per wave. A smaller session has one per step.
-- The package holds a summary of 10 lines or fewer, the D rows it covers, the diffstat, gate counts, the red-green-red log and UI screenshots.
-- A delegation grant is "go", "do your recommendation" or the "best practices" phrase. Under a grant, the agent decides agent calls and human calls that have a clear best option. It records each as `delegated` and continues.
-- The grant writes `delegate: on` to the plan frontmatter at once. It lasts for the session and survives a resume. "ask me" or plan close ends it.
-- Owner gates always stop. Production merges with no profile grant, money, legal, accounts, secrets, client messages and destructive resets stay fixed. A programme can lift hosted migrations with a daily cap (Q5).
-- Pushes at each checkpoint start CI. The apply step proposes CI cancel-in-progress, and review bots skip draft PRs.
+- With `checkpoints: report`, the session reports its progress and continues. An approval checkpoint waits for the owner.
+- `astack session checkpoint` formats the summary, steps, checks and evidence. Post it only when the task permits a PR comment.
+- Record explicit delegation with `astack plan delegate <plan> on`. Use `off` to revoke it.
+- Apply the current user limits when you resume a plan.
 
 ### 5.3 Tiers, tracker footprint and plan mode
 
-| Tier | Fits when | Output | New tracker objects |
-|---|---|---|---|
-| quick | one session, no one-way door | a chat plan of 15 lines or fewer | none. Decisions go in a comment on the ticket |
-| standard | one block, one or more tickets, one PR | `docs/plans/<slug>.md` | none. Status and one hand-off comment on the existing ticket |
-| programme | more than one milestone | `docs/plans/<slug>/index.md` and block briefs written at most two sessions ahead | session sub-issues, decision issues, defect and hidden-work issues |
+| Tier | Fits when | Output |
+|---|---|---|
+| quick | One short, reversible task | A chat plan |
+| standard | A change needs a durable plan | `docs/plans/<slug>.md` |
+| programme | More than one milestone | `docs/plans/<slug>/index.md` and block briefs |
 
-- In the standard tier, the PR fixes in-scope defects and hidden work, and its body lists them. Checkpoint comments go to the PR, never to the issue.
-- Out-of-scope findings go to `<git common dir>/astack/plans/<slug>/drafts.md`. The owner files them with "agree" through `astack:write-ticket`.
-- `/plan` with "I am building" is `astack:plan` inside plan mode. S0 to S3, S5 and S6 run read-only, and the plan-mode plan ends with unresolved questions.
-- After ExitPlanMode approval, the first action writes `docs/plans/<slug>.md` in one commit. A plan never lives only in `~/.claude/plans` or memory, because Codex, Cursor and Grok Bot cannot read them.
+Stay in the host plan mode for a read-only request. Write a plan or update a tracker only within scope.
+
 - A standard plan keeps the owner's ticket shape. Goal and core decision come first, then the D rows, then the steps table. "How each step runs", the whole-work proof and open questions come last. The skill reference `template.md` holds the sections of each tier and the columns of the steps table.
 - The frontmatter keys are `plan`, `tier`, `status`, `home` (default `repo`), `tracker`, `delegate` (default `off`), `checkpoints` (default `report`), `owner-gates`, `execute` and `reviewed`.
 
@@ -265,8 +233,8 @@ The caps fit the owner's real plans. Fixtures with the size and shape of three r
 | hand-off comment | over 4 lines | none |
 
 - The standard tier has no row cap. The byte cap excludes outer cell padding and extra separator dashes in Markdown tables.
-- In a file with `plan:` frontmatter, the hook denies only four edits. These are a result over the deny cap, an added checkbox line, an added `Status:` line and a register table. Each other finding that the edit adds is a note.
-- A hook note flags dates, PR numbers and a "Current wave" block in AGENTS.md and CLAUDE.md.
+- With workflow checks, the hook denies only four edits to a file with `plan:` frontmatter. These are a result over the deny cap, an added checkbox line, an added `Status:` line and a register table. Each other finding that the edit adds is a note.
+- With workflow checks, a hook note flags dates, PR numbers and a "Current wave" block in AGENTS.md and CLAUDE.md.
 
 ### 5.5 Lifecycle and the session CLI
 
@@ -277,7 +245,7 @@ A programme closes when its last milestone exits, and close deletes `docs/plans/
 Session start takes the merge base of HEAD and the target. The target comes from `--base`, plan `base:` or `origin/HEAD`, in that order. Each checkpoint reads the recorded branch. If that branch is missing, the command stops before it changes the record.
 
 The plan and session contracts are these.
-1. Handles `M<n>`, `B<nn>`, `B<nn>/S<n>` and `D<n>` are legal in plans, trackers, PR titles and commit subjects. The comment hook still denies them in code.
+1. Handles `M<n>`, `B<nn>`, `B<nn>/S<n>` and `D<n>` are legal in plans, trackers, PR titles and commit subjects. When enabled, the comment hook denies them in code.
 2. Sessions with parallel steps in waves replace phases. One `now` session per lane is legal.
 3. The checkpoint package, `checkpoints:`, `delegate:` and `owner-gates:` are first-class fields. The standard tier files no tickets.
 
@@ -288,29 +256,29 @@ The plan and session contracts are these.
 Programmes file their map issue and `Binds.` decision issues through `astack:write-ticket`. `astack plan keys <plan>` reads the unit-to-key JSON map on stdin and writes the `Ticket.` lines in one commit. The CLI never calls a tracker.
 
 PR and ticket rules come from the repo profile.
-- `tracker.requirePartOf: true` makes line 1 of a PR body `Part of <key>`. Three of the four client configs set it. One line can name more tickets, as in `Part of ABC-327, ABC-331`.
-- The hook denies a closing word only when a key or `#n` follows it. "Closes the open defect ledger" passes.
+- `tracker.requirePartOf: true` makes line 1 of a PR body `Part of <key>`. One line can name more tickets, as in `Part of ABC-327, ABC-331`.
+- The optional workflow check denies a closing word only when a key or `#n` follows it. "Closes the open defect ledger" passes.
 - Never edit a product spec description. Addenda go in comments.
 
 ## 7. Comments and other guards
 
-`astack:comment-judge` stays the ruler. The comment handler uses its classes, keep list, "added means new", and fail-open behavior. A kept comment has at most 2 lines. A legal or license header keeps its full text and has no length limit.
+The following rules apply when the repo enables comment checks. `astack:comment-judge` stays the ruler. The comment handler uses its classes, keep list, "added means new", and fail-open behavior. A kept comment has at most 2 lines. A legal or license header keeps its full text and has no length limit.
 - `src/astack/types/scan.ts` is the one lexer of TS and JS for the comment hook and the type hook. The comment hook keeps its lexers of the other languages in `src/astack/comments/lexer.ts`.
 - A plan handle in code or a code comment is a provenance tag, so the hook denies it. A TODO cites an issue key.
 - `@ts-expect-error` is legal only in `*.test-d.ts` type-test files, because type tests need it.
 - The hook also denies a `biome-ignore` of `noNonNullAssertion`, `noEnum`, `noBannedTypes` or `useExhaustiveSwitchCases` [fp-types].
-- STE runs on a kept comment after Sicko keeps it (section 9.3).
+- With the STE group active, STE runs on a kept comment after Sicko keeps it (section 9.3).
 - The comment hook and its STE check of kept comments skip a write or an edit of a scratch file. A scratch file is outside the project, and no folder at or above it holds `.git` or `.astack/profile.json`. A commit of the file still gets the check. To examine the files of a folder outside a repo, add `.astack/profile.json` to it.
 
-Other guards are handlers on the same dispatcher.
-- Merge guard. Deny `gh pr merge` when threads are open or CI is not green on the exact head. Also deny it with a closing word, in a chain with other commands, with no grant, or with `--admin`. The standing grant and `merge.requireChecks` come from `.astack/profile.json` at the tip of the PR base branch. The GraphQL call that reads the threads and the checks reads it too. A working-tree edit of the file changes no merge verdict. Deny a merge through `gh api`, also with a grant. Deny each MCP tool with a merge word in the server name or the tool name too, except the CoCode merge tool of [ADR 0039](adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md). A state word such as `merged` passes only with a read verb and no write verb. A read tool on a merge request, such as `list_merge_requests`, passes. Deny an MCP call whose input holds a `gh pr merge` command or a `gh api` merge, such as `mergePullRequest`. Deny a click tool whose input names a merge button. Only a prompt that a person types gives or ends a grant. A subagent hand-back, a teammate message and other harness text never do. A workflow brief and a relay message are harness text too. A prompt that opens with a tag, or with a bracket label that is not a Markdown link, is harness text. A Cursor prompt in a background agent is never a person's prompt. A typed "full send" clause or the `/astack:full-send` command grants a merge of each PR in that turn, as [ADR 0009 D4](adr/0009-astack-adopts-tstack-as-a-frozen-upstream.md#d4-an-un-negated-full-send-clause-is-a-merge-grant-for-the-current-prompt) says. A prompt from each source that starts the full-stop run writes a full-stop record. The prompt has `/astack:full-stop` at its start, or "full stop" as its only instruction. Deny each `gh pr merge` while the record exists, also with a standing grant. Only the next prompt of a person removes the record. With no path for the record, deny each merge that rests only on a standing grant.
+Other guards use the same dispatcher. PR, ticket, plan and hook-skip checks require the workflow group.
+- Merges. The agent follows the task and the applicable `AGENTS.md` files. It reads the merge section of `.astack/profile.json` on the PR base branch. An absent section adds no restriction. The host enforces branch protection. No hook judges the merge. See [ADR 0043](adr/0043-repos-select-checks-and-hosts-enforce-merges.md).
 - PR body. The `Part of` line, the closing words and the headings apply to `gh pr create`, `gh pr edit` and the GitHub MCP tools `create_pull_request` and `update_pull_request`. They apply to the CoCode tools `pull_request_create` and `pull_request_update` too. A `--repo` that names origin is this repo, as ADR 0033 D5 says. Each other repo gets heading advice only.
 - Staged body. The STE, PR body, ticket and duplicate PR hooks read a `--body-file` or `-F` file as the earlier steps of the command leave it. ADR 0033 D1 and D2 give the rule. A write that can skip gives an unread body. The hooks then judge the disk text, and the STE hook adds one note that starts with "could not read".
 - Duplicate PR. Deny `gh pr create` and the GitHub MCP create tool when an open PR of the same author has the same branch. Also deny it when that PR names the same `Part of` ticket. When `gh` cannot read the list, allow.
 - One PR for each session. Deny a create whose `Part of` line links an open PR of the author by `#N` or URL. Also deny a create when this session opened another open PR from the same worktree, repo and base. A stacked base or a split instruction in the last person's prompt clears both reasons. A host MCP tool with create and pull request in its name gets the check too. [ADR 0034](adr/0034-public-github-text-passes-the-deny-list.md) gives these rules.
 - Outbound text. Deny a GitHub text write whose text holds a name of the outbound deny list, unless each target is private or internal. A create, edit, comment or review of `gh issue` or `gh pr` is such a write. So are the comment of a close or reopen and the text of a merge. So is a create or edit of a release, a gist or a repo. So are each `gh api` call that is not a GET and an MCP write tool of GitHub. An MCP issue write tool of a server that is no other tracker counts too. The deny names only the hash prefix. A bad copy, an unread visibility on a hit, a body from piped stdin or a variable file and a throw deny too. An unread or missing body file denies a public or unknown target.
-- Plain form. `shellSteps` gives the merge guard and the destructive guard the plain form of each step. It drops reserved words and braces, unwraps a fixed wrapper list and parses static `sh -c`, `eval` and substitution bodies. It also parses a static script that a shell reads from one quoted heredoc, one static here-string or one whole pipe stage. Each other stdin source, such as a file or an fd, makes the shell step unreadable. An unknown `$` form makes its word dynamic. A step is unreadable after an unresolved `cd`, past 4 levels of bodies, or with a variable as its program. Both guards deny an unreadable step with a guarded verb.
-- Destructive commands. Deny `supabase db reset` and its script forms, a force-push to a shared branch, and a hook skip on `git commit` or `git push`. A hook skip is `--no-verify`, `HUSKY=0`, `LEFTHOOK=0` or a `core.hooksPath` folder that does not hold the active hooks. Such a folder needs each active hook in HEAD as an executable file with the same bytes, and no working-tree change. A `core.hooksPath` with a `..` segment or a symlink is a hook skip too. Git config from the environment and an include key are hook skips, unless static `GIT_CONFIG_KEY_<n>` pairs set no hook key. So are an exported or a dynamic `HUSKY` or `LEFTHOOK` value. A push of a HEAD that `astack gates run` recorded as green can skip the hooks. The record holds the profile blob at the merge base, and the push passes only when the source holds that blob too. A write into the gate record folder gets a deny. ADR 0029 gives these rules.
+- Plain form. `shellSteps` gives the destructive guard the plain form of each step. It drops reserved words and braces, unwraps a fixed wrapper list and parses static `sh -c`, `eval` and substitution bodies. It also parses a static script that a shell reads from one quoted heredoc, one static here-string or one whole pipe stage. Each other stdin source, such as a file or an fd, makes the shell step unreadable. An unknown `$` form makes its word dynamic. A step is unreadable after an unresolved `cd`, past 4 levels of bodies, or with a variable as its program. The guard denies an unreadable step with a guarded verb.
+- Destructive commands. Deny `supabase db reset` and its script forms, and a force-push to a shared branch. With workflow checks, also deny a hook skip on `git commit` or `git push`. A hook skip is `--no-verify`, `HUSKY=0`, `LEFTHOOK=0` or a `core.hooksPath` folder that does not hold the active hooks. Such a folder needs each active hook in HEAD as an executable file with the same bytes, and no working-tree change. A `core.hooksPath` with a `..` segment or a symlink is a hook skip too. Git config from the environment and an include key are hook skips, unless static `GIT_CONFIG_KEY_<n>` pairs set no hook key. So are an exported or a dynamic `HUSKY` or `LEFTHOOK` value. A push of a HEAD that `astack gates run` recorded as green can skip the hooks. The record holds the profile blob at the merge base, and the push passes only when the source holds that blob too. A write into the gate record folder gets a deny. ADR 0029 gives these rules.
 - Package scripts. Follow up to 64 distinct static scripts per command with their package folders. Deny a cycle or a longer chain. Ignore quoted examples in output commands.
 - Git scope. Use the selected Git folder and worktree. Track index changes between steps of one command. Read `clean.requireForce` before a clean.
 - Work loss. Deny a git command that discards uncommitted work that `git status` shows. These are `git reset --hard`, `git checkout -f`, `git switch -f` or `--discard-changes`, and a `git checkout` or `git restore` of `.`, `:/`, a glob or a changed folder. Also deny `git clean -f` when untracked files exist, and `git apply -R` from stdin, `git read-tree -u --reset`, `git checkout-index -a -f` and `git archive` piped to `tar -x`. Allow the same commands on a clean tree, a single named file, `git restore --staged` and each `git stash` form. Allow them also in a repo or worktree that this session made, as ADR 0028 says. Each other gate stays there.
@@ -329,6 +297,8 @@ The stance is plain TypeScript with FP conventions. Use ADTs with exhaustive mat
 | combine and empty, round trips, idempotent normalizers, total-order comparators | fast-check laws, `effect` FastCheck in a repo that uses Effect |
 
 ### 8.1 The type hook
+
+These rules apply when the repo enables the type group.
 
 - Files are `.ts`, `.tsx`, `.mts` and `.cts`. The hook skips `*.d.ts`, `*.gen.ts`, files marked `@generated` or "DO NOT EDIT" in their first 5 lines, the comment hook skip paths and the profile `types.skip` globs. It also skips a write or an edit of a scratch file (section 7).
 - The lexer `src/astack/types/scan.ts` masks strings, comments, templates and JSX text first. The comment hook reads the TS and JS comments from the same scan. A lexer failure allows.
@@ -351,7 +321,8 @@ One client repo sets `noImplicitAny: false` and says "interfaces over types". It
 
 ## 9. ASD-STE100
 
-STE is mandatory. Deny applies only to rules with proven precision. Judgment rules advise until they prove the bar.
+This repo checks its own text in CI. Other repos can select the STE hook group or run the CLI on demand.
+The rules below describe an enabled check. Only rules with proven precision can deny a change.
 
 ### 9.1 Rule tiers
 
@@ -391,9 +362,9 @@ Per-repo settings live in `.astack/profile.json` under `ste`. `ste.mode` is `"de
 
 | Surface | Event | Action |
 |---|---|---|
-| PR body and title, `gh pr create`, `gh pr edit`, `gh pr comment`, `gh pr review -b`, the GitHub and CoCode PR tools | PreToolUse MCP or Bash | deny, everywhere |
+| PR body and title, `gh pr create`, `gh pr edit`, `gh pr comment`, `gh pr review -b`, the GitHub and CoCode PR tools | PreToolUse MCP or Bash | deny when active |
 | Linear `save_issue`, `CreateIssue`, `save_comment`, `PostComment`, `gh issue create`, `gh issue comment` | PreToolUse MCP or Bash | deny on create and comment. Advise on update, because the hook gets no old text |
-| commit message, `git commit -m`, `-F` or heredoc, the commit-msg git hook | PreToolUse Bash, git hook | deny, everywhere. Strip the Conventional prefix and trailers. Skip Merge, Revert, `fixup!`, `squash!` and `amend!` |
+| commit message, `git commit -m`, `-F` or heredoc, the commit-msg git hook | PreToolUse Bash, git hook | deny when active. Strip the Conventional prefix and trailers. Skip Merge, Revert, `fixup!`, `squash!` and `amend!` |
 | docs, plans, ADRs (`*.md`, `*.mdx`) | PreToolUse Edit, Write, `apply_patch`, a cat or tee heredoc, a static echo or printf into the file or into `tee` | deny where `ste.mode` is `"deny"`, advise elsewhere |
 | kept code comments | PreToolUse on source, after Sicko | deny. License text and keep patterns are exempt. JSDoc tags are removed first |
 | astack skill, rule, README and doc text, and skill descriptions | `bun run validate`, in `bun run check` | must pass with zero deny findings. `scripts/lib/ste-own.ts` lists the files and the exemptions. Outside `docs/`, the gate also reads each fence whose info string is not on the code and data list of that file. A bare fence counts as prose |
@@ -402,7 +373,7 @@ Per-repo settings live in `.astack/profile.json` under `ste`. `ste.mode` is `"de
 | every chat reply to the owner, also a short one | Stop, UserPromptSubmit | one forced rewrite for each reply (9.4) |
 | subagent and workflow-worker output | none | exempt |
 
-- A deny lists every finding as `L<n> <rule> <fix>`, up to about 2,000 characters, with the total count. The hooks judge the staged body that a command writes, so skill text gives no manual draft step. The rule card tells an agent on a host with no astack hook to run `astack check ste <file>` on a draft first.
+- A deny lists every finding as `L<n> <rule> <fix>`, up to about 2,000 characters, with the total count. The hooks judge the staged body that a command writes, so skill text gives no manual draft step. When the repo requires STE on a host with no hook, use `astack check ste <file>` on a draft.
 - A body or message file that an earlier step of the command can change in an unread form keeps the disk check. The STE hook adds one note and one `unread-body` event, as [ADR 0033](adr/0033-a-hook-reads-each-body-file-as-its-command-leaves-it.md) D3 says.
 - A session ledger counts deny fingerprints of the measured rule and the word list. When one fingerprint gets a deny twice, it becomes advise for the session, and the event log records it as `demoted`. The exact STE rules and the exact type classes never downgrade, because the detector is the definition. The exact STE rules are contraction, semicolon, dash, Latin short forms and `and/or`.
 - A commit message that is not static text fails open. The commit-msg git hook also runs on the owner's own commits where a repo installs it.
@@ -428,30 +399,13 @@ Loop guard. Each reply gets one rewrite at most.
 - A parse error, a timeout, an unreadable state dir or a missing runtime allows.
 - When the rewrite still fails, the stop goes through. The next prompt gets a one-line count, not the list.
 
-The merge grant still reads only a human prompt. A prompt that starts with a harness tag, such as `<agent-message ...>` or `<task-notification>`, is not human. A prompt that equals a cron prompt from `session_crons` of the last Stop is not human either.
-
-On Claude Code and Codex, astack reads `CLAUDE_CODE_SESSION_ATTENDED` and `CLAUDE_CODE_ENTRYPOINT` to find an unattended session. `CLAUDE_CODE_SESSION_ATTENDED=0`, or an entrypoint that starts with `sdk`, makes the session unattended. A prompt with no `source` needs separate proof of who sent it. The merge denial, the SessionStart note and `astack doctor` name the variable that makes the session unattended.
-
-Claude Code in CoCode passes a thread ID to the hook. An ID alone gives no grant.
-The hook opens `~/.cocode/userdata/statev2.sqlite` for read access only.
-It needs one active run on a root thread and a matching Claude session on its active attempt.
-The latest input must be a direct user message from the web or mobile app with the exact prompt text.
-A schedule, workflow, delegate, continuation, notification, harness frame or known cron prompt gives no grant.
-The grant holds a digest of the thread, session, attempt and message IDs.
-Before `gh pr merge`, the guard reads the current input again and compares the digest.
-If the database, schema or SQLite runtime is unavailable, the prompt gives no grant.
-The profile on the base branch still governs standing authority.
-
-A message that is only a merge order for named PRs lasts through notifications in CoCode, as [ADR 0039](adr/0039-a-merge-grant-for-named-prs-lasts-through-notifications.md) says.
-The guard keeps the PR numbers, the origin repo and a start time for each PR.
-It also keeps a digest of the last owner message that it read.
-At a wake, it reads the newest owner message or stop of the thread again, also a queued message, and compares the digest.
-A hold word, a close or reopen of the PR, 24 hours and an unread owner message each end the grant.
-The CoCode tool `pull_request_merge` passes under the same checks when it names the PR, the repo and the full head. With `stack: true`, the PR must be in a GitHub stack, and each lower PR of it must be merged. Each other MCP merge tool gets a deny.
+When the workflow group runs, the duplicate PR check uses the last human prompt to recognize a request for another PR.
+A scheduled or relayed prompt gives no such permission.
+The hook reads no prompt for a merge decision.
 
 Each tool uses its own shape. Claude Code and Codex get `{"decision":"block","reason":...}` with exit 0 from the same command. Cursor saves the `afterAgentResponse` text under `conversation_id` and `generation_id`, and `stop` returns `followup_message` with `loop_limit: 1`. A `loop_count` of 0 starts a new chain. A stop that did not complete, such as an abort, sends no follow-up. A Cursor background agent gets `ASTACK_ATTENDED=0` from the `sessionStart` env, so its replies get no rewrite. Grok Bot has no hook, so replies get only the rule card in skill text. The signals of `codex exec` and `cursor-agent -p` are not probed, so those runs can still get a rewrite (`docs/ste-targets.md`).
 
-The coordinator turns off the explanatory and learning output-style plugins at install, because they conflict with STE and terse replies (Q11). `astack doctor` fails while either is on.
+Keep the output style of the host. When STE checks are active, an output style can affect a reply.
 
 ### 9.5 Word list and licence
 
@@ -463,8 +417,9 @@ The coordinator turns off the explanatory and learning output-style plugins at i
 
 ### 9.6 Precedence and prevention
 
-- The rule card holds a short STE card, so first drafts follow STE before any hook runs. The order is fixed. Sicko keeps or deletes a comment. STE tests its words. pstack technical-writing gives structure above the STE floor. unslop does the last style pass.
-- The STE deny tier wins over technical-writing. Its "leave it alone" escape applies only to advise rules. A zz-integration line tells technical-writing this on Claude Code. A quote block keeps its own style, because the checker skips it (Q10). The rest of the reply is in STE.
+- Use the writing rules of the repo. The STE group is optional.
+- When both groups run, the comment check selects the kept comments. STE examines their text.
+- Quote blocks keep their own style within the limits of section 9.2.
 
 ### 9.7 Cursor deferred checks
 
@@ -472,7 +427,7 @@ Cursor records each blocked file with its canonical target, workspace, session, 
 Edits and completed stops read current content against the original baseline.
 A refresh writes no STE attempt or reply claim.
 Unresolved records survive unrelated edits and completed stops.
-Disabled quality records remain dormant.
+Disabled quality and workflow records remain dormant.
 A partial comment check retains its baseline while nested STE is disabled.
 A suppression handoff carries that baseline to the active type checker and respects its current permissions.
 Deleted targets resolve active records.
@@ -521,7 +476,7 @@ It refuses linked generated outputs and stale source prerequisites.
 The tests compare generated bytes, modes, and mtimes before and after the read-only command.
 
 `bun run check` runs `biome ci` and `tsc` first. Then it builds every target and runs the validators, neutrality scan, pinned secret scan, STE gates, word budget and change proof. It runs `bun test` last, in parallel. `bun run validate` holds the STE gate on astack's own text, and `bun run ste` holds the precision gate. `bun run budget` counts the `*.md` words of each skill tree. It fails when a skill or the total passes its cap in `scripts/lib/budget.json`, and ADR 0013 holds the cap rule. `lines` of `scripts/lib/budget.json` caps the longest line of `AGENTS.md`, and the gate also fails over that cap.
-- Fixtures. One pass and one fail fixture per rule, for comments, types, STE, tickets, PR bodies, plans and the merge guard. Captured payloads per tool live in `tests/fixtures/hook-input/`. The handlers of one hook call run in under 100 ms in process on the fixture set. A real hook call also pays the start of the runtime. Real sessions measured 108 ms at p50 and 146 ms at p95 for the whole process. A bare `node -e ''` takes about 110 ms on the same machine.
+- Fixtures. One pass and one fail fixture per rule, for comments, types, STE, tickets, PR bodies and plans. A native merge passes with each preset. Captured payloads per tool live in `tests/fixtures/hook-input/`. The handlers of one hook call run in under 100 ms in process on the fixture set. A real hook call also pays the start of the runtime. Real sessions measured 108 ms at p50 and 146 ms at p95 for the whole process. A bare `node -e ''` takes about 110 ms on the same machine.
 - Plan fixtures. Synthetic plans sized like three real plans of 10.8 KB, 19.7 KB and 27 KB pass. Two steps of one wave on one hot-file region fail. A register table fails. A handle in a code comment fails.
 - STE fixtures. The 3-old-sentence Edit passes. A JSON reply, a one-block reply and a `-p` session get no rewrite. The Stop of the rewrite allows. A second reply in one turn gets its own rewrite. Two parallel claims give one block.
 - Type fixtures. A Biome reflow of an old cast line passes. A new cast in a file with old casts fails.
@@ -551,7 +506,7 @@ Record local gates, authenticated loads, hosted CI, and live client installs as 
 
 | Risk | Effect | Response |
 |---|---|---|
-| reply rewrite cost | the owner reads two replies, and output tokens rise | the rule card first, one rewrite for each reply, exemptions, output styles off |
+| reply rewrite cost | the owner reads two replies, and output tokens rise | an explicit STE choice, one rewrite for each reply and exemptions |
 | other Stop hooks | Warp notifies on the first reply. A codex review gate runs twice | `astack doctor` lists them |
 | STE false positives | trust falls, and agents route around the hook | the precision bar, the new-sentence diff, the glossary, the fingerprint ledger |
 | silent no-op | no runtime means no checks | fixed-path discovery, the advisory, `astack doctor` |

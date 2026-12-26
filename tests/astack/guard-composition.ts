@@ -12,7 +12,6 @@ import {
 } from "../../src/astack/git-command.ts";
 import type {
 	Context,
-	Handler,
 	HookEvent,
 	Verdict,
 } from "../../src/astack/hook/events.ts";
@@ -23,18 +22,8 @@ import {
 	type WorkLoss,
 	workLoss,
 } from "../../src/astack/hook/handlers/destructive.ts";
-import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
 import { handler as steArtifactHandler } from "../../src/astack/hook/handlers/ste-artifact.ts";
 import { handler as typesHandler } from "../../src/astack/hook/handlers/types.ts";
-import {
-	type ReadPullRequest,
-	readPullRequestWithGh,
-} from "../../src/astack/pr/github.ts";
-import {
-	type MergeGrant,
-	mergeGrantIn,
-	startsFullStop,
-} from "../../src/astack/pr/grant.ts";
 import {
 	type MadeProbe,
 	type RepoIdentity,
@@ -46,16 +35,10 @@ import { type ShellStep, shellSteps } from "../../src/astack/shell.ts";
 
 export type GuardArrow = (event: HookEvent, context: Context) => Verdict;
 
-export const grantArrow: (prompt: string) => MergeGrant = mergeGrantIn;
-
-export const fullStopArrow: (prompt: string) => boolean = startsFullStop;
-
 export const workLossArrow: (
 	git: GitInvocation,
 	isTreeish: Treeish,
 ) => WorkLoss | undefined = workLoss;
-
-export const pullRequestArrow: ReadPullRequest = readPullRequestWithGh;
 
 export const plainFormArrow: (command: string, cwd: string) => ShellStep[] =
 	shellSteps;
@@ -88,13 +71,9 @@ export const gateRecordArrow: (
 	profile: string,
 ) => GateRecord | undefined = recordOf;
 
-export function guardArrows(read: ReadPullRequest) {
-	const merge: Handler = mergeGuard(read);
-	return {
-		merge: merge.run,
-		comments: commentsHandler.run,
-		types: typesHandler.run,
-		docSte: steArtifactHandler.run,
-		workLoss: destructiveHandler.run,
-	} satisfies Readonly<Record<string, GuardArrow>>;
-}
+export const guardArrows = {
+	comments: commentsHandler.run,
+	types: typesHandler.run,
+	docSte: steArtifactHandler.run,
+	workLoss: destructiveHandler.run,
+} satisfies Readonly<Record<string, GuardArrow>>;

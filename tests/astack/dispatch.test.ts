@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -31,7 +32,6 @@ import {
 	TOOLS,
 } from "../../src/astack/hook/events.ts";
 import { HANDLERS } from "../../src/astack/hook/handlers/index.ts";
-import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 import type { Env } from "../../src/astack/process.ts";
 import { fakePorts } from "./fake-ports.ts";
@@ -41,6 +41,11 @@ let project = "";
 
 beforeAll(() => {
 	project = mkdtempSync(join(tmpdir(), "astack-dispatch-"));
+	mkdirSync(join(project, ".astack"));
+	writeFileSync(
+		join(project, ".astack/profile.json"),
+		JSON.stringify({ hooks: { profile: "strict" } }),
+	);
 	writeFileSync(join(project, "a.ts"), "export const a = 1;\n");
 });
 
@@ -76,6 +81,30 @@ function payload(fields: Record<string, unknown>): string {
 }
 
 describe("the handler registry", () => {
+	test("[control:hook-no-merge-grants] strict hooks record a split instruction but no merge or full-stop grant", () => {
+		const state = join(project, "state");
+		const submit = (prompt: string) =>
+			runHook(
+				"claude-code",
+				"UserPromptSubmit",
+				payload({ prompt, source: "user" }),
+				{ ASTACK_STATE_DIR: state },
+				deps(HANDLERS),
+			);
+		expect(submit("Open a second PR.")).toEqual(SILENT);
+		expect(
+			JSON.parse(readFileSync(join(state, "pr-sessions/s1.json"), "utf8")),
+		).toEqual({ split: true, opens: [] });
+		for (const prompt of [
+			"Merge #12 when green.",
+			"Full send.",
+			"Full stop.",
+		]) {
+			expect(submit(prompt)).toEqual(SILENT);
+			expect(existsSync(join(state, "merge-grants"))).toBe(false);
+		}
+	});
+
 	test("[control:hook-registry] lists each handler once, and each handler names its events", () => {
 		const ids = HANDLERS.map((handler) => handler.id);
 		expect(ids).toEqual([
@@ -85,7 +114,6 @@ describe("the handler registry", () => {
 			"plan-file",
 			"ticket",
 			"pr-body",
-			"merge-guard",
 			"duplicate-pr",
 			"outbound",
 			"destructive",
@@ -157,36 +185,32 @@ describe("the handler registry", () => {
 		expect(output).toEqual({ stdout: "", stderr: "no\n", exit: 2 });
 	});
 
-	test.each([
-		["gh pr merge 12", true],
-		['gh pr mer"ge" 12', true],
-		["gh pr view 12", false],
-	])(
-		"[control:sg-guard-error] a merge guard that throws on %p denies it and names the error: %p",
-		(command, denied) => {
-			const failing = mergeGuard(() => {
-				throw new Error("gh exploded");
-			});
-			expect(
-				runHook(
-					"claude-code",
-					"PreToolUse",
-					payload({ tool_name: "Bash", tool_input: { command } }),
-					{},
-					deps([failing]),
-				),
-			).toEqual(
-				denied
-					? {
-							stdout: "",
-							stderr:
-								'astack blocked gh pr merge:\n- The merge guard failed with "gh exploded", so astack cannot examine this merge. Ask the owner, or let the owner merge.\n',
-							exit: 2,
-						}
-					: SILENT,
-			);
-		},
-	);
+	test("[control:sg-guard-error] the dispatcher keeps a guard's failure verdict", () => {
+		const failing = defineHandler({
+			id: "guard",
+			on: ["shell"],
+			run: () => {
+				throw new Error("read failed");
+			},
+			failed: (event, error) => deny(`${event.command}: ${String(error)}`),
+		});
+		expect(
+			runHook(
+				"claude-code",
+				"PreToolUse",
+				payload({
+					tool_name: "Bash",
+					tool_input: { command: "git reset --hard" },
+				}),
+				{},
+				deps([failing]),
+			),
+		).toEqual({
+			stdout: "",
+			stderr: "git reset --hard: Error: read failed\n",
+			exit: 2,
+		});
+	});
 
 	const throwsTwice = defineHandler({
 		id: "guard",
@@ -225,7 +249,7 @@ describe("the handler registry", () => {
 	test("a quality check that throws beside no failure verdict passes the call", () => {
 		const quality = defineHandler({
 			id: "quality",
-			quality: "types",
+			group: "types",
 			on: ["shell"],
 			run: () => {
 				throw new Error("boom");
@@ -240,20 +264,6 @@ describe("the handler registry", () => {
 				deps([quality]),
 			),
 		).toEqual(SILENT);
-	});
-
-	test("a merge command that nests too deep to read is denied", () => {
-		const levels = 200_000;
-		const command = `gh pr merge 12 "${'$("'.repeat(levels)}${'")'.repeat(levels)}"`;
-		expect(
-			runHook(
-				"claude-code",
-				"PreToolUse",
-				payload({ tool_name: "Bash", tool_input: { command } }),
-				{},
-				deps(HANDLERS),
-			).exit,
-		).toBe(2);
 	});
 
 	const denyAll = defineHandler({
@@ -298,7 +308,7 @@ describe("the handler registry", () => {
 		},
 	);
 
-	test("a chained note keeps its text, and a chained gh pr merge gets the line and the merge reason", () => {
+	test("a chained note keeps its text", () => {
 		const hint = defineHandler({
 			id: "hint",
 			on: ["shell"],
@@ -317,28 +327,6 @@ describe("the handler registry", () => {
 				shellContext,
 			),
 		).toEqual(note("one"));
-		const merge = mergeGuard(() => {
-			throw new Error("the guard reads no PR for a chained merge");
-		});
-		const verdict = judge(
-			[merge],
-			[
-				{
-					kind: "shell",
-					command: "gh pr checks 12 && gh pr merge 12",
-					cwd: project,
-				},
-			],
-			shellContext,
-		);
-		const reason = verdict.kind === "deny" ? verdict.reason : "";
-		expect(reason.split("\n").slice(0, 2)).toEqual([
-			"Nothing in this command ran. It had 2 steps. gh, gh.",
-			"astack blocked gh pr merge:",
-		]);
-		expect(reason).toContain(
-			"- Run gh pr merge as its own Bash call. Do not chain it with other commands, and never with the checks before it.",
-		);
 	});
 
 	test("verdicts of several handlers combine in registry order", () => {
@@ -641,6 +629,41 @@ describe("the captured prompt channels", () => {
 	);
 });
 
+describe("[control:sg-cocode-owner] native prompt metadata", () => {
+	test.each([
+		[{ source: "user" }, true],
+		[{}, false],
+		[{ source: "agent" }, false],
+		[{ source: "user", agent_id: "child" }, false],
+	])(
+		"only a direct user can request a split from the SDK: %p",
+		(fields, human) => {
+			const state = mkdtempSync(join(project, "host-"));
+			const { handler, seen } = recorder(["prompt"]);
+			const prompt = "Open a separate PR.";
+			runHook(
+				"claude-code",
+				"UserPromptSubmit",
+				payload({ session_id: "owner", prompt, ...fields }),
+				{
+					COCODE_THREAD_ID: "parent",
+					CLAUDE_CODE_ENTRYPOINT: "sdk-ts",
+					CLAUDE_CODE_SESSION_ATTENDED: "0",
+					ASTACK_STATE_DIR: state,
+				},
+				deps([handler, ...HANDLERS]),
+			);
+			expect(seen).toEqual([
+				{ kind: "prompt", text: prompt, human, session: "owner" },
+			]);
+			const record = join(state, "pr-sessions/owner.json");
+			expect(
+				existsSync(record) && JSON.parse(readFileSync(record, "utf8")).split,
+			).toBe(human);
+		},
+	);
+});
+
 describe("the attended note", () => {
 	const NOTE =
 		"astack: a person typed this prompt, so this turn is attended. CLAUDE_CODE_SESSION_ATTENDED=0 makes the other turns of the session unattended. At S0 of /astack:plan, treat this turn as attended, also when astack plan attended prints unattended.";
@@ -651,7 +674,7 @@ describe("the attended note", () => {
 			mkdirSync(join(quiet, ".astack"));
 			writeFileSync(
 				join(quiet, ".astack/profile.json"),
-				JSON.stringify({ hooks: { ste: false } }),
+				JSON.stringify({ hooks: { profile: "strict", ste: false } }),
 			);
 			const output = runHook(
 				"claude-code",

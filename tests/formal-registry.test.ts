@@ -63,7 +63,6 @@ const NAME_COLLISIONS = new Set([
 	"changedPaths src/astack/hook/handlers/destructive.ts",
 	"stop src/astack/cli/bin.ts",
 	"stop src/astack/hook/encode/cursor.ts",
-	"failed src/astack/doctor.ts",
 	"all src/astack/codex-hooks.ts",
 	"combine src/astack/comments/suppressions.ts",
 	"proof.ts src/astack/cli/commands/proof.ts",
@@ -198,7 +197,7 @@ describe("the model registry of astack", () => {
 		}).toEqual({ cited: [], mapped: [], staleCollisions: [] });
 	});
 
-	test.each(["src/astack/hook/handlers/merge-guard.ts", "src/astack/paths.ts"])(
+	test.each(["src/astack/hook-profile.ts", "src/astack/paths.ts"])(
 		"[control:rl-covers-guard] a diff of %s with a PlanBoundary manifest runs PlanBoundary and then SessionGuards at R4",
 		(path) => {
 			const manifest = REGISTRY.models.find(

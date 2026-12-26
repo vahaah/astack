@@ -1,6 +1,6 @@
 # The type hook
 
-The astack hook reads `Edit`, `Write` and `MultiEdit` changes to `.ts`, `.tsx`, `.mts` and `.cts` files.
+When the repo enables type checks, the astack hook reads `Edit`, `Write` and `MultiEdit` changes to `.ts`, `.tsx`, `.mts` and `.cts` files.
 It compares each whole-file pattern count before and after the change.
 When a deny count grows, it rejects the change and identifies the new lines.
 It checks these patterns:
@@ -44,7 +44,7 @@ Kinds are `any`, `cast`, `non-null`, `ts-ignore`, `ts-nocheck`, `ts-expect-error
 Keep one kernel file per repo in `allow` for a `fake<T>()` test helper and DOM guards.
 `extendsAllow` contains regular expressions for additional class bases.
 
-For a tool without hooks, run the same check through a git hook or CI:
+For a manual check, use one of these commands.
 
 ```sh
 astack check-types                 # the working tree, the staged and the untracked files against HEAD

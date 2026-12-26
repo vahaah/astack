@@ -1,6 +1,6 @@
 ---
 name: "astack-setup"
-description: "Configure the issue tracker, triage labels and domain documents for astack engineering skills. Run before their first use in a repo. The user runs /astack-setup models to choose models and reasoning budgets by role."
+description: "Configure requested tracker, label, domain or model settings without changing unrelated preferences."
 license: "MIT"
 metadata:
   astack-version: "0.6.5"
@@ -12,13 +12,8 @@ metadata:
 
 For `/astack-setup models`, a model choice or a budget change, follow [references/models.md](references/models.md) in place of this process.
 
-Configure the repo's engineering skills with three kinds of information:
-
-- The issue tracker, such as GitHub, GitLab, Linear or local Markdown.
-- The label strings for the five triage roles.
-- The glossary and ADR layout, with rules for reading domain documents.
-
-Confirm the choices with the user before writing.
+Setup is optional. Configure only the requested parts.
+Prefer native settings and existing repo workflows. Keep user edits, credentials and unrelated settings intact.
 
 ## Process
 
@@ -34,25 +29,15 @@ Inspect the repo's existing configuration:
 - Inspect `docs/adr/` and `src/*/docs/adr/`.
 - Inspect `docs/agents/` for earlier setup output.
 - Inspect `.scratch/` for an existing local Markdown tracker convention.
-- Look for bounded contexts. Two parts of the repo are separate contexts when one word correctly means different things in them.
+- Look for separate models and rules. A shared noun alone does not establish separate contexts.
 
-Count contexts, not packages.
-Without such a word, use one context.
+### 2. Resolve open choices
 
-### 2. Present findings and ask
-
-Summarize the existing and missing configuration.
-Take one section at a time.
-Wait for one answer before the next section.
-Start each section with your recommendation.
-Add a one-line explanation only when a choice needs one.
-Skip choices that the inspection has already settled.
-Skip the Section C question for one context.
+Use the repo conventions. Ask only for choices the user needs to make.
 
 #### Section A: Issue tracker
 
-`/astack-plan` and `astack-write-ticket` read and write this tracker.
-Ask the user to choose where they actually track this repo's work.
+For requested tracker setup, use the existing tracker. Ask for a choice only when it is unclear.
 
 Recommend GitHub when a remote points there.
 Recommend GitLab for `gitlab.com` or a self-hosted GitLab remote.
@@ -73,14 +58,7 @@ The user can enable external PR discovery later by editing the file.
 
 #### Section B: Triage label vocabulary
 
-Ask exactly one question:
-
-> Do you want to keep the default triage labels? Recommended: yes.
-
-The defaults match the five role names:
-`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`.
-On yes, write those labels unchanged.
-Collect overrides only after a no.
+Reuse the repo labels. Suggested roles include `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`.
 An existing label such as `bug:triage` can replace `needs-triage` without creating a duplicate.
 
 #### Section C: Domain docs
@@ -91,29 +69,17 @@ Offer multiple contexts only when the inspection found more than one.
 That layout uses a root `CONTEXT-MAP.md` with links to per-context `CONTEXT.md` files.
 Confirm the layout when you offer that choice.
 
-### 3. Confirm and edit
+### 3. Choose the files
 
-Show drafts before writing:
-
-- The `## Agent skills` block for the instruction file selected in step 4.
-- `docs/agents/issue-tracker.md` and `docs/agents/domain.md`.
-- `docs/agents/triage-labels.md`.
-
-Let the user edit the drafts.
+Use the instruction file the repo maintains. Avoid duplicate instructions.
+When the user asks for a draft only, show the relevant sections and stop.
 
 ### 4. Write
 
-Select the instruction file with these rules:
-
-- Edit `CLAUDE.md` when it exists, contains more than `@AGENTS.md`, and is not a symlink to `AGENTS.md`.
-- Otherwise edit an existing `AGENTS.md`.
-- If neither exists, ask which file to create.
-
-Never create a second one.
 Update an existing `## Agent skills` block in place.
 Preserve user edits in the surrounding sections.
 
-Use this block:
+Include only configured sections from this example.
 
 ```markdown
 ## Agent skills
@@ -131,13 +97,10 @@ Use this block:
 [one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
 ```
 
-When Section B ran on GitHub or GitLab, create each missing configured label.
-Use `gh label create` or `glab label create`.
-For Linear, use `save_issue_label`.
-On every real tracker, also create the five map labels:
-`wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling` and `wayfinder:task`.
+Create labels only on request, through the existing tracker tools.
+For programme maps, the labels are `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling` and `wayfinder:task`.
 
-Use these seed documents:
+Choose the seed documents for the requested settings.
 
 - [issue-tracker-github.md](./issue-tracker-github.md) for GitHub.
 - [issue-tracker-gitlab.md](./issue-tracker-gitlab.md) for GitLab.
@@ -150,6 +113,4 @@ For another tracker, write `docs/agents/issue-tracker.md` from the user's workfl
 
 ### 5. Done
 
-Report completion.
-Explain that the user can edit `docs/agents/*.md` directly.
-Run setup again only to switch trackers or start over.
+Verify the saved configuration. Report changes and any unresolved choices.

@@ -1,20 +1,8 @@
 # Investigation
 
-You own the answer, plan, routing, and written result.
-This playbook is read-only.
-Deliver a cited explanation or recommendation, not a code change.
-
-1. Trace the code yourself. For a motivation question, also use `why`.
-2. Keep the throughput checkpoint to one line: `throughput checkpoint: n/a, read-only investigation`.
-3. Use these headings: Overview / Key Concepts / How It Works / Where Things Live / Gotchas. For a decision between alternatives, give a recommendation with a tradeoffs table instead.
-4. Apply `write-docs` to the reply.
-
-Do not open a PR or babysit one.
-Do not use the architect reference of `astack:codebase-design` unless this investigation precedes a code change.
-If it does, return to the user before routing to Bug fix or Feature.
-
-## Reply
-
-Return the investigation output.
-For "are we sure?", give your real judgment and reasons.
-Push back when the premise is wrong, as Autonomy says.
+Keep the investigation read-only. Use native search and the repo documentation.
+Trace the requested behavior from the initiating action to the observed result.
+Use `astack:why` by path when the user wants the recorded reason for a decision.
+Check the premise against the evidence and report any conflict.
+For alternatives, compare their tradeoffs under the same criteria.
+Give the conclusion, supporting locations and limits. Do not open or monitor a PR.

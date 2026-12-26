@@ -21,7 +21,7 @@ The [installed contract](../../marketplace/plugins/astack/skills/pr-review-harde
 - [criterion:CP-08] Tool exits, complete protocol output, state counts, and expected violations must agree.
 - [criterion:CP-09] At R4, a wrong jar or unavailable required Java runtime blocks admission.
 - [criterion:CP-10] Timeout or cleanup failure leaves no admitted result or live owned process. When the judge order gives a result, the checker kills the live runs and removes their temp roots before it stops.
-- [criterion:CP-11] Every adopted profile requires an unrestricted, nonoptional, unsuppressed executable proof gate with a checked success marker.
+- [criterion:CP-11] A repo can omit the proof gate. When the profile selects it, one unrestricted, nonoptional gate must run the proof and check its success marker.
 - [criterion:CP-12] A blocked installation transition preserves review state and remains a visible principled stop.
 - [criterion:CP-13] With `--base <ref>`, the scope and the snapshots read from the merge base of the ref and HEAD. The manifest base must be an ancestor of that merge base. Replace objects and grafts cannot change a base or hide a changed path.
 - [criterion:CP-14] Each CI run of `scripts/check-proof.ts` passes a base. A push to the default branch and a release use the first parent of HEAD. A branch push whose HEAD the default branch holds also uses the first parent of HEAD. A push to another branch uses the default branch.

@@ -7,7 +7,7 @@ metadata:
 
 # astack sync
 
-Install or refresh the astack skills from the public repository `vahaah/astack`.
+Use the native skill manager to install or refresh skills from the public repository `vahaah/astack`.
 
 1. Read the saved `astack-rules` skill before you save any skill. Remember its `astack-version` and `astack-skills` metadata.
 2. If no saved rules skill exists, treat this as a first install. Start with an empty old skill list.

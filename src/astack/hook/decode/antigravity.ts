@@ -186,11 +186,19 @@ export function lastReply(transcript: string): LastReply {
 	return { text: undefined, turn: undefined };
 }
 
-function replyEvents(payload: Payload, deps: DecodeDeps): readonly HookEvent[] {
+function replyEvents(
+	payload: Payload,
+	cwd: string,
+	dir: string,
+	deps: DecodeDeps,
+): readonly HookEvent[] {
 	if (payload.terminationReason !== "NO_TOOL_CALL") return [];
 	const session = text(payload.conversationId) ?? "";
 	const root = text(payload.rootConversationId);
-	const transcript = text(payload.transcriptPath);
+	const transcript =
+		deps.hooks?.(cwd, dir).ste === false
+			? undefined
+			: text(payload.transcriptPath);
 	const reply = lastReply((transcript && deps.readText(transcript)) || "");
 	return [
 		{
@@ -221,7 +229,7 @@ function eventsFor(
 		case "PreToolUse":
 			return toolEvents(payload.toolCall, cwd, dir, deps);
 		case "Stop":
-			return ok(replyEvents(payload, deps));
+			return ok(replyEvents(payload, cwd, dir, deps));
 	}
 }
 

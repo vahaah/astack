@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { absoluteIn } from "../../absolute-path.ts";
 import { sessionAttended } from "../../attended.ts";
-import { coCodeSession } from "../../cocode.ts";
 import { applyEdit } from "../../comments/added.ts";
 import { stateDir } from "../../state.ts";
 import { humanPrompt, replyInteractive } from "../../ste/session.ts";
@@ -162,25 +161,22 @@ function eventsFor(
 			];
 		case "UserPromptSubmit": {
 			const prompt = text(payload.prompt) ?? "";
-			const coCode = coCodeSession(deps.env);
 			const source = text(payload.source);
-			const ownerInput =
-				coCode &&
-				!payload.agent_id &&
-				(source === undefined || source === "user")
-					? deps.ownerInput?.(deps.env, session, prompt)
-					: undefined;
 			return [
 				{
 					kind: "prompt",
 					text: prompt,
-					...(ownerInput ? { ownerInput } : {}),
-					human: humanPrompt(
-						coCode ? undefined : source,
-						prompt,
-						coCode ? ownerInput !== undefined : replyInteractive(deps.env),
-						savedCrons(session, deps),
-					),
+					human:
+						!payload.agent_id &&
+						humanPrompt(
+							source,
+							prompt,
+							replyInteractive(deps.env),
+							source === undefined &&
+								deps.hooks?.(cwd, projectDir).workflow !== false
+								? savedCrons(session, deps)
+								: [],
+						),
 					session,
 				},
 			];

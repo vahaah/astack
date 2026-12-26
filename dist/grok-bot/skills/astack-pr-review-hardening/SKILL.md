@@ -1,13 +1,36 @@
 ---
 name: "astack-pr-review-hardening"
-description: "Use to harden a branch or PR before merge, or to run the review-fix loop. Also use it when a repo stub points here. It reproduces each reviewer finding, fixes each real one in its own commit, and stops clean only on green gates. Repo settings come from .claude/pr-review-hardening.profile.md."
+description: "Run a requested review and fix loop, using the repo hardening profile when configured."
 metadata:
   astack-version: "0.6.5"
 ---
 
 # PR review hardening
 
-Run a review and fix loop on the current branch until it reaches a clean stop. Or stop early and say why.
+Follow the user and repo instructions first. Prefer native tools and the repo workflow.
+For review only, inspect the requested diff and report supported findings. Do not edit, post, push or merge. Stop there.
+For full stop, apply the no-merge steps of `astack-full-stop` before each push. Leave the PR open after a clean run.
+
+## Choose the procedure
+
+Examine the requested base and head. Look for `.claude/pr-review-hardening.profile.md` at the head.
+Report a failed lookup separately from an absent profile.
+
+- Without a profile, use the local procedure below. Do not require setup, an external reviewer or a proof manifest.
+- With a profile, use the configured procedure. Prefer native equivalents to the GitHub CLI examples.
+  Report unmet requirements. A partial run cannot stop clean.
+
+## Local procedure
+
+1. Review the diff against its base. Check behavior, callers and failure paths.
+2. Reproduce defects. Separate existing issues from regressions.
+3. Fix verified defects within scope. Repeat the relevant checks and review the result.
+4. Stop when issues clear, progress stops or the requested limit applies. Report results and risks.
+   End the local procedure here. For a separate merge request, follow `astack-mode playbooks/shipping.md`.
+
+## Configured procedure
+
+For an adopted profile, respect host limits on commands, writes and delegation.
 
 Arguments: the user's request. A bare word is the base branch. `--pr <number>` names the pull request. Without `--pr`, the PR is the one that the head check finds for the current branch, if any.
 
@@ -70,8 +93,9 @@ Use the interrupted-run resume rule only when a new run starts after an interrup
 
 The config is frozen for the run. Never edit the profile, package scripts, linter or compiler config, or CI config to make the run pass.
 
-The profile requires an unrestricted, nonoptional `change-proof` gate that runs `astack check proof`.
-A missing gate or unverified summary stops the run with principled incompletion.
+A hardening profile can omit `change-proof` unless the repo requires it.
+If declared, run `astack check proof` for every change. A failure or an unverified summary cannot pass.
+Keep every required CI check, including any proof check the repo requires.
 
 The profile's gates mirror the blocking jobs of the repo's CI. A gate that applies but cannot start is an unclean stop. The run never skips it. `references/gate.md` says when a gate applies and when it cannot start. Each gate runs with `CI=true`, the `env` values of its CI jobs and the bun and Supabase CLI versions that CI pins, as `references/gate.md` says.
 
@@ -92,14 +116,14 @@ This loop runs now. Do not hand it to `/loop` unless the user asks for scheduled
 
 ## Preflight
 
-1. Print `git branch --show-current` and `git status --short`. Print `WORKTREE` as the output of `git rev-parse --show-toplevel`. Start every command of the run with `cd <WORKTREE> &&`, because a tool call can start in another directory.
+1. Print `git branch --show-current` and `git status --short`. Print `WORKTREE` as the output of `git rev-parse --show-toplevel`. Use the verified worktree as the working directory of each command.
 2. Resolve the base branch. Use the argument if given. Otherwise, with `--pr`, use the PR's `baseRefName`. Otherwise, when `base.from_pr` is true and a PR exists, use its base (`gh pr view <n> --json baseRefName`). Otherwise use `base.default`.
 3. The working tree must be clean, because each iteration reviews committed code. If it is not, stop and ask what to do with the changes.
 4. Run `git fetch origin <base>`. When it fails, or when `git rev-parse --verify origin/<base>` fails, stop with principled incompletion. The local base branch can be behind, so the run never diffs against it.
 5. When `git diff --quiet origin/<base>...HEAD` exits 0, the branch has no change to review. Stop with principled incompletion, and create no branch.
 6. If the current branch is the base branch, create a new branch from it named by `conventions.branch.create`. When `conventions.branch.pattern` is set, the name must match it. In a run with `--pr`, the run is on the local branch of the PR and creates no branch. Without `--pr`, the fix commits go on the current branch, or on the branch that this step creates. Never commit to the base branch. Never force-push. In a run with a PR, read `gh pr view <n> --json headRefName,headRepositoryOwner,headRepository,isCrossRepository,maintainerCanModify`. When `isCrossRepository` is true, the PR is from a fork, and each push goes to its head repository, as `references/fix.md` says. When `isCrossRepository` is true and `maintainerCanModify` is false, the run makes no fix commit, and it stops with principled incompletion. The report says that the fork does not allow edits from maintainers, so the run cannot push a fix.
 7. CI tests the merge of the branch into the base, so the gates need every commit of the base. When `git merge-base --is-ancestor origin/<base> HEAD` fails, the branch lacks base commits. With `base.sync` set to `merge`, run `git merge origin/<base>`. With `none`, print `git log --oneline HEAD..origin/<base>` and stop with principled incompletion.
-8. Print `BASE_SHA` as the output of `git rev-parse origin/<base>`. Every diff of the run is `git diff <BASE_SHA>...HEAD`. Run `astack check ci-pins --base <BASE_SHA>`, and print its output and its exit code. When the exit code is not 0, or when the diff changes a CI file, read `references/ci-pins.md` for what each exit code means. When it exits 0 and its last line starts with `ok:`, the run goes on. When it exits 3 and its last line starts with `ci_proof:`, the run goes on in mode `ci_proof`. When it exits 3 and its last line starts with `ci_mixed:`, the run goes on in mode `ci_mixed`. Otherwise stop with principled incompletion. With no node and no bun, the launcher prints a note and exits 0, so the exit code alone is not a pass. In mode `ci_proof` or `ci_mixed`, the run reviews, fixes and gates the PR as usual. It records the mode in the ledger, in each `GATE_SUMMARY` and in each PR comment. A red gate is advisory only in mode `ci_proof`, and only with the proof of `references/gate.md`. In mode `ci_mixed`, each gate blocks. The required current proof gate stays blocking. No attribution makes a failed proof advisory.
+8. Print `BASE_SHA` as the output of `git rev-parse origin/<base>`. Every diff of the run is `git diff <BASE_SHA>...HEAD`. Run `astack check ci-pins --base <BASE_SHA>`, and print its output and its exit code. When the exit code is not 0, or when the diff changes a CI file, read `references/ci-pins.md` for what each exit code means. When it exits 0 and its last line starts with `ok:`, the run goes on. When it exits 3 and its last line starts with `ci_proof:`, the run goes on in mode `ci_proof`. When it exits 3 and its last line starts with `ci_mixed:`, the run goes on in mode `ci_mixed`. Otherwise stop with principled incompletion. With no node and no bun, the launcher prints a note and exits 0, so the exit code alone is not a pass. In mode `ci_proof` or `ci_mixed`, the run reviews, fixes and gates the PR as usual. It records the mode in the ledger, in each `GATE_SUMMARY` and in each PR comment. A red gate is advisory only in mode `ci_proof`, and only with the proof of `references/gate.md`. In mode `ci_mixed`, each gate blocks. A declared `change-proof` gate stays blocking. No attribution makes a failed proof advisory.
 9. For each gate that applies to the diff, the test gate included, get the versions in the `tools` of the gate through bunx (`references/gate.md`). A version that bunx cannot get is a note, not a stop. CI runs the pinned versions, and CI gates the merge. So a local run with a version note is advisory for that tool.
 10. Install the dependencies in `WORKTREE` with a frozen lockfile, as the install step of CI does, such as `bun install --frozen-lockfile`. First delete the `node_modules` folder next to each `package.json` that git tracks, with `cd <WORKTREE> && git ls-files -z ':(glob)**/package.json' | while IFS= read -r -d '' file; do rm -rf -- "$(dirname -- "$file")/node_modules"; done`. A frozen install keeps a package that the lockfile no longer lists, and CI installs into a new checkout. Put the `bun` of step 9 first on `PATH`, because CI installs with its pinned bun. Do this in every run. A dev server or another session can use the `node_modules` folders of a checkout that the run did not create, such as the current checkout. So before the first delete in such a checkout, print `WORKTREE` and ask the owner. Without a yes, stop with principled incompletion. The yes holds for each later install of the run. When the install fails, stop with principled incompletion.
 11. For each gate that applies to the diff, the test gate included, print each `env` name as `set` or `missing`, never its value. Put the tools of the gate first on `PATH`. Run the `check` of each prerequisite in `requires` in the CI environment of the gate (`references/gate.md`). Print its exit code. When a check fails and its `on_missing` is `start`, run its `start` command, then run the check again. Run each `check` and each `start` with bash, in its own subshell from the root, as `( cd <WORKTREE> && <entry> )`. Then a `cd` in one entry never moves the next entry. A missing variable or a prerequisite that still fails stops the run before any gate runs. A suite that skips its database tests when a variable is unset reports a false green.
@@ -158,15 +182,18 @@ The iteration is clean when the gate is green and steps 3, 5 and 6 produced no f
    Add the decision and the reviewer launches of the run to the review record, as `references/review.md` says.
 2. If the stop is not clean and `proof.on_unclean` is set, do what it says.
 3. If `threads.answer` is true, answer the PR's review-bot threads (`references/review.md`).
-4. If the stop is clean and `merge.after_clean_stop` is `merge`, compare each line of `merge.conditions` with git and GitHub. In mode `ci_proof` or `ci_mixed`, also do the CI read-back of `references/gate.md`, and merge only when it passes. Print the evidence, then run `merge.command`. Otherwise never merge.
+4. If the stop is clean and `merge.after_clean_stop` is `merge`, compare each line of `merge.conditions` with git and GitHub. In mode `ci_proof` or `ci_mixed`, also do the CI read-back of `references/gate.md`, and merge only when it passes. Record the evidence. For a merge within scope, follow `astack-mode playbooks/shipping.md`.
+   Use the actual base branch policy and host protections. A clean stop alone never overrides a no-merge request.
+   Otherwise report the result and stop.
 
 ## References
 
-- `references/profile.md`: the profile schema, defaults, and how to draft a profile.
-- `references/review.md`: reviewers, including `astack-code-review` and the interrogate review of `references/interrogate.md` as extras, the checklist pass, which findings block, reproduction, the ledger, bot threads and prepasses.
-- `references/checklist.md`: the review checklist. It has one question for each class of finding that earlier runs fixed, and the guard that enforces the class.
-- `references/fix.md`: fix rules, the fix fence, files that astack writes, commits, pushing and base syncing.
-- `references/typescript.md`: type-safety rules for TypeScript repos.
-- `references/comments.md`: the comment gate and its keep list.
-- `references/ci-pins.md`: what each exit code of `astack check ci-pins` means, and why only CI proves a CI change.
-- `references/gate.md`: the deterministic gate, the green condition, iteration output, the PR comment, the CI read-back, the final report and a `/goal` template.
+- `references/profile.md`: schema and defaults.
+- `references/review.md`: reviewers, prepasses, evidence, ledger and bot threads.
+- `references/interrogate.md`: optional failure analysis.
+- `references/checklist.md`: known defects and controls.
+- `references/fix.md`: scope, commits and branch updates.
+- `references/typescript.md`: type safety.
+- `references/comments.md`: comment gate and keep list.
+- `references/ci-pins.md`: exit codes of `astack check ci-pins`.
+- `references/gate.md`: execution, CI read-back, reports and a `/goal` template.

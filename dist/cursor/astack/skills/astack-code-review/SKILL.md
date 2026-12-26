@@ -1,25 +1,21 @@
 ---
 name: "astack-code-review"
-description: "Review changes against a fixed point on two axes. Standards checks repo rules. Spec checks the originating requirements. Run parallel reviewers and report each axis separately. Use for a branch, PR, work in progress, or \"review since X\"."
+description: "Review a branch, PR or local changes for defects, repo conventions and requested behavior."
 ---
 
 # Code review
 
-Review the changes since a fixed point from the user on two separate axes:
-
-- "Standards" asks whether the code follows this repo's documented standards.
-- "Spec" asks whether the code meets the originating issue or specification.
-
-Run the axes in parallel subagents with separate contexts.
-Then present their findings separately.
-If no issue tracker was supplied, tell the user to run `/astack-setup`.
+Keep the review read-only unless the user explicitly asks for edits.
+Never merge or publish a review from a review-only request. Prefer native tools and repo conventions.
+Check the code against both the repo standards and the requested behavior.
+Work directly unless the user or repo requests separate reviewers and the host permits them.
 
 ## Process
 
 ### 1. Pin the fixed point
 
 Use the commit, branch or tag that the user named.
-If none was given, ask for it.
+Otherwise use the PR base or the relevant target branch. Name your choice.
 
 The diff is `git diff $(git merge-base <fixed-point> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard :/`.
 Also capture `git log <fixed-point>..HEAD --oneline`.
@@ -31,25 +27,16 @@ Stop here when it fails, or when the diff is empty and no untracked file exists.
 
 ### 2. Identify the spec source
 
-Find the originating specification in this order:
-
-1. Fetch issue references from commit messages through the tracker document's workflow. Examples are `#123`, `Closes #45` and GitLab `!67`.
-2. Read a path supplied by the user.
-3. Search `docs/`, `specs/` and `.scratch/` for a specification matching the branch or feature.
-4. If none exists, ask the user for its location. If the user confirms there is no specification, skip the Spec reviewer and report "no spec available".
+Start with the user request. Read any linked issue, specification, examples or acceptance tests.
+If the intent remains unclear, report the gap and distinguish it from a defect.
+A review needs no tracker setup.
 
 ### 3. Identify the standards sources
 
-Find every repo file that documents coding standards.
-Include `CODING_STANDARDS.md` and `CONTRIBUTING.md` whenever they exist.
-Always include the repo's `AGENTS.md` and every file under `.claude/rules/`.
+Use the repo instructions, contribution guide and scoped rules that apply to the changed files.
+Check comment policies in scope. Use `astack-coding-rules` for examples if appropriate.
 
-When astack is installed, load `astack-coding-rules`.
-Paste the relevant rules into the Standards brief because that subagent cannot load skills.
-If `astack-no-comments` is available, leave comments to that skill.
-If it is unavailable, review comments on the Standards axis against the repo's comment rules.
-
-Apply the Fowler smell baseline from *Refactoring*, chapter 3, even when the repo documents no standards.
+Use the design smells from chapter 3 of Fowler's *Refactoring* to identify risks.
 Two limits apply:
 
 - A documented repo standard overrides the baseline. Suppress a smell when the repo endorses that pattern.
@@ -72,39 +59,17 @@ Use these definitions and fixes against the diff:
 | Middle Man | A class or function mainly forwards calls | Remove it and call the target directly |
 | Refused Bequest | An inheritor ignores or overrides most inherited behavior | Replace inheritance with composition |
 
-### 4. Spawn both sub-agents in parallel
+### 4. Check both axes
 
-Make both Agent calls together in the foreground.
-Use `subagent_type: "astack-explorer"` for each.
-It reads files and runs read-only commands.
-It cannot edit, spawn agents or load skills.
-With no Agent tool, or when the brief forbids subagents, use one agent.
-It runs Standards, then Spec, and keeps two reports.
+For Standards, cite the documented rule and affected location. Separate design judgments from violations.
+For Spec, trace each changed path to the requirement. Check error cases, callers and missing behavior.
+Use the same diff and scope for both. Verify each suspected defect with a concrete trigger and consequence.
 
-Give the Standards reviewer:
+### 5. Report
 
-- Both diff commands and the commit list. Tell the reviewer to read each untracked file.
-- Every standards-source path from step 3.
-- The full smell baseline from step 3. The reviewer has no other access to it.
-- This brief: "Report every documented-standard violation by file or hunk. Cite its source file and rule. Report baseline smells with their names and quoted hunks. Separate hard violations from judgment calls. Smells are always judgments, and documented repo standards override them. Skip checks that tooling enforces."
-
-Give the Spec reviewer:
-
-- The same commands, commit list and instruction.
-- The specification path or fetched content.
-- This brief: "Report missing or partial requirements, behavior outside the requested scope, and requirements whose implementation appears wrong. Quote the specification line for each finding."
-
-If no specification is available, skip that reviewer and say so in the final report.
-
-### 5. Aggregate
-
-Present the reports under `## Standards` and `## Spec`.
-Use them verbatim or with light prose edits.
-Never merge or rerank findings across axes.
-
-End with one summary line.
-Give the finding count and worst issue, if any, for each axis separately.
-Do not choose an overall winner between axes.
+Lead with verified findings in severity order. Give the location, trigger, observed consequence and relevant requirement.
+Distinguish Standards from Spec. State any missing coverage or evidence.
+If you find no defects, say so and identify remaining risks.
 
 ## Scoped checklists
 
@@ -114,14 +79,5 @@ Use [the PostgreSQL checklist](references/postgres.md) for SQL in a PostgreSQL r
 The optional `typescript-reviewer` and `postgres-reviewer` agents use those same checklists.
 They inherit the selected model and have only Read, Grep, and Glob tools.
 Give each a base, head, and scope.
-The parent runs executable proof and applies any accepted fix.
+The parent runs requested executable checks and reports coverage limits.
 Keep the existing reviewer selection unless the owner or repo profile selects an extra reviewer.
-
-## Why two axes
-
-A change can pass one axis and fail the other.
-Code can follow every standard while implementing the wrong requirement.
-That passes Standards and fails Spec.
-Code can meet the issue while breaking repo conventions.
-That passes Spec and fails Standards.
-Separate reports keep either result from hiding the other.

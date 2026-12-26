@@ -52,5 +52,5 @@ Pass an object or array of objects to `astack board` or `astack session resume` 
 ## PR and ticket rules
 
 - When the profile sets `tracker.requirePartOf: true`, line 1 of a PR body is `Part of <key>`. One line can name multiple keys.
-- The hook denies a closing word only when a key or `#n` follows it.
+- When enabled, the workflow hook denies a closing word only when a key or `#n` follows it.
 - Never edit the description of a product spec ticket. Put an addendum in a comment.

@@ -1,6 +1,7 @@
 # Per-repo overlays
 
-An overlay is the part of a repo's instructions that adds to the coding rules. It lives in the repo's `AGENTS.md` or in a file under `.claude/rules/`. Keep it short. Each line states a rule and points at the test, lint or ADR that holds it.
+Follow the user and repo instructions first. Repo conventions can replace the examples in this skill.
+Look for `AGENTS.md` and other instructions that apply to the edited files.
 
 ## What an overlay may declare
 
@@ -14,16 +15,10 @@ An overlay is the part of a repo's instructions that adds to the coding rules. I
 | Test layout | "Unit tests sit beside the source as `*.test.ts`. End-to-end tests live in `e2e/`." | Put new tests where the repo expects them. |
 | Data metadata | "Every column has a `comment on column` that states its purpose." | This is schema data, not a code comment, so the comment rules do not apply. |
 
-## What an overlay may not do
+## Comment rules
 
-An overlay may not widen the comment keep list by itself. Some repos require comment forms such as decision citations, cast justifications or context headers. Each of these conflicts with the keep list. The repo owner settles each conflict once:
-
-1. Change the repo rule so the fact lives somewhere else: a test name, a type, an ADR, or the PR.
-2. Or add a keep pattern for that one form to `commentKeep` in `.astack/profile.json`, and give the reason in the commit.
-
-Until the owner decides, the keep list applies and the comment hook and Sicko treat the form as an ordinary comment.
-
-An overlay may not loosen the root-cause rule or the test rules. A repo that needs an exception names the file and the reason in an ADR.
+When the repo enables comment checks, compare the configured keep patterns with the repo conventions.
+Report a mismatch and its effect. Change `commentKeep` in `.astack/profile.json` only within the task.
 
 ## Template
 

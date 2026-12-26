@@ -273,12 +273,11 @@ export function gitInvocation(
 	return git === undefined ? undefined : invocationOf(git);
 }
 
-const GUARDED_VERBS = new Set([
+const WORK_VERBS = new Set([
 	"apply",
 	"checkout",
 	"checkout-index",
 	"clean",
-	"commit",
 	"push",
 	"read-tree",
 	"reset",
@@ -296,7 +295,7 @@ function guarded(verb: string, args: readonly Word[]): boolean {
 		return args.some(
 			(word) => !word.dynamic && HOOKS_PATH_KEY.test(word.value),
 		);
-	return GUARDED_VERBS.has(verb);
+	return verb === "commit" || WORK_VERBS.has(verb);
 }
 
 const COMMIT_VALUE_FLAGS = new Set([
@@ -363,10 +362,13 @@ function hiddenVerb(step: ShellStep): string | undefined {
 	const tokens = [...step.values, ...(step.simple.substitutions ?? [])]
 		.flatMap((value) => value.split(/\s+/))
 		.filter(Boolean);
-	const hooksPath = tokens.some((token) => HOOKS_PATH_KEY.test(token));
-	return tokens.find(
-		(token) => GUARDED_VERBS.has(token) || (token === "config" && hooksPath),
-	);
+	const work = tokens.find((token) => WORK_VERBS.has(token));
+	if (work !== undefined) return work;
+	if (tokens.includes("commit")) return "commit";
+	return tokens.includes("config") &&
+		tokens.some((token) => HOOKS_PATH_KEY.test(token))
+		? "config"
+		: undefined;
 }
 
 function attachedValue(text: string, flag: string): boolean {

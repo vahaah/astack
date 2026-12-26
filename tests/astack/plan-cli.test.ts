@@ -475,6 +475,16 @@ describe("astack plan attended, trail, draft and delegate", () => {
 describe("plan hooks", () => {
 	type HookResult = { deny?: string; context?: string } | undefined;
 
+	function strictHooks(dir: string): void {
+		mkdirSync(join(dir, ".astack"));
+		writeFileSync(
+			join(dir, ".astack/profile.json"),
+			JSON.stringify({ hooks: { profile: "strict" } }),
+		);
+	}
+
+	beforeAll(() => strictHooks(repo));
+
 	function hookDeps(): HookDeps {
 		return { ...processHookDeps(), today: FIXTURE_TODAY };
 	}
@@ -688,6 +698,7 @@ describe("plan hooks", () => {
 		);
 		expect(context).toContain("astack session resume <plan path>");
 		const empty = tempDir("astack-empty-");
+		strictHooks(empty);
 		mkdirSync(join(empty, "docs/plans"), { recursive: true });
 		writeFileSync(
 			join(empty, "docs/plans/draft.md"),
@@ -706,6 +717,7 @@ describe("plan hooks", () => {
 			"- draft (draft): S1 <What becomes true when this PR merges>; 1 default, 1 unresolved question",
 		);
 		const none = tempDir("astack-none-");
+		strictHooks(none);
 		expect(
 			runHook(
 				"claude-code",

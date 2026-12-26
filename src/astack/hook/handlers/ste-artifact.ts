@@ -272,7 +272,7 @@ const ID = "ste-artifact";
 
 export const handler = defineHandler({
 	id: ID,
-	quality: "ste",
+	group: "ste",
 	on: ["write", "edit", "shell", "mcp"],
 	run: (event, context) =>
 		logRun(context, ID, event.kind, judgeEvent(event, context)),

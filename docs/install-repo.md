@@ -25,10 +25,9 @@ The link always runs the build of your clone.
 
 ## Install in a known repo
 
-Every adopted repo needs the [required ChangeProof capability](runbooks/change-proof-migration.md).
-Prepare its domain contract, integrated ADR, model, controls, and CI pin before the managed-file apply.
-The companion profile requires an unrestricted, nonoptional `change-proof` gate.
-Apply rejects a missing or weakened gate.
+Use the gates that the repo requires. A review profile can omit the proof gate.
+To [adopt change proof](runbooks/change-proof-migration.md), prepare the domain contract, ADR, model, controls and CI pin before apply.
+When selected, the `change-proof` gate must cover each change and block on failure.
 
 A known repo has a config file, `projects/<name>.json`, in the companion. The companion is a private folder of the owner. Set `ASTACK_COMPANION_DIR` to it, or pass `--companion <dir>` to each command. With neither, apply reads the synthetic `examples/companion/`, and a write refuses it. First, preview the result in a temporary copy. Then write it on a new branch:
 
@@ -72,19 +71,21 @@ astack init --dry-run
 astack init
 ```
 
+By default, `astack init` adds no merge policy. See [Hook profiles](runbooks/hook-profiles.md) to select automatic checks.
+
 The command reads the tracker from the branch names and the commit subjects. It also finds the default branch, a PR template, the glossary and the ADR folder. It writes only `.astack/profile.json`, and it never makes a commit. It does not replace a profile unless you add `--force`.
 
 | Flag | Effect |
 |---|---|
 | `--tracker linear:<TEAM>`, `--tracker github` or `--tracker none` | Sets the tracker when the command finds the wrong one or none. |
 | `--require-part-of` | Each PR body must start with `Part of <key>`. |
-| `--ste deny` or `--ste advise` | Sets the STE check on docs. The default is `advise`. |
+| `--ste deny` or `--ste advise` | Enables the STE hooks and selects the response to a finding in a document. |
 
 ## What each file does
 
 | File | Purpose |
 |---|---|
-| `.astack/profile.json` | The settings that the astack hooks and the CLI read. These are the tracker, the merge grant, STE, the plan folders and the comment keep patterns. The `managed` list names each file that apply writes. |
+| `.astack/profile.json` | The settings that the astack hooks and the CLI read. These are the tracker, the optional merge policy, hook groups, STE, the plan folders and the comment keep patterns. The `managed` list names each file that apply writes. |
 | `.astack/proof/<change>.json` | The repo-owned domain, composition, model, and control contract of one change. Prepare it in the repo rather than generating unrelated proof through apply. With none there, the check reads the legacy `.astack/proof.json`. |
 | `.astack/NOTICE` | The MIT notices of pstack and mattpocock/skills. It names each file that holds their text, and each of those files names it. |
 | `.claude/skills/pr-review-hardening/SKILL.md` | A stub that starts `astack:pr-review-hardening` in this repo. With no plugin, it runs no step and gives the install line of the plugin. `skillMirrors` in the project config writes the same stub into a mirror such as `.agents/skills`. |

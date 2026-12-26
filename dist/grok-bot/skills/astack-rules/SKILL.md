@@ -1,6 +1,6 @@
 ---
 name: "astack-rules"
-description: "Use at the start of every task. The astack standing rules for plans, code, comments, tickets, PRs and replies."
+description: "Use for the astack workflow when the user or repo selects it. Follow the repo rules for plans, code, tickets, PRs and replies."
 metadata:
   astack-version: "0.6.5"
   astack-skills: "astack-arena,astack-catch-up,astack-code-review,astack-codebase-design,astack-coding-guide,astack-coding-rules,astack-control-ui,astack-council,astack-deslop,astack-diagnosing-bugs,astack-domain-modeling,astack-full-send,astack-full-stop,astack-grilling,astack-how,astack-leaving-pr-comments,astack-mode,astack-no-comments,astack-plan,astack-pr-review-hardening,astack-principles,astack-rules,astack-setup,astack-sol-loop,astack-sync,astack-tdd,astack-types,astack-why,astack-write-docs,astack-write-ticket"
@@ -10,102 +10,62 @@ metadata:
 
 ## astack
 
-These rules apply in every session. A stricter repo rule wins, then astack. `/astack-mode` routes the work and does the next step.
+Follow the user and repo instructions first. Prefer native tools and the existing workflow.
+Use astack skills for the requested task. Installation alone adds no planning, review, ticket, proof or reply requirements.
 
 ### Routes
 
 | Owner words | Route |
 |---|---|
-| "I am building X", a ticket key | `/astack-plan`. S0 asks for the goal and the one decision the work drives. Grill rounds follow |
-| `/plan` | Plan mode, concise, unresolved questions last. With "I am building", run `astack-plan` in plan mode. After approval, first write `docs/plans/<slug>.md` |
-| `/grilling` | `astack-grilling` on the frontier. One recommendation and lettered options for each question |
-| "go", "do your recommendation", "use best practices and our previous decisions" | A delegation grant. Write `delegate: on` in the plan. "agree", "next" and "approve" continue |
-| "resume", "status", "what waits on me" | `references/resume.md`. A status ask gets its Status part, which only reads and starts no work |
-| `/goal`, "continue the board" | Programme tier and the `astack-mode` Orchestrate playbook. 5 sessions at most. Merge the open PRs first |
-| a hotfix, "I need it fast" | Quick tier. One grill round at most |
-| a bug, an error report, a tester report | The `astack-mode` Bug fix playbook and `astack-diagnosing-bugs`. Write `Root cause: X because Y` before the fix |
-| "comments", "check github comments", "babysit" | `astack-mode` Babysit playbook |
-| `/pr-review-hardening` | `astack-pr-review-hardening`. The profile sets the cap and the minimum. The default cap is 2 |
-| "create pr" | `references/create-pr.md`. Then one hardening run when the profile sets it |
-| "update from main" | `references/refresh.md` |
-| "merge", "merge when green", "merge and release" | The `astack-mode` Shipping playbook. A merge needs a grant from the profile or the owner |
-| "full send", "full stop", "council", "sol loop", "catch up", "catch me up" | That astack skill. Only "full send" grants a merge |
-| UI polish, mobile | `astack-control-ui`, a walk as a real persona, the repo UI kit |
-| "pause", "prompt for next session", "clean worktrees" | The `astack-mode` Pause safely playbook (a hard stop), the hand-off prompt, the `astack-mode` Worktree cleanup playbook |
+| `/plan` | Use the host plan mode. For an astack plan, see `astack-plan` |
+| "resume", "status", "what waits on me" | `references/resume.md`. Use the Status part for status. It only reads and starts no work |
+| "diagnose", "fix a bug" | `astack-diagnosing-bugs`. Reproduce the failure before a fix |
+| "review", "harden" | `astack-code-review` for findings or `astack-pr-review-hardening` for a requested review and fix loop |
+| "create pr", "update from main", "babysit" | See `references/create-pr.md`, `references/refresh.md` or `playbooks/babysit.md` in `astack-mode` |
+| "merge", "release" | Follow `playbooks/shipping.md` in `astack-mode`. Read `AGENTS.md` and explicit merge settings on the PR base branch |
+| "full stop", "review only" | Never merge. Respect a request to pause immediately |
 
-A user rule in the rules folder can add routes, and it never removes one. Read a mode file at the path from `astack skill-path astack:mode <name>.md`. When an astack skill is not in your skill list, read the SKILL.md that `astack skill-path astack:<name>` prints.
+For other requests, read `astack-mode` by path when helpful. Open references relative to the skill directory.
+When available, `astack skill-path astack:<name>` locates a skill.
 
-### Standing rules
+### Repo choices
 
-- Autonomy. Push after green gates. Open and update PRs. Merge only with a live grant from the repo profile or the owner. A bare "agree" gives none. When you recommend a merge, print the exact answer, such as `merge #12 when green`.
-- Owner gates. Stop for accounts, secrets, paid infrastructure, production data writes with no grant and destructive resets. Stop for a force-push to a shared branch, an `--admin` merge and a message to a client.
-- Questions. Ask only the calls that belong to the owner. Ask each ready call in one round, with a recommendation and lettered options. "agree" accepts all of them. Never ask for a fact. Ask one at a time only for a value that the owner types, such as a secret.
-- Delivery. One plan is one PR. A PR can serve more than one ticket. Split a PR only when the owner says so. Put follow-ups in the open PR.
-- PR text. Write `Part of <key>` on the first line when the repo profile asks for it. Never put a key or `#n` after a closing word.
-- Proof. Compose typed steps. Check the result, first error and ordered effects. Test each law. Report gate counts. Walk the journey as a real persona. Measure before you make a claim, and open each file that you cite. A zero result needs a positive control.
-- Change proof. Every code, configuration, or docs change has a DDD contract and a proof rung. Briefs and handoffs cite the record at `astack skill-path astack:pr-review-hardening references/proof-contract.md`. Delivery needs a pass of `astack check proof`.
-- State. The plan, the tracker and git hold the state, never a transcript. Record `git status --porcelain` and `git stash list` before a fan-out.
-- Replies. Write every reply in ASD-STE100 Simplified Technical English, also a short one. Give the result first. Do not repeat agreed items. A checkpoint reply has 6 lines or fewer.
-- STE. Use 20 words or fewer in an instruction and 25 or fewer in a description. Use the active voice and one instruction in each sentence. Do not use contractions, semicolons, long dashes, "e.g.", "i.e.", "etc." or "and/or". Write "make sure", not "ensure", and "use", not "utilize". Keep code, paths and names as they are. Quote text that is not yours. Put a cited title, a log line, a header value and the user's words in backticks or double quotes. When no astack hook runs, run `astack check ste <file> --surface <reply|commit|pr|ticket>` on each draft first.
-- Repair. Fix a skill or rule in astack, never in a project copy or an installed copy. After a correction, workaround or lost work, only offer "reflect" once.
+- Keep work loss and leak protection by default. The host enforces branch protection.
+- In `.astack/profile.json`, `hooks.profile` selects `strict` for all checks or `minimal` for workflow checks only.
+- The `hooks` booleans `ste`, `types`, `comments` and `workflow` control individual groups.
+- Run the repo checks that apply. Use ChangeProof or STE only when the user or repo requires it.
+- Keep edits and external actions within the request. Protect private data and unrelated changes.
+- Fix a skill or rule in astack, never in a project copy or an installed copy.
 
 ## Coding
 
-Apply these rules in every repo. Before code or review, load `astack-coding-rules` when installed. The ticket owner runs `astack-coding-guide`. Use `/astack-write-ticket` for tickets and `/astack-write-docs` for docs and PRs.
+Follow the user and repo instructions. Use native tools and the existing workflow.
+Use `astack-coding-rules` for examples when helpful.
 
-### Change
-
-- Plan work that needs a decision before code with `/astack-plan`, and build its `now` session with `astack session start <plan>`. When that PR merges, run `/astack-plan <slug>` once, on the next session branch.
-- Make the smallest change that meets the acceptance criteria. Put what you find outside the scope fence, the files the change must edit, in a ticket.
-- Match the repo's code patterns, but never copy its comments. Finish someone else's migration only on lines you already change. When you replace an internal API, move every caller and delete the old one in the same PR. When that is too wide for one PR, plan it with `/astack-plan` as expand, migrate, contract.
-
-### Root cause
-
-- Reproduce the failure first, then fix its cause and every instance of the same pattern inside the scope fence.
-- These are not fixes: a guard where it crashed, a catch that swallows the error, `as any`, `!` and a suppression. A retry, a sleep, a longer timeout, a skipped test, a weaker assertion and a regenerated snapshot are not fixes either. A new gate's baseline or ignore list of current findings is a suppression too. Fix them, or ask once with the count and an expand, migrate, contract plan.
-
-### Composition and side effects
-
-- Type each step. List reads, writes, clock, network and process calls in order.
-- Compose pure functions directly. Pass only success to the next step. Keep the first error.
-- Test identity and associativity against both result and ordered effects. Never reorder writes on that basis.
-- Fail before and after a write. Check what persists and what a retry repeats.
-- Link invariants to tests and model actions. State bounds and show a counterexample.
-
-### Types and edges
-
-- Parse data where it enters the system: requests, env, files, database rows unless generated types are checked in CI, third-party responses. Trust the types inside.
-- Use `unknown`, not `any`. Do not cast or write `!`. Parse, narrow, or check with `satisfies`. Derive types from the schema that owns the shape.
-- Model alternatives as a discriminated union, and end each switch on it with a `never` check. `astack-types` holds the full type and FP rules.
-- Keep business rules in pure functions. Do I/O at the edges.
-
-### Reader load
-
-- Inline a wrapper with one caller, an adapter with one implementation and no test fake, and a pass-through layer. Keep a layer that a repo test or lint enforces.
-- Keep one source of truth per value, in tests too. If a name needs a comment, rename it.
-
-### Tests and gates
-
-- Call the public interface. Assert the exact result. Name the behavior in the test.
-- Cover plausible defects once per class and test the boundaries. Skip guarantees of tooling, getters, pass-throughs and restated constants.
-- For a surviving mutant or a review request, name the realistic defect before adding a test.
-- For bugs and review findings, use a test at a cheap seam, else a script or transcript. Never commit transcripts. Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings.
-- Start features with a failing test at the agreed seam. Ask for a missing seam. If nobody can answer, name the ticket seam in the report.
-- Run lint, types, tests and doc checks. Report counts and skips.
+- Check the requested outcome and protect unrelated work.
+- Match local conventions. Keep one source for each rule or value.
+- Parse external data at the boundary. Keep side effects visible and handle failures explicitly.
+- For a bug, reproduce the failure and fix its cause. Keep the checks that reveal the defect.
+- Test observable behavior and relevant failure cases. Run the applicable repo checks and report any limits.
+- Follow the repo rules for commits and PRs. Apply the following commit procedure for requested astack hardening.
+  Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings.
 
 ### Comments
 
-- Write no comments by default. Use names, types, tests and ADRs.
-- The comments rule decides which comments stay. Never shorten a comment to pass the hook.
+Use the repo conventions. For an astack comment review, apply the keep list in the comments rule.
+
 - A kept comment takes at most 2 lines, or 12 for a doc comment on a public API. A legal or license header keeps its full text and has no length limit. A public API is an export that other packages import from its package's entry point, or an HTTP or RPC route that clients call. Put a longer reason in a name, a type, a test or an ADR.
 
 This section applies to files that match `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.sql`, `**/*.swift`, `**/*.kt`, `**/*.kts`, `**/*.go`, `**/*.rs`, `**/*.css`, `**/*.scss`, `**/*.less`, `**/*.py`, `**/*.sh`, `**/*.bash`, `**/*.zsh`.
 
 ## Comments
 
-Write no comment by default. Names, types and tests carry intent. A comment stays only when a keep clause below covers it, or when one of its lines matches a `commentKeep` pattern in the repo's `.astack/profile.json`. When you are not sure a clause covers it, delete the comment. Before you open a PR, run `/astack-no-comments`. If it is unavailable, apply the keep clauses below yourself.
+Follow the comment conventions of the repo.
+Use this checklist for a requested comment review or when the repo selects it.
+Keep any line that matches a `commentKeep` pattern in `.astack/profile.json`.
 
-The reviewer uses "I" below. `/how` and `/why` are the `astack-how` and why skills. They set disable-model-invocation, so read the SKILL.md that `astack skill-path astack:how` or `astack skill-path astack:why` prints and follow it. `MUST KILL` is a flag the reviewer puts in its report. When you write code, make the rename, extraction or type change it would ask for. Never write `MUST KILL` in a file.
+The reviewer uses "I" below. A `MUST KILL` finding belongs in the report.
+Read the related code before changing it. Use the available tools to trace its history.
 
 ### Keep clauses
 

@@ -1,4 +1,3 @@
-import { type Clause, clausesOf, NEGATIONS } from "./grant.ts";
 import { partOf } from "./links.ts";
 import type { NewPr, OpenPr } from "./open.ts";
 
@@ -17,6 +16,67 @@ export type SessionPrs = {
 };
 
 export const NO_SESSION_PRS: SessionPrs = { split: false, opens: [] };
+
+const NEGATIONS: ReadonlySet<string> = new Set([
+	"avoid",
+	"can't",
+	"cannot",
+	"cant",
+	"don't",
+	"dont",
+	"never",
+	"no",
+	"not",
+	"prevent",
+	"shouldn't",
+	"stop",
+	"without",
+	"won't",
+	"wont",
+]);
+
+function prose(prompt: string): string {
+	let fenced = false;
+	return prompt
+		.split("\n")
+		.filter((line) => {
+			if (/^\s{0,3}(`{3,}|~{3,})/.test(line)) {
+				fenced = !fenced;
+				return false;
+			}
+			return !fenced && !/^\s*>/.test(line);
+		})
+		.join("\n")
+		.toLowerCase()
+		.replace(/[’‘]/g, "'");
+}
+
+function words(text: string): string[] {
+	return text
+		.split(/\s+/)
+		.map((word) => word.replace(/^[^\w#'/$]+|[^\w#'/]+$/g, ""))
+		.filter((word) => word !== "");
+}
+
+interface Clause {
+	readonly tokens: readonly string[];
+	readonly question: boolean;
+}
+
+function clausesOf(prompt: string): readonly Clause[] {
+	return prose(prompt)
+		.replace(
+			/(\d),\s*(?:and\s+)?(?=(?:prs?\s+)?(?:#?\d|https?:\/\/))/g,
+			"$1 and ",
+		)
+		.split(/(?<=[!?\n])|(?<=[.:])(?=\s|$)/)
+		.flatMap((sentence) => {
+			const question = sentence.trimEnd().endsWith("?");
+			return sentence
+				.split(/[!?;,\n]+|[.:](?=\s|$)|\s+(?:but|then)\s+/)
+				.map((part) => ({ tokens: words(part), question }));
+		});
+}
 
 const SPLITS = "split";
 const NEW_PR = new Set(["second", "separate", "another", "two"]);

@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { validateProjectConfig } from "../../scripts/lib/projects.ts";
 import { renderAstackProfile } from "../../scripts/lib/render.ts";
+import { runAntigravityHook } from "../../src/astack/hook/antigravity.ts";
 import { fileStore, runCursorHook } from "../../src/astack/hook/cursor.ts";
 import type { CursorEvent } from "../../src/astack/hook/decode/cursor.ts";
 import { runHook } from "../../src/astack/hook/dispatch.ts";
@@ -20,10 +21,13 @@ import { SILENT } from "../../src/astack/hook/encode/base.ts";
 import type { HookEventName } from "../../src/astack/hook/events.ts";
 import { HANDLERS } from "../../src/astack/hook/handlers/index.ts";
 import { processPorts } from "../../src/astack/ports.ts";
-import { grantStore, loadGrant } from "../../src/astack/pr/grant-store.ts";
+import {
+	loadSessionPrs,
+	sessionStore,
+} from "../../src/astack/pr/session-prs.ts";
 import { profileProblems } from "../../src/astack/profile.ts";
-import { ok } from "../../src/astack/result.ts";
 import { currentTurn } from "../../src/astack/ste/state.ts";
+import { forms } from "../fixtures/guard-bypass.json";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const GOOD_TYPE = "export const value = 1;\n";
@@ -124,6 +128,290 @@ function syntheticProject(hooks: unknown) {
 	return validateProjectConfig({ ...parsed, hooks }, "acme");
 }
 
+test("[control:hook-policy-opt-in] the default protects data and leaves routine work to the host", () => {
+	const flow = fixture();
+	const shell = (command: string) =>
+		flow.native("PreToolUse", { tool_name: "Bash", tool_input: { command } });
+	const plan = "---\nplan: sample\ntier: standard\n---\n# A plan\n";
+	for (const hooks of [undefined, {}, { types: false }]) {
+		flow.setHooks(hooks);
+		if (hooks === undefined) rmSync(join(flow.dir, ".astack/profile.json"));
+		expect(
+			flow.propose(
+				"value.ts",
+				GOOD_TYPE,
+				`// ABC-123: now uses the new API\n${BAD_TYPE}`,
+			),
+		).toEqual(SILENT);
+		expect(
+			flow.propose("plan.md", plan, `${plan}\n- [ ] Do the task.\n`),
+		).toEqual(SILENT);
+		expect(
+			flow.native("Stop", {
+				last_assistant_message: "It's done.",
+				stop_hook_active: false,
+			}),
+		).toEqual(SILENT);
+		expect(shell("git commit --no-verify -m update")).toEqual(SILENT);
+		expect(shell("git push --force origin main")).toEqual({
+			exit: 2,
+			stdout: "",
+			stderr: expect.stringContaining("force-push to the shared branch main"),
+		});
+	}
+	flow.setHooks({ workflow: true });
+	expect(shell("git commit --no-verify -m update").stderr).toContain(
+		"skips the git hooks",
+	);
+	expect(flow.propose("value.ts", GOOD_TYPE, BAD_TYPE)).toEqual(SILENT);
+	flow.setHooks({ types: true });
+	const sub = join(flow.dir, "sub");
+	mkdirSync(sub);
+	const edit = {
+		cwd: sub,
+		tool_name: "Write",
+		tool_input: { file_path: join(sub, "nested.ts"), content: BAD_TYPE },
+	};
+	expect(flow.native("PreToolUse", edit).stderr).toContain("unsafe cast");
+	mkdirSync(join(sub, ".git"));
+	expect(flow.native("PreToolUse", edit)).toEqual(SILENT);
+	expect(shell("git commit --no-verify -m update")).toEqual(SILENT);
+});
+
+test("[control:sg-hidden-work] optional workflow checks cannot mask a destructive command in a dynamic shell body", () => {
+	const flow = fixture();
+	const shell = (command: string) =>
+		flow.native("PreToolUse", { tool_name: "Bash", tool_input: { command } });
+	const commit = "git commit -m $msg";
+	expect(shell(`sh -c "${commit}"`)).toEqual(SILENT);
+	for (const hooks of [undefined, { workflow: true }]) {
+		flow.setHooks(hooks);
+		for (const command of [
+			`${commit} && git push --force origin main`,
+			`${commit}; git reset --hard`,
+			`${commit} && supabase db reset`,
+			"git config core.hooksPath $dir && git push --force origin main",
+		]) {
+			expect(shell(`sh -c "${command}"`)).toEqual({
+				exit: 2,
+				stdout: "",
+				stderr: expect.stringContaining("astack blocked a destructive command"),
+			});
+		}
+	}
+});
+
+test.each([false, true])(
+	"[control:sg-workspace-choice] a nested repo overrides the host workspace with its own type selection %s",
+	(types) => {
+		const flow = fixture({ types: !types });
+		const cwd = join(flow.dir, "nested");
+		mkdirSync(join(cwd, ".git"), { recursive: true });
+		if (types) {
+			mkdirSync(join(cwd, ".astack"));
+			writeFileSync(
+				join(cwd, ".astack/profile.json"),
+				JSON.stringify({ hooks: { types } }),
+			);
+		}
+		const file = join(cwd, "a.ts");
+		const input = {
+			cwd,
+			tool_name: "Write",
+			tool_input: { file_path: file, content: BAD_TYPE },
+		};
+		const deps = {
+			cwd: flow.dir,
+			today: "2026-12-26",
+			handlers: HANDLERS,
+			ports: processPorts,
+		};
+		const claude = runHook(
+			"claude-code",
+			"PreToolUse",
+			JSON.stringify(input),
+			{ ...flow.env, CLAUDE_PROJECT_DIR: flow.dir },
+			deps,
+		);
+		const cursor = flow.cursor("preToolUse", input);
+		const antigravity = runAntigravityHook(
+			"PreToolUse",
+			JSON.stringify({
+				cwd,
+				workspacePaths: [flow.dir],
+				toolCall: {
+					name: "write_file",
+					args: { Path: file, Content: BAD_TYPE },
+				},
+			}),
+			flow.env,
+			deps,
+		);
+		expect(claude).toEqual(
+			types
+				? {
+						exit: 2,
+						stdout: "",
+						stderr: expect.stringContaining("unsafe cast"),
+					}
+				: SILENT,
+		);
+		expect(cursor).toEqual(
+			types
+				? expect.objectContaining({
+						permission: "deny",
+						agent_message: expect.stringContaining("unsafe cast"),
+					})
+				: { permission: "allow" },
+		);
+		expect(JSON.parse(antigravity.stdout)).toEqual(
+			types
+				? { decision: "deny", reason: expect.stringContaining("unsafe cast") }
+				: {},
+		);
+	},
+);
+
+test("[control:sg-session-split] turning off workflow checks drops the last split instruction on the next user prompt", () => {
+	const flow = fixture({ workflow: true });
+	const store = sessionStore(flow.env, flow.session);
+	const submit = (prompt: string) =>
+		flow.native("UserPromptSubmit", { prompt, source: "user" });
+	expect(submit("Open a second PR.")).toEqual(SILENT);
+	expect(loadSessionPrs(store)).toEqual({ split: true, opens: [] });
+	flow.setHooks(undefined);
+	expect(submit("Keep one PR.")).toEqual(SILENT);
+	flow.setHooks({ workflow: true });
+	expect(loadSessionPrs(store)).toEqual({ split: false, opens: [] });
+});
+
+test("[control:sg-native-merge] shell and MCP merges use native tools under every hook preset", () => {
+	const flow = fixture();
+	for (const hooks of [
+		undefined,
+		{ profile: "minimal" },
+		{ profile: "strict" },
+	]) {
+		flow.setHooks(hooks);
+		const merge = {
+			tool_name: "mcp__github__merge_pull_request",
+			tool_input: { owner: "o", repo: "r", pullNumber: 12 },
+		};
+		expect(flow.native("PreToolUse", merge)).toEqual(SILENT);
+		expect(
+			flow.native("PreToolUse", {
+				tool_name: "Bash",
+				tool_input: { command: "gh pr merge 12 --squash" },
+			}),
+		).toEqual(SILENT);
+		expect(flow.cursor("beforeMCPExecution", merge)).toEqual({
+			permission: "allow",
+		});
+	}
+});
+
+test("the shell guard leaves wrapped and API merge requests to the host", () => {
+	const flow = fixture();
+	const calls = forms.filter((form) => form.command.includes("gh "));
+	expect(calls.length).toBeGreaterThan(0);
+	for (const { command, verdict } of calls) {
+		expect(verdict).toBe("allow");
+		expect(
+			flow.native("PreToolUse", { tool_name: "Bash", tool_input: { command } }),
+		).toEqual(SILENT);
+	}
+});
+
+test("a nested call uses the type permissions of the profile that enabled checks", () => {
+	const flow = fixture();
+	const sub = join(flow.dir, "sub");
+	mkdirSync(sub);
+	writeFileSync(
+		join(flow.dir, ".astack/profile.json"),
+		JSON.stringify({
+			hooks: { types: true },
+			types: {
+				allow: [
+					{
+						paths: ["sub/kernel.ts"],
+						kinds: ["ts-ignore"],
+						reason: "Synthetic kernel contract",
+					},
+				],
+			},
+		}),
+	);
+	const write = (file: string) =>
+		flow.native("PreToolUse", {
+			cwd: sub,
+			tool_name: "Write",
+			tool_input: {
+				file_path: join(sub, file),
+				content: `// @ts-ignore\n${GOOD_TYPE}`,
+			},
+		});
+	expect(write("other.ts").stderr).toContain("@ts-ignore");
+	expect(write("kernel.ts")).toEqual(SILENT);
+});
+
+test("a prompt with no workflow selection does not read the schedule or save session data", () => {
+	const flow = fixture();
+	const reads: string[] = [];
+	const submit = () => {
+		const ports = processPorts();
+		return runHook(
+			"claude-code",
+			"UserPromptSubmit",
+			JSON.stringify({
+				cwd: flow.dir,
+				session_id: flow.session,
+				prompt: "Open a separate PR.",
+			}),
+			flow.env,
+			{
+				cwd: flow.dir,
+				today: "2026-12-26",
+				handlers: HANDLERS,
+				ports: () => ({
+					...ports,
+					files: {
+						...ports.files,
+						readText: (path) => {
+							reads.push(path);
+							return undefined;
+						},
+					},
+				}),
+			},
+		);
+	};
+	expect(submit()).toEqual(SILENT);
+	expect(reads).toEqual([]);
+	expect(readdirSync(flow.state)).toEqual([]);
+	flow.setHooks({ workflow: true });
+	expect(submit()).toEqual(SILENT);
+	expect(reads).toEqual([join(flow.state, "ste", flow.session, "crons.json")]);
+});
+
+test("Cursor does not save a reply without STE or replay a disabled workflow check", () => {
+	const flow = fixture();
+	flow.cursor("afterAgentResponse", { text: "private reply" });
+	expect(readdirSync(flow.state)).toEqual([]);
+	flow.setHooks({ ste: true });
+	flow.cursor("afterAgentResponse", { text: "It's done." });
+	flow.setHooks(undefined);
+	flow.cursor("afterAgentResponse", { text: "new reply" });
+	expect(fileStore(flow.state).takeReply(flow.session)).toBeUndefined();
+	const plan = "---\nplan: sample\ntier: standard\n---\n# A plan\n";
+	flow.setHooks({ workflow: true });
+	flow.edit("plan.md", plan, `${plan}\n- [ ] Do the task.\n`);
+	expect(flow.cursor("stop", { status: "completed" })).toEqual({
+		followup_message: expect.stringContaining("it adds a checkbox"),
+	});
+	flow.setHooks(undefined);
+	expect(flow.cursor("stop", { status: "completed" })).toEqual({});
+});
+
 test("minimal skips quality handlers while required plan and destructive guards remain active", () => {
 	const flow = fixture({ profile: "minimal" });
 	expect(
@@ -193,20 +481,16 @@ test.each([
 	],
 	[null, "hooks must be an object"],
 ])(
-	"invalid hooks %j report their field and retain strict runtime checks",
+	"invalid hooks %j report their field without opting into checks",
 	(hooks, problem) => {
 		expect(profileProblems({ hooks })).toEqual([problem]);
 		expect(() => syntheticProject(hooks)).toThrow(problem);
 		const flow = fixture(hooks);
-		expect(flow.propose("value.ts", GOOD_TYPE, BAD_TYPE)).toEqual({
-			stdout: "",
-			stderr: expect.stringContaining("unsafe cast, 1 now and 0 before"),
-			exit: 2,
-		});
+		expect(flow.propose("value.ts", GOOD_TYPE, BAD_TYPE)).toEqual(SILENT);
 	},
 );
 
-test("disabled STE has no ledger or reply claims while turn state and cron grant checks remain active", () => {
+test("disabled STE has no ledger or reply claims while the workflow retains turn state", () => {
 	const flow = fixture({ profile: "minimal" });
 	const sessionDir = join(flow.state, "ste", flow.session);
 	mkdirSync(sessionDir, { recursive: true });
@@ -214,15 +498,9 @@ test("disabled STE has no ledger or reply claims while turn state and cron grant
 	expect(
 		flow.native("UserPromptSubmit", { prompt: "merge 12", source: "user" }),
 	).toEqual(SILENT);
-	expect(loadGrant(grantStore(flow.env, flow.session))).toEqual(
-		ok({ kind: "prs", numbers: [12] }),
-	);
 	expect(
 		flow.native("UserPromptSubmit", { prompt: "continue", source: "user" }),
 	).toEqual(SILENT);
-	expect(loadGrant(grantStore(flow.env, flow.session))).toEqual(
-		ok({ kind: "none" }),
-	);
 	expect(
 		flow.native("Stop", {
 			last_assistant_message: "It's done.",
@@ -232,9 +510,6 @@ test("disabled STE has no ledger or reply claims while turn state and cron grant
 	).toEqual(SILENT);
 	expect(flow.native("UserPromptSubmit", { prompt: "merge 12" })).toEqual(
 		SILENT,
-	);
-	expect(loadGrant(grantStore(flow.env, flow.session))).toEqual(
-		ok({ kind: "none" }),
 	);
 	expect(currentTurn(sessionDir)).toBe(3);
 	expect(readFileSync(join(sessionDir, "crons.json"), "utf8")).toBe(
@@ -276,13 +551,13 @@ test("disabled STE has no ledger or reply claims while turn state and cron grant
 test("kept-comment STE follows its group and stays inside the comment module", () => {
 	const contract =
 		'/** Returns the token. It doesn\'t read the cache. */\nexport function token(): string { return ""; }\n';
-	const strict = fixture();
+	const strict = fixture({ profile: "strict" });
 	expect(strict.propose("api.ts", "", contract)).toEqual({
 		stdout: "",
 		stderr: expect.stringContaining("astack STE blocked the kept comments"),
 		exit: 2,
 	});
-	const noSte = fixture({ ste: false });
+	const noSte = fixture({ comments: true, ste: false });
 	expect(noSte.propose("api.ts", "", contract)).toEqual(SILENT);
 	expect(
 		noSte.propose(
@@ -297,13 +572,13 @@ test("kept-comment STE follows its group and stays inside the comment module", (
 		),
 		exit: 2,
 	});
-	const noComments = fixture({ comments: false });
+	const noComments = fixture({ profile: "strict", comments: false });
 	expect(noComments.propose("api.ts", "", contract)).toEqual(SILENT);
 });
 
 test("comment suppression handoff recognizes only an enabled type handler", () => {
 	const suppression = `// @ts-ignore\n${GOOD_TYPE}`;
-	const comments = fixture({ types: false });
+	const comments = fixture({ comments: true, types: false });
 	expect(comments.propose("value.ts", GOOD_TYPE, suppression)).toEqual({
 		stdout: "",
 		stderr: expect.stringContaining("suppresses a correctness or safety check"),
@@ -320,7 +595,7 @@ test("comment suppression handoff recognizes only an enabled type handler", () =
 });
 
 test("Cursor retains disabled baselines and required records", () => {
-	const flow = fixture();
+	const flow = fixture({ profile: "strict" });
 	const plan = "---\nplan: sample\ntier: standard\n---\n# A plan\n";
 	flow.edit("value.ts", GOOD_TYPE, BAD_TYPE);
 	flow.edit("plan.md", plan, `${plan}\n- [ ] Do the task.\n`);
@@ -431,17 +706,17 @@ test("minimal hook settings leave the actual CLI quality checks active", () => {
 });
 
 test("partial comment checks retain the STE baseline across stops and later edits", () => {
-	const flow = fixture();
+	const flow = fixture({ profile: "strict" });
 	const contract =
 		'/** Returns the token. It doesn\'t read the cache. */\nexport function token(): string { return ""; }\n';
 	flow.edit("api.ts", "", contract);
 	expect(flow.cursor("stop", { status: "completed" })).toEqual({
 		followup_message: expect.stringContaining("kept comments"),
 	});
-	flow.setHooks({ ste: false });
+	flow.setHooks({ comments: true, ste: false });
 	expect(flow.cursor("stop", { status: "completed" })).toEqual({});
 	flow.edit("api.ts", contract, `${contract}export const another = 2;\n`);
-	flow.setHooks({ ste: true });
+	flow.setHooks({ comments: true, ste: true });
 	expect(flow.cursor("stop", { status: "completed" })).toEqual({
 		followup_message: expect.stringContaining("kept comments"),
 	});
@@ -449,10 +724,15 @@ test("partial comment checks retain the STE baseline across stops and later edit
 	expect(flow.cursor("stop", { status: "completed" })).toEqual({});
 });
 
-test.each([false, true])(
-	"type handoff keeps a deferred suppression baseline after an extra edit: %s",
-	(extraEdit) => {
-		const flow = fixture({ types: false });
+test.each([
+	[false, false],
+	[false, true],
+	[true, false],
+	[true, true],
+])(
+	"[control:sg-type-handoff] type handoff keeps a deferred suppression baseline with comments %s and an extra edit %s",
+	(comments, extraEdit) => {
+		const flow = fixture({ comments: true, types: false });
 		const suppression = `// @ts-ignore\n${GOOD_TYPE}`;
 		flow.edit("value.ts", GOOD_TYPE, suppression);
 		expect(flow.cursor("stop", { status: "completed" })).toEqual({
@@ -460,7 +740,7 @@ test.each([false, true])(
 				"suppresses a correctness or safety check",
 			),
 		});
-		flow.setHooks({ profile: "strict" });
+		flow.setHooks(comments ? { profile: "strict" } : { types: true });
 		if (extraEdit)
 			flow.edit(
 				"value.ts",
@@ -469,7 +749,7 @@ test.each([false, true])(
 			);
 		const denied = { followup_message: expect.stringContaining("@ts-ignore") };
 		expect(flow.cursor("stop", { status: "completed" })).toEqual(denied);
-		flow.setHooks({ comments: false });
+		flow.setHooks({ types: true, comments: false });
 		expect(flow.cursor("stop", { status: "completed" })).toEqual(denied);
 		writeFileSync(join(flow.dir, "value.ts"), GOOD_TYPE);
 		expect(flow.cursor("stop", { status: "completed" })).toEqual({});
@@ -477,7 +757,7 @@ test.each([false, true])(
 );
 
 test("type handoff respects the current explicit kernel permission", () => {
-	const flow = fixture();
+	const flow = fixture({ profile: "strict" });
 	const allow = [
 		{
 			paths: ["value.ts"],
@@ -488,7 +768,7 @@ test("type handoff respects the current explicit kernel permission", () => {
 	const settings = (types: boolean) =>
 		writeFileSync(
 			join(flow.dir, ".astack/profile.json"),
-			JSON.stringify({ hooks: { types }, types: { allow } }),
+			JSON.stringify({ hooks: { comments: true, types }, types: { allow } }),
 		);
 	settings(false);
 	flow.edit("value.ts", GOOD_TYPE, `// @ts-ignore\n${GOOD_TYPE}`);

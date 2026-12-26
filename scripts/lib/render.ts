@@ -231,15 +231,7 @@ export function renderAstackProfile(
 	const ste = steProfile(project);
 	const profile: Json = {
 		tracker: trackerProfile(project),
-		merge: {
-			authority: project.merge?.authority ?? "turn",
-			...(project.merge?.requireChecks === false
-				? { requireChecks: false }
-				: {}),
-			...(project.merge?.standingBases === undefined
-				? {}
-				: { standingBases: project.merge.standingBases }),
-		},
+		...(project.merge === undefined ? {} : { merge: project.merge }),
 		...(ste === undefined ? {} : { ste }),
 		...(project.hooks === undefined ? {} : { hooks: project.hooks }),
 		...(project.proof === undefined ? {} : { proof: project.proof }),

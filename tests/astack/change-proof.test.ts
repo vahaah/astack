@@ -934,16 +934,14 @@ describe("proofGateIssues", () => {
 				},
 			],
 		],
+		["a profile with no proof gate", [], []],
 		[
-			"a profile with no proof gate",
-			[],
+			"duplicate proof gates",
 			[
-				{
-					path: "gates",
-					message:
-						"needs one gate named change-proof that runs astack check proof",
-				},
+				{ name: "change-proof", command: PROOF_COMMAND },
+				{ name: "change-proof", command: PROOF_COMMAND },
 			],
+			[{ path: "gates", message: "names change-proof 2 times" }],
 		],
 	])("[control:proof-profile-gate] %s", (_name, gates, issues) => {
 		expect(

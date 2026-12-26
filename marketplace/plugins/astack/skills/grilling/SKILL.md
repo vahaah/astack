@@ -1,71 +1,24 @@
 ---
 name: grilling
-description: Interview the user about a plan, decision or idea. Use when the user asks to grill or test their reasoning.
+description: Interview the user about open choices in a plan, decision or idea.
 ---
 
 # Grilling
 
-Interview the user until you reach a shared understanding.
-Represent decisions as a design tree.
-Each decision can create further decisions with their own prerequisites.
+Start from the stated goal. List the decisions that depend on each other.
+Check facts in the repo and available sources. Test empirical questions when feasible.
 
-Work in rounds.
-The frontier contains every decision whose prerequisites are settled.
-Ask every question on the current frontier in one round.
-Number each question.
-Give each question lettered options and one recommended option.
-Wait for the answers before the next round.
-
-Write each round in plain text with this format:
-
-```text
-Q1. <Title>? <One paragraph.>
-a. <Option>. Recommended, because <evidence>.
-b. <Option>. <Its cost>.
-
-Q2. <Title>? <One paragraph.>
-a. <Option>. Recommended, because <evidence>.
-b. <Option>. <Its cost>.
-```
-
-Never use AskUserQuestion for a whole round.
-It permits at most four questions, while a round includes the full frontier.
-The user answers in short codes, such as "Q1 a, Q2 b".
-"agree" accepts each recommendation.
-
-After each round, update the tree from the answers.
-Recompute the frontier.
-Ask the next round.
-A question that depends on another unanswered question belongs in a later round.
-
-Find facts yourself.
-For an environment fact, dispatch a read-only explorer with `Agent` and `subagent_type: "astack:explorer"`.
-Do not ask the user for a fact you can inspect.
-Treat an unfinished exploration as an unsettled prerequisite.
-Ask the remaining independent frontier questions while the exploration runs.
-Put decisions that belong to the user in the round.
-Wait for their answers.
-
-Classify each question before asking it:
-
-- Send an inspectable fact to an explorer.
-- Send an empirical choice to a prototype.
-- Ask the user only for a decision that belongs to them.
-
-Finish when the frontier is empty, every branch has been examined and every fact has been looked up.
-Leave no assumption unstated.
-Wait for the user's confirmation of shared understanding before acting on the decisions.
+1. Ask only about choices that affect the result and need the user's judgment.
+2. Group independent questions in a round. Use native question tools or the format the user prefers.
+3. Recommend an option for each choice. Explain the evidence, tradeoffs and alternatives.
+4. Apply the answers to the remaining questions. Do not repeat a settled choice.
+5. Stop when the goal and relevant decisions are clear. State outstanding assumptions and risks.
 
 ## Grill me
 
-Use this mode to refine a plan or design in chat.
-Write no documents during the rounds.
+Keep the interview in chat. An interview alone does not authorize an implementation.
 
 ## Grill with docs
 
-Use this mode when the user asks for documents during the interview.
-Also use it for domain terms and lasting decisions that belong in the glossary and ADRs.
-
-1. Load `astack:domain-modeling` with the Skill tool before the first round.
-2. Confirm that both skills are loaded before the first question.
-3. For a plan that must survive this session, use `/astack:plan` to run this interview within its planning stage.
+When the request includes docs, update the existing project record.
+Use `astack:domain-modeling` for terminology and decisions or `astack:plan` for a requested plan.

@@ -10,7 +10,6 @@ import {
 } from "../../src/astack/pr/session-prs.ts";
 import { NO_SESSION_PRS, type SessionPrs } from "../../src/astack/pr/split.ts";
 import { ok } from "../../src/astack/result.ts";
-import { RUNS } from "./grants.ts";
 
 const root = mkdtempSync(join(tmpdir(), "astack-session-prs-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -47,7 +46,7 @@ describe("the session PR record", () => {
 					expect(loadSessionPrs(empty)).toEqual(NO_SESSION_PRS);
 				}
 			}),
-			RUNS,
+			{ numRuns: 100 },
 		);
 		expect(existsSync(join(state, "pr-sessions", "s1.json"))).toBe(true);
 		expect(existsSync(join(state, "pr-sessions", "undefined.json"))).toBe(

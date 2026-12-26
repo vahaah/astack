@@ -106,13 +106,25 @@ async function check(cwd: string) {
 	return { code, out, err };
 }
 
-test("[control:hp-proof-gate] a profile with no change-proof gate exits 1 with the gate issue and its repair", async () => {
+test("[control:hp-proof-gate] review can omit proof, but a declared gate must run it", async () => {
 	expect(example).toContain(proofGate);
 	const repo = repoWith(example.replace(proofGate, ""));
 	const path = join(repo, MANAGED_PATHS.reviewProfile);
 	expect(await check(repo)).toEqual({
+		code: 0,
+		out: `ok: ${path} passes the hardening profile rules\n`,
+		err: "",
+	});
+	writeFileSync(
+		path,
+		example.replace(
+			"astack check proof --base origin/main",
+			"astack check proof --summary",
+		),
+	);
+	expect(await check(repo)).toEqual({
 		code: 1,
-		out: `${path}: gates: needs one gate named change-proof that runs astack check proof. Copy the change-proof gate from the Template section of references/profile.md of the pr-review-hardening skill\n`,
+		out: `${path}: gates[0].command: passes --summary, which the proof gate does not allow. Copy the change-proof gate from the Template section of references/profile.md of the pr-review-hardening skill\n`,
 		err: "",
 	});
 });

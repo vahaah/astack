@@ -1,8 +1,6 @@
 # Hillclimb
 
 You own the metric and the experiment's integrity.
-Supervise the work and review the attempts.
-Delegate those attempts.
 Use this loop for sustained improvement of one measurable result against a target.
 Use Bug fix or Perf issue for a single fix.
 
@@ -18,15 +16,13 @@ Follow [Prove It Works](../../principles/references/prove-it-works.md).
 3. Open the decision log through `references/decision-trail.md`. Keep a `decision.tsv` with one row per attempt: id, hypothesis, change, before, after, delta, tests, verdict (kept or reverted), note. Read it before each attempt. Keep it outside the tracked tree through gitignore.
 4. Ground each hypothesis in the architecture model from step 1. Name a specific mechanism, such as "defer X off the boot path because it blocks first paint". Do not use a vague hypothesis such as "try memoizing something". For a performance metric, use the mantra order from Perf issue step 2 (`playbooks/perf-issue.md`). Borrow that order, not its stop rule.
 5. Run one hypothesis per iteration.
-   - Give the change and a tight scope to a subagent on the configured hillclimb model, which defaults to `opus`. Choose its model and effort for the job under the Subagents rules. Supervise it and review the diff instead of writing the change yourself. Follow [Guard the Context Window](../../principles/references/guard-the-context-window.md). Delegate independent live hypotheses in parallel, each in its own worktree through `isolation: "worktree"`. Follow [Separate Before Serializing Shared State](../../principles/references/separate-before-serializing-shared-state.md).
+   - Isolate each trial. For requested parallel experiments, keep each writer in a separate worktree.
    - Measure before and after with the frozen harness. Run the regression gate.
    - Accept only when the metric improves beyond noise and the gate stays green. Otherwise, revert the whole change. Do not keep a tweak that "might help".
-   - Make one commit for each accepted fix. Stage only changed files with `git add <files>`, never `-A`. Log the row whether you kept or reverted the change.
+   - When committing, group the changes by accepted fix. Stage only changed files with `git add <files>`, never `-A`. Log the row whether you kept or reverted the change.
    Each iteration ends in a check before the next begins, under [Sequence Work into Verifiable Units](../../principles/references/sequence-verifiable-units.md). For an unattended run, borrow only the wake mechanism from Autonomous run (`playbooks/autonomous-run.md`). Do not borrow its stop rule.
 6. Continue beyond the first plateau. On a stall or several rejections, try another strategy before declaring the work complete. Options include changing category, combining near-misses, rereading source, or trying a more radical approach. Correctness and simplicity take priority over the number. Revert a win that breaks behavior. Keep a simplification that holds the number, under [Laziness Protocol](../../principles/references/laziness-protocol.md).
 7. Stop when the predicate is met or remaining ideas offer marginal value that does not justify their cost. Do not relax the predicate to meet it. Do not quit while cheap untried hypotheses remain. If stuck, surface that fact instead of repeating attempts without progress.
-8. Run Create PR steps 1 to 8 (`references/create-pr.md`) with accepted commits stacked in the order they landed.
-
 ## Reply
 
 State the metric, target, baseline, final result, and percent delta.

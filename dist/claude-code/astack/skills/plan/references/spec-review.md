@@ -41,6 +41,7 @@ The historical gate ID stays `interrogate` so existing plans and trails remain r
 
 ## Check the links after implementation
 
+For an adopted links matrix, apply the following checks.
 Put `[control:retry-limit]` in the name of the test that checks `RETRY-1`.
 Use the matrix format in [spec-links.md](../../pr-review-hardening/references/spec-links.md).
 Run `astack check spec-drift <matrix.json>` before the existing test gates.
@@ -49,5 +50,5 @@ Run the controls through the repo's existing gates.
 Check a critical control by removing its implementation and seeing the control fail.
 Links prove declared traceability only.
 
-Every change, also docs and configuration, needs the [change proof](../../mode/references/change-proof.md).
+Use [change proof](../../mode/references/change-proof.md) only when the user or repo requires it.
 Link the changed contract and its controls in one ChangeProof, as the [proof contract](../../pr-review-hardening/references/proof-contract.md) defines.

@@ -18,9 +18,11 @@ import {
 	type HookEvent,
 	type Verdict,
 } from "../../src/astack/hook/events.ts";
+import { HANDLERS } from "../../src/astack/hook/handlers/index.ts";
 import { outbound } from "../../src/astack/hook/handlers/outbound.ts";
 import { processPorts } from "../../src/astack/ports.ts";
 import type { Visibility } from "../../src/astack/pr/github.ts";
+import { PUBLIC_REPO } from "../../src/astack/public-repo.ts";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const backwards = (text: string): string => [...text].reverse().join("");
@@ -103,6 +105,22 @@ function listedDeny(
 }
 
 describe("the outbound guard", () => {
+	test("an unconfigured repo still screens the public text of a native merge", () => {
+		const merge = (body: string) =>
+			judge(
+				HANDLERS,
+				[
+					shell(
+						`gh pr merge 12 --repo ${PUBLIC_REPO} --squash --body "${body}"`,
+					),
+				],
+				context(listed),
+			);
+		expect(merge("Notes for this release")).toEqual(ALLOW);
+		expect(merge(`Notes for ${NAME}`)).toEqual(
+			listedDeny("gh pr merge", NAME_HASH, `${PUBLIC_REPO} (public)`),
+		);
+	});
 	const PUBLIC = "o/r (public)";
 	const spelling = (text: string): HookEvent =>
 		shell(`gh issue comment 21 -b "x ${text} y"`);

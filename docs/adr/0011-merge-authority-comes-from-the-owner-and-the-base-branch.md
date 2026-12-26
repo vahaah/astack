@@ -1,10 +1,10 @@
 # 0011. Merge authority comes from the owner and the base branch
 
-Status: Accepted
+Status: Superseded by 0043
 Date: 2026-11-22
 Ticket: none
 Amends: 0010 D4
-Amended by: 0039 D1 for a lasting grant and 0039 D2 for the CoCode merge tool. Also 0042 D3 for Antigravity
+Amended by: 0039 D1 and D2, 0042 D3
 
 ## Context
 
@@ -34,27 +34,11 @@ An absent file, a file that is not valid JSON and a failed read give turn author
 No key of the working tree changes a merge verdict, so a merge with no grant now reads GitHub first.
 `astack check pr` and the PR body hook keep the working-tree read of `tracker.requirePartOf`, because a lint gives no authority.
 
-#### Formal claim
-
-`formal/SessionGuards.tla` gives the merge group two authority variables.
-`baseAuthority` is the profile at the base tip. It holds `turn`, `standing`, `base` or `unread`.
-`workingAuthority` is the working-tree profile. `EditProfile` changes it at any step.
-`Merge` reads only `baseAuthority`, and it merges only through the `gh` channel with no guard error.
-
-The prompt source has the class `frame`, which is never a person's prompt.
-
-```text
-MergeNeedsAuthority == each merge has a base profile grant or a covering prompt of a person
-McpMergeDenied      == no merge goes through an MCP tool
-GuardErrorDenies    == no merge goes ahead after a guard error
-GrantFromPerson     == grant # {} => PersonTyped(saidBy, attended)
-```
-
-The [model](../../formal/SessionGuards.tla) and its [configuration](../../formal/SessionGuards.cfg) check these invariants with the earlier ones and no fairness.
-The negative control lets `Merge` read `workingAuthority`. It must violate `MergeNeedsAuthority`.
-The model takes the base read, the prompt source class and the attended state as true observations.
-
 #### Category composition
+
+ADR 0043 retired the merge guard and its proof.
+This section records the previous contract at `feba6ecf`. It applies only to that implementation.
+The descriptions below use the names from that revision.
 
 The record uses the `artifact` carrier.
 
@@ -73,23 +57,24 @@ This change adds no composition operator, map, functor or monad.
 
 #### Implementation correspondence
 
-| Model concept | Concrete contract |
-|---|---|
-| `baseAuthority` | `baseAuthorityFrom` in `src/astack/pr/github.ts` gives `committed`, `absent` or `unread` |
-| `ProfileCovers` | `grantReasons` with `mergeProfileOf` in `src/astack/pr/merge.ts` |
-| `workingAuthority` and `EditProfile` | A write of `.astack/profile.json` in the working tree, which no merge code reads |
-| `frame` source | `opensWithHarnessFrame` in `humanPrompt` in `src/astack/ste/session.ts` |
-| `channel` | `isMcpMerge` in `src/astack/hook/handlers/merge-guard.ts`, which reads the tool name and the input |
-| `fault` | `failed` of the merge guard, which `judgeEach` in `src/astack/hook/dispatch.ts` calls |
+[ADR 0043](0043-repos-select-checks-and-hosts-enforce-merges.md) retired the merge handler and the model of prompt grants.
+The following table records where each former check belongs after that change.
 
-These links describe the abstraction relation.
-They do not show that the TypeScript code refines the model.
+| Former responsibility | Current owner |
+|---|---|
+| Read the profile on the target branch | The shipping agent reads the repo instructions and the profile of the base branch. |
+| Decide whether to merge | The agent follows the task. A request to stop at a ready PR still excludes a merge. |
+| Check the owner input after a notification | The host keeps the conversation. No local state file extends permission beyond the task. |
+| Check the head, required reviews and checks | The agent checks the current PR. The host applies its branch protection rules when it accepts the merge. |
+| Limit the PRs in a stack | The agent checks which PRs the native tool will merge before it starts the operation. |
+| Check public text | The outbound handler still checks a message that accompanies a merge. |
 
 #### Verification
 
-[The proof matrix](../../.astack/proof-coverage.json) links SG-framed-prompt, SG-base-authority, SG-mcp-merge and SG-guard-error of the [session guard requirements](../reference/session-guards.md) to their controls.
-The merge guard, dispatch, Cursor hook, STE and hook suites run each control through the normal test gate.
-The negative control must violate `MergeNeedsAuthority` with a counterexample, and the unchanged model must pass again with the same state counts.
+The session guard tests now send native shell and MCP calls through the dispatcher.
+They check that no merge needs a prompt record and that the safety checks still examine the command.
+The profile tests check a repo with no profile, an explicit preset and individual overrides.
+The previous proof described only the retired hook. It gave no guarantee about a direct merge on the host.
 
 > Amended 2026-12-22: In Antigravity, a standing profile gives no merge. ADR 0042 D3 denies each merge there, because astack cannot see a full stop.
 
