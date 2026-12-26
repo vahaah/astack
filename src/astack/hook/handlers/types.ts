@@ -100,7 +100,7 @@ function shellVerdict(command: string, cwd: string, context: Context): Verdict {
 
 export const handler = defineHandler({
 	id: "types",
-	quality: "types",
+	group: "types",
 	on: ["write", "edit", "shell"],
 	run: (event, context) => {
 		switch (event.kind) {

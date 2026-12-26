@@ -7,8 +7,7 @@ import {
 } from "../../../headings.ts";
 import { processPorts } from "../../../ports.ts";
 import { linkFindings } from "../../../pr/links.ts";
-import { partOfRequired } from "../../../pr/profile.ts";
-import { readProfileJson } from "../../../profile.ts";
+import { partOfRequired, readProfileJson } from "../../../profile.ts";
 import type { Command } from "../../command.ts";
 import { type Io, usageError } from "../../io.ts";
 import { bodyArgs, pickTemplate, readInput, reportGaps } from "./body.ts";

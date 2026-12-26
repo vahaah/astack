@@ -1,25 +1,30 @@
 ---
 name: sol-loop
-description: "Use for /astack:sol-loop or \"sol loop\". One reviewer from another model family reviews the change in rounds. The agent makes the smallest changes that satisfy the reviewer and pushes back on scope growth."
+description: Iterate on verified findings with one reviewer, a bounded number of rounds and a stable scope.
 disable-model-invocation: true
 ---
 
 # Sol loop
 
 Use this loop to make a change more correct before you file a PR, or after.
-Make the smallest changes that satisfy the reviewer.
+Keep fixes within scope. For review only, report findings without editing, pushing, commenting or merging.
 Watch for scope growth, and push back with evidence.
 
 ## The reviewer
 
-- Read the `sol-loop reviewer` line of `${CLAUDE_CONFIG_DIR:-~/.claude}/rules/astack-models.md`, which `astack:setup` writes.
-- Take the first value of that line whose family is not the family of the session model. With no line, take `claude` under an OpenAI model and `codex` otherwise.
-- A listed value of another family that the owner names in this turn wins over that line.
-- Read each value and its family in the file that `astack skill-path astack:arena references/external-seats.md` prints. Run the reviewer in its read-only form.
+Use one native reviewer when permitted, or review the diff directly. State when the review lacks independence.
+Use a particular model or provider only on request or under an explicit repo setting.
+The following selection rules apply only to a requested external cross-family review.
+
+- Follow the user choice first. Otherwise consult the configured `sol-loop reviewer` line.
+- Take the first value of that line whose family is not the family of the session model.
+- For the optional two-provider preset only, use the allowed pair as follows.
+  With no line, take `claude` under an OpenAI model and `codex` otherwise.
+- For an approved external CLI, use the read-only form of `../arena/references/external-seats.md`.
 - With no listed value of another family, report the blocker and stop.
 - When the CLI is missing or signed out, report the blocker and stop. Never put another model in its place.
 - Use one reviewer only. The reviewer never starts subagents or other reviewers.
-- Make no edit to the scoped files while a round runs. Do not poll. Wait for the exit of the background Bash call.
+- Make no edit to the scoped files while a round runs. Do not poll. Use native completion events.
 - A timeout, an error or no reply is not an approval.
 - On a failure, stop the process and make sure that it stopped. Then start the round again with the ledger.
 
@@ -36,13 +41,14 @@ Watch for scope growth, and push back with evidence.
 
 1. Run `git status --short`. Do not stash, discard or include unrelated changes.
 2. Limit the review to the paths of the change when they separate cleanly. Else stop and ask the owner.
-3. Run `git fetch origin`.
+3. For a remote base, run `git fetch origin`. Prefer native PR tools. GitHub commands below are examples.
 4. For a PR, read `gh pr view <n> --json baseRefName,headRefOid`. Work in the checkout of the PR, as `playbooks/babysit.md` of `astack:mode` says.
 5. `HEAD` must be the head of the PR, or ahead of it only by this change. Then the base is `git merge-base HEAD origin/<baseRefName>`.
 6. Without a PR, the base is `git merge-base HEAD origin/<default branch>`.
 7. Without a remote, use a base that the owner names, or `HEAD` for uncommitted changes only.
 8. Record `git rev-parse <base commit>` as `BASE_SHA`, so that it holds a full SHA.
 
+With the astack CLI, use this check.
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
@@ -60,7 +66,7 @@ Name each missing check and each check that failed before the change in the brie
 
 Before round 1, record `git rev-parse HEAD` as `FIRST_REVIEWED`.
 Write the brief to `<out>/brief.md`.
-Run the reviewer on it as a background Bash call.
+Use the host review tools or apply the brief directly.
 For round 1, the brief is this text with the values filled in:
 
 ```text
@@ -86,14 +92,14 @@ Another path, a rare case, a small cost or an ask for a test that names no reali
 
 - Agree. Reproduce a `blocker` or a `should` before you fix it. The Authority rule of `astack:pr-review-hardening` applies.
 - Make the smallest fix. Prefer to delete or narrow code over a new lock, cache, helper or option. Fix the case that happened.
-- Give each fix its own commit with the check that fails without it, as `astack:coding-rules` says. Add no test for a nit or an optional ask.
+- When the task includes commits, commit each fix with its regression check. Add no test for a nit or an optional ask.
 - Disagree. Say why, with evidence such as a `file:line`, a test or an output.
 - Out of scope, or a nit. Decline it in one line, and list it as a follow-up.
 
 Update the ledger. Run the checks again, and run `git diff --shortstat <BASE_SHA>`. Do not agree only to end the loop.
 
 When the review made the diff larger, cut it first.
-Then run `astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`. For uncommitted round 1 work, compare the shortstat before and after.
+For a configured growth check, run `astack check review-growth --base <BASE_SHA> --first-reviewed <FIRST_REVIEWED> --head HEAD`. For uncommitted round 1 work, compare the shortstat before and after.
 When it still warns, stop. Ask the owner the scope call with a recommendation and lettered options.
 
 ## 4. Start the next round
@@ -118,15 +124,5 @@ Tell it to mark each old id `resolved` or `still open: <reason>`.
 - The end of the budget is not an approval.
 
 Push nothing while the loop runs.
-After the loop, push under the Autonomy rule of the rule card, after green gates.
-For a PR, add one bullet to `## Verification`, such as `Reviewed by codex:<model>, verdict approved`.
-Add the model name that the CLI reports, also when it is new to you. Never guess it.
-Keep the round count out of the PR body.
-
-## Report
-
-- The rounds and the reviewer value.
-- What the reviewer changed, and the diff size before and after.
-- Each fixed and declined finding, with its reason.
-- The usage, or "not reported".
-- Whether you pushed.
+After the loop, publish only within the user request.
+Report the review scope, number of rounds, verified fixes and unresolved findings.

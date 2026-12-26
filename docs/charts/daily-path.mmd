@@ -1,6 +1,6 @@
 flowchart TD
-  name[You name the work] --> pick{The rule card}
-  pick --> plan["New work: /astack:plan"]
+  name[You name the work] --> pick{The requested task}
+  pick --> plan["Requested plan with /astack:plan"]
   pick --> build[One clear change: build on a branch]
   pick --> bug[A bug report: show the failure]
   plan --> build
@@ -11,7 +11,7 @@ flowchart TD
   clean --> review[Review the branch]
   review --> openPr[Open the pull request]
   openPr --> harden[Harden when the profile asks]
-  harden --> land[Land with a merge grant]
+  harden --> land[Follow repo rules to merge]
   land --> next[Plan the next session]
   classDef cmd font-family:monospace
   classDef gate stroke-width:2px

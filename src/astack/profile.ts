@@ -174,7 +174,21 @@ function trackerProblems(value: unknown): string[] {
 	}
 }
 
-export function standingBaseProblems(
+export function partOfRequired(profile: unknown): boolean {
+	return field(field(profile, "tracker"), "requirePartOf") === true;
+}
+
+export function standingBases(profile: unknown): readonly string[] {
+	const bases = field(field(profile, "merge"), "standingBases");
+	return Array.isArray(bases)
+		? bases.filter(
+				(name): name is string =>
+					typeof name === "string" && name.trim() !== "",
+			)
+		: [];
+}
+
+function standingBaseProblems(
 	merge: Readonly<Record<string, unknown>>,
 ): string[] {
 	const bases = merge.standingBases;
@@ -193,7 +207,7 @@ export function standingBaseProblems(
 	);
 }
 
-function mergeProblems(value: unknown): string[] {
+export function mergeProblems(value: unknown): string[] {
 	if (!isRecord(value)) return ["merge must be an object"];
 	return [
 		...unknownKeys(value, "merge", [

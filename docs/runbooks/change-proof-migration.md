@@ -1,6 +1,6 @@
-# Adopt required change proof
+# Adopt change proof
 
-Every repository adopts the same mandatory contract.
+Use this runbook when the repo selects change proof. Other repos can omit the gate.
 The rollout uses one reviewable adoption PR for each repo.
 It does not change an active hardening run's frozen configuration.
 

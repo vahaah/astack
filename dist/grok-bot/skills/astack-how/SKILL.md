@@ -1,6 +1,6 @@
 ---
 name: "astack-how"
-description: "Explain how code works, its architecture, its owners, or where a change belongs. Use for walkthroughs and teaching requests. Use why for design reasons."
+description: "Trace how code works, who owns it and where a change belongs."
 disable-model-invocation: true
 metadata:
   astack-version: "0.6.5"
@@ -8,42 +8,13 @@ metadata:
 
 # How
 
-Explore the codebase to answer a "how does X work?" question.
-For an ambiguous scope, state your interpretation and start.
-The user can redirect it.
+Answer the user's question with a read-only trace. Use native search and the repo terminology.
+When the scope is ambiguous, state your interpretation and start with the most likely entry point.
 
-## 1. Explain
+1. Find a caller, test or user action that exercises the behavior.
+2. Trace the input through the relevant functions. Name the decisions, state changes, outputs and errors.
+3. Check a concrete example against the code or an existing test. Cite the files and symbols that support it.
+4. Explain where a change would belong and which callers depend on it when relevant.
+5. For design history, read `astack-why` by path. Distinguish the recorded reason from your inference.
 
-Start one read-only Agent subagent with `subagent_type: general-purpose`.
-It explores and explains in one pass.
-Set `model` from the `judgment and prose` role line of `astack-models.md`, or to `opus` with no line.
-For `auto` or `inherit-parent`, omit `model`.
-If the Agent tool refuses the value, use `opus`.
-Report that fallback.
-
-Give the subagent the user's question and this brief:
-
-> Write an architectural explanation for a senior engineer who is new to this area.
-> Explore the codebase, and do not edit a file.
-> After one read, the engineer must have a mental model that lets them work in this area with confidence.
-> Use the headings `Overview`, `Key Concepts`, `How It Works`, `Where Things Live`, and `Gotchas`.
-> Omit a heading that does not apply.
-> In `How It Works`, follow the trigger, the data flow, and the decision points in prose.
-> Name the files and functions so the reader can find them.
-> Add a diagram only when it shows a relationship faster than prose.
-
-With no Agent tool, do the exploration and the explanation yourself.
-
-## 2. Teach
-
-A request to teach also asks why the code has its shape.
-Then also follow `why` on the same target.
-Read the file that `astack skill-path astack:why` prints.
-Weave its reasons into each heading.
-Keep its confidence words, because its uncertainty is part of the evidence.
-
-## 3. Present
-
-Present the output of the subagent.
-Make light edits for clarity or for the context of the conversation.
-Do not rewrite it substantially.
+Match the detail to the reader. Include a diagram only when it clarifies a relationship.

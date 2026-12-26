@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -121,6 +127,11 @@ describe("Codex apply_patch through the Claude hook", () => {
 			" export const a = 1;",
 			"*** End Patch",
 		].join("\n");
+		mkdirSync(join(dir, ".astack"));
+		writeFileSync(
+			join(dir, ".astack/profile.json"),
+			JSON.stringify({ hooks: { comments: true } }),
+		);
 		const output = runHook(
 			"claude-code",
 			"PreToolUse",

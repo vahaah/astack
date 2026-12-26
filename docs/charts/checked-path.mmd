@@ -1,5 +1,5 @@
 flowchart TD
-  goal[You name the goal] --> plan["/astack:plan: grill rounds, you choose"]
+  goal[Example with all checks] --> plan["Choose a plan with /astack:plan"]
   plan --> spec["Spec and tickets (write-ticket)"]
   spec --> build["Build on a branch, failing test first (tdd)"]
   build --> gates{"Gates: lint, types, tests, astack check …"}
@@ -10,8 +10,7 @@ flowchart TD
   review --> pr[Open the PR]
   pr --> ci{CI on the pushed head}
   ci --> harden["/astack:pr-review-hardening: reproduce each finding"]
-  harden --> grant{Your merge grant}
-  grant --> merge[Merge]
-  hooks[["Hooks: merge guard, destructive-command guard, reply, type and comment checks"]] -.-> build
+  harden --> policy{Repo and host rules}
+  policy --> merge[Merge]
+  hooks[["Hooks: work loss, outbound text and selected checks"]] -.-> build
   hooks -.-> pr
-  hooks -.-> merge

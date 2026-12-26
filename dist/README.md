@@ -20,7 +20,7 @@ claude plugin marketplace add vahaah/astack
 claude plugin install astack@astack
 ```
 
-Then link the shared rules from a clone of this repository. Claude Code and Grok Build read `~/.claude/rules`. Without the rule card, most chat replies fail the STE check, and each one then costs a rewrite:
+Claude Code and Grok Build read `~/.claude/rules`. Link the shared rules you want from a clone of this repository.
 
 ```sh
 mkdir -p ~/.claude/rules
@@ -39,6 +39,6 @@ The hooks and many skills run the `astack` CLI. It needs Node 22 or later, or Bu
 bunx github:vahaah/astack#v0.6.5 --help
 ```
 
-Run `astack doctor` after an install. It reports the runtime, the installed copies, duplicate skills, untrusted Codex hooks and output-style plugins that conflict with astack.
+Run `astack doctor` after an install. It reports the runtime, the installed copies, duplicate skills, untrusted Codex hooks and output styles that can affect optional STE checks.
 
 Version: 0.6.5.

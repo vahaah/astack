@@ -1,11 +1,8 @@
 # astack
 
-astack holds house standards for plans, code comments, tickets, PR bodies and documentation. Its skills describe the standards, and its hooks refuse the cases a script can prove wrong. This page covers the hooks and the `astack` CLI behind them.
-
-`/astack:mode` selects the next step from the plan, tracker, and git state.
-`/astack:plan` plans the work.
-One `astack` plugin holds these skills and the kept pstack, flow and tstack material.
-The rule card `rules/astack.md` carries the routes for ordinary user requests.
+Use astack skills with the existing tools and instructions of your repo.
+The default hooks protect work and check outbound text. A repo can select other checks.
+The user can run `/astack:mode` to find a playbook or `/astack:plan` for a structured plan.
 
 ## Install
 
@@ -15,7 +12,7 @@ Add the astack marketplace, then install the plugin:
 claude plugin install astack@astack
 ```
 
-Then link the five shared rules into `~/.claude/rules`. They are in the `rules/` folder at the root of the repository. Without the rule card, most chat replies fail the STE check, and each one then costs a rewrite:
+To add shared instructions, link the rules you want from the repository root into `~/.claude/rules`.
 
 ```sh
 ln -s <repository root>/rules/astack.md ~/.claude/rules/astack.md
@@ -64,6 +61,11 @@ Adding a rule pack does not start a reviewer.
 
 ## What the hooks check
 
+The default guards protect work and check outbound text for leaks.
+In `.astack/profile.json`, set `hooks.profile` to `strict` for all checks or `minimal` for workflow checks.
+Enable or disable individual groups with `hooks.ste`, `hooks.types`, `hooks.comments` or `hooks.workflow`.
+The table describes the checks with the strict preset.
+
 `hooks/hooks.json` has one entry for each event: `SessionStart`, `UserPromptSubmit`, `PreToolUse` and `Stop`. Each entry runs `bin/astack hook claude-code <event>`. The `PreToolUse` matcher is `Edit|Write|MultiEdit|NotebookEdit|Bash|apply_patch|mcp__.*`, and the CLI sends each payload to the handlers that ask for it. An event with no handler exits at once. A handler stays silent, adds a note for Claude, or denies the tool call with a reason Claude can act on. A Bash command that chains several commits, writes and `gh` calls gets every one of them checked.
 
 | Tool call | Check | Result |
@@ -74,25 +76,23 @@ Adding a rule pack does not start a reviewer.
 | `Bash` running `cat` or `tee` with a heredoc or here-string, `echo` or `printf` into a file, or a static `echo` or `printf` piped into `tee`, on a source file | Comments the write adds | Deny proven junk. Add a note for the rest. |
 | `Bash` running `gh pr create` | Headings in the PR body, the `Part of` line and closing words | Deny when a heading is missing, when the profile asks for a `Part of` line that is not there, or when a ticket key follows a closing word. |
 | `Bash` running `gh pr edit` | The `Part of` line and closing words in a new body or title | Deny as for `gh pr create`. |
-| `Bash` running `gh pr merge` | The merge grant, the review threads, CI on the PR head, closing words and `--admin` | Deny with each reason. See Merges below. |
 | `Bash` running `gh pr create`, or the GitHub MCP tool `create_pull_request` | Open PRs of the same author for the same branch or the same `Part of` ticket | Deny a second PR. One plan is one PR. When `gh` cannot read the list, allow. |
-| Each MCP tool with a merge word in the server name or the tool name, the GitHub MCP tools `create_pull_request` and `update_pull_request`, and the CoCode tools `pull_request_create` and `pull_request_update` | The merge path, the `Part of` line, closing words and headings | Deny a merge through MCP on each server, also with a grant, so each merge goes through `gh pr merge`. A state word such as `merged` passes only with a read verb and no write verb. A read tool on a merge request, such as `list_merge_requests`, passes. Deny an input that holds a `gh pr merge` command or a `gh api` merge, such as `mergePullRequest`. Deny a click tool whose input names a merge button. Check the PR text as for `gh pr create`. |
+| GitHub and CoCode MCP tools that create or update a PR | PR text | Use the same checks as for the corresponding shell command. |
 | `Bash` running `supabase db reset` or a package script that runs it, `git push --force` to `main`, `master`, `develop`, `staging`, `production` or a `release` branch, or a hook skip on `git commit` or `git push` | The owner gates. A hook skip is `--no-verify`, `HUSKY=0`, `LEFTHOOK=0` or a `core.hooksPath` folder that does not hold the active hooks. Such a folder needs each active hook in HEAD as an executable file with the same bytes, and no working-tree change. A `core.hooksPath` with a `..` segment or a symlink is a hook skip too. Git config from the environment and an include key are hook skips, unless static `GIT_CONFIG_KEY_<n>` pairs set no hook key. So are an exported or a dynamic `HUSKY` or `LEFTHOOK` value | Deny, and ask the owner. A push of a HEAD that `astack gates run --base <ref>` recorded as green can skip the hooks. The record binds to the profile blob at the merge base, and a write into its folder gets a deny. |
 | `Bash` running a git command that discards uncommitted work, such as `git reset --hard`, `git apply -R` from stdin or `git archive` piped to `tar -x` | The changes that `git status` shows | Deny when the command discards a change. Allow it on a clean tree, for a named file and in a repo or worktree that this session made. Each other gate stays there. |
-| Each `Bash` step of the merge guard and the destructive guard | The plain form of the step | Read the command that a wrapper runs, such as `env`, `sudo`, `xargs`, braces, `if` or `bash -c`. Deny a guarded verb when a variable gives its program, a flag, an operand or its folder. |
+| Each `Bash` step of the destructive guard | The plain form of the step | Read the command that a wrapper runs, such as `env`, `sudo`, `xargs`, braces, `if` or `bash -c`. Deny a guarded verb when a variable gives its program, a flag, an operand or its folder. |
 | `Bash` running `gh issue create` | Headings in the issue body | Deny when a heading is missing. Add a note for email addresses. |
 | A Linear MCP tool that writes an issue, such as `save_issue`, `CreateIssue` or `UpdateIssue` | Headings in the issue description | Deny a new issue with a missing heading. Add a note on an update. Add a note for email addresses. |
 | `Edit`, `Write` on a Markdown file whose frontmatter has `plan:` | The plan rules of `astack check-plan` | Deny an added checkbox, an added `Status:` line, an added register table, or a plan over its cap (32 KB, or 16 KB for a programme index). Add a note for every other finding. |
 | `Edit`, `Write`, `MultiEdit`, `apply_patch`, a `cat` or `tee` heredoc, or an `echo` or `printf` write on a Markdown file | New sentences, with the ASD-STE100 rules | Deny where the profile sets `ste.mode` to `deny`. Add a note in other repos. |
-| `Bash` running `gh pr create`, `edit`, `comment` or `review`, `gh issue create` or `comment`, or `git commit` | The body, the comment, the title or the commit message, with the ASD-STE100 rules | Deny in every repo. A title and a commit subject get the exact rules and the word list, with no length rule. `gh issue edit` gets a note. |
+| `Bash` running `gh pr create`, `edit`, `comment` or `review`, `gh issue create` or `comment`, or `git commit` | The body, the comment, the title or the commit message, with the ASD-STE100 rules | Deny when STE is active. A title and a commit subject get the exact rules and the word list, with no length rule. `gh issue edit` gets a note. |
 | A Linear or GitHub MCP tool that writes an issue, a PR or a comment, and the PR create and update tools of CoCode | The text, with the ASD-STE100 rules | Deny on a create, a new comment or a PR text. Add a note on an issue update or a Linear comment edit. |
 | `Edit`, `Write` on a source file | A comment that the comment check keeps, with the ASD-STE100 rules | Deny a contraction, a long dash, a Latin short form, `and/or` or a word from the deny list. |
 
-On `Stop`, astack examines each reply with the ASD-STE100 deny rules, also a short reply. A reply that fails gets one rewrite. See Simplified Technical English below.
+With STE enabled, `Stop` examines each reply with the ASD-STE100 deny rules, also a short reply. A reply that fails gets one rewrite. See Simplified Technical English below.
 
-On `UserPromptSubmit`, the merge guard records whether the owner's prompt gives a merge grant for this turn. It also records whether a prompt from each source starts the full-stop run.
 
-On `SessionStart`, the plan pointer runs `astack check-plan --brief` and lists the repo's active, draft and paused plans. In a headless or SDK session it also says that `/astack:plan` runs unattended there. It prints nothing otherwise.
+With workflow checks, `SessionStart` lists active, draft and paused plans.
 
 ### Comments
 
@@ -167,34 +167,20 @@ When `.astack/profile.json` sets `tracker.requirePartOf`, the first line of a PR
 
 ### Merges
 
-astack also finds `gh pr merge` after `env` or `command`, through a path to `gh` such as `/usr/local/bin/gh`, and with `gh` flags before `merge`. A `-R` or `--repo` flag before `merge` names the repo of the merge.
+Follow the task and the repo rules in `AGENTS.md`. Use the native merge tool.
+Read `.astack/profile.json` on the PR base branch. No merge section means no extra restriction.
+The host enforces branch protection. No astack hook approves or denies the merge.
 
-astack refuses `gh pr merge` in these cases:
-
-- The command has other commands before or after it in the same Bash call.
-- A `NAME=value` word, such as `GH_REPO=owner/repo`, comes before `gh pr merge`, also after `env`. `env -i`, `env -u`, `exec -c`, `doas` and a `sudo` with no `-E` or `--preserve-env` count too, because they reset the environment. astack reads the PR with the environment of the session, so it can read a different PR. Use `--repo` to name a different repo.
-- astack cannot read the merge command with certainty. Examples are a wrapper flag that astack does not know, a variable before `merge` and a `bash -c` body with a variable. Another example is a `gh` flag before `merge` that can take the next word as its value, such as `--subject x`. Only `-R` and `--repo` are clear there. An unreadable `gh` step gets this refusal when the command or the step holds the text `merg` in any case. A variable name and a word such as `mergeable` count too. Run `gh pr merge <number>` as its own Bash call.
-- The program, a `gh` word up to the subcommand or a word after `pr merge` holds an unquoted glob or brace expansion, such as `gh p* m*rge 12`. This refusal needs no merge text in the command.
-- Nobody gave a merge grant. A grant comes from `.astack/profile.json` on the PR base branch, or from the owner's words in this turn, such as "merge when green" or "merge 12". A grant in the turn that names PR numbers covers only those PRs, and the next human prompt with no merge words ends it. astack reads the profile at the tip of the base branch with the PR, so a working-tree edit or a local commit grants nothing. An absent or unreadable profile gives no standing grant. In that profile, `merge.authority: "standing"` covers each PR of its repo, and `merge.standingBases` covers only a PR into a base branch that it names. `merge.standingBases` needs `merge.authority: "turn"`, so a PR into another base still needs the owner's words.
-- A review thread on the PR is not resolved.
-- CI on the PR head is not green. With no CI check at all, the merge also stops, unless the profile on the base branch sets `merge.requireChecks` to `false`.
-- A closing word with a ticket key is in the PR title, the PR body or the merge commit text.
-- astack cannot read the PR. It reads the PR with `gh pr view` and one `gh api graphql` call.
-- The command has `--admin`, which skips the branch protection rules. This is an owner gate, also with a standing grant.
-- A prompt of this session starts the full-stop run, with `/astack:full-stop` at its start or "full stop" as its only instruction. The prompt can come from the owner or from the harness. The full-stop run never merges, so this refusal holds also with a standing grant. Only the next prompt of the owner ends it.
-- astack has no path for the full-stop record, because it finds no state folder or the session id is not a safe file name. Then a standing grant does not cover the merge.
-
-A subagent hand-back, a teammate message and other harness text never give or end a grant, because only a prompt that a person types counts. A workflow brief and a relay message are harness text too. A prompt that opens with a tag, or with a bracket label that is not a Markdown link, is harness text.
-
-astack also refuses a merge through `gh api` on `pulls/<n>/merge`, and an MCP call whose input holds such a merge or a `gh pr merge` command. A `gh api` call on a merge path passes only when its method is provably GET. A short-flag cluster with `X`, `f` or `F`, `--method`, `--field`, `--raw-field` or `--input` gets a refusal. astack reads each body of a `gh api graphql` call. It refuses a body that names a merge mutation, a dynamic field, a body from a pipe and a file that it cannot read. A write call to an endpoint that a variable gives gets a refusal too. A word after `api` with an unquoted glob or brace expansion, such as `mer{g..g}e`, gets a refusal too, also in a read. An unquoted variable after `api` gets a refusal too, because it can split into flags. A variable in double quotes passes only in a read with one endpoint and no write flag.
-
-astack refuses a click tool whose input names a merge button too. It refuses each MCP tool with a merge word in the server name or the tool name, such as `pull_request_merge`, also with a grant. `gh pr merge --disable-auto` passes. The merge guard keeps the grant of each session under `~/.local/state/astack/merge-grants/`, or under `$ASTACK_STATE_DIR` when it is set.
+This example asks the agent to get approval for each merge except a merge into `develop`.
+It also requires passing checks on the current head.
 
 ```json
 {
   "merge": { "authority": "turn", "standingBases": ["develop"], "requireChecks": true }
 }
 ```
+
+Use `standing` for all bases when only the other repo rules and the task limit the merge.
 
 ### Plans
 
@@ -245,9 +231,9 @@ Set the STE rules of a repo in `.astack/profile.json`:
 
 `mode` is `deny` or `advise`, and `advise` is the default. It controls only docs, plans and ADRs. A technical noun, a bold term of the glossary file and a technical verb never fail the word list. `headerFields` lists the files whose header has field lines, such as an ADR header. A field line is a list item that starts with a bold label and a colon, such as `- **Amends:**`, before the first `##` heading. A long dash in a field line passes. A semicolon in a field line separates its entries, and each entry counts as one sentence. So an entry that an edit appends is new, and the old entries stay old. Every other rule still applies to each entry.
 
-Chat replies get a strict check on `Stop`:
+When the repo enables STE, chat replies get a strict check on `Stop`:
 
-- astack runs the deny rules on each reply, also a short and simple reply and an interim reply while background work runs. When the reply fails, astack asks for one rewrite with up to 8 findings. The request ends with "Send the full reply again in ASD-STE100. Keep every fact, number, path, link and command. Keep quote blocks and code as they are. Do not call tools."
+- With `hooks.ste` enabled, astack runs the deny rules on each reply, also a short and simple reply and an interim reply while background work runs. When the reply fails, astack asks for one rewrite with up to 8 findings. The request ends with "Send the full reply again in ASD-STE100. Keep every fact, number, path, link and command. Keep quote blocks and code as they are. Do not call tools."
 - A reply must be in ASD-STE100 English. A reply gets one `language` finding when more than 30% of its letters are not Latin letters. It also gets it when it has 2 or more common words of another language, such as German or French, and fewer common English words. Text in another language can stay in double quotes or backticks.
 - astack claims each reply with a file that it opens with the `wx` flag. The file name comes from the chain id of the Stop input and the reply text. The chain id is `prompt_id` on Claude Code and `turn_id` on Codex. So a reply gets one rewrite at most, also with two copies of the plugin. A reply that repeats in a new chain and fails gets its own rewrite.
 - The rewrite itself never gets a second rewrite. A second reply in the same turn gets its own rewrite. A Stop block of another plugin does not use the rewrite.
@@ -292,8 +278,7 @@ The hooks fail open. When something goes wrong, the tool call goes ahead as if a
 - To deny, astack exits 2 and writes the reason to stderr. To add a note, it exits 0 and prints JSON. Otherwise it exits 0 and prints nothing.
 - A handler that fails gives no verdict. The verdicts of the other handlers still apply.
 - Unreadable input, a file it cannot tokenize, an `Edit` whose `old_string` does not match, and any internal error all pass silently.
-- The merge guard is the one exception. When `gh` cannot read the PR, it refuses the merge, because it cannot see the threads, the CI state or the standing grant.
-- When the merge guard fails on a merge command or an MCP merge tool, it refuses the merge and names the error.
+- The outbound guard refuses a GitHub text write when it cannot check the text against the deny list.
 - Each hook has a 10-second timeout, and Claude Code lets a timed-out `PreToolUse` hook through.
 
 A typical edit takes about 30 ms under Node and about 10 ms under Bun. Most of that time is runtime startup.

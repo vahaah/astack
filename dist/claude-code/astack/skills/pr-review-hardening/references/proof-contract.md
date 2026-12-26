@@ -1,5 +1,6 @@
 # ChangeProof contract
 
+This contract applies only to requested or repo-required ChangeProof runs.
 The gate admits only a complete current run.
 `--summary` prints unverified intent and never a proof success line.
 

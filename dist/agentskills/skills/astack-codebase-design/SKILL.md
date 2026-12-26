@@ -140,7 +140,7 @@ Run a survey only when the owner asks for codebase upkeep.
 
 1. Pick the scope. Use the area that the owner names. Otherwise read a long stretch of `git log --oneline`, and start with the files that change most.
 2. Read `CONTEXT.md` and the ADRs of the scope. Propose no change that an ADR forbids, unless real friction gives a reason to reopen it.
-3. Start one `astack-explorer` subagent on the scope. Tell it to report friction:
+3. Read the scoped code with native tools. Look for these sources of friction.
    - One concept that needs many small modules to trace.
    - An interface that is almost as complex as its implementation.
    - Pure functions that tests call, while the bugs are in their callers.
@@ -148,10 +148,11 @@ Run a survey only when the owner asks for codebase upkeep.
    - Code that you cannot test through its interface.
 4. Apply the deletion test to each shallow module. A deletion that concentrates complexity marks a candidate.
 5. Rank the candidates in the reply. Give the files, the problem, the change, the gain in locality, leverage and tests, and `Strong`, `Worth exploring` or `Speculative`. Propose no interface yet.
-6. Ask the owner which candidate to explore. Grill it with `astack-grilling` and `astack-domain-modeling`. For alternative interfaces, use [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md). Send a candidate that is worth building to `/astack-plan`.
+6. Recommend a candidate and state the tradeoffs. For alternative interfaces, see [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md).
+   Stop at the design unless the task includes implementation.
 
 ## Going deeper
 
 - [references/architect.md](references/architect.md) sketches two shapes before code, for "architect this" or "design this".
 - [DEEPENING.md](DEEPENING.md) covers dependency categories, seam discipline and replacement of old tests for a chosen cluster.
-- [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md) compares structurally different interfaces through parallel subagents. Judge depth, locality and seam placement.
+- [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md) compares structurally different interfaces against the same usage examples. Judge depth, locality and seam placement.

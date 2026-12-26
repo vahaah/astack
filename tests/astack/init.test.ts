@@ -232,7 +232,20 @@ describe("flags and the profile", () => {
 });
 
 describe("astack init in a repo", () => {
-	test("writes a valid profile from what it finds", () => {
+	test("[control:repo-init-profile] init adds no merge authority or hook groups by default", () => {
+		const repo = linearRepo();
+		const result = runInit(repo);
+		expect(result.code).toBe(0);
+		expect(result.out).toContain(
+			"Without a review profile, the skill uses the local review procedure.",
+		);
+		const profile = JSON.parse(
+			readFileSync(join(repo, ".astack/profile.json"), "utf8"),
+		);
+		expect(Object.keys(profile).sort()).toEqual(["plan", "ste", "tracker"]);
+	});
+
+	test("writes a valid profile and enables only the requested STE group", () => {
 		const repo = linearRepo();
 		const result = runInit(repo, "--require-part-of", "--ste", "deny");
 		expect(result.err).toBe("");
@@ -242,7 +255,7 @@ describe("astack init in a repo", () => {
 		);
 		expect(profile).toEqual({
 			tracker: { kind: "linear", team: "ABC", requirePartOf: true },
-			merge: { authority: "turn" },
+			hooks: { ste: true },
 			ste: { mode: "deny", technicalNouns: [] },
 			plan: { glossary: "CONTEXT.md", adr: "docs/adr" },
 		});

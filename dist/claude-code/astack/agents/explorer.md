@@ -1,7 +1,7 @@
 ---
 name: explorer
 description: "Read repo facts, review one diff axis, or outline an interface without changes. Used by astack:grilling, astack:code-review, the astack:codebase-design survey, and design-it-twice."
-model: sonnet
+model: inherit
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -22,4 +22,4 @@ Cite each claim with a file path, commit, or command and its output.
 State what you could not find or check.
 
 Follow the report shape and length from the brief.
-Without a requested format, give the answer in at most five lines, then its evidence.
+Lead with the answer and its evidence.

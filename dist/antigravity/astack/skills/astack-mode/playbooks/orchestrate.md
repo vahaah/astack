@@ -1,9 +1,8 @@
 ### Orchestrate
 
 Run a programme board under one coordinator chat.
-Use Autonomous run when one agent can finish the work within the session budget.
-You own the programme, never the code.
-You write briefs, start sessions, drain completions and take the calls of the programme.
+Work in sequence unless the user requests workers and the host permits them.
+Use native tools to manage active sessions.
 
 #### State
 
@@ -14,7 +13,7 @@ Put a stable order in the brief template, the repo profile or an ADR.
 #### Steps
 
 1. Read the state with `astack board <index>`.
-2. Drain the open PRs first. Take each one to a merge or to an owner gate through `playbooks/babysit.md` and `playbooks/shipping.md`.
+2. Check open PRs first. Follow `playbooks/shipping.md` for each merge in scope.
 3. Write each brief that the board names before its session starts. A worker cannot ask you a question, so a brief with a missing field fails in silence.
 4. Start at most 5 sessions with `astack session start <plan> <session>`.
 5. After each merge, read the board again. Then start the next ready session.
@@ -23,7 +22,7 @@ Put a stable order in the brief template, the repo profile or an ADR.
 
 - Treat a completion as a queue event, not an interrupt. Finish the current brief, merge or gate first.
 - Keep one writer for each branch and each worktree.
-- Never resume an agent to probe it. Read `gh`, the pushed branches and `ListAgents` instead.
+- Never resume an agent to probe it. Use host events and the pushed branches.
 - Retry by the failure mode. After two retries, abandon the unit and plan around it.
 - A verdict holds for one PR head. A new head cancels it. Green CI is only input to a verdict.
 - Put each finding outside the frontier in the drafts file with `astack plan draft <plan> <title> <why>`. Fix only what blocks the frontier.

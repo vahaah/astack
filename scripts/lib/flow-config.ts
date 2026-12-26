@@ -51,12 +51,12 @@ function lines(...parts: readonly (string | readonly string[])[]): string {
 
 function prSection(key: string, requirePartOf: boolean): readonly string[] {
 	const naming = requirePartOf
-		? `A PR names its ticket on the first line of its body as \`Part of ${key}\`. The astack hook refuses a PR body without that line.`
+		? `A PR names its ticket on the first line of its body as \`Part of ${key}\`.`
 		: `When a PR serves a ticket, name it on the first line of its body as \`Part of ${key}\`.`;
 	return [
 		"## Pull requests",
 		"",
-		`PRs are not a triage surface. ${naming} One line can name more than one ticket, separated by commas. Never put a ticket key or an issue number after a closing word such as \`Closes\`, \`Fixes\` or \`Resolves\`. The astack hook refuses that, because the tracker closes the ticket when the PR merges.`,
+		`PRs are not a triage surface. ${naming} One line can name more than one ticket, separated by commas. Never put a ticket key or an issue number after a closing word such as \`Closes\`, \`Fixes\` or \`Resolves\`. The tracker can close the ticket when the PR merges.`,
 	];
 }
 
@@ -71,7 +71,7 @@ function linearTracker(
 		"",
 		"## Conventions",
 		"",
-		`- Create an issue: \`save_issue\` without \`id\`, with \`team: "${team}"\`, a \`title\`, and a \`description\` in astack's ticket headings (see \`astack:write-ticket\`). Add \`project\`, \`labels\`, \`parentId\` and \`blockedBy\` as they apply. The astack hook refuses a new issue that lacks the headings.`,
+		`- Create an issue: \`save_issue\` without \`id\`, with \`team: "${team}"\`, a \`title\`, and a \`description\` in astack's ticket headings (see \`astack:write-ticket\`). Add \`project\`, \`labels\`, \`parentId\` and \`blockedBy\` as they apply.`,
 		"- Read an issue: `get_issue` with `includeRelations: true`, then `list_comments`.",
 		`- List issues: \`list_issues\` with \`team: "${team}"\` and \`project\`, \`label\`, \`state\`, \`parentId\` or \`assignee\` filters.`,
 		"- Make a sub-issue: `parentId` on create, or `save_issue` with `id` and `parentId`.",
@@ -115,7 +115,7 @@ function githubTracker(
 		"",
 		"## Conventions",
 		"",
-		"- Create an issue: `gh issue create --title <title> --body-file <file>`. The body needs astack's ticket headings (see `astack:write-ticket`), or the headings of a template in `.github/ISSUE_TEMPLATE/` when one fits. The astack hook checks them.",
+		"- Create an issue: `gh issue create --title <title> --body-file <file>`. The body needs astack's ticket headings (see `astack:write-ticket`), or the headings of a template in `.github/ISSUE_TEMPLATE/` when one fits.",
 		"- Read an issue: `gh issue view <number> --json number,title,body,labels,comments,parent,blockedBy`.",
 		"- List issues: `gh issue list --state open --json number,title,labels,assignees` with `--label` and `--state` filters.",
 		"- Make a sub-issue: `gh issue create --parent <parent>`, or `gh issue edit <child> --parent <parent>` afterwards.",
@@ -269,8 +269,8 @@ function categoryLine({ bug, enhancement, bugAlso }: CategoryLabels): string {
 		also === undefined ? "" : ` A bug also carries ${also}.`
 	}`;
 	return detectTicketKind({ labels: [bug], body: "" }) === "bug"
-		? `${roles} The astack hook files an issue whose label contains the word "bug" with the bug headings.`
-		: `${roles} The \`${bug}\` label does not contain the word "bug". So the astack hook takes an issue with that label as a bug only from its headings or its title. Give a bug the \`Steps to reproduce\` heading.`;
+		? `${roles} Use the bug headings for each issue with a label that contains the word "bug".`
+		: `${roles} The \`${bug}\` label does not contain the word "bug". The optional workflow check then uses the headings or title to identify a bug. Give a bug the \`Steps to reproduce\` heading.`;
 }
 
 export function renderDomain(domain: DomainConfig): string {

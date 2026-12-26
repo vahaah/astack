@@ -4,7 +4,12 @@ import {
 	decodeAntigravity,
 	type Unread,
 } from "./decode/antigravity.ts";
-import { type HookDeps, judgeDecoded, processHookDeps } from "./dispatch.ts";
+import {
+	type HookDeps,
+	hookSettings,
+	judgeDecoded,
+	processHookDeps,
+} from "./dispatch.ts";
 import { encodeAntigravity } from "./encode/antigravity.ts";
 import type { HookOutput } from "./encode/base.ts";
 import { ALLOW, deny, type Verdict } from "./events.ts";
@@ -31,6 +36,7 @@ function verdictFor(
 		env,
 		cwd: deps.cwd,
 		readText: ports.files.readText,
+		hooks: (cwd, workspace) => hookSettings(ports, cwd, workspace).hooks,
 	});
 	return decoded.ok
 		? judgeDecoded("antigravity", event, decoded.value, env, deps, ports)

@@ -252,7 +252,7 @@ export function cursorRuleName(rule: Rule): string {
 
 export function ruleDescription(rule: Rule): string {
 	return rule.name === "astack"
-		? "The astack rule card: routes and standing rules for every session."
+		? "Optional astack workflows and repo settings."
 		: `astack rules for ${rule.title.toLowerCase()}.`;
 }
 

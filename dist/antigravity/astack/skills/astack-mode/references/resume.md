@@ -4,7 +4,7 @@ Use this playbook for "resume" and for a new session on old work. A status ask u
 
 ## Read the state
 
-Run each command as its own Bash call, in parallel.
+Use native tools to inspect the work. Run the relevant commands below when available.
 
 ```sh
 astack check-plan --brief
@@ -15,20 +15,21 @@ git log --oneline -10
 astack check pr-head
 ```
 
+Read the live PR head through the host. With the astack CLI, use this check.
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 When the branch has a PR, read `gh pr view --json number,url,state,isDraft,reviewDecision`.
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
 
-1. Open the plan file that the brief names. Read its frontmatter keys `delegate`, `checkpoints` and `owner-gates`. `delegate: on` keeps the delegation grant of the last session.
-2. Read the status of the ticket and its last hand-off comment.
-3. Find the next step. It is the first step of the plan with no commit that meets its `Exit.` line.
+1. Read any active plan and its recorded decisions. Apply the latest user instructions.
+2. If the work has a ticket, check its current state and last handoff.
+3. Compare the remaining task with the code and test results.
 4. When the working tree has changes, or a stash or a worktree belongs to this work, say what you found. Do not delete it.
 
 ## Status
 
 Use this part for "status", "where are we" and "what waits on me". A status ask only reads and starts no work. It changes no file, branch, PR or ticket.
 
-Run the commands of "Read the state". For a programme, also run `astack board <index>`. A waiting item is a call that only the owner can take. Examples are a green PR with no merge grant, an open question of the plan, a draft that `astack plan draft <plan>` prints and an owner gate.
+Run the commands of "Read the state". For a programme, also run `astack board <index>`. A waiting item is a call that only the owner can take. Examples are a PR that needs a required approval, an open question of the plan, a draft that `astack plan draft <plan>` prints and an owner gate.
 
 - Open the reply with one sentence that names what waits, or says that nothing waits.
 - Give each waiting item one line with its link, the call, your pick and its risk. Give the evidence for each pick.
@@ -38,19 +39,12 @@ Run the commands of "Read the state". For a programme, also run `astack board <i
 
 ## Run the steps
 
-The usual shape is one big PR for each session. Parallel step workers build it in worktrees, in waves. The main thread is the integrator lane.
-
-- With "ultracode", run the steps of the current wave as parallel step workers. Use the Workflow tool, or background agents with `isolation: "worktree"`. Each worker commits on its own step branch.
-- Give each worker its step with its `Files.`, `Exit.` and `Proof.` lines. Tell it to load `astack-coding-rules`. Copy the rule of "Commands in a worktree" in `references/subagents.md` into its brief.
-- Let only one worker edit each region of a hot file in a wave.
-- Use the model that the profile names for the step workers. The judgment and the integrator run on the main model.
-- As the integrator, land the step commits on the session branch in plan order. Run the scoped gates after each commit, and resolve each conflict.
-- With no "ultracode", run the steps in order in the main thread, or with subagents as `references/subagents.md` says.
-- At each checkpoint, follow The delegation grant in `SKILL.md`.
+Continue the next step in scope. Use the existing workflow and repo checks.
+For an explicit parallel request, use `references/subagents.md`. Preserve the work of each writer.
 
 ## The hand-off prompt
 
-Give this prompt for "pause" and "prompt for next session". Fill in every value. When the plan has a session record, `astack session resume <plan>` prints the body of this prompt. Put the first line of the template in front of it.
+Give this prompt for "pause" and "prompt for next session". Omit fields that do not apply. When the plan has a session record, `astack session resume <plan>` prints the body of this prompt. Put the first line of the template in front of it.
 
 ```text
 /astack-mode resume
@@ -58,7 +52,4 @@ Resume <plan path> on branch <branch>, PR <url>.
 Read the plan, then the last hand-off comment on <ticket>.
 The next step is <number and title>. Its Exit is <exit>.
 delegate: <on or off>. checkpoints: <report or approve>.
-Use ultracode.
 ```
-
-Leave out "Use ultracode." when the session did not use workflows.

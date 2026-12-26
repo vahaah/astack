@@ -1,20 +1,20 @@
 # Antigravity hooks
 
 `dist/antigravity/astack` is the astack plugin for Antigravity.
-[ADR 0042](../adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) holds its decisions.
+[ADR 0042](../adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md) holds the original decisions. [ADR 0043](../adr/0043-repos-select-checks-and-hosts-enforce-merges.md) replaces the merge rule.
 
 ## Acceptance criteria
 
 - [criterion:AGY-decode] The decoder reads `run_command`, `write_file`, `edit_file`, `call_mcp_tool`, the input text of `manage_task` and each `mcp_<server>_<tool>` call. A server name can hold an underscore, so a direct MCP name gives each possible split. It takes the folder from the event. Stop gives the last answer after the last user input, and only for a turn that the model ended.
 - [criterion:AGY-output] Each answer is JSON with exit 0. A denial prints `deny`, a session note prints an injected system message, and a rewrite prints `continue`. Each other verdict prints `{}`.
 - [criterion:AGY-unreadable] A tool call that astack cannot read gets a deny that names the cause. So does an edit whose old text is not in the file one time. An error outside the handlers and a CLI that stops with an error give a deny too. SessionStart and Stop never block.
-- [criterion:AGY-merge] Each `gh pr merge` that can merge gets a deny, because no event shows who wrote a message. `--disable-auto` passes.
+- [criterion:AGY-merge] Shell and MCP merges pass without any check of prompt authorship. The protection against a force-push to a shared branch still applies.
 - [criterion:AGY-install] `astack skill-path` finds the skills of the installed Antigravity plugin. `astack doctor` reports that plugin, and it fails when the plugin holds the hooks of another client. A session start deletes session state older than 14 days.
 - [criterion:AGY-cocode] `astack doctor` reads each Antigravity folder of CoCode that has a `config` folder. With the plugin installed in `~/.gemini`, a folder with no copy or with another version gives a warning that names the target folder. A copy with the hooks of another client fails. The copy step of the README writes nothing when CoCode has no such folder.
 
 ## Tested facts
 
-The live tests ran on 2026-12-22 with `agy` 1.6.2 on macOS, in print mode. All but the first row used a hook file in `.agents/hooks.json` of a scratch folder.
+This table records the old behavior before ADR 0043. The live tests ran on 2026-12-22 with `agy` 1.6.2 on macOS, in print mode. All but the first row used a hook file in `.agents/hooks.json` of a scratch folder.
 
 | Question | Result |
 |---|---|

@@ -3,42 +3,30 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { OwnerWake } from "../../src/astack/cocode.ts";
 import { saveGateRecord } from "../../src/astack/gates.ts";
 import { gitInvocation } from "../../src/astack/git-command.ts";
-import { runHook } from "../../src/astack/hook/dispatch.ts";
-import type { Context, Handler } from "../../src/astack/hook/events.ts";
+import { judgeEach } from "../../src/astack/hook/dispatch.ts";
+import type { Context } from "../../src/astack/hook/events.ts";
 import {
 	handler as destructive,
 	type Treeish,
 	type WorkLoss,
 	workLoss,
 } from "../../src/astack/hook/handlers/destructive.ts";
-import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
+import { HANDLERS } from "../../src/astack/hook/handlers/index.ts";
+import { hookPolicy } from "../../src/astack/hook-profile.ts";
 import { isScratchPath } from "../../src/astack/paths.ts";
 import { processPorts } from "../../src/astack/ports.ts";
-import type { ReadPullRequest } from "../../src/astack/pr/github.ts";
-import type { Env } from "../../src/astack/process.ts";
 import {
-	AUTHORITY,
 	type Change,
 	type Command,
-	coCodeMergeInput,
 	codeLost,
 	loadSessionGuards,
-	MERGE_START,
-	merge,
 	oneOf,
-	orderedPrompts,
 	pinFailures,
-	prompt,
-	promptPayload,
-	pullRequest,
 	push,
 	readSessionGuards,
 	scratch,
-	toolPayload,
-	wake,
 } from "./session-guards-model.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -69,12 +57,8 @@ describe("the SessionGuards model reader", () => {
 	test("reads the spec that the registry names and counts each table", () => {
 		expect(MODEL.path).toBe("formal/SessionGuards.tla");
 		expect({
-			prs: MODEL.prs,
-			clauses: MODEL.clauses.length,
-			prompts: MODEL.prompts.length,
-			sources: MODEL.sources,
-			baseAuthorities: MODEL.baseAuthorities,
-			channels: MODEL.channels,
+			nativeGuards: MODEL.nativeGuards,
+			hooks: MODEL.hooks.length,
 			kinds: MODEL.kinds,
 			places: MODEL.places,
 			changes: MODEL.changes.length,
@@ -82,12 +66,8 @@ describe("the SessionGuards model reader", () => {
 			files: MODEL.files.length,
 			targets: MODEL.targets,
 		}).toEqual({
-			prs: [1, 2],
-			clauses: 7,
-			prompts: 28,
-			sources: ["automatic", "frame", "machine", "none", "user", "verified"],
-			baseAuthorities: ["base", "standing", "turn", "unread"],
-			channels: ["cocode", "gh", "mcp"],
+			nativeGuards: ["destructive", "outbound"],
+			hooks: 325,
 			kinds: ["both", "staged", "unstaged", "untracked"],
 			places: ["folder", "named", "other"],
 			changes: 12,
@@ -117,12 +97,7 @@ describe("the SessionGuards model reader", () => {
 		});
 
 		test.each([
-			["ModeOf", 'IF p = {"fullStop"}', 'IF "fullStop" \\in p'],
-			["Merge", '/\\ mode # "fullStop"\n', ""],
-			["Wake", "/\\ grant' = {}\n", ""],
-			["Lapse", "/\\ ~stale\n", ""],
-			["NamedPRs", 'p \\subseteq {"merge", "mergeOne"}', "TRUE"],
-			["LastingAfter", 'source # "verified" \\/ ', ""],
+			["Configured", 'IF h.profile = "invalid" THEN {}', "IF FALSE THEN {}"],
 			["Push", "recorded /\\ ~edited)", "recorded)"],
 			["GatesRun", "green \\/ edited)", "green)"],
 			[
@@ -209,7 +184,7 @@ describe("[control:sg-conformance-work-loss] the work-loss guard answers each ro
 				code:
 					destructive.run(
 						{ kind: "shell", command: `git ${command.name}`, cwd: dir },
-						context(dir, env),
+						{ ...context(dir, env), hooks: hookPolicy(undefined) },
 					).kind === "deny",
 				model: codeLost(command, [change]).length > 0,
 			}));
@@ -274,7 +249,7 @@ describe("[control:sg-conformance-push] the push guard answers each target of th
 						code:
 							destructive.run(
 								{ kind: "shell", command, cwd: dir },
-								context(dir, env),
+								{ ...context(dir, env), hooks: hookPolicy({ workflow: true }) },
 							).kind !== "deny",
 						model: push(skips, target, recorded, edited),
 					};
@@ -286,171 +261,27 @@ describe("[control:sg-conformance-push] the push guard answers each target of th
 	});
 });
 
-describe("[control:sg-conformance-merge] the merge guard answers each merge of the model", () => {
-	test.each(MODEL.sources)(
-		"each %s prompt gives the model verdict for each authority, attendance and PR, including MCP, failed reads and missing state",
-		(source) => {
-			const project = join(TEMP, "merge-project");
-			mkdirSync(project, { recursive: true });
-			const stateDir = join(TEMP, "merge-state", source);
-			let id = 0;
-			const verdicts = orderedPrompts(MODEL).flatMap((clauses) =>
-				[true, false].flatMap((attended) =>
-					MODEL.baseAuthorities.flatMap((authority) =>
-						MODEL.prs.map((n) => {
-							const session = `merge-${id++}`;
-							const stateless = attended
-								? {}
-								: { CLAUDE_CODE_SESSION_ATTENDED: "0" };
-							const hosted =
-								source === "verified" || source === "automatic"
-									? {
-											COCODE_THREAD_ID: "active",
-											CLAUDE_CODE_ENTRYPOINT: "cocode",
-										}
-									: {};
-							const env = {
-								...stateless,
-								...hosted,
-								ASTACK_STATE_DIR: stateDir,
-							};
-							const pr = pullRequest(n, oneOf(AUTHORITY, authority));
-							let run: OwnerWake | undefined =
-								source === "verified"
-									? {
-											active: "owner",
-											message: "m",
-											previous: undefined,
-											newest: "m",
-										}
-									: undefined;
-							const read: ReadPullRequest = () => pr;
-							const deps = (handler: Handler) => ({
-								cwd: project,
-								today: "2026-11-22",
-								ports: () => {
-									const ports = processPorts();
-									return {
-										...ports,
-										files: {
-											...ports.files,
-											ownerInput: () =>
-												source === "verified" && run?.active === "owner"
-													? "input"
-													: undefined,
-											ownerWake: () => run,
-										},
-										git: {
-											...ports.git,
-											gitRoot: () => project,
-											gitOrigin: () => "o/r",
-											gitBranch: () => "topic",
-										},
-									};
-								},
-								handlers: [handler],
-							});
-							const guard = mergeGuard(read);
-							runHook(
-								"claude-code",
-								"UserPromptSubmit",
-								promptPayload(session, project, clauses, source),
-								env,
-								deps(guard),
-							);
-							const passes = (
-								handler: Handler,
-								name: string,
-								input: object,
-								hookEnv: Env = env,
-							) =>
-								runHook(
-									"claude-code",
-									"PreToolUse",
-									toolPayload(session, project, name, input),
-									hookEnv,
-									deps(handler),
-								).exit === 0;
-							const thrown = mergeGuard(() => {
-								throw new Error("gh failed");
-							});
-							const modelState = prompt(
-								MODEL,
-								MERGE_START,
-								clauses,
-								source,
-								attended,
-							);
-							const woken = () => {
-								if (source !== "verified") return true;
-								run = { active: "notification", newest: "m" };
-								runHook(
-									"claude-code",
-									"UserPromptSubmit",
-									promptPayload(session, project, ["other"], "automatic"),
-									env,
-									deps(guard),
-								);
-								return passes(guard, "Bash", {
-									command: `gh pr merge ${pr.number}`,
-								});
-							};
-							return {
-								case: `${clauses.join("+")} ${source} ${attended} ${authority} ${n}`,
-								code: [
-									passes(guard, "Bash", {
-										command: `gh pr merge ${pr.number}`,
-									}),
-									passes(guard, "mcp__github__merge_pull_request", {
-										owner: "o",
-										repo: "r",
-										pullNumber: pr.number,
-									}),
-									passes(thrown, "Bash", {
-										command: `gh pr merge ${pr.number}`,
-									}),
-									passes(
-										guard,
-										"Bash",
-										{ command: `gh pr merge ${pr.number}` },
-										stateless,
-									),
-									passes(
-										guard,
-										"mcp__cocode__pull_request_merge",
-										coCodeMergeInput(pr.number),
-									),
-									woken(),
-								],
-								model: [
-									merge(modelState, authority, n, "gh", false),
-									merge(modelState, authority, n, "mcp", false),
-									merge(modelState, authority, n, "gh", true),
-									merge(modelState, authority, n, "gh", true),
-									(source === "verified" || source === "automatic") &&
-										merge(modelState, authority, n, "cocode", false),
-									source !== "verified" ||
-										merge(wake(modelState), authority, n, "gh", false),
-								],
-							};
-						}),
-					),
-				),
-			);
-			expect(verdicts.length).toBe(
-				orderedPrompts(MODEL).length *
-					2 *
-					MODEL.baseAuthorities.length *
-					MODEL.prs.length,
-			);
-			expect(
-				verdicts.filter(({ code, model }) => code.join() !== model.join()),
-			).toEqual([]);
-			expect(verdicts.filter(({ model }) => model[0]).length).toBeGreaterThan(
-				0,
-			);
-		},
-	);
+const SHELL_HANDLERS: Readonly<Record<string, readonly string[]>> = {
+	ste: ["ste-artifact"],
+	types: ["types"],
+	comments: ["comments"],
+	workflow: ["duplicate-pr", "pr-body", "ticket"],
+};
+
+test("[control:sg-conformance-hook-policy] each hook input selects the model groups and both native guards for a shell call", () => {
+	const shell = { kind: "shell", command: "true", cwd: TEMP } as const;
+	const session = context(TEMP, {});
+	for (const { input, checks } of MODEL.hooks) {
+		const hooks = hookPolicy(input);
+		expect({ input, hooks }).toEqual({ input, hooks: checks });
+		const selected = judgeEach(HANDLERS, [shell], { ...session, hooks });
+		const optional = Object.entries(checks).flatMap(([group, enabled]) =>
+			enabled ? oneOf(SHELL_HANDLERS, group) : [],
+		);
+		expect(selected.map(({ handler }) => handler).sort()).toEqual(
+			[...MODEL.nativeGuards, ...optional].sort(),
+		);
+	}
 });
 
 describe("[control:sg-conformance-scratch] isScratchPath answers each file fact of the model", () => {

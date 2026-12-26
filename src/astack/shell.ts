@@ -1611,20 +1611,6 @@ function isPlainArgument(word: Word): boolean {
 	return !word.dynamic && isOneArgument(word);
 }
 
-function gitVerb(args: readonly Word[]): Word | undefined {
-	let at = 0;
-	for (;;) {
-		const flag = args[at];
-		if (flag === undefined || !isPlainArgument(flag)) return undefined;
-		if (flag.value === "-C") {
-			const folder = args[at + 1];
-			if (folder === undefined || !isOneArgument(folder)) return undefined;
-			at += 2;
-		} else if (flag.value === "--no-pager") at++;
-		else return flag;
-	}
-}
-
 const READS_ONLY_CHECKS = new Set([
 	"adr",
 	"ci-pins",
@@ -1957,47 +1943,6 @@ export function literalVariables(command: string): LiteralVariables {
 		}
 	});
 	return literals;
-}
-
-function readsShellOwned(command: string): boolean {
-	return (
-		/!|\$[$0]|\$\{\W/.test(command) ||
-		[...command.matchAll(/\$\{?(\w+)/g)].some(([, name = ""]) =>
-			SHELL_OWNED.test(name),
-		)
-	);
-}
-
-function carriedWords({ words }: SimpleCommand): readonly Word[] {
-	const plain = plainForm(words);
-	const [program, ...args] = plain.words;
-	const verb =
-		plain.unreadable === undefined && isWord(program, "git")
-			? gitVerb(args)
-			: undefined;
-	return isWord(verb, "merge-base")
-		? words.filter((word) => word !== verb)
-		: words;
-}
-
-const MAX_CARRY_DEPTH = 4;
-
-export function carriedTexts(command: string, depth = 0): readonly string[] {
-	if (
-		depth > MAX_CARRY_DEPTH ||
-		!definesNoCommand(command) ||
-		opensHiddenBlock(command) ||
-		readsShellOwned(command)
-	)
-		return [command];
-	return parseShell(command).flatMap((simple) => [
-		...carriedWords(simple).map((word) => word.value),
-		...simple.redirects.map((redirect) => redirect.target.value),
-		...(simple.stdin === undefined ? [] : [simple.stdin]),
-		...(simple.substitutions ?? []).flatMap((body) =>
-			carriedTexts(body, depth + 1),
-		),
-	]);
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {

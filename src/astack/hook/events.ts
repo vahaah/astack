@@ -42,7 +42,6 @@ export type HookEvent =
 			readonly kind: "prompt";
 			readonly text: string;
 			readonly human: boolean;
-			readonly ownerInput?: string;
 			readonly session: string;
 	  }
 	| {
@@ -88,7 +87,7 @@ export type Context = {
 
 export type Handler = {
 	readonly id: string;
-	readonly quality?: HookGroup;
+	readonly group?: HookGroup;
 	readonly on: readonly EventKind[];
 	readonly run: (event: HookEvent, context: Context) => Verdict;
 	readonly failed?: (
@@ -162,7 +161,7 @@ export function isKind<K extends EventKind>(
 
 export function defineHandler<K extends EventKind>(spec: {
 	readonly id: string;
-	readonly quality?: HookGroup;
+	readonly group?: HookGroup;
 	readonly on: readonly K[];
 	readonly run: (event: EventOf<K>, context: Context) => Verdict;
 	readonly failed?: (
@@ -174,7 +173,7 @@ export function defineHandler<K extends EventKind>(spec: {
 	const { failed } = spec;
 	return {
 		id: spec.id,
-		...(spec.quality === undefined ? {} : { quality: spec.quality }),
+		...(spec.group === undefined ? {} : { group: spec.group }),
 		on: spec.on,
 		run: (event, context) =>
 			isKind(event, spec.on) ? spec.run(event, context) : ALLOW,

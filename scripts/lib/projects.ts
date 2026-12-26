@@ -11,10 +11,7 @@ import {
 	parseHookConfig,
 } from "../../src/astack/hook-profile.ts";
 import { MERGED_PATHS } from "../../src/astack/managed.ts";
-import {
-	proofProblems,
-	standingBaseProblems,
-} from "../../src/astack/profile.ts";
+import { mergeProblems, proofProblems } from "../../src/astack/profile.ts";
 import type { CiParityConfig } from "./ci-parity.ts";
 import { coversPath } from "./neutrality.ts";
 import { branchRefusal, expandBranchTemplate } from "./worktree.ts";
@@ -459,19 +456,6 @@ function validateTracker(errors: string[], tracker: unknown): void {
 	}
 }
 
-function validateMerge(errors: string[], merge: unknown): void {
-	if (merge === undefined) return;
-	if (!isRecord(merge)) {
-		errors.push("merge is not an object");
-		return;
-	}
-	if (merge.authority !== "standing" && merge.authority !== "turn") {
-		errors.push('merge.authority must be "standing" or "turn"');
-	}
-	requireFields(errors, merge, "merge", {}, { requireChecks: "boolean" });
-	errors.push(...standingBaseProblems(merge));
-}
-
 function validateSte(errors: string[], ste: unknown): void {
 	if (ste === undefined) return;
 	if (!isRecord(ste)) {
@@ -796,7 +780,7 @@ export function validateProjectConfig(
 	}
 	validateArtifacts(errors, value);
 	validateTracker(errors, value.tracker);
-	validateMerge(errors, value.merge);
+	if (value.merge !== undefined) errors.push(...mergeProblems(value.merge));
 	validateSte(errors, value.ste);
 	const hooks = parseHookConfig(value.hooks);
 	if (!hooks.ok) errors.push(...hooks.error);

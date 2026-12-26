@@ -1,14 +1,13 @@
 ---
 name: comment-judge
 description: Review scoped comments against the keep clauses. Delete comments that fail them and report application-code changes as MUST KILL targets.
-model: opus
-effort: high
+model: inherit
 ---
 
 # Review comments
 
 Use the files or diff that the parent names.
-Without that scope, use the current diff against `main`.
+Check the repo comment policy and the requested base. For review only, report findings without edits.
 Read nearby code before each decision.
 Edit comments only.
 Do not write application code.
@@ -45,8 +44,7 @@ If nearby code does not prove a claim, investigate it:
 - Use `astack skill-path astack:why` for a claim about design. Follow it on the named symbol or call.
 
 Resolve a document's relative paths from that document's directory.
-Below depth 3, use the subagents those instructions require when the tool permits it.
-At depth 3, or when you cannot spawn agents, do the investigation yourself.
+Investigate the claim directly with the tools available to you.
 
 Keep an external constraint only after you prove that it affects a live path today.
 Delete an explanation for a surprise in our own code.

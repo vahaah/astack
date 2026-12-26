@@ -97,13 +97,7 @@ export function proofGateIssues(data: unknown): readonly ProfileIssue[] {
 			: [],
 	);
 	const [entry] = found;
-	if (found.length === 0 || entry === undefined)
-		return [
-			{
-				path: "gates",
-				message: `needs one gate named ${PROOF_GATE} that runs astack check proof`,
-			},
-		];
+	if (entry === undefined) return [];
 	if (found.length > 1)
 		return [
 			{ path: "gates", message: `names ${PROOF_GATE} ${found.length} times` },

@@ -208,7 +208,7 @@ const ID = "comments";
 
 export const handler = defineHandler({
 	id: ID,
-	quality: "comments",
+	group: "comments",
 	on: ["write", "edit", "shell"],
 	run: (event, context) =>
 		logRun(context, ID, event.kind, judgeEvent(event, context)),

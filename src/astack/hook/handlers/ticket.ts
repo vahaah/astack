@@ -150,6 +150,7 @@ function linearVerdict(event: EventOf<"mcp">): Verdict {
 
 export const handler = defineHandler({
 	id: "ticket",
+	group: "workflow",
 	on: ["shell", "mcp"],
 	run: (event, context) => {
 		switch (event.kind) {

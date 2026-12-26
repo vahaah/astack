@@ -7,7 +7,7 @@ Keep no copy of it in a file of your own.
 
 ## Store
 
-The store at `~/.local/state/agent-store/<repo slug>/` holds decision trails, agent records and resume notes.
+For a requested local trail, use the existing store. The store at `~/.local/state/agent-store/<repo slug>/` holds decision trails, agent records and resume notes.
 When a file is not there, read `~/.local/state/pstack/<repo slug>/`.
 Append to an old file in place.
 Give Edit and Write its absolute path, with `~` expanded to `$HOME`.
@@ -21,24 +21,10 @@ It outlives the session.
 Never keep state that a later session needs in the session scratchpad.
 Pass absolute store paths to agents.
 
-## Transcripts
+## Session history and worktrees
 
-This session's transcript is `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/${CLAUDE_CODE_SESSION_ID}.jsonl`.
-Its slug comes from the session's working directory.
-Subagents write `<session id>/subagents/agent-<id>.jsonl` beside it.
-Each `agent-<id>.meta.json` names the agent type, model, and depth.
-
-A session in a worktree or subfolder has its own slug.
-An example is `<repo slug>--claude-worktrees-<name>`.
-Older Claude Code versions kept `.` in the slug.
-Examine that variant too.
-Read only this repo's slugs.
-Never glob across `projects/*/`, which reads private chats from unrelated projects.
-
-## Worktrees
-
-Claude Code creates agent and `EnterWorktree` worktrees at `<repo>/.claude/worktrees/<name>`.
-Use `git worktree list` as the source of truth.
+Use native history tools only for the assigned task. Keep unrelated sessions private.
+Use `git worktree list` to locate worktrees and protect active sessions.
 
 ## Wakeups
 
@@ -48,18 +34,5 @@ Do not add a second polling loop around a managed watcher.
 A host wake that carries only a deploy-preview comment or a review-bot status of `Running` needs no action.
 End the turn after such a wake.
 
-`/loop <interval> <prompt>` repeats a prompt at a fixed interval.
-`/loop <prompt>` without an interval is dynamic.
-Where the harness permits it, use `ScheduleWakeup` to set the pace.
-A Bash watcher with `run_in_background: true` wakes you when it exits.
-`Monitor` can watch an until-loop where the harness permits that mechanism.
-A background agent sends a completion notification.
-
-To wait for the checks of a PR, run `astack watch-pr --pr <n> --timeout <seconds>` as a background Bash command.
-Its exit wakes you.
-Do not write a wait script of your own.
-
-## CLI commands
-
-The astack plugin ships `astack watch-pr`.
-It needs no separate install step and calls `gh`.
+Use native completion events for pending work.
+Where the host permits it, `astack watch-pr --pr <n> --timeout <seconds>` watches a PR through `gh`.

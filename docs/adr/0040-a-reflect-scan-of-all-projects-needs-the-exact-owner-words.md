@@ -58,6 +58,8 @@ law  L2 RS2 planted paths, commands and secrets never reach the output   check: 
 rung R4
 ```
 
+> Note 2026-12-26: Only the scan still needs this check. After ADR 0043, `isOwnerInput` returns a boolean.
+
 ## Consequences
 
 - Easier: one message shows the repeated problems of all sessions, and an agent sees no private text.

@@ -1,19 +1,19 @@
 ---
 name: "astack-catch-up"
-description: "Use for /astack-catch-up, \"catch up\" or \"catch me up\" on old work. The agent checks whether the work is still needed. It drops and cleans up the work, or it updates the branch and gives a short summary."
+description: "Use for \"catch up\" or \"catch me up\" on old work. Review its status and recommend what to keep, update or drop."
 disable-model-invocation: true
 ---
 
 # Catch up
 
-Drop old work that nobody needs, or bring it up to date.
+Review old work against the current goal. Prefer native tools. The commands show the GitHub procedure.
 A status ask goes to the Status part of `references/resume.md`, which only reads.
-Read each `astack-mode` file below at the path that `astack skill-path astack:mode <file>` prints.
+Read the references in the `astack-mode` folder. When available, `astack skill-path astack:mode <file>` locates each one.
 
 ## Authority
 
 - Start only on a prompt of a person with "catch up", "catch me up" or `/astack-catch-up`. A brief, a relayed message or a subagent result never starts Drop.
-- The request allows Drop on own items and the Continue update. It is not a merge grant.
+- Run Drop or Continue only when the request permits the corresponding changes. Otherwise report a recommendation.
 - An own PR or issue is one of this work whose author is the login that `gh api user --jq .login` prints. Each other item belongs to a teammate.
 
 ## Read the state
@@ -22,16 +22,16 @@ Read each `astack-mode` file below at the path that `astack skill-path astack:mo
 2. Read the PR with `gh pr view <n> --json number,url,state,author,baseRefName,headRefName,headRefOid,headRepositoryOwner,headRepository,mergeStateStatus,reviewDecision`. Print each failure of this read, and stop.
 3. Record `headRefOid` as `HEAD_SHA`.
 
-Open each reply with a summary of 6 lines or fewer. After the summary, give each item for the owner its own line, as the Status part of `references/resume.md` says. Never put a count in place of an item.
+Summarize the result. Give each item for the owner its own line, as the Status part of `references/resume.md` says. Never put a count in place of an item.
 
 ## Decide
 
 Ask the drift questions of "Modernize a named PR" in `references/refresh.md`, read-only.
 Also ask whether the PR merged or closed, and whether a teammate is further along. Search with `gh search prs`.
 
-Choose DROP only on clear evidence, and link each piece.
-Else choose CONTINUE, also for a close call or for "not worth the time" alone. Then give DROP as the pick.
-After a REWORK verdict, continue with no push.
+Recommend DROP only on clear evidence that the work is obsolete. Link the evidence.
+For useful work, recommend CONTINUE. For a REWORK verdict, describe the rewrite and push nothing.
+If the evidence is inconclusive, leave the work intact. Report the uncertainty.
 
 ## Drop
 
@@ -51,11 +51,12 @@ In the summary, say what closed and why, with links. After it, give each item th
 ## Continue
 
 1. Run `git worktree add --detach <dir>` outside this checkout. Leave the current worktree untouched, and never stash its edits. In the new one, run `gh pr checkout <n> --detach`. Do each next step there.
-2. Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
+2. Confirm the live PR head through the host. With astack, use this check.
+   Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
    A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
 3. When the goal holds but the code does not fit, push nothing. A clean merge does not prove fit.
 4. Update the branch with steps 1 to 8 of `references/refresh.md`, which merge `origin/<base>`.
-5. Compare the intent with `git diff <HEAD_SHA> HEAD`. Run the repo gates and `astack check proof` as `references/refresh.md` says.
+5. Compare the intent with `git diff <HEAD_SHA> HEAD`. Run the applicable checks from `references/refresh.md`.
 6. Push with `git push <head repository URL> HEAD:<headRefName>` after green gates. Step 7 of `references/create-pr.md` gives the URL. Leave the thread unsettled.
 7. After the push, remove the new worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`.
 

@@ -40,12 +40,9 @@
 		"tests/hardening-consistency.test.ts",
 		"tests/astack/change-proof-ratification.test.ts",
 		"tests/astack/governing-authority.test.ts",
-		"tests/astack/cocode-merge.test.ts",
-		"tests/astack/lasting-grant.test.ts",
 		"tests/reflect-grant.test.ts",
 		"tests/reflect-scan.test.ts",
 		"tests/upstream-adoptions.test.ts",
-		"tests/astack/merge-guard.test.ts",
 		"tests/astack/ste.test.ts",
 		"tests/astack/doctor.test.ts",
 		"tests/astack/hook.test.ts",
@@ -108,7 +105,6 @@
 		"tests/astack/change-proof-domain.test.ts",
 		"tests/apply/review-stub.test.ts",
 		"tests/astack/session-guards-model.test.ts",
-		"tests/property/session-guards-merge.test.ts",
 		"tests/property/session-guards-work-loss.test.ts",
 		"tests/astack/model-audit.test.ts",
 		"tests/astack/domain-imports.test.ts",
@@ -116,8 +112,6 @@
 		"tests/astack/domain-effects.test.ts",
 		"tests/astack/domain-effect-change.test.ts",
 		"tests/astack/check-effects-cli.test.ts",
-		"tests/property/grant-store.test.ts",
-		"tests/property/grant-monoid.test.ts",
 		"tests/property/adr-amend-only.test.ts",
 		"tests/astack/adr-record.test.ts",
 		"tests/astack/adr-cli.test.ts",
@@ -146,7 +140,9 @@
 		"tests/astack/plan-tracker.test.ts",
 		"tests/plan-skill-text.test.ts",
 		"tests/skill-consolidation.test.ts",
-		"tests/astack/antigravity-hook.test.ts"
+		"tests/astack/antigravity-hook.test.ts",
+		"tests/astack/hook-profile.test.ts",
+		"tests/astack/init.test.ts"
 	],
 	"links": [
 		{
@@ -331,87 +327,47 @@
 			]
 		},
 		{
-			"criterion": "SG-merge-grant",
+			"criterion": "SG-native-merge",
 			"controls": [
-				"sg-grant-words",
-				"sg-full-send-clause",
-				"sg-merge-needs-grant",
-				"sg-turn-grant-merges",
-				"sg-grant-scope",
-				"sg-grant-time",
-				"sg-grant-ends",
-				"sg-standing-grant"
+				"sg-native-merge",
+				"agy-guards",
+				"hook-merge-pass",
+				"hook-no-merge-grants"
 			]
 		},
 		{
-			"criterion": "SG-full-stop",
+			"criterion": "SG-policy",
 			"controls": [
-				"sg-full-send-clause",
-				"sg-negated-merge",
-				"sg-full-stop-merge",
-				"sg-model-merge"
+				"hook-policy-opt-in",
+				"sg-conformance-hook-policy",
+				"outbound-text",
+				"sg-work-loss-denied",
+				"sg-hidden-work",
+				"sg-workspace-choice",
+				"sg-session-split",
+				"sg-type-handoff"
 			]
 		},
 		{
 			"criterion": "SG-unattended",
 			"controls": [
-				"sg-unattended-denial",
-				"sg-relayed-prompt",
-				"sg-unattended-channel",
-				"sg-machine-prompt",
 				"sg-doctor-unattended",
 				"sg-attended-note",
+				"sg-relayed-prompt",
+				"sg-frame-class",
+				"sg-framed-channel",
+				"sg-unattended-channel",
+				"sg-cursor-attended",
 				"sg-cocode-owner"
 			]
 		},
 		{
-			"criterion": "SG-lasting-grant",
-			"controls": [
-				"sg-lasting-grant",
-				"lasting-grant-ends",
-				"sg-lasting-wake",
-				"sg-lasting-store",
-				"sg-pr-life",
-				"sg-branch-pr",
-				"cocode-owner-read",
-				"sg-model-wake"
-			]
-		},
-		{
-			"criterion": "SG-cocode-merge",
-			"controls": [
-				"sg-cocode-merge",
-				"sg-cocode-call",
-				"sg-stack-below",
-				"cocode-merge-parity",
-				"sg-model-wake"
-			]
-		},
-		{
 			"criterion": "SG-base-authority",
-			"controls": [
-				"sg-working-tree-profile",
-				"sg-base-authority",
-				"sg-absent-base",
-				"sg-other-repo"
-			]
-		},
-		{
-			"criterion": "SG-framed-prompt",
-			"controls": [
-				"sg-framed-prompt",
-				"sg-framed-channel",
-				"sg-frame-class",
-				"sg-cursor-attended"
-			]
-		},
-		{
-			"criterion": "SG-mcp-merge",
-			"controls": ["sg-mcp-merge", "sg-mcp-input", "sg-mcp-depth"]
+			"controls": ["repo-merge-profile", "repo-init-profile"]
 		},
 		{
 			"criterion": "SG-guard-error",
-			"controls": ["sg-guard-error", "sg-guard-error-twice"]
+			"controls": ["sg-guard-error-twice", "hook-fail-open", "sg-guard-error"]
 		},
 		{
 			"criterion": "SG-scratch",
@@ -489,22 +445,7 @@
 		},
 		{
 			"criterion": "SG-dynamic-word",
-			"controls": [
-				"sg-dynamic-word",
-				"sg-parse-ending",
-				"sg-carry-time",
-				"sg-hidden-merge",
-				"sg-hidden-read"
-			]
-		},
-		{
-			"criterion": "SG-api-merge",
-			"controls": [
-				"sg-api-merge",
-				"sg-case-arm",
-				"sg-case-arm-merge",
-				"sg-api-body"
-			]
+			"controls": ["sg-dynamic-word", "sg-parse-ending", "sg-case-arm"]
 		},
 		{
 			"criterion": "SG-hook-skip",
@@ -551,10 +492,9 @@
 			"controls": [
 				"sg-conformance-work-loss",
 				"sg-conformance-push",
-				"sg-conformance-merge",
+				"sg-conformance-hook-policy",
 				"sg-conformance-scratch",
 				"sg-model-pin",
-				"sg-model-merge",
 				"sg-model-work-loss",
 				"rl-conformance"
 			]
@@ -562,9 +502,8 @@
 		{
 			"criterion": "SG-preserve",
 			"controls": [
-				"sg-grant-words",
-				"sg-merge-needs-grant",
-				"sg-unattended-denial",
+				"hook-policy-opt-in",
+				"sg-native-merge",
 				"sg-scratch-write",
 				"sg-commit-staged",
 				"sg-work-loss-denied",
@@ -655,6 +594,10 @@
 				"dt-reader-shape",
 				"dt-dist-cause"
 			]
+		},
+		{
+			"criterion": "DT-NATIVE",
+			"controls": ["dt-native-links", "dt-native-styles", "dt-native-card"]
 		},
 		{
 			"criterion": "DT-SKIP",
@@ -1109,18 +1052,6 @@
 				"check-effects-advice",
 				"effects-sources",
 				"effects-totality"
-			]
-		},
-		{
-			"criterion": "GM-MONOID",
-			"controls": ["grant-join-meaning"]
-		},
-		{
-			"criterion": "SG-grant-store",
-			"controls": [
-				"grant-store-roundtrip",
-				"grant-save-fail",
-				"sg-grant-save-allows"
 			]
 		},
 		{

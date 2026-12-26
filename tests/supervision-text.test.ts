@@ -43,7 +43,7 @@ describe("Orchestrate supervises through the plan, the board and the tracker", (
 
 	test.each([
 		["reads the state with astack board", /astack board <index>/],
-		["drains the open PRs first", /open PRs first/i],
+		["checks open PRs first", /open PRs first/i],
 		["starts at most 5 sessions", /at most 5 sessions/i],
 		["starts each session with astack session start", /astack session start/],
 		["writes each brief that the board names", /brief that the board names/i],
@@ -91,10 +91,7 @@ describe("the store of trails, agent records and resume notes", () => {
 
 describe("a status ask lists each waiting item and starts no work", () => {
 	test("[control:cu-list] the card row, the routes row and the Status part send the status words to Status, which only reads and starts no work", () => {
-		const card = rowFor(
-			readFileSync(join(import.meta.dir, "../rules/astack.md"), "utf8"),
-			"what waits on me",
-		);
+		const card = rowFor(read("references/card.md"), "what waits on me");
 		const route = rowFor(read("references/routes.md"), "what waits on me");
 		for (const row of [card, route]) {
 			for (const words of STATUS_WORDS) expect(row).toContain(`"${words}"`);
@@ -137,7 +134,7 @@ describe("a status ask lists each waiting item and starts no work", () => {
 			),
 		).toBe(true);
 		const skill = read("SKILL.md");
-		const replies = skill.slice(skill.indexOf("\n## Replies\n"));
+		const replies = skill.slice(skill.indexOf("\n## Checks and replies\n"));
 		const checkpoint = flat(
 			replies.split(/\n\s*\n/).find((part) => /checkpoint/i.test(part)) ?? "",
 		);

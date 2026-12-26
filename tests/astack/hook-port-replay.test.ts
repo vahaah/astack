@@ -18,7 +18,6 @@ import type { HookOutput } from "../../src/astack/hook/encode/base.ts";
 import type { Handler, HookEventName } from "../../src/astack/hook/events.ts";
 import { duplicatePr } from "../../src/astack/hook/handlers/duplicate-pr.ts";
 import { HANDLERS } from "../../src/astack/hook/handlers/index.ts";
-import { mergeGuard } from "../../src/astack/hook/handlers/merge-guard.ts";
 import { outbound } from "../../src/astack/hook/handlers/outbound.ts";
 import { type Ports, processPorts } from "../../src/astack/ports.ts";
 import type { Env } from "../../src/astack/process.ts";
@@ -82,6 +81,7 @@ None.
 
 const FILES: Readonly<Record<string, string>> = {
 	".astack/profile.json": JSON.stringify({
+		hooks: { profile: "strict" },
 		ste: { mode: "deny", technicalVerbs: ["utilize"] },
 		tracker: { kind: "linear", team: "ABC", requirePartOf: true },
 	}),
@@ -95,7 +95,6 @@ const FILES: Readonly<Record<string, string>> = {
 		"# 0001. Routes share one router\n\n## Decisions\n\n### D1. One router\n\nText.\n",
 	"msg.txt":
 		"feat: change a\n\nThis change utilizes the new reader, e.g. for the export.\n",
-	"body.md": "Fixes ABC-1\n",
 	"note.md": `Notes for ${LISTED_NAME}\n`,
 };
 
@@ -187,13 +186,6 @@ const RUNS: readonly HookRun[] = [
 		event: "PreToolUse",
 		fields: bash("git reset --hard"),
 		shows: "a.ts",
-	},
-	{
-		name: "merge-guard",
-		handler: mergeGuard(() => undefined),
-		event: "PreToolUse",
-		fields: bash("gh pr merge 12 --squash --body-file body.md"),
-		shows: "Fixes ABC-1",
 	},
 	{
 		name: "pr-body",

@@ -6,8 +6,7 @@ description: "Drive and inspect web, Electron, Chromium, mobile and terminal UIs
 # Control UI
 
 Verify UI behavior in a real browser, device or terminal.
-Use the repo's Playwright tests, Storybook, browser scripts, or Electron scripts first.
-Otherwise choose a tool below.
+Follow the user and repo instructions. Prefer the native browser or device tools and existing repo workflows.
 For an interactive CLI or TUI, read [references/cli.md](references/cli.md) and no other tool reference.
 
 ## When to use it
@@ -20,17 +19,9 @@ For an interactive CLI or TUI, read [references/cli.md](references/cli.md) and n
 
 ## Choose the tool
 
-| Target | Tool | First steps |
-|---|---|---|
-| A local or remote web page without personal login | Playwright MCP, `mcp__plugin_playwright_playwright__*` | Load the required browser tools with one ToolSearch call. Start the app with its dev command. |
-| A page that needs the user's Chrome cookies, SSO, or extensions | claude-in-chrome, `mcp__claude-in-chrome__*` | Read the `claude-in-chrome` skill first. Follow its site permission steps. |
-| Electron, Chromium with `--remote-debugging-port`, iOS, Android, or a TV device | argent, `mcp__argent__*` | Read `argent-device-interact` first. Load the target's setup or workflow skill. Call `list-devices` first. |
-| No listed tool is available | A local Playwright or CDP script | Use the repo's installed Playwright. |
-
-For argent, load `argent-ios-simulator-setup`, `argent-android-emulator-setup`, `argent-react-native-app-workflow`, or `argent-tv-interact` as the target needs.
-
-When two tools fit, prefer Playwright for a public page.
-Use claude-in-chrome when the task needs the user's session.
+Use a driver that supports the target and the permitted session.
+Prefer the repo tests for repeatable checks and a native interactive tool for exploration.
+Use a signed-in session only within the request.
 Do not post, buy, send, or change account settings in that session without the user's request.
 
 Read the reference for the tool that you chose, and no other tool reference:

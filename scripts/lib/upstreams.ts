@@ -20,7 +20,7 @@ export const UPSTREAMS = {
 		commit: "1e5c90a4b6f249917bd21fe361b3a2a7deb741b8",
 		reviewed: {
 			commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
-			date: "2026-12-22",
+			date: "2026-12-26",
 		},
 		adoptions: [
 			{
@@ -144,8 +144,8 @@ export const UPSTREAMS = {
 		path: ".",
 		commit: "49dd158d1076134a641b33efb035946536778336",
 		reviewed: {
-			commit: "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
-			date: "2026-12-22",
+			commit: "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+			date: "2026-12-26",
 		},
 		adoptions: [
 			{
@@ -188,6 +188,10 @@ export const UPSTREAMS = {
 				path: "skills/engineering/setup-matt-pocock-skills",
 				commit: "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
 			},
+			{
+				path: "skills/engineering/domain-modeling",
+				commit: "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+			},
 		],
 	},
 	"cursor-team-kit": {
@@ -205,7 +209,7 @@ export const UPSTREAMS = {
 		commit: "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
 		reviewed: {
 			commit: "b4260d887cf22bd26617cdf86847138577d46414",
-			date: "2026-12-22",
+			date: "2026-12-26",
 		},
 		adoptions: [
 			{

@@ -1,12 +1,12 @@
 ---
 name: deslop
-description: Use after an agent writes code, before review, or when asked to clean up a branch. It removes AI-generated slop from the diff of the branch against its base. Examples are needless defensive code, type escapes, deep nesting and code that ignores local conventions. Comments go to /astack:no-comments.
+description: Clean up a branch diff while preserving the requested behavior and local conventions.
 argument-hint: "[base-branch]"
 ---
 
 # Deslop
 
-Remove slop introduced by this branch.
+Follow the repo conventions. For review only, report cleanup candidates without edits.
 Read its diff against the base branch.
 Change only lines that the branch added or changed.
 
@@ -17,7 +17,8 @@ Change only lines that the branch added or changed.
 3. Otherwise use `main` when `git rev-parse --verify --quiet origin/main` succeeds, then `master`.
 4. If no candidate exists, stop and ask which branch to use.
 
-Run `git fetch origin <base>`.
+For local work without a remote, compare against the requested local revision.
+With a remote, run `git fetch origin <base>`.
 A local base branch can be stale.
 Read the diff with `git diff origin/<base>...HEAD`.
 For uncommitted changes, also read `git diff HEAD`.
@@ -29,16 +30,10 @@ For uncommitted changes, also read `git diff HEAD`.
 - Flatten deep nesting where early returns suffice.
 - Match the file's code conventions. Remove helpers that duplicate existing ones and unrelated error, naming or import styles.
 
-## Leave comments to no-comments
+## Comments
 
-Do not judge comments here or copy the surrounding comment style.
-Invoke `astack:no-comments` with the Skill tool for the same diff.
-Pass repo keep patterns as exact exceptions.
-`${CLAUDE_SKILL_DIR}/../pr-review-hardening/references/comments.md` defines those patterns.
-The skill applies Comment Sicko's keep list and fixes accepted findings.
-
-If `astack:no-comments` is unavailable, apply that file's keep list and repo patterns yourself.
-Delete uncovered comments only on added or changed lines.
+Apply the repo comment rules. For a requested comment audit, see `astack:no-comments`.
+Respect existing keep patterns and preserve external constraints.
 
 ## Guardrails
 
@@ -46,4 +41,4 @@ Delete uncovered comments only on added or changed lines.
 - Prefer small, focused edits to broad rewrites.
 - Leave lines outside the branch's additions and changes untouched.
 - After edits, run the documented typecheck and lint for the touched files.
-- End with a summary of one to three sentences.
+- Summarize the changes and verification.

@@ -22,4 +22,4 @@ Cite each claim with a file path, commit, or command and its output.
 State what you could not find or check.
 
 Follow the report shape and length from the brief.
-Without a requested format, give the answer in at most five lines, then its evidence.
+Lead with the answer and its evidence.

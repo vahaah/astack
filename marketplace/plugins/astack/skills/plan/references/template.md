@@ -64,7 +64,7 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 ## Caps, no ledger, prose and the checker
 
 - Caps never rise. A standard plan or brief warns at 24 KB or 400 lines and denies at 32 KB. A programme index warns at 250 lines or 15 live D rows and denies at 16 KB. Hand-off comments keep 4 lines.
-- No ledger: run `astack check-plan` and follow the plan hook, which denies over-cap files, checkboxes, `Status:` lines and register tables and prints each fix.
+- No ledger: run `astack check-plan` and check the plan rules. When enabled, the plan hook denies over-cap files, checkboxes, `Status:` lines and register tables and prints each fix.
 - Prose: run `astack check-plan` for long dashes, curly quotes, emoji, STE warnings and avoided glossary words.
 - Checker: run `astack check-plan <file...> [--base <ref>] [--all] [--brief] [--json] [--strict] [--no-trail]`. Each message prints the rule and fix.
 

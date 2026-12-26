@@ -18,6 +18,7 @@ import {
 	loadSessionPrs,
 	saveSessionPrs,
 	sessionStore,
+	updateSessionSplit,
 } from "../../pr/session-prs.ts";
 import { sessionReasons, splitInstructionIn } from "../../pr/split.ts";
 import { type ShellStep, shellSteps } from "../../shell.ts";
@@ -184,24 +185,20 @@ function mcpVerdict(
 	);
 }
 
-function promptVerdict(event: EventOf<"prompt">, context: Context): Verdict {
-	if (!event.human) return ALLOW;
-	const store = sessionStore(context.env, event.session);
-	const record = loadSessionPrs(store);
-	const split = splitInstructionIn(event.text);
-	if (split !== record.split)
-		saveSessionPrs({ split, opens: record.opens }, store);
-	return ALLOW;
-}
-
 export function duplicatePr(list: ListOpenPrs): Handler {
 	return defineHandler({
 		id: "duplicate-pr",
+		group: "workflow",
 		on: ["prompt", "shell", "mcp"],
 		run: (event, context) => {
 			switch (event.kind) {
 				case "prompt":
-					return promptVerdict(event, context);
+					if (event.human)
+						updateSessionSplit(
+							sessionStore(context.env, event.session),
+							splitInstructionIn(event.text),
+						);
+					return ALLOW;
 				case "shell":
 					return shellVerdict(event, context, list);
 				case "mcp":

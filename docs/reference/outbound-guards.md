@@ -1,7 +1,7 @@
 # Outbound guard requirements
 
 [ADR 0034](../adr/0034-public-github-text-passes-the-deny-list.md) governs the outbound deny list, the outbound guard and the one-PR rule of a session.
-[ADR 0011](../adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md) D6 says that the guards stop agent mistakes.
+[ADR 0043](../adr/0043-repos-select-checks-and-hosts-enforce-merges.md) D2 keeps the outbound guard active by default.
 The [design](../design.md) gives the hook behavior in full.
 
 ## Acceptance criteria

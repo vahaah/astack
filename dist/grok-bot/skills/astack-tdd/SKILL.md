@@ -1,6 +1,6 @@
 ---
 name: "astack-tdd"
-description: "Build features or fixes with failing tests at agreed seams. Use for test-first work, \"red-green-refactor\", or integration tests. Keep refactoring in review rather than the implementation loop."
+description: "Develop a change test first, with a failing example, a small fix and a passing check."
 metadata:
   astack-version: "0.6.5"
 ---
@@ -8,7 +8,7 @@ metadata:
 # Test-Driven Development
 
 Use the red then green loop to build tests worth keeping.
-Apply every section before and during each cycle.
+Use the repo test runner and existing conventions.
 
 Before code exploration, read the domain glossary when present.
 Use `CONTEXT.md`, or `GLOSSARY.md` where the repo already uses that name.
@@ -27,18 +27,8 @@ Use [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 A seam is the interface where a test observes behavior without accessing internals.
 Put tests at seams rather than inside implementations.
 
-Use only seams agreed before the test.
-List proposed seams and confirm them with the user before writing tests.
-For each seam, give one line on defects it catches and what it misses.
-Ask "What's the public interface, and which seams should we test?"
-This directs effort to critical paths and complex logic rather than every possible edge case.
-
-In an unattended run, take seams from the plan or ticket.
-Ask only when no seam is agreed and the user is available.
-
-If the interface shape or seam placement is undecided, load `astack-codebase-design`.
-Use its Module, Interface, Depth, Seam, Adapter, Leverage and Locality vocabulary.
-Consult it as a reference rather than run it as a separate work session.
+Use the public interface the user or repo specifies. Otherwise choose the nearest stable interface that exposes the behavior.
+Ask only if the intended behavior remains unclear. See `astack-codebase-design` for interface tradeoffs.
 
 ## Anti-patterns
 
@@ -51,4 +41,4 @@ Consult it as a reference rather than run it as a separate work session.
 
 - Write and run the failing test before the code. Add only enough implementation to pass. Do not anticipate future tests or features.
 - Use one seam, one test and one minimal implementation in each cycle.
-- Keep refactoring outside this loop. It belongs to review with `astack-code-review`, after the red and green implementation cycle.
+- Refactor after the test passes. Run it again to confirm that behavior stays the same.

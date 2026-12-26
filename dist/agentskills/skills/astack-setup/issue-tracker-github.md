@@ -21,7 +21,7 @@ If it does not print the repo of `origin`, add `--repo <owner>/<name>` of `origi
 Use the ticket headings from `astack-write-ticket`:
 `## Problem`, `## Outcome`, `## Acceptance criteria`, `## Scope` and `## Verification`.
 Also include headings from the repo's matching `.github/ISSUE_TEMPLATE/` template when one exists.
-When the astack hook is available, it checks template headings on `gh issue create`.
+When the repo enables the astack workflow hook, it checks template headings on `gh issue create`.
 Without a matching repo template, it checks the ticket headings.
 
 ## Pull requests as a triage surface

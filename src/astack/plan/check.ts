@@ -1566,7 +1566,7 @@ function escapeRegExp(text: string): string {
 }
 
 function checkProse(ctx: Ctx, emit: Emit): void {
-	for (const finding of proseFindings(ctx.plan.lines))
+	for (const finding of proseFindings(ctx.plan.lines, ctx.env.checkSte))
 		emit(finding.severity, finding.group, finding.line, finding.message);
 	const avoid = [...(ctx.env.glossary?.avoid ?? new Map<string, string>())].map(
 		([word, term]) => ({

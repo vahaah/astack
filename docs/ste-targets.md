@@ -1,6 +1,6 @@
 # STE reply rewrite on each target
 
-These notes are for the dist builder. Design sections 9.4 and 10 set the target. This file maps the Claude Code handler to Cursor, Codex and the targets with no hooks.
+These notes apply when a repo enables the STE hook group. Design sections 9.4 and 10 set the target. This file maps the Claude Code handler to Cursor, Codex and the targets with no hooks.
 
 ## The shared core
 

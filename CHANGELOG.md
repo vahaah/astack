@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- In CoCode, the merge tool can merge a PR of a GitHub stack with `stack: true`. Each lower PR of the stack must be merged first. A PR in no GitHub stack gets a denial with that option.
+- Use the native merge tool. Agents follow `AGENTS.md`, the merge settings on the PR base branch and host protection. The merge hook and grant store are gone.
+- Work loss and outbound leaks keep their checks. To restore all optional checks, set `hooks.profile` to `strict` in `.astack/profile.json`.
+- Review any existing `merge.authority` of `turn`. Earlier versions of init and apply wrote this setting by default. Remove it if the repo needs no extra approval.
+- A review profile can omit `change-proof`. A declared gate still covers each change and blocks on failure.
+- Doctor accepts host output styles and optional shared rules. A broken rule link still fails.
+- The skills use the tools and rules of the repo. The domain modeling skill distinguishes terms that share a name in one context.
 
 ## 0.6.5
 

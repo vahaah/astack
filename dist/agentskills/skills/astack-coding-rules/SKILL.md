@@ -1,6 +1,6 @@
 ---
 name: "astack-coding-rules"
-description: "Use before writing, changing or reviewing code in any repo. It holds the house rules on change size and the scope fence, root-cause fixes, types, system edges and reader load. It also covers design vocabulary, tests, comments, gates and per-repo overlays. A delegate or reviewer loads only this skill. The session that owns the ticket also loads astack-coding-guide for the daily workflow."
+description: "Apply repo conventions to scope, behavior, types, testing and maintainability during coding or review."
 license: "MIT"
 metadata:
   astack-version: "0.6.5"
@@ -9,24 +9,13 @@ metadata:
 
 # Coding rules
 
-These rules apply to the ticket owner, its delegates and its reviewers whenever they write, change or review code.
-The always-on coding rule is their short form.
-This skill adds the reasons and the edge cases.
-`astack-coding-guide` gives the owner's daily workflow from `/astack-plan` to the merged PR.
-A stricter repo rule wins.
-`references/overlays.md` tells what a repo overlay can add and what it cannot change.
+Follow the user and repo instructions first. Use the existing workflow and native tools.
+These practices guide implementation and review. They add no automatic checks.
+`references/overlays.md` describes repo-specific rules. `astack-coding-guide` covers delivery.
 
-## Principles these rules build on
+## Principles
 
-The rules use the principles in `astack-principles`.
-The summary here is enough to apply each principle.
-For the full index, run `astack skill-path astack:principles`.
-Read the path it prints.
-For one principle, run `astack skill-path astack:principles references/fix-root-causes.md`, with the reference name you need.
-Read that reference in full.
-If `astack` is not on the Bash PATH, run `bunx github:vahaah/astack#v0.6.5`.
-A nonzero exit means that the skill or reference is unavailable.
-Then the summary remains the rule.
+Use the relevant summary below or read the full reference in `astack-principles`.
 
 | Principle | Summary |
 |---|---|
@@ -48,15 +37,14 @@ Then the summary remains the rule.
 
 ## Keep the change small and fenced
 
-Make the smallest change that meets the ticket's acceptance criteria.
+Make the smallest change that meets the requested outcome.
 The reviewer must check each extra line.
 The next reader must trace it.
 
 The scope fence lists the files and tests that the change must edit to meet those criteria.
 Inside the fence, you can delete dead code or inline a wrapper with one caller.
 You can also turn a comment's constraint into a type or a test.
-Outside the fence, file a ticket.
-Leave that code alone.
+Report findings outside the fence. Create a ticket only within the request.
 The fence sets the limit on refactoring during the task.
 
 Match the code patterns that the repo uses.
@@ -68,24 +56,20 @@ Clean up other old comments only in a PR for that purpose.
 
 A repo can be midway through someone else's migration, such as a schema library major version.
 Migrate only the lines you already change for the task.
-File a ticket for the rest.
-For an internal API replacement, run `astack skill-path astack:principles references/migrate-callers-then-delete-legacy-apis.md`.
-Read the path it prints.
-Move every caller to the new API in the same change that deletes the old API.
-If that is too wide for one PR, plan it with `/astack-plan` as expand, migrate, contract.
-
-One plan is one PR.
-A PR can serve more than one ticket.
-Split a PR only when the owner says so.
-Put follow-ups in the open PR.
-Each plan step is one commit in that PR.
+Leave the rest outside the change.
+Move callers with an internal API replacement. For a staged migration, expand, migrate and contract.
+Use the repo conventions for commits and PRs.
 
 Order the work so you can check each step.
 Remove first.
 Then add shared setup, such as types and test helpers.
 Add the feature after that.
 
-A bug fix and a review or hardening finding follow one rule. A fix can add a test or script that fails for the reported reason. Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings. Never commit a saved transcript.
+For a bug or a review finding, choose a check that fails for the reported reason.
+Follow the repo commit rules. For requested astack hardening, use the following rule.
+
+Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings.
+Never commit a saved transcript.
 
 ## Fix the root cause
 
@@ -95,7 +79,7 @@ Ask why until the answer gives a fact about the design rather than another sympt
 Fix the cause there.
 Search for the same pattern.
 Fix every instance inside the fence.
-File a ticket for the rest.
+Leave the rest outside the change.
 
 None of these is a fix. Each one hides the failure and leaves the cause in place.
 
@@ -121,10 +105,10 @@ Examples are a log field, a metric and a test.
 They cover unions with full matches, brands and types from the schema that owns the shape.
 They also cover `any`, casts, `!`, total functions, errors as values and a pure core.
 They cover laws as property tests and limits against over-engineering too.
-Load it before you write or review TypeScript or Swift.
+Use the relevant sections when they fit the repo.
 Each rule names the tool that enforces it.
 
-The astack type hook denies a change that adds an `any`, an unsafe cast, a `!` or a compiler suppression.
+When enabled, the astack type hook denies a change that adds an `any`, an unsafe cast, a `!` or a compiler suppression.
 It also reads a lint control inside the project.
 Make a lint positive control with a rule such as `no-debugger`, never with `any`, a cast or `!`.
 
@@ -225,16 +209,9 @@ A mutant that survives needs a new test only when a developer can make that defe
 A reviewer who asks for a test names that defect.
 Delete a test that cannot fail for a real defect in the PR that finds it.
 
-A feature slice starts with a failing test under `astack-tdd`.
-Use a seam that the plan, the ticket's Verification or the user agreed.
-The session that owns the ticket puts that seam in each code delegate's brief.
-When nobody agreed one, the owner asks the user.
-Sometimes nobody can answer, as in an unattended run or for a delegate whose brief names no seam.
-Then take a seam from the ticket's Verification or acceptance criteria.
-Name it in the PR's Verification or in your report.
-If `astack-tdd` is unavailable, write that failing test yourself before the code.
-
-A bug fix starts with a check that fails for the reported reason, as "Fix the root cause" says. Write a test when a cheap, correct seam exists, as `astack-tdd` describes. Never add a shallow test just to have one. Commit the test or script with the fix, as "Keep the change small and fenced" says.
+Choose an interface that exposes the requested behavior. Start from the repo tests and the user examples.
+For test-first work, see `astack-tdd`. For a bug, verify that the check fails for the right reason.
+Ask only when the intended behavior remains unclear.
 
 Fake only what you cannot run or control locally.
 Examples are a paid third-party API, the clock and randomness.
@@ -267,7 +244,7 @@ Never shorten it to pass.
 For a covered comment over the limit, keep the lines that state the external constraint.
 Move the rest to a name, a type, a test or an ADR.
 
-The astack hook denies comment classes that no keep clause covers.
+When enabled, the astack comment hook denies classes that no keep clause covers.
 They are narration, provenance tags, `file:line` references, the file's own path, banners and commented-out code.
 They also include comments that only restate adjacent code, and correctness or safety suppressions.
 The hook denies an added block over 2 lines, or over the repo's `maxCommentLines`.

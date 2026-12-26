@@ -116,17 +116,17 @@ function planVerdict(
 		return deny(
 			`astack blocked this plan edit. ${reasons.join(" Also, ")} The astack:plan skill has the rules in references/template.md.`,
 		);
-	const env = envForFile(context.ports, path, {
-		today: context.today,
-		trail: false,
-		fallbackRoot: projectDir,
-	});
-	const steHookSkips = scratchWrite(context, path);
+	const env = {
+		...envForFile(context.ports, path, {
+			today: context.today,
+			trail: false,
+			fallbackRoot: projectDir,
+		}),
+		checkSte: context.hooks?.ste !== false && scratchWrite(context, path),
+	};
 	const check = (text: string | undefined): PlanFinding[] =>
 		text !== undefined && hasPlanFrontmatter(text)
-			? checkPlan(parsePlan(path, text), env).filter(
-					(finding) => steHookSkips || finding.group !== "ste",
-				)
+			? checkPlan(parsePlan(path, text), env)
 			: [];
 	const findings = check(after);
 	const afterLines = after.split(/\r?\n/);
@@ -161,6 +161,7 @@ function planVerdict(
 
 export const handler = defineHandler({
 	id: "plan-file",
+	group: "workflow",
 	on: ["write", "edit"],
 	run: (event, context) =>
 		planVerdict(event.path, event.before, event.after, context),

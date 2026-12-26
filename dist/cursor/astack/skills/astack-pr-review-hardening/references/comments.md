@@ -17,23 +17,17 @@ When it is unclear whether a clause applies, the comment goes. A surprise in our
 
 ## Repo keep patterns
 
-A repo keeps its own comment forms with keep patterns: regular expressions in `commentKeep` in `.astack/profile.json` at the repo root. A comment survives when one of its lines matches a pattern, with or without its comment marker. A pattern that starts with a comment marker, such as `^-- `, matches only a line with that marker. A pattern keeps only the lines that it matches. The hook still denies a line beside them that it denies alone. Such a line holds provenance, narration, a `file:line` reference, the file's own path, a banner or commented-out code. A pattern can capture a group named `rest`, such as `(?<rest>.*)`. The hook checks that text as it checks a line beside the kept line. A pattern does not lift the line limit. A kept comment fits in 2 lines, or in the repo's `maxCommentLines`. A legal or license header keeps its full text and has no length limit. The astack hook reads `commentKeep` on every edit.
+A repo keeps its own comment forms with keep patterns: regular expressions in `commentKeep` in `.astack/profile.json` at the repo root. A comment survives when one of its lines matches a pattern, with or without its comment marker. A pattern that starts with a comment marker, such as `^-- `, matches only a line with that marker. A pattern keeps only the lines that it matches. The hook still denies a line beside them that it denies alone. Such a line holds provenance, narration, a `file:line` reference, the file's own path, a banner or commented-out code. A pattern can capture a group named `rest`, such as `(?<rest>.*)`. The hook checks that text as it checks a line beside the kept line. A pattern does not lift the line limit. A kept comment fits in 2 lines, or in the repo's `maxCommentLines`. A legal or license header keeps its full text and has no length limit. The comment hook reads `commentKeep` when the repo enables it.
 
-Every astack step that runs `/astack-no-comments` passes the `commentKeep` patterns as its keep patterns. `no-comments` treats each as an exact exception, the only kind its step 2 restores a deletion for, and also reads `commentKeep` itself.
+Pass the repo patterns to any comment reviewer.
 
 ## Run it
 
-1. Invoke `astack-no-comments`. Pass as its arguments:
-   - the scope: the comments on lines that `git diff <BASE_SHA>...HEAD` adds or changes;
-   - the repo keep patterns above, as exact exceptions;
-   - whether encodings are approved. If the user is in the session, let `no-comments` ask its approval question. If the run is unattended, say that encodings are not pre-approved, so a constraint comment is deleted and reported open.
-2. If `astack-no-comments` is missing or refuses to run, spawn the `astack-comment-judge` agent. Give it the same scope and keep patterns, and apply the acceptance rules below yourself.
-3. If that agent does not exist either, spawn a `general-purpose` agent. Give it the scope, the keep list above and the keep patterns. Tell it to edit nothing. It reports each comment it would delete and each `MUST KILL` flag, with one line of reason for each. Apply the acceptance rules below and make the deletions yourself.
-4. Print which of the three ran.
+1. Inspect comments on lines that `git diff <BASE_SHA>...HEAD` adds or changes.
+2. Apply the keep list and repo exceptions directly. See `astack-no-comments` for the audit steps.
+3. Use `astack-comment-judge` only for an authorized independent review. Report any missing required review.
 
 ## Acceptance rules
-
-Apply these to the report from step 2 or 3. `no-comments` applies its own when it runs.
 
 - Reject edits to application code and edits outside the scope. Reject deletions of comments that a keep clause or keep pattern protects. Reject `MUST KILL` reasons that misstate the code, and flags on code that is correct as intended.
 - Keep a comment only with proof that it is about something the code cannot change. If that proof is missing or doubtful, delete it.

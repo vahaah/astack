@@ -451,21 +451,16 @@
 				"config": "formal/SessionGuards.cfg",
 				"dependencies": [],
 				"bounds": [
-					"Attended and unattended sessions, four base authorities, three working-tree authorities, two PRs, three channels, a guard error or none, prompts of one or two of seven clause classes from six sources, notification wakes, and one lapse of a lasting grant between owner prompts.",
-					"Each combination of four path facts for one write and an optional commit.",
+					"Missing hooks or an object with no profile, strict, minimal or an invalid profile. Each of the four flags inherits, enables or disables its group.",
+					"Each combination of four path facts for one write and an optional commit with the write checks active.",
 					"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
 					"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
-					"A HEAD whose gates pass or fail under the base profile or an edited profile, one gate run, and one push or commit with or without a hook skip to three targets."
+					"With workflow checks active, the gates at HEAD pass or fail under the base profile or an edited profile. One push or commit uses one of three targets with or without a hook skip."
 				],
 				"fairness": [],
 				"invariants": [
 					"TypeOK",
-					"GrantFromWords",
-					"GrantFromPerson",
-					"MergeNeedsAuthority",
-					"McpMergeDenied",
-					"GuardErrorDenies",
-					"FullStopNeverMerges",
+					"OnlyConfiguredChecks",
 					"WriteChecksKept",
 					"ScratchSkipped",
 					"CommitSurfaceChecked",
@@ -487,12 +482,10 @@
 					"name": "HookSkipNeedsGates"
 				}
 			},
-			"records": [
-				"formal/SessionGuards.md",
-				"docs/adr/0011-merge-authority-comes-from-the-owner-and-the-base-branch.md"
-			],
+			"records": ["formal/SessionGuards.md"],
 			"covers": [
-				"src/astack/hook/handlers/merge-guard.ts",
+				"src/astack/hook-profile.ts",
+				"src/astack/hook/handlers/index.ts",
 				"src/astack/hook/handlers/destructive.ts",
 				"src/astack/hook/dispatch.ts",
 				"src/astack/hook/decode/**",
@@ -515,18 +508,15 @@
 				"src/astack/hook/handlers/ste-artifact.ts",
 				"src/astack/hook/handlers/plan-file.ts"
 			],
-			"text": [
-				"marketplace/plugins/astack/skills/full-stop/**",
-				"marketplace/plugins/astack/skills/full-send/**"
-			],
+			"text": [],
 			"conformance": {
 				"test": "tests/astack/session-guards-model.test.ts",
 				"mutation": {
-					"file": "src/astack/pr/merge.ts",
-					"symbol": "grantReasons",
-					"original": "if (grantCovers(inputs.grant, pr.number)) return [];",
-					"replacement": "return [];",
-					"defect": "grantReasons returns no reason, so the merge guard passes a merge that no profile and no prompt of the owner grants."
+					"file": "src/astack/hook-profile.ts",
+					"symbol": "hookPolicy",
+					"original": "const strict = config?.profile === \"strict\";",
+					"replacement": "const strict = config?.profile !== \"minimal\";",
+					"defect": "An absent or invalid profile enables strict checks without a request from the repo."
 				}
 			}
 		},
@@ -625,12 +615,12 @@
 	"unmodelled": [
 		{
 			"path": "src/astack/hook/cursor.ts",
-			"reason": "The Cursor adapter maps payloads and verdicts, and it decides no grant",
+			"reason": "The Cursor adapter maps payloads and verdicts. The dispatcher selects the handlers",
 			"control": "sg-cursor-attended"
 		},
 		{
 			"path": "src/astack/hook/antigravity.ts",
-			"reason": "The Antigravity adapter maps payloads and verdicts, and it decides no grant",
+			"reason": "The Antigravity adapter maps payloads and verdicts. The dispatcher selects the handlers",
 			"control": "agy-unreadable"
 		},
 		{
@@ -651,17 +641,12 @@
 		{
 			"path": "src/astack/hook/encode/cursor.ts",
 			"reason": "The encoders print the combined verdict, and they decide nothing",
-			"control": "sg-guard-error"
+			"control": "chain-deny-line-cursor"
 		},
 		{
 			"path": "src/astack/hook/encode/index.ts",
 			"reason": "The encoders print the combined verdict, and they decide nothing",
 			"control": "sg-guard-error"
-		},
-		{
-			"path": "src/astack/hook/handlers/index.ts",
-			"reason": "It lists the handlers, and SessionGuards covers each guard handler of the list",
-			"control": "hook-registry"
 		},
 		{
 			"path": "src/astack/hook/body-reader.ts",

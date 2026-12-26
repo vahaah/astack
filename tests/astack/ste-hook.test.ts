@@ -177,9 +177,17 @@ beforeAll(() => {
 		mkdirSync(join(dir, "src"), { recursive: true });
 	}
 	mkdirSync(join(strict, ".astack"));
+	mkdirSync(join(loose, ".astack"));
+	writeFileSync(
+		join(loose, ".astack/profile.json"),
+		JSON.stringify({ hooks: { profile: "strict" } }),
+	);
 	writeFileSync(
 		join(strict, ".astack/profile.json"),
-		JSON.stringify({ ste: { mode: "deny", technicalNouns: ["Ensure Plus"] } }),
+		JSON.stringify({
+			hooks: { profile: "strict" },
+			ste: { mode: "deny", technicalNouns: ["Ensure Plus"] },
+		}),
 	);
 	writeFileSync(
 		join(strict, "docs/old.md"),
@@ -324,6 +332,7 @@ describe("docs, plans and ADRs", () => {
 		writeFileSync(
 			join(repo, ".astack/profile.json"),
 			JSON.stringify({
+				hooks: { profile: "strict" },
 				ste: {
 					mode: "deny",
 					technicalNouns: [],

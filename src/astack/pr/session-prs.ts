@@ -70,6 +70,12 @@ function parseSessionPrs(value: unknown): SessionPrs {
 	};
 }
 
+export function updateSessionSplit(store: SessionStore, split: boolean): void {
+	const record = loadSessionPrs(store);
+	if (split !== record.split)
+		saveSessionPrs({ split, opens: record.opens }, store);
+}
+
 export function loadSessionPrs(store: SessionStore): SessionPrs {
 	if (store.kind === "none") return NO_SESSION_PRS;
 	try {

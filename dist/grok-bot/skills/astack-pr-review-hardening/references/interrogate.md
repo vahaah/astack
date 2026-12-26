@@ -17,8 +17,8 @@ Keep the review inside that scope.
 
 ## Run the reviewers
 
-Use one reviewer for each `interrogate reviewers` entry in `astack-models.md`.
-When no entry exists, use `opus` and `codex`.
+Use the requested reviewers or the configured `interrogate reviewers`.
+With no requested panel, check the failure scenarios directly. Use native tools and report coverage limits.
 Use the active harness's provider, permission, and delegation rules.
 Report an unavailable requested reviewer.
 Never substitute a model without authorization.

@@ -574,6 +574,18 @@ describe("prose", () => {
 			(f) => `${f.line} ${f.severity} ${f.group} ${f.message.split(":")[0]}`,
 		);
 
+	test("the workflow can check a plan without running the STE checks of the CLI", () => {
+		const env = fixtureEnv(REPO);
+		const plan = parsePlan(
+			join(REPO, EXPORT),
+			memberExport.replace("## Proof\n", "## Proof\n\n- It's ready.\n"),
+		);
+		expect(checkPlan(plan, env).map((finding) => finding.group)).toEqual([
+			"ste",
+		]);
+		expect(checkPlan(plan, { ...env, checkSte: false })).toEqual([]);
+	});
+
 	test("the STE engine finds dashes and the deny rules, and the plan rules find the rest", () => {
 		const result = found([
 			"Intro \u2014 with a long dash.",

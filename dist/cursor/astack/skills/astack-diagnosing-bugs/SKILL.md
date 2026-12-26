@@ -1,15 +1,12 @@
 ---
 name: "astack-diagnosing-bugs"
-description: "Diagnosis loop for hard bugs, flaky tests and performance regressions. Use when the user says \"diagnose\" or \"debug this\", or a bug or regression resists a first look. Not for questions about how code works."
+description: "Reproduce and diagnose bugs, flaky tests and performance regressions."
 ---
 
 # Diagnosing Bugs
 
-Use this process for hard bugs.
-Skip a phase only with an explicit reason.
-Before code exploration, read the repo glossary when present.
-Use `CONTEXT.md`, or `GLOSSARY.md` where the repo already uses that name.
-Read ADRs for the affected area too.
+Use the existing repo workflow and native debugging tools. Stop after diagnosis for a read-only request.
+Read the relevant terms and decisions in the repo glossary and ADRs when present.
 
 ## Redact
 
@@ -33,13 +30,13 @@ Try different approaches until a usable loop exists.
 1. Write a failing test at the seam that reaches the bug. It can be a unit, integration or end-to-end test.
 2. Run a curl or HTTP script against a development server.
 3. Call the CLI with a fixture and compare stdout with a known-good snapshot.
-4. Drive the UI with Playwright or Puppeteer. Assert the symptom through the DOM, console or network.
+4. Drive the UI with a supported tool. Assert the symptom through the DOM, console or network.
 5. Replay a captured network request, payload or event log through the isolated code path.
 6. Build a temporary test program with the smallest useful system subset. A service with mocked dependencies can expose the path through one call.
 7. For intermittent wrong output, run 1000 random inputs through a property or fuzz loop.
 8. For a regression between commits, datasets or versions, automate startup and checks for `git bisect run`.
 9. Compare the same input across old and new versions, or across two configurations.
-10. As a last resort, guide human actions with a copy of `scripts/hitl-loop.template.sh`. Replace example `step` and `capture` lines with this bug's procedure. The script returns captured observations as `KEY=VALUE`. `capture` echoes user input. Use it for observations only. Put sign-in in a `step` so credentials are not captured.
+10. For manual steps, adapt [the shell template](scripts/hitl-loop.template.sh). Replace its `step` and `capture` lines with this bug's procedure. The script returns observations as `KEY=VALUE`. Use `capture` only for observations because it echoes input. Keep sign-in in a `step`.
 
 A correct feedback loop resolves most of the diagnosis work.
 
@@ -57,7 +54,7 @@ A deterministic 2-second loop supports much faster diagnosis.
 ### Non-deterministic bugs
 
 Increase the reproduction rate rather than require a perfectly stable reproduction.
-Run the trigger 100 times, parallelize it, add stress, narrow timing windows or inject sleeps.
+Use bounded repetitions and vary one condition at a time. Record the failure rate.
 A 50% reproduction rate supports diagnosis much better than 1%.
 Keep raising the rate until the loop is useful.
 
@@ -79,7 +76,7 @@ Make sure it meets every criterion:
 - [ ] It drives the real bug path and asserts the user's exact symptom. It can fail for this bug and pass after its fix. Success without errors alone is insufficient.
 - [ ] It gives the same verdict each run. For flaky bugs, use the pinned high reproduction rate described above.
 - [ ] It takes seconds rather than minutes.
-- [ ] The agent can run it unattended. Any human steps use a copy of `scripts/hitl-loop.template.sh`.
+- [ ] The loop runs unattended or identifies the required manual steps.
 
 If you start forming a theory before this command exists, stop.
 Phase 2 requires a command that can detect this specific bug.
@@ -106,17 +103,14 @@ Reproduce and minimize before you proceed.
 
 ## Phase 3: Hypothesise
 
-Write 3 to 5 ranked hypotheses before you test one.
+Rank plausible causes by the evidence. Start with the check that best separates them.
 This reduces commitment to the first plausible explanation.
 State a falsifiable prediction for each hypothesis.
 
 Use the form "If <X> is the cause, then <changing Y> removes the bug, or <changing Z> makes it worse."
 Discard or refine a hypothesis without a prediction.
 
-Show the ranked list to the user before testing.
-Their domain knowledge may change the ranking or rule out a prior attempt.
-Do not block when the user is AFK.
-Then continue with your ranking.
+Explain uncertainty when it affects the result. Use any evidence from the user to refine the ranking.
 
 ## Phase 4: Instrument
 

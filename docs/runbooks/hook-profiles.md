@@ -1,38 +1,43 @@
-# Configure quality hook profiles
+# Select automatic checks
 
-Use `.astack/profile.json` to select STE, type, and comment hook checks.
-The default profile is `strict`, with all three groups enabled.
-`minimal` disables those groups.
+With no profile, astack protects work and checks outbound text for leaks.
+This includes shared branch history, database resets, local edits and the state records that protect them.
+Outbound checks use the local deny list. Run `bun run deny sync` to install that list from the companion.
+
+The agent follows `AGENTS.md` and any explicit merge policy on the target branch.
+No preset adds a merge hook. Use host branch protection to enforce mandatory reviews and checks.
 
 ## Select a profile
 
-Add a `hooks` object to the repository profile:
+Set only the groups that the repo needs in `.astack/profile.json`.
+For example, this repo adds only the type check.
 
 ```json
 {
-  "hooks": {
-    "profile": "minimal",
-    "types": true
-  }
+  "hooks": { "types": true }
 }
 ```
 
-This example runs the type hook and skips the STE and comment modules.
-Set `profile` to `strict` to enable the groups by default.
-Remove an override to use its profile's value.
-An explicit `true` or `false` overrides either profile.
+| Key | Scope |
+|---|---|
+| `profile` | `strict` enables all groups. `minimal` enables only workflow checks |
+| `workflow` | Plan pointer, plan edits, PR and ticket structure, duplicate PRs and skipped git hooks |
+| `ste` | Artifact text, reply rewrites and the language of kept comments |
+| `types` | Type patterns and compiler suppressions |
+| `comments` | Comment checks, including any nested STE check |
 
-| Key | Values | Scope |
-|---|---|---|
-| `profile` | `strict`, `minimal` | Default values for the three groups |
-| `ste` | `true`, `false` | Artifact STE, reply rewrites, and kept-comment STE |
-| `types` | `true`, `false` | Type patterns and compiler suppressions |
-| `comments` | `true`, `false` | Comment checks, including their nested STE work |
-
-An unknown key or invalid value retains strict runtime checks for all groups.
-Profile validation reports the exact invalid field.
-It refuses an invalid companion config before apply can write it.
+A boolean flag overrides the preset. Without a preset, each omitted flag is off.
+A missing or invalid `hooks` section leaves only the default protections.
+Validation names the invalid field. Apply refuses an invalid companion config before it writes files.
 Keep the same `hooks` object in the companion project config to preserve it through apply.
+
+## Upgrade
+
+To retain the previous quality and workflow checks, set `hooks.profile` to `strict`.
+A group override alone no longer enables the other groups.
+The `ste.mode` setting selects the response to a text finding when the STE hook runs.
+An existing `merge.authority` of `turn` still asks the agent to get approval.
+Remove it from the base branch and the companion config if the repo needs no extra approval.
 
 ## Know the overlap
 
@@ -47,17 +52,14 @@ When types are re-enabled, an unresolved comment suppression keeps its original 
 The type module then applies its current policy and explicit kernel permissions.
 Disable both groups to skip both checks.
 
-Required guards stay active.
-These include plan edits, ticket and PR structure, merge authority, duplicate PRs, destructive commands, and turn state.
-Turn state still records scheduled prompts and advances each interactive turn.
-A scheduled prompt does not become a human merge grant when STE is disabled.
+Turn state supports the workflow and STE groups. Cursor saves reply text only for the STE group.
 
 ## Know which files the hooks skip
 
 The type, comment, and doc STE hooks skip a write or an edit of a scratch file.
 A scratch file is outside the project, and no folder at or above it holds `.git` or `.astack/profile.json`.
-Commit, PR, ticket, and tracker comment checks still examine their text.
-To examine the files of a folder outside a repository, add `.astack/profile.json` to it.
+Enabled commit, PR, ticket and tracker comment checks still examine their text.
+To examine the files of a folder outside a repository, select the required checks in a profile in that folder.
 
 ## Understand Cursor records
 
@@ -70,7 +72,7 @@ Disabled quality records stay dormant with their baselines.
 Re-enable the group to examine the current file again.
 The comment module also retains its baseline while nested STE is disabled.
 It reports only the checks that still run.
-Required records stay active under both profiles.
+Disabled workflow records also stay dormant until the repo enables them.
 Deleted files resolve active records.
 An unreadable file or unavailable handler produces a verification-limit report.
 

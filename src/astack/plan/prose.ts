@@ -73,9 +73,12 @@ export function steFindings(lines: readonly Line[]): ProseFinding[] {
 	}).findings.flatMap((finding) => steFinding(finding) ?? []);
 }
 
-export function proseFindings(lines: readonly Line[]): ProseFinding[] {
+export function proseFindings(
+	lines: readonly Line[],
+	checkSte = true,
+): ProseFinding[] {
 	return [
 		...lines.filter((line) => !line.code).flatMap(lineFindings),
-		...steFindings(lines),
+		...(checkSte ? steFindings(lines) : []),
 	].sort((a, b) => a.line - b.line);
 }

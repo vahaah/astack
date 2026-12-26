@@ -33,10 +33,15 @@ import { originSlug, repoRoot } from "../../git.ts";
 import { MANAGED_PATHS } from "../../managed.ts";
 import { readOptional } from "../../paths.ts";
 import { ghJson } from "../../pr/github.ts";
-import { parseMergeProfile } from "../../pr/profile.ts";
 import { reviewProfileState } from "../../pr-review-profile.ts";
 import { runProcess } from "../../process.ts";
-import { loadProfile, PROFILE_PATH, readProfileJson } from "../../profile.ts";
+import {
+	loadProfile,
+	PROFILE_PATH,
+	profileProblems,
+	readProfileJson,
+	standingBases,
+} from "../../profile.ts";
 import { stateDir } from "../../state.ts";
 import { EVENTS_FILE } from "../../ste/state.ts";
 import type { Command } from "../command.ts";
@@ -202,16 +207,20 @@ function claudeDirs(env: Io["env"], home: string): string[] {
 }
 
 function claudeProfiles(dirs: readonly string[]): ClaudeProfile[] {
-	return dirs.map((dir) => ({
-		dir,
-		installs: installsOf(dir),
-		enabled: enabledPlugins(dir),
-		ruleCard: ruleCardBytes(dir),
-		ruleNames: list(join(dir, "rules")),
-		readableRules: list(join(dir, "rules")).filter(
-			(name) => readOptional(join(dir, "rules", name)) !== undefined,
-		),
-	}));
+	return dirs.map((dir) => {
+		const rules = join(dir, "rules");
+		const ruleNames = list(rules);
+		return {
+			dir,
+			installs: installsOf(dir),
+			enabled: enabledPlugins(dir),
+			ruleCard: ruleCardBytes(dir),
+			ruleNames,
+			readableRules: ruleNames.filter(
+				(name) => readOptional(join(rules, name)) !== undefined,
+			),
+		};
+	});
 }
 
 export type TomlTables = ReadonlyMap<string, Readonly<Record<string, string>>>;
@@ -333,14 +342,14 @@ function coCodeAntigravity(home: string): CoCodeAntigravity[] {
 		.map((config) => ({ config, plugin: antigravity(config) }));
 }
 
-function profileState(cwd: string): ProfileState {
-	const repo = repoRoot(cwd) ?? cwd;
+function profileState(repo: string): ProfileState {
 	const path = join(repo, PROFILE_PATH);
 	if (!existsSync(path)) return { kind: "absent", repo };
 	const parsed = readJson(path);
-	return isJson(parsed)
+	const problems = profileProblems(parsed);
+	return problems.length === 0 && isJson(parsed)
 		? { kind: "present", repo, keys: Object.keys(parsed).sort() }
-		: { kind: "invalid", repo };
+		: { kind: "invalid", repo, problems };
 }
 
 function real(path: string): string | undefined {
@@ -381,7 +390,7 @@ function bases(cwd: string): Snapshot["bases"] {
 	return readBases(
 		(args) => ghJson(root, args),
 		repo,
-		parseMergeProfile(readProfileJson(root)).standingBases,
+		standingBases(readProfileJson(root)),
 	);
 }
 
@@ -417,7 +426,7 @@ export async function gather(io: Io): Promise<Snapshot> {
 		coCodeAntigravity: coCodeAntigravity(home),
 		agentsSkills: list(join(home, ".agents", "skills")),
 		claudeSkills: claudeSkillFolders(claude, home),
-		profile: profileState(io.cwd),
+		profile: profileState(repo),
 		bases: bases(io.cwd),
 		reviewProfile: reviewProfileState(
 			MANAGED_PATHS.reviewProfile,

@@ -4,7 +4,7 @@
 
 Use the repo's template when one exists.
 Otherwise use this format.
-Keep the required headings exactly as written, because the astack hook checks them:
+For a configured astack workflow check, keep the required headings exactly as written.
 `Why`, `What changes`, `Verification` and `Risk and rollback`.
 
 ```md
@@ -48,7 +48,7 @@ Delete an optional section when it has no content.
 
 - Use `Part of ABC-123` for Linear or `Part of #123` for GitHub. The tracker links the PR while leaving the ticket open. One line can name several tickets, as in `Part of ABC-123, ABC-124`.
 - Never follow a closing word with a key or `#n`. Examples of refused forms are `Closes ABC-123` and `Fixes #123`. They trigger tracker closure at merge. A phrase without a key, such as "Closes the gap in the export", is valid.
-- Close the ticket manually after merge when every acceptance criterion is met.
+- Close the ticket only if the task includes closure and the acceptance criteria hold.
 - Linear can also link a PR from a ticket key in its branch name. Merge automation can move that ticket to Done. For partial delivery, read the team's automation settings before deciding whether to include the key in the branch.
 
 ### Example
@@ -96,7 +96,7 @@ A change that needs two views may need two PRs, subject to the owner's PR-split 
 - Describe the final state. Exclude review rounds, commit SHAs, owner rulings and addressed-feedback lists. Link logs, tables and long evidence.
 - Explain internal code and abbreviations in plain words on first use, or omit them.
 - Always include `Risk and rollback`. State what can fail and how to undo the change. "Low risk" alone is insufficient.
-- Keep one plan in one PR. A PR can serve several tickets. Split only when the owner says so.
+- Follow the repo conventions for PR scope and ticket links.
 - Apply the commit-subject rules below to the PR title.
 
 ## Commit message rules
@@ -116,7 +116,7 @@ Co-Authored-By: <added by your agent tool>
 - Use `type(scope): imperative summary` with at most 72 characters and no final period. Types are `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci` and `chore`. The scope names the affected area.
 - Explain the reason, behavior change and rejected alternatives in the body. Wrap at about 72 characters. Do not repeat the subject.
 - Put discovery history, review context and earlier attempts in the body rather than code comments.
-- Use one `Refs: ABC-123` trailer. Exclude ticket keys from the subject.
+- For a linked ticket, use one `Refs: ABC-123` trailer. Exclude ticket keys from the subject.
 - Keep agent-added trailers, such as `Co-Authored-By` and session links.
 - Small, numerous branch commits are valid. With squash merge, only the PR title and body reach the main branch.
 

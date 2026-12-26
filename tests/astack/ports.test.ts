@@ -102,7 +102,7 @@ describe("[control:ports-profile-once] profile reads", () => {
 		git("config", "user.name", "T");
 		writeFileSync(
 			join(real, ".astack/profile.json"),
-			JSON.stringify({ ste: { mode: "deny" } }),
+			JSON.stringify({ hooks: { profile: "strict" }, ste: { mode: "deny" } }),
 		);
 		writeFileSync(join(real, "a.ts"), "export const a = 1;\n");
 		writeFileSync(
@@ -176,7 +176,10 @@ describe("[control:ports-one-edge] each hook call", () => {
 			},
 		});
 		const ports = () => {
-			const made = fakePorts({ files: { [join(scratch, "a.ts")]: "x\n" } });
+			const made = fakePorts({
+				files: { [join(scratch, "a.ts")]: "x\n" },
+				profiles: { [scratch]: { hooks: { profile: "strict" } } },
+			});
 			built.push(made);
 			return made;
 		};

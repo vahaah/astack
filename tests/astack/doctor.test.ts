@@ -249,13 +249,10 @@ describe("astack doctor", () => {
 	});
 
 	test.each([
-		[
-			{},
-			"OK   session: attended. A prompt that a person types can give a merge grant.",
-		],
+		[{}, "OK   session: attended. The agent can ask the user questions."],
 		[
 			{ CLAUDE_CODE_ENTRYPOINT: "sdk-ts" },
-			"NOTE session: unattended, because CLAUDE_CODE_ENTRYPOINT=sdk-ts. astack records no merge grant from prompts, and /astack:plan asks no questions. A standing grant comes only from merge.authority or merge.standingBases in .astack/profile.json on the PR base branch.",
+			"NOTE session: unattended, because CLAUDE_CODE_ENTRYPOINT=sdk-ts. /astack:plan asks no questions.",
 		],
 	])(
 		"[control:sg-doctor-unattended] the command names the setting that makes the session unattended (%p)",
@@ -417,7 +414,11 @@ describe("astack doctor", () => {
 			const home = twoProfiles();
 			const extra = join(home, ".claude-extra");
 			const file = join(home, ".local", "state", "astack", "skip-profiles");
-			expect((await doctor(home)).status).toBe(1);
+			mkdirSync(join(extra, "rules"));
+			symlinkSync(join(home, "absent.md"), join(extra, "rules", "astack.md"));
+			const before = await doctor(home);
+			expect(before.status).toBe(1);
+			expect(before.out).toContain("rules/astack.md is unreadable.");
 			expect(await doctor(home, ["--skip-profile", extra])).toEqual({
 				status: 0,
 				out: `doctor skips ${extra}, because ${file} lists it\n`,
@@ -548,7 +549,7 @@ describe("astack doctor", () => {
 		}
 	});
 
-	test("reads missing and broken pack links from an isolated profile", async () => {
+	test("[control:dt-native-links] reads missing and broken pack links from an isolated profile", async () => {
 		const home = mkdtempSync(join(tmpdir(), "astack-doctor-packs-"));
 		try {
 			const dir = join(home, ".claude");
@@ -576,16 +577,21 @@ describe("astack doctor", () => {
 			unlinkSync(join(rules, "astack-typescript.md"));
 			unlinkSync(join(rules, "astack-postgres.md"));
 			symlinkSync(join(home, "absent.md"), join(rules, "astack-postgres.md"));
-			expect(fails(diagnose(await gather(io)))).toEqual([
-				"rules/astack-typescript.md is missing or unreadable. Add the rule link from the install steps.",
-				"rules/astack-postgres.md is missing or unreadable. Add the rule link from the install steps.",
+			const report = diagnose(await gather(io));
+			expect(fails(report)).toEqual([
+				"rules/astack-postgres.md is unreadable. Repair or remove the broken rule link.",
 			]);
+			expect(report).toContainEqual({
+				area: `claude-code ${dir}`,
+				level: "note",
+				text: "Optional rules/astack-typescript.md is absent.",
+			});
 		} finally {
 			rmSync(home, { recursive: true, force: true });
 		}
 	});
 
-	test("fails on an output-style plugin in any tool", () => {
+	test("[control:dt-native-styles] reports host output styles without requiring STE in any tool", () => {
 		const findings = diagnose(
 			snapshot({
 				claude: [profile({ enabled: ["learning-output-style@official"] })],
@@ -602,7 +608,26 @@ describe("astack doctor", () => {
 				},
 			}),
 		);
-		expect(fails(findings)).toHaveLength(3);
+		expect(fails(findings)).toEqual([]);
+		expect(
+			findings.filter((item) => item.text.includes("output-style")),
+		).toEqual([
+			{
+				area: "claude-code /home/.claude",
+				level: "note",
+				text: "learning-output-style@official can affect replies when STE is enabled.",
+			},
+			{
+				area: "codex /home/.codex",
+				level: "note",
+				text: "explanatory-output-style@official can affect replies when STE is enabled.",
+			},
+			{
+				area: "cursor",
+				level: "note",
+				text: "learning-output-style@official can affect replies when STE is enabled.",
+			},
+		]);
 	});
 
 	const pinned = Object.fromEntries(
@@ -739,12 +764,14 @@ describe("astack doctor", () => {
 		},
 	);
 
-	test("fails with no rule card where astack is installed, and names the effect of other Stop hooks", () => {
+	test("[control:dt-native-card] allows a native setup without the rule card and names the effect of other Stop hooks", () => {
 		const findings = diagnose(
 			snapshot({
 				claude: [
 					profile({
 						ruleCard: undefined,
+						ruleNames: [],
+						readableRules: [],
 						installs: [
 							install("astack"),
 							install("warp", "claude-code-warp", { stopHook: true }),
@@ -753,9 +780,12 @@ describe("astack doctor", () => {
 				],
 			}),
 		);
-		expect(fails(findings)).toEqual([
-			expect.stringContaining("this profile has no rules/astack.md link"),
-		]);
+		expect(fails(findings)).toEqual([]);
+		expect(findings).toContainEqual({
+			area: "claude-code /home/.claude",
+			level: "note",
+			text: "Optional rules/astack.md is absent.",
+		});
 		expect(findings.map((item) => item.text)).toContain(
 			"other plugins with a Stop hook: warp. Warp notifies on the first reply, before an STE rewrite exists.",
 		);
@@ -1036,7 +1066,7 @@ describe("astack doctor", () => {
 		[
 			"[control:dt-review-missing] a repo with no review profile gives a note",
 			{ kind: "missing", path: ".claude/pr-review-hardening.profile.md" },
-			"note no .claude/pr-review-hardening.profile.md, so /astack:pr-review-hardening stops at load. Draft a profile as the Draft a profile section of references/profile.md of the pr-review-hardening skill says",
+			"note no .claude/pr-review-hardening.profile.md, so /astack:pr-review-hardening uses the local review procedure.",
 		],
 		[
 			"[control:dt-review-drift] a drifted review profile fails with the problem and its repair",
@@ -1046,13 +1076,12 @@ describe("astack doctor", () => {
 				problems: [
 					{
 						path: "gates",
-						message:
-							"needs one gate named change-proof that runs astack check proof",
+						message: "names change-proof 2 times",
 						repair: "Copy the change-proof gate",
 					},
 				],
 			},
-			"fail .claude/pr-review-hardening.profile.md: gates: needs one gate named change-proof that runs astack check proof. Copy the change-proof gate",
+			"fail .claude/pr-review-hardening.profile.md: gates: names change-proof 2 times. Copy the change-proof gate",
 		],
 		[
 			"a review profile that passes each rule is ok",
@@ -1129,10 +1158,45 @@ describe("astack doctor", () => {
 		},
 	);
 
+	test("doctor names an invalid opt-in flag so a repo can restore its requested checks", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "astack-doctor-hooks-"));
+		try {
+			mkdirSync(join(dir, ".astack"));
+			writeFileSync(
+				join(dir, ".astack/profile.json"),
+				JSON.stringify({ hooks: { types: "yes" } }),
+			);
+			const report = await gather({
+				out: () => {},
+				err: () => {},
+				cwd: dir,
+				env: { HOME: dir, ASTACK_RUNTIME: process.execPath },
+				today: "2026-12-26",
+				now: new Date("2026-12-26T00:00:00Z"),
+				scriptPath: undefined,
+			});
+			expect(fails(diagnose(report))).toEqual([
+				".astack/profile.json: hooks.types must be true or false",
+			]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	test("reports an invalid profile", () => {
 		expect(
-			fails(diagnose(snapshot({ profile: { kind: "invalid", repo: "/r" } }))),
-		).toEqual([".astack/profile.json is not a JSON object"]);
+			fails(
+				diagnose(
+					snapshot({
+						profile: {
+							kind: "invalid",
+							repo: "/r",
+							problems: ["the profile must be a JSON object"],
+						},
+					}),
+				),
+			),
+		).toEqual([".astack/profile.json: the profile must be a JSON object"]);
 	});
 });
 

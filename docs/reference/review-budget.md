@@ -17,4 +17,4 @@
 ## Claim boundary
 
 The engine text tests read the rules of the hardening skill. They do not run an agent.
-An agent can write a false clean head into the record, so the gates and the merge grant still apply.
+An agent can write a false clean head into the record, so the repo gates and merge rules still apply.

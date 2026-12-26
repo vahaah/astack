@@ -3,7 +3,7 @@
 Copy the appropriate template.
 Replace guidance with ticket content.
 Delete empty optional sections.
-Keep required headings exactly as written, because the astack hook matches their words.
+When the repo enables astack workflow checks, keep the required headings exactly as written.
 
 ## Feature
 

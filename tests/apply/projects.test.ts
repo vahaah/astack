@@ -334,10 +334,11 @@ describe("merge and STE settings", () => {
 	test("rejects an unknown merge authority and STE mode", () => {
 		const errors = errorsOf({
 			...valid,
-			merge: { authority: "always" },
+			merge: { authority: "always", allow: true },
 			ste: { mode: "strict", technicalNouns: "Hotel" },
 		});
 		expect(errors).toContain('merge.authority must be "standing" or "turn"');
+		expect(errors).toContain("merge.allow is not a known key");
 		expect(errors).toContain('ste.mode must be "deny" or "advise"');
 		expect(errors).toContain("ste.technicalNouns is not a string array");
 	});

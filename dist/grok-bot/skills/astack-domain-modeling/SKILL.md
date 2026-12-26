@@ -7,77 +7,46 @@ metadata:
 
 # Domain modeling
 
-Build the domain model during design work.
-A code plan names its context, caps, steps and laws in one `domain` block, which a ChangeProof cites with `domain.plan`.
-The contexts card maps each context to its code globs.
-Record each resolved term and qualifying decision when the discussion settles it.
-Reading an existing glossary for vocabulary does not require this skill.
+Start with the language in the request, repo glossary and code.
+For a terminology question, explain the terms without changing files.
+When the task includes a glossary or ADR, record only settled terms and decisions.
+In an astack code plan, link its `domain` block to the contexts card.
+A repo that uses ChangeProof can cite that block with `domain.plan`.
 
 ## File structure
 
-Most repos have one context:
-
-```
-/
-├── CONTEXT.md
-├── docs/
-│   └── adr/
-│       ├── 0001-event-sourced-orders.md
-│       └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-A root `CONTEXT-MAP.md` identifies a repo with multiple contexts.
-The map links each context to its files:
-
-```
-/
-├── CONTEXT-MAP.md
-├── docs/
-│   └── adr/                          ← system-wide decisions
-├── src/
-│   ├── ordering/
-│   │   ├── CONTEXT.md
-│   │   └── docs/adr/                 ← context-specific decisions
-│   └── billing/
-│       ├── CONTEXT.md
-│       └── docs/adr/
-```
-
-Create `docs/adr/` when the first decision needs an ADR.
-Do not create empty files in advance.
-
-Use `CONTEXT.md` for the glossary, or the name that `docs/agents/domain.md` gives.
+Use the repo layout or `docs/agents/domain.md`.
+For one context, use a root `CONTEXT.md`.
+For several contexts, link their glossaries from `CONTEXT-MAP.md`.
+Put decisions in `docs/adr/` at the root or in the relevant context.
+Create files only when needed.
 If the repo already has a `GLOSSARY.md` and no `CONTEXT.md`, keep `GLOSSARY.md`. In that case, use `GLOSSARY-MAP.md` wherever this skill names `CONTEXT-MAP.md`.
 
 ## During the session
 
 ### Check terms against the glossary
 
-Flag a term that conflicts with `CONTEXT.md` as soon as the user uses it.
-State the existing definition and the conflicting meaning.
-Ask the user which meaning applies.
-For example, "The glossary defines cancellation as X. Do you mean X or Y?"
-
-### Resolve unclear terms
-
-Propose one precise term when a word has several meanings.
-For example, "Does account mean Customer or User? Those are separate concepts."
+Trace a generic noun to the actions and rules that give it meaning.
+In one context, give distinct names to concepts with different rules.
+For example, in Billing, a payment account holds funds and a login identifies a person.
+Across contexts, the same noun can have different meanings.
+A Billing account can hold funds while an Access account controls sign-in.
+Define the term in each context and describe the translation where the two meet.
+Ask only if a choice still affects the design after you check the examples.
 
 ### Test concrete scenarios
 
-Test each proposed domain relationship with specific scenarios.
-Include edge cases that expose unclear limits between concepts.
+Test each relationship with an example and a case near its limit.
 
 ### Check claims against the code
 
 Check the code when the user states how the system works.
-Report a contradiction and ask which behavior is correct.
+Explain any difference between current behavior and intended behavior.
 For example, "The code cancels whole Orders. Does the model also permit partial cancellation?"
 
-### Update the glossary immediately
+### Record agreed terms
 
-Update `CONTEXT.md` as soon as a term is resolved.
+When the task includes glossary changes, update the existing glossary.
 Use [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
 
 Keep `CONTEXT.md` as a glossary with its contexts card.
@@ -85,4 +54,4 @@ Exclude specifications, scratch notes and implementation decisions.
 
 ### Offer ADRs only when needed
 
-Read [ADR-FORMAT.md](./ADR-FORMAT.md) for the three ADR tests, the one ADR template and the lifecycle of an ADR.
+See [ADR-FORMAT.md](./ADR-FORMAT.md) for the tests, template and lifecycle.

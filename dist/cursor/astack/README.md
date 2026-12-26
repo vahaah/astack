@@ -41,6 +41,8 @@ Cursor gives each skill a flat name. Each skill starts with `astack-`, as in `/a
 
 Each hook runs `bin/astack hook cursor <event>`. The CLI sends the event to the same handlers that the other tools use.
 
+By default, the hooks protect work and check outbound text. Select other groups in `.astack/profile.json`. The table includes all groups.
+
 | Event | What astack does |
 |---|---|
 | `preToolUse` on `Write` | Checks the file before the write, and denies a proven problem. |
@@ -48,7 +50,7 @@ Each hook runs `bin/astack hook cursor <event>`. The CLI sends the event to the 
 | `beforeShellExecution` | Checks commits, PR bodies and issue bodies. |
 | `beforeMCPExecution` | Checks the issue writes of a Linear MCP server. |
 | `beforeSubmitPrompt` | Counts the prompts of the user for the reply check. |
-| `afterAgentResponse` | Keeps the last reply for the `stop` hook. |
+| `afterAgentResponse` | With STE active, keeps the last reply for the `stop` hook. |
 | `stop` | Sends one follow-up message with the problems that the edit and reply checks found. |
 | `sessionStart` | Adds the plan pointer. |
 

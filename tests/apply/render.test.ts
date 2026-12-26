@@ -432,21 +432,27 @@ describe("renderAstackProfile", () => {
 		});
 	});
 
-	test("defaults to a merge grant per turn and no Part of line", () => {
+	test("[control:repo-merge-profile] leaves merge policy absent unless the repo sets it", () => {
 		expect(JSON.parse(renderAstackProfile(project()).content)).toEqual({
 			tracker: { kind: "none", requirePartOf: false },
-			merge: { authority: "turn" },
 			plan: { glossary: "CONTEXT.md", adr: "docs/adr" },
 		});
 	});
 
 	test("writes the standing bases of a merge grant per turn", () => {
 		const content = renderAstackProfile(
-			project({ merge: { authority: "turn", standingBases: ["v2"] } }),
+			project({
+				merge: {
+					authority: "turn",
+					standingBases: ["v2"],
+					requireChecks: true,
+				},
+			}),
 		).content;
 		expect(JSON.parse(content).merge).toEqual({
 			authority: "turn",
 			standingBases: ["v2"],
+			requireChecks: true,
 		});
 	});
 

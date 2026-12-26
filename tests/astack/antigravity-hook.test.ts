@@ -455,7 +455,49 @@ describe("[control:agy-guards] the real guards in Antigravity", () => {
 		expect(answer("ls", {})).toEqual({});
 	});
 
-	test("one fault that several splits of an MCP name show prints once", () => {
+	test("Stop reads the transcript only for an enabled STE hook", () => {
+		const dir = scratch();
+		mkdirSync(join(dir, ".astack"));
+		const transcriptPath = join(dir, "transcript.jsonl");
+		const seen: string[] = [];
+		const stop = (hooks: unknown) => {
+			writeFileSync(
+				join(dir, ".astack/profile.json"),
+				JSON.stringify({ hooks }),
+			);
+			const ports = processPorts();
+			runAntigravityHook(
+				"Stop",
+				JSON.stringify({
+					cwd: dir,
+					transcriptPath,
+					terminationReason: "NO_TOOL_CALL",
+					conversationId: SESSION,
+				}),
+				{},
+				{
+					...deps(dir, HANDLERS),
+					ports: () => ({
+						...ports,
+						files: {
+							...ports.files,
+							readText: (path) => {
+								seen.push(path);
+								return lines(TRANSCRIPT);
+							},
+						},
+					}),
+				},
+			);
+		};
+		stop(undefined);
+		stop({ workflow: true });
+		expect(seen).toEqual([]);
+		stop({ ste: true });
+		expect(seen).toEqual([transcriptPath]);
+	});
+
+	test("a merge with several possible MCP server names passes", () => {
 		const dir = scratch();
 		const { stdout } = runAntigravityHook(
 			"PreToolUse",
@@ -465,7 +507,7 @@ describe("[control:agy-guards] the real guards in Antigravity", () => {
 			{ HOME: dir, PATH: process.env.PATH ?? "" },
 			deps(dir, HANDLERS),
 		);
-		expect(stdout.split("merge through an MCP tool")).toHaveLength(2);
+		expect(JSON.parse(stdout)).toEqual({});
 	});
 
 	test("[control:agy-prune] a session start deletes the state of old sessions", () => {
@@ -485,17 +527,9 @@ describe("[control:agy-guards] the real guards in Antigravity", () => {
 	test.each<Readonly<Record<string, string>>>([
 		{},
 		{ CLAUDE_CODE_ENTRYPOINT: "cocode" },
-	])(
-		"each merge gets a deny that sends the owner to another client, with the environment %p",
-		(env) => {
-			expect(answer("gh pr merge 12 --squash", env)).toMatchObject({
-				decision: "deny",
-				reason: expect.stringContaining(
-					"Antigravity does not show astack who wrote a message",
-				),
-			});
-		},
-	);
+	])("the host handles each merge with the environment %p", (env) => {
+		expect(answer("gh pr merge 12 --squash", env)).toEqual({});
+	});
 });
 
 describe("[control:agy-launcher] the launcher in Antigravity", () => {

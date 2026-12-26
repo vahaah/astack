@@ -35,18 +35,20 @@ Then start a new thread. `astack doctor` compares the copy with the plugin in `~
 
 ## Hooks
 
+By default, the hooks protect work and check outbound text. Select other groups in `.astack/profile.json`. The table includes all groups.
+
 | Event | What astack does |
 |---|---|
 | `PreToolUse` | Examines each shell command, each text for a running command, file write, file edit and MCP call. It denies a proven problem. |
-| `SessionStart` | Adds the plan pointer. |
-| `Stop` | Examines the last reply, and asks for one rewrite when it breaks the text rules. |
+| `SessionStart` | Adds the plan pointer when workflow checks are active. |
+| `Stop` | With STE active, reads the final reply and asks for one rewrite if needed. |
 
 A call that astack cannot read gets a deny. So does a call when the CLI stops with an error.
 With no Node or Bun, with a Node older than 22, or after the time limit of 10 seconds, the call continues with no check.
 
 ## Limits
 
-- Each merge of a PR gets a deny, because Antigravity does not show who wrote a message. Merge in another client. A second PR of one session needs another client too.
+- Use the native merge tool under the repo rules. The host enforces branch protection.
 - Advice that does not block is not visible, because Antigravity drops it.
 - astack reads each text for a running command alone. A command that is split over two texts gets no check.
 

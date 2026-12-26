@@ -1095,6 +1095,7 @@ const PUSH_VALUE_FLAGS = [
 ];
 
 type ShellState = {
+	readonly workflow: boolean;
 	readonly exported: readonly Word[];
 	readonly indexes: Map<string, Map<string, IndexEffect>>;
 	readonly next: ShellStep | undefined;
@@ -1425,9 +1426,10 @@ function gitReasons(
 	git: GitInvocation,
 	shell: ShellState,
 ): readonly string[] {
+	if (!shell.workflow && git.sub !== "push") return [];
 	if (git.sub === "config") return hooksPathReasons(step, git, shell.ports);
 	const flags = git.args.filter((arg) => arg.startsWith("-"));
-	const form = skipForm(step, git, flags, shell);
+	const form = shell.workflow ? skipForm(step, git, flags, shell) : undefined;
 	if (git.sub === "commit")
 		return form === undefined
 			? []
@@ -1542,6 +1544,8 @@ function unreadableReasons(
 	read: Extract<GitRead, { kind: "unreadable" }>,
 	shell: ShellState,
 ): readonly string[] {
+	if (!shell.workflow && (read.verb === "commit" || read.verb === "config"))
+		return [];
 	const lost =
 		read.verb === undefined ? undefined : LOST_BY_VERB.get(read.verb);
 	if (
@@ -2019,6 +2023,7 @@ export const handler = defineHandler({
 			...steps.map((step, index) =>
 				denial(
 					stepReasons(step, steps[index - 1], {
+						workflow: context.hooks?.workflow !== false,
 						exported: [...environment, ...exportedWords(steps, index)],
 						indexes,
 						next: steps[index + 1],

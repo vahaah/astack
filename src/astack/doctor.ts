@@ -8,7 +8,6 @@ import {
 import { MANAGED_PATHS } from "./managed.ts";
 import { MARKETPLACE_NAME, PLUGIN_IDS } from "./marketplace.ts";
 import {
-	MISSING_PROFILE_REPAIR,
 	NO_BLOCK_REPAIR,
 	problemText,
 	type ReviewProfileState,
@@ -74,7 +73,11 @@ export type CoCodeAntigravity = {
 
 export type ProfileState =
 	| { readonly kind: "absent"; readonly repo: string }
-	| { readonly kind: "invalid"; readonly repo: string }
+	| {
+			readonly kind: "invalid";
+			readonly repo: string;
+			readonly problems: readonly string[];
+	  }
 	| {
 			readonly kind: "present";
 			readonly repo: string;
@@ -137,8 +140,12 @@ function pluginName(id: string): string {
 	return id.split("@")[0] ?? id;
 }
 
-function isOutputStyle(id: string): boolean {
-	return OUTPUT_STYLE_PLUGINS.includes(pluginName(id));
+function outputStyleNotes(area: string, ids: readonly string[]): Finding[] {
+	return ids
+		.filter((id) => OUTPUT_STYLE_PLUGINS.includes(pluginName(id)))
+		.map((id) =>
+			finding(area, "note", `${id} can affect replies when STE is enabled.`),
+		);
 }
 
 function isAstackPlugin(name: string): boolean {
@@ -237,14 +244,7 @@ function claudeFindings(profile: ClaudeProfile): Finding[] {
 				finding(area, "ok", `${plugin}@${copies[0]?.marketplace} is installed`),
 			);
 	}
-	for (const id of profile.enabled.filter(isOutputStyle))
-		findings.push(
-			finding(
-				area,
-				"fail",
-				`${id} is on. It conflicts with the STE reply rule, so turn it off.`,
-			),
-		);
+	findings.push(...outputStyleNotes(area, profile.enabled));
 	for (const legacy of profile.installs.filter((install) =>
 		LEGACY_PLUGINS.includes(install.plugin),
 	))
@@ -278,34 +278,27 @@ function claudeFindings(profile: ClaudeProfile): Finding[] {
 			),
 		);
 	const astack = ours.some((install) => install.plugin === "astack");
-	findings.push(
-		profile.ruleCard !== undefined
-			? finding(
-					area,
-					"ok",
-					`this profile links rules/astack.md, ${profile.ruleCard} bytes`,
-				)
-			: astack
-				? finding(
-						area,
-						"fail",
-						"this profile has no rules/astack.md link. Without the rule card, most replies fail STE and each one costs a rewrite. Link the rule card as the install steps say.",
-					)
-				: finding(area, "note", "this profile has no rules/astack.md link"),
-	);
-	if (astack)
-		for (const rule of ASTACK_RULES.filter(({ name }) => name !== "astack")) {
-			const name = ruleLinkName(rule.name);
+	for (const rule of ASTACK_RULES) {
+		if (!astack && rule.name !== "astack") continue;
+		const name = ruleLinkName(rule.name);
+		if (profile.readableRules.includes(name)) {
+			const text =
+				rule.name === "astack" && profile.ruleCard !== undefined
+					? `this profile links rules/astack.md, ${profile.ruleCard} bytes`
+					: `rules/${name} is readable`;
+			findings.push(finding(area, "ok", text));
+		} else if (profile.ruleNames.includes(name)) {
 			findings.push(
-				profile.readableRules.includes(name)
-					? finding(area, "ok", `rules/${name} is readable`)
-					: finding(
-							area,
-							"fail",
-							`rules/${name} is missing or unreadable. Add the rule link from the install steps.`,
-						),
+				finding(
+					area,
+					"fail",
+					`rules/${name} is unreadable. Repair or remove the broken rule link.`,
+				),
 			);
+		} else {
+			findings.push(finding(area, "note", `Optional rules/${name} is absent.`));
 		}
+	}
 	const legacy = profile.installs.some((install) =>
 		LEGACY_PLUGINS.includes(install.plugin),
 	);
@@ -514,14 +507,7 @@ function codexFindings(codex: CodexState): Finding[] {
 			`lowest enforcement rung: ${rung}${rung === 5 ? ", text only" : ""}`,
 		),
 	);
-	for (const id of codex.enabled.filter(isOutputStyle))
-		findings.push(
-			finding(
-				area,
-				"fail",
-				`${id} is on. Turn it off, because it conflicts with STE replies.`,
-			),
-		);
+	findings.push(...outputStyleNotes(area, codex.enabled));
 	findings.push(
 		codex.fragment === undefined
 			? finding(area, "note", "~/.codex/AGENTS.md holds no astack fragment")
@@ -615,14 +601,7 @@ function cursorFindings(cursor: CursorState): Finding[] {
 				)
 			: finding(area, "ok", `local astack plugin ${cursor.local}`),
 	];
-	for (const id of cursor.imported.filter(isOutputStyle))
-		findings.push(
-			finding(
-				area,
-				"fail",
-				`Cursor imported ${id}. Turn it off, because it conflicts with STE replies.`,
-			),
-		);
+	findings.push(...outputStyleNotes(area, cursor.imported));
 	findings.push(
 		finding(
 			area,
@@ -711,9 +690,9 @@ function profileFindings(profile: ProfileState): Finding[] {
 				),
 			];
 		case "invalid":
-			return [
-				finding(area, "fail", ".astack/profile.json is not a JSON object"),
-			];
+			return profile.problems.map((problem) =>
+				finding(area, "fail", `.astack/profile.json: ${problem}`),
+			);
 		case "present":
 			return [
 				finding(
@@ -736,7 +715,7 @@ function reviewProfileFindings(
 				finding(
 					area,
 					"note",
-					`no ${MANAGED_PATHS.reviewProfile}, so /astack:pr-review-hardening stops at load. ${MISSING_PROFILE_REPAIR}`,
+					`no ${MANAGED_PATHS.reviewProfile}, so /astack:pr-review-hardening uses the local review procedure.`,
 				),
 			];
 		case "no-block":
@@ -895,12 +874,12 @@ function sessionFinding(unattendedReason: string | undefined): Finding {
 		? finding(
 				"session",
 				"ok",
-				"attended. A prompt that a person types can give a merge grant.",
+				"attended. The agent can ask the user questions.",
 			)
 		: finding(
 				"session",
 				"note",
-				`unattended, because ${unattendedReason}. astack records no merge grant from prompts, and /astack:plan asks no questions. A standing grant comes only from merge.authority or merge.standingBases in .astack/profile.json on the PR base branch.`,
+				`unattended, because ${unattendedReason}. /astack:plan asks no questions.`,
 			);
 }
 

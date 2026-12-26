@@ -6,7 +6,7 @@ Pull requests remain on the repo's git host.
 
 ## Conventions
 
-- Create an issue with `save_issue` without `id`. Send `team`, `title` and a Markdown `description`. Use the `astack:write-ticket` headings: `## Problem`, `## Outcome`, `## Acceptance criteria`, `## Scope` and `## Verification`. Add `project`, `labels`, `parentId` and `blockedBy` when applicable. The astack hook refuses a new issue that lacks its headings.
+- Create an issue with `save_issue` without `id`. Send `team`, `title` and a Markdown `description`. Use the `astack:write-ticket` headings: `## Problem`, `## Outcome`, `## Acceptance criteria`, `## Scope` and `## Verification`. Add `project`, `labels`, `parentId` and `blockedBy` when applicable. When enabled, the workflow hook refuses a new issue that lacks its headings.
 - Read an issue with `get_issue` and `includeRelations: true`. Then call `list_comments`.
 - List issues with `list_issues`. Its filters include `team`, `project`, `label`, `state`, `parentId` and `assignee`.
 - Set `parentId` when creating a child. For an existing child, send its `id` and `parentId` to `save_issue`.
@@ -21,7 +21,7 @@ PRs as a request surface: no.
 
 Start a PR body with `Part of <TEAM>-123`.
 Never put a ticket key after a closing word such as `Closes`.
-The astack hook refuses that form.
+When enabled, the workflow hook refuses that form.
 
 ## When a skill says "publish to the issue tracker"
 

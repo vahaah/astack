@@ -1,6 +1,6 @@
 # 0039. A merge grant for named PRs lasts through notifications
 
-Status: Accepted
+Status: Superseded by 0043
 Date: 2026-12-22
 Ticket: none
 Supersedes: none
