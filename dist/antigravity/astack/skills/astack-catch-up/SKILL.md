@@ -3,7 +3,7 @@ name: "astack-catch-up"
 description: "Use for \"catch up\" or \"catch me up\" on old work. Review its status and recommend what to keep, update or drop."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

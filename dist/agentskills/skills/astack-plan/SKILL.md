@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Plan requested work, resume an existing astack plan or organize a programme."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 
@@ -21,7 +21,7 @@ A planning request alone authorizes no implementation, publication or merge.
 ## Plans in astack
 
 Use the following procedure for an explicit astack plan or a repo that uses this format.
-When `astack` is off PATH, use `bunx github:vahaah/astack#v0.6.5`.
+When `astack` is off PATH, use `bunx github:vahaah/astack#v0.7.0`.
 If the CLI is unavailable, use `references/fallbacks.md`. Disclose any required check you could not run.
 For a named plan, inspect the plan directory and `astack check-plan --brief`.
 Follow `references/upkeep.md` to resume, pause, close, handle divergence or advance a session.

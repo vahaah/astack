@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Plan requested work, resume an existing astack plan or organize a programme."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

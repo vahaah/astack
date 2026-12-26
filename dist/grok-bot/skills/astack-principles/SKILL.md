@@ -2,7 +2,7 @@
 name: "astack-principles"
 description: "Find guidance on an engineering decision, its costs and the evidence to check it."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Principles

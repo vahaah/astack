@@ -2,7 +2,7 @@
 name: "astack-write-ticket"
 description: "Draft, refine or split an issue using the existing tracker workflow and repo templates."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Write a ticket

@@ -3,7 +3,7 @@ name: "astack-principles"
 description: "Find guidance on an engineering decision, its costs and the evidence to check it."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

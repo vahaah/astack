@@ -3,7 +3,7 @@ name: "astack-full-stop"
 description: "Prepare an open PR for handoff without merging it."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Full stop

@@ -3,7 +3,7 @@ name: "astack-how"
 description: "Trace how code works, who owns it and where a change belongs."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # How

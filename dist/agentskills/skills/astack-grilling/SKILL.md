@@ -3,7 +3,7 @@ name: "astack-grilling"
 description: "Interview the user about open choices in a plan, decision or idea."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

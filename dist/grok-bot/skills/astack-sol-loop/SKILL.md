@@ -3,7 +3,7 @@ name: "astack-sol-loop"
 description: "Iterate on verified findings with one reviewer, a bounded number of rounds and a stable scope."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Sol loop

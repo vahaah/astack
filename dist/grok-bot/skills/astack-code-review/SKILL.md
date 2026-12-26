@@ -2,7 +2,7 @@
 name: "astack-code-review"
 description: "Review a branch, PR or local changes for defects, repo conventions and requested behavior."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Code review

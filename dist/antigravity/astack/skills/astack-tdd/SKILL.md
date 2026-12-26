@@ -3,7 +3,7 @@ name: "astack-tdd"
 description: "Develop a change test first, with a failing example, a small fix and a passing check."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 
