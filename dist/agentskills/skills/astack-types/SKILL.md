@@ -3,7 +3,7 @@ name: "astack-types"
 description: "Write or review TypeScript and Swift types, errors, effects and property tests."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

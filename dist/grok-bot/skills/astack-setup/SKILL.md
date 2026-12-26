@@ -3,7 +3,7 @@ name: "astack-setup"
 description: "Configure requested tracker, label, domain or model settings without changing unrelated preferences."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Set up astack

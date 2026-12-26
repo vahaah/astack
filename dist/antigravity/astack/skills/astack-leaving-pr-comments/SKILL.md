@@ -3,7 +3,7 @@ name: "astack-leaving-pr-comments"
 description: "Draft a PR comment, inline review, reply or dismissal reason in the repo style."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

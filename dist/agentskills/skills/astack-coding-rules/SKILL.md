@@ -3,7 +3,7 @@ name: "astack-coding-rules"
 description: "Apply repo conventions to scope, behavior, types, testing and maintainability during coding or review."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

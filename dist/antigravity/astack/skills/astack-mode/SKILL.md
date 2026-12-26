@@ -3,7 +3,7 @@ name: "astack-mode"
 description: "Find the relevant astack playbook for a request or resume current work."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

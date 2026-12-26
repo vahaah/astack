@@ -2,7 +2,7 @@
 name: "astack-no-comments"
 description: "Audit comments against repo rules or remove comments within an agreed scope."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # No comments

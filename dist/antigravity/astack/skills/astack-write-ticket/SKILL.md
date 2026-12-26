@@ -3,7 +3,7 @@ name: "astack-write-ticket"
 description: "Draft, refine or split an issue using the existing tracker workflow and repo templates."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 

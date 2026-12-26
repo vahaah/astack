@@ -1,4 +1,4 @@
-<!-- astack 0.6.5 -->
+<!-- astack 0.7.0 -->
 # astack
 
 Follow the user and repo instructions first. Prefer native tools and the existing workflow.
@@ -69,4 +69,4 @@ Plan migrations around table locks and rollout order.
 Test tenant access with the affected roles.
 Use the PostgreSQL checklist in `astack-code-review` for reviews.
 
-<!-- /astack 0.6.5 -->
+<!-- /astack 0.7.0 -->

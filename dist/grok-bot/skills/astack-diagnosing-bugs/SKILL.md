@@ -2,7 +2,7 @@
 name: "astack-diagnosing-bugs"
 description: "Reproduce and diagnose bugs, flaky tests and performance regressions."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Diagnosing Bugs

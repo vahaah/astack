@@ -2,7 +2,7 @@
 name: "astack-deslop"
 description: "Clean up a branch diff while preserving the requested behavior and local conventions."
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
 ---
 
 # Deslop

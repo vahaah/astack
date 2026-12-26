@@ -3,7 +3,7 @@ name: "astack-pr-review-hardening"
 description: "Run a requested review and fix loop, using the repo hardening profile when configured."
 license: "MIT"
 metadata:
-  astack-version: "0.6.5"
+  astack-version: "0.7.0"
   source: "astack"
 ---
 
