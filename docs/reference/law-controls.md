@@ -16,7 +16,7 @@ Each control runs on the real function with generated inputs.
 - [criterion:LR-OUTCOME] The outcome of a run comes from the count of tests in the output of bun, vitest, pytest, cargo, go and swift. A pass, a failure, an empty selection and a load failure give four outcomes.
 - [criterion:LR-REGISTRY] An instance names each operation and each law of its structure, and no other. A missing law, a law of another structure, a break that changes nothing and a repeated name stop the parse.
 - [criterion:LR-STRUCTURES] A structure that extends another holds each law of it. The table prints each equation.
-- [criterion:LR-RUN] Lawful code with tests that kill each planted bug gives no finding, and the tree of the repo stays as it was. A vacuous test, an empty selection, a load failure and a stale break give one finding each. Code that breaks its law gives a finding.
+- [criterion:LR-RUN] Lawful code with tests that kill each planted bug gives no finding, and the tree of the repo stays as it was. A vacuous test, an empty selection, a load failure and a stale break give one finding each. Code that breaks its law gives a finding. A planted bug never follows a link, so a dependency and an outside file keep their text.
 - [criterion:LR-NAMES] A declared structure name with no instance gives one finding in TypeScript, Python, Rust, Go and Swift, and in a domain fence. A use, a comment, a date helper and a string give none. An exemption with a reason clears the finding.
 - [criterion:LR-ENFORCE] Each finding is advice with exit 0, and a stop with exit 1 when the repo or `--block` asks for it. A bad registry, profile value or flag exits 2.
 - [criterion:LR-HEADING] A normalized heading normalizes to itself.

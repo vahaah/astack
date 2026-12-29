@@ -212,6 +212,10 @@
 			"obligation": "MB-VIEW"
 		},
 		{
+			"path": "src/astack/statechart/write.ts",
+			"obligation": "MB-FRESH"
+		},
+		{
 			"path": "tests/astack/laws-cli.test.ts",
 			"obligation": "LR-RUN"
 		},

@@ -1,8 +1,21 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { leanOutcome } from "../../src/astack/laws/lean.ts";
 import { parseGraph, project } from "../../src/astack/statechart/graph.ts";
 import { mermaid, stepTable } from "../../src/astack/statechart/render.ts";
 import { parseView } from "../../src/astack/statechart/view.ts";
+import { writeRepoFile } from "../../src/astack/statechart/write.ts";
 
 const DOT = [
 	"strict digraph DiskGraph {",
@@ -147,5 +160,31 @@ describe("a Lean proof counts by its axioms, not by its exit code", () => {
 	])("[control:lean-axioms] %s", (_name, text, outcome) => {
 		expect<string>(leanOutcome("join_assoc", 0, text).kind).toBe(outcome);
 		expect(leanOutcome("join_assoc", 1, text).kind).not.toBe("proved");
+	});
+});
+
+describe("the write of a chart", () => {
+	const folder = mkdtempSync(join(tmpdir(), "astack-chart-"));
+	afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+	test("[control:sc-write-links] replaces a link and never writes through it, and a linked folder stops", () => {
+		const root = realpathSync(folder);
+		const outside = join(root, "outside.txt");
+		writeFileSync(outside, "keep");
+		const repo = join(root, "repo");
+		mkdirSync(join(repo, "formal"), { recursive: true });
+		symlinkSync(outside, join(repo, "formal/Job.mmd"));
+		expect(
+			writeRepoFile(repo, { path: "formal/Job.mmd", text: "chart" }).ok,
+		).toBe(true);
+		expect(readFileSync(join(repo, "formal/Job.mmd"), "utf8")).toBe("chart");
+		expect(readFileSync(outside, "utf8")).toBe("keep");
+
+		mkdirSync(join(root, "elsewhere"));
+		symlinkSync(join(root, "elsewhere"), join(repo, "linked"));
+		expect(
+			writeRepoFile(repo, { path: "linked/Job.mmd", text: "chart" }).ok,
+		).toBe(false);
+		expect(existsSync(join(root, "elsewhere/Job.mmd"))).toBe(false);
 	});
 });

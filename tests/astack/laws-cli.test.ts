@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import {
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { command } from "../../src/astack/cli/commands/check/laws.ts";
 import type { Io } from "../../src/astack/cli/io.ts";
@@ -171,6 +177,36 @@ describe("astack check laws", () => {
 		expect(run(repo({ ...files, ".astack/laws.json": exempt })).out).toBe(
 			"laws: 0 instances, 0 laws, 0 findings\n",
 		);
+	});
+
+	test("[control:laws-links] a planted bug never follows a link out of the copy, so a dependency and an outside file stay as they are", () => {
+		const outside = join(parent, "outside.ts");
+		const text = "export const step = 1;\n";
+		writeFileSync(outside, text);
+		const through = (file: string) =>
+			registry({
+				assoc: {
+					...ASSOC,
+					break: { file, from: "step = 1", to: "step = 2" },
+				},
+			});
+		const root = repo({
+			".gitignore": "node_modules\n",
+			".astack/laws.json": through("node_modules/kit/index.ts"),
+		});
+		const dependency = join(root, "node_modules/kit/index.ts");
+		mkdirSync(join(root, "node_modules/kit"), { recursive: true });
+		writeFileSync(dependency, text);
+		expect(run(root).out).toContain(
+			"node_modules/kit/index.ts: break: UsageMonoid assoc",
+		);
+		expect(readFileSync(dependency, "utf8")).toBe(text);
+
+		const linked = repo({ ".astack/laws.json": through("src/link.ts") });
+		symlinkSync(outside, join(linked, "src/link.ts"));
+		git(linked, "add", "-A");
+		expect(run(linked).out).toContain("src/link.ts: break: UsageMonoid assoc");
+		expect(readFileSync(outside, "utf8")).toBe(text);
 	});
 
 	test("[control:laws-operation] an operation that the module does not declare is a finding", () => {

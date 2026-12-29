@@ -1,8 +1,8 @@
-import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "../../git.ts";
 import { canonical, readOptional } from "../../paths.ts";
 import { modelChart } from "../../statechart/build.ts";
+import { writeRepoFile } from "../../statechart/write.ts";
 import type { Command } from "../command.ts";
 import { type Io, usageError } from "../io.ts";
 
@@ -41,7 +41,11 @@ async function run(args: readonly string[], io: Io): Promise<number> {
 			return 0;
 		case "--write":
 			for (const file of [chart, steps]) {
-				writeFileSync(join(root, file.path), file.text);
+				const wrote = writeRepoFile(root, file);
+				if (!wrote.ok) {
+					io.err(`${NAME}: ${wrote.error}\n`);
+					return 1;
+				}
 				io.out(`wrote: ${file.path}\n`);
 			}
 			return 0;
