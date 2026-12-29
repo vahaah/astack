@@ -18,7 +18,7 @@ The requests split in two by the hash of their text. The author of the skill tex
 
 A run starts one agent with the plugin and the rules of one version, and with no setting of the user.
 The run stops at the first file change, at the answer, or after 14 tool calls. A skill that opens after the first change is too late.
-All writes are denied, so each run sees the same repo.
+Each run has its own copy of the repo. The shell of the agent runs in the sandbox of Claude Code, with no network and no read of the home folder. It can write only in that copy.
 
 | Measure | Requests | Counts when |
 |---|---|---|

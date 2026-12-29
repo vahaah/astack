@@ -1,6 +1,15 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	cpSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import { cleanEnv } from "../../scripts/lib/exec.ts";
 
 type Request = {
 	readonly id: string;
@@ -49,14 +58,18 @@ const PARALLEL = 12;
 const MAX_TOOLS = 14;
 const SECONDS = 150;
 const CHANGES = new Set(["Edit", "Write", "NotebookEdit"]);
-const READ_ONLY = [
-	"Read",
-	"Glob",
-	"Grep",
-	"Skill",
-	...["git diff", "git log", "git show", "git status", "git merge-base"],
-	...["ls", "cat", "grep", "rg", "sed -n", "head", "wc", "astack skill-path"],
-].map((tool) => (/^[A-Z]/.test(tool) ? tool : `Bash(${tool}:*)`));
+const TOOLS = ["Read", "Glob", "Grep", "Skill"];
+const SETTINGS = JSON.stringify({
+	permissions: { deny: ["Read(~/**)"] },
+	sandbox: {
+		enabled: true,
+		failIfUnavailable: true,
+		autoAllowBashIfSandboxed: true,
+		allowUnsandboxedCommands: false,
+		filesystem: { denyRead: ["~/"] },
+		network: { allowedDomains: [] },
+	},
+});
 
 const args = process.argv.slice(2);
 const cut = args.indexOf("--");
@@ -77,7 +90,8 @@ if (
 	process.stderr.write(`${USAGE}\n`);
 	process.exit(2);
 }
-mkdirSync(cache, { recursive: true });
+mkdirSync(join(cache, "work"), { recursive: true });
+const work = realpathSync(join(cache, "work"));
 const requests = JSON.parse(readFileSync(exam, "utf8")) as Request[];
 
 function skillsIn(use: Use): readonly string[] {
@@ -97,12 +111,25 @@ function usesOf(event: Event): readonly Use[] {
 	return event.message.content.filter((part) => part.type === "tool_use");
 }
 
+function stateOf(folder: string): string {
+	return ["status --porcelain", "rev-parse HEAD"]
+		.map((command) =>
+			Bun.spawnSync(["git", ...command.split(" ")], {
+				cwd: folder,
+				env: cleanEnv(),
+			}).stdout.toString(),
+		)
+		.join();
+}
+
 async function watch(
 	model: string,
 	plugin: string,
 	rules: string,
 	prompt: string,
+	folder: string,
 ): Promise<Seen> {
+	const before = stateOf(folder);
 	const child = Bun.spawn(
 		[
 			"claude",
@@ -120,10 +147,18 @@ async function watch(
 			"--output-format",
 			"stream-json",
 			"--verbose",
+			"--settings",
+			SETTINGS,
 			"--allowed-tools",
-			...READ_ONLY,
+			...TOOLS,
 		],
-		{ cwd: repo, stdin: new Blob([prompt]), stdout: "pipe", stderr: "pipe" },
+		{
+			cwd: folder,
+			env: cleanEnv({ GIT_CONFIG_GLOBAL: "/dev/null" }),
+			stdin: new Blob([prompt]),
+			stdout: "pipe",
+			stderr: "pipe",
+		},
 	);
 	const opened = new Set<string>();
 	let tools = 0;
@@ -152,6 +187,8 @@ async function watch(
 					for (const name of skillsIn(use)) opened.add(name);
 				tools += uses.length;
 				if (uses.some((use) => CHANGES.has(use.name))) return seen("change");
+				if (event.type === "user" && stateOf(folder) !== before)
+					return seen("change");
 				if (tools >= MAX_TOOLS) return seen("limit");
 				if (event.type === "result") {
 					if (event.is_error) throw new Error(String(event.result));
@@ -164,6 +201,17 @@ async function watch(
 	} finally {
 		clearTimeout(timer);
 		child.kill();
+		await child.exited;
+	}
+}
+
+async function inCopy<T>(run: (folder: string) => Promise<T>): Promise<T> {
+	const folder = mkdtempSync(join(work, "r-"));
+	try {
+		cpSync(repo ?? "", folder, { recursive: true, verbatimSymlinks: true });
+		return await run(folder);
+	} finally {
+		rmSync(folder, { recursive: true, force: true });
 	}
 }
 
@@ -216,7 +264,9 @@ const rows = await Promise.all(
 						} catch {}
 						for (let attempt = 1; ; attempt++) {
 							try {
-								const found = await watch(model, plugin, rules, item.request);
+								const found = await inCopy((folder) =>
+									watch(model, plugin, rules, item.request, folder),
+								);
 								writeFileSync(file, JSON.stringify(found));
 								return found;
 							} catch (error) {
