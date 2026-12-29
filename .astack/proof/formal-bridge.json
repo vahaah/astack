@@ -4,10 +4,6 @@
 	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
 	"scope": [
 		{
-			"path": ".astack/laws.json",
-			"obligation": "LR-REGISTRY"
-		},
-		{
 			"path": ".astack/proof-coverage.json",
 			"obligation": "LR-RUN"
 		},
@@ -16,7 +12,7 @@
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/laws-run.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -26,10 +22,6 @@
 		{
 			"path": "CONTEXT.md",
 			"obligation": "SG-preserve"
-		},
-		{
-			"path": "NOTICE",
-			"obligation": "SG-generated"
 		},
 		{
 			"path": "README.md",
@@ -48,24 +40,8 @@
 			"obligation": "MB-CONFORM"
 		},
 		{
-			"path": "docs/adr/0006-internal-composition-records-follow-domain-effects.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0017-law-claims-run-on-code.md",
-			"obligation": "SG-preserve"
-		},
-		{
 			"path": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
 			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0044-a-mathematical-name-needs-laws-that-run.md",
-			"obligation": "LR-RUN"
 		},
 		{
 			"path": "docs/adr/0045-tlc-gives-the-code-its-step-table.md",
@@ -78,10 +54,6 @@
 		{
 			"path": "docs/design.md",
 			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/reference/law-controls.md",
-			"obligation": "LR-RUN"
 		},
 		{
 			"path": "docs/reference/model-bridge.md",
@@ -120,32 +92,12 @@
 			"obligation": "MB-FRESH"
 		},
 		{
-			"path": "marketplace/plugins/astack/NOTICE",
-			"obligation": "SG-generated"
-		},
-		{
 			"path": "marketplace/plugins/astack/bin/astack.js",
 			"obligation": "SG-generated"
 		},
 		{
-			"path": "package.json",
-			"obligation": "LR-ENFORCE"
-		},
-		{
-			"path": "scripts/lib/upstreams.ts",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "src/astack/change-proof/registry.ts",
-			"obligation": "SG-conformance"
-		},
-		{
 			"path": "src/astack/change-proof/runner.ts",
 			"obligation": "MB-GRAPH"
-		},
-		{
-			"path": "src/astack/cli/commands/check/index.ts",
-			"obligation": "LR-ENFORCE"
 		},
 		{
 			"path": "src/astack/cli/commands/check/laws.ts",
@@ -160,24 +112,12 @@
 			"obligation": "MB-CHART"
 		},
 		{
-			"path": "src/astack/hook/events.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
 			"path": "src/astack/laws/check.ts",
 			"obligation": "LR-REGISTRY"
 		},
 		{
 			"path": "src/astack/laws/lean.ts",
 			"obligation": "MB-LEAN"
-		},
-		{
-			"path": "src/astack/laws/names.ts",
-			"obligation": "LR-NAMES"
-		},
-		{
-			"path": "src/astack/laws/profile.ts",
-			"obligation": "LR-ENFORCE"
 		},
 		{
 			"path": "src/astack/laws/registry.ts",
@@ -190,14 +130,6 @@
 		{
 			"path": "src/astack/laws/run.ts",
 			"obligation": "LR-RUN"
-		},
-		{
-			"path": "src/astack/laws/runners.ts",
-			"obligation": "LR-OUTCOME"
-		},
-		{
-			"path": "src/astack/laws/structures.ts",
-			"obligation": "LR-STRUCTURES"
 		},
 		{
 			"path": "src/astack/statechart/build.ts",
@@ -228,10 +160,6 @@
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": "tests/astack/model-registry.test.ts",
-			"obligation": "SG-conformance"
-		},
-		{
 			"path": "tests/astack/registry.test.ts",
 			"obligation": "LR-ENFORCE"
 		},
@@ -244,24 +172,8 @@
 			"obligation": "MB-STEPS"
 		},
 		{
-			"path": "tests/property/heading-idempotent.test.ts",
-			"obligation": "LR-HEADING"
-		},
-		{
-			"path": "tests/property/result-laws.test.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
-			"path": "tests/property/verdict-monoid.test.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
 			"path": "tests/statechart-fresh.test.ts",
 			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "tests/upstreams.test.ts",
-			"obligation": "SG-generated"
 		}
 	],
 	"domain": {
