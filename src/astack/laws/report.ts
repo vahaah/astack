@@ -22,7 +22,7 @@ export type LawsReport = {
 	readonly findings: readonly LawFinding[];
 };
 
-const SOURCE = /\.(?:[cm]?[jt]sx?|py|rs|go|swift|md)$/;
+const SOURCE = /\.(?:[cm]?[jt]sx?|py|rs|go|swift|kts?|md)$/;
 const NO_CLAIM =
 	/(?:^|\/)(?:tests?|__tests__|Tests|fixtures|evals|vendor|dist|build|upstream|node_modules)\/|\.(?:test|spec)\.[^/]+$|_test\.go$/;
 const NONE: Laws = { instances: [], exempt: [] };

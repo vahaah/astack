@@ -37,7 +37,7 @@
 		},
 		{
 			"path": "biome.json",
-			"obligation": "MB-FRESH"
+			"obligation": "SG-preserve"
 		},
 		{
 			"path": "dist/**",
@@ -136,6 +136,10 @@
 			"obligation": "SG-generated"
 		},
 		{
+			"path": "src/astack/change-proof/registry.ts",
+			"obligation": "SG-conformance"
+		},
+		{
 			"path": "src/astack/change-proof/runner.ts",
 			"obligation": "MB-GRAPH"
 		},
@@ -213,7 +217,7 @@
 		},
 		{
 			"path": "src/astack/statechart/write.ts",
-			"obligation": "MB-FRESH"
+			"obligation": "MB-STEPS"
 		},
 		{
 			"path": "tests/astack/laws-cli.test.ts",
@@ -222,6 +226,10 @@
 		{
 			"path": "tests/astack/laws.test.ts",
 			"obligation": "LR-RUN"
+		},
+		{
+			"path": "tests/astack/model-registry.test.ts",
+			"obligation": "SG-conformance"
 		},
 		{
 			"path": "tests/astack/registry.test.ts",
@@ -238,6 +246,14 @@
 		{
 			"path": "tests/property/heading-idempotent.test.ts",
 			"obligation": "LR-HEADING"
+		},
+		{
+			"path": "tests/property/result-laws.test.ts",
+			"obligation": "VM-MONOID"
+		},
+		{
+			"path": "tests/property/verdict-monoid.test.ts",
+			"obligation": "VM-MONOID"
 		},
 		{
 			"path": "tests/statechart-fresh.test.ts",
@@ -341,6 +357,7 @@
 				"MB-LEAN",
 				"MB-STEPS",
 				"MB-VIEW",
+				"SG-conformance",
 				"SG-generated",
 				"SG-preserve",
 				"VM-MONOID"

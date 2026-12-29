@@ -29,37 +29,48 @@ function never(): Item {
 }
 
 describe("the Result helpers keep their laws on generated values and arrows", () => {
-	test("[control:result-monad-laws] andThen and ok form a monad and a Kleisli category, and an error skips the arrow", () => {
+	test("[control:result-left-identity] ok is a left identity of andThen", () => {
 		fc.assert(
 			fc.property(value, arrow, (input, next) => {
 				expect(andThen(ok(input), next)).toEqual(next(input));
+				expect(kleisli(ok, next)(input)).toEqual(next(input));
 			}),
 			RUNS,
 		);
+	});
+
+	test("[control:result-right-identity] ok is a right identity of andThen", () => {
 		fc.assert(
-			fc.property(result, (start) => {
+			fc.property(result, arrow, value, (start, next, input) => {
 				expect(andThen(start, ok)).toEqual(start);
+				expect(kleisli(next, ok)(input)).toEqual(next(input));
 			}),
 			RUNS,
 		);
+	});
+
+	test("[control:result-monad-laws] andThen is associative, also as a Kleisli composition", () => {
+		const half: Arrow = (input) =>
+			input % 2 === 0 ? ok(input / 2) : err("odd");
 		fc.assert(
 			fc.property(result, arrow, arrow, (start, first, second) => {
 				expect(andThen(andThen(start, first), second)).toEqual(
 					andThen(start, kleisli(first, second)),
 				);
 			}),
-			RUNS,
+			{ ...RUNS, examples: [[ok(12), half, half]] },
 		);
 		fc.assert(
 			fc.property(value, arrow, arrow, arrow, (input, f, g, h) => {
-				expect(kleisli(ok, f)(input)).toEqual(f(input));
-				expect(kleisli(f, ok)(input)).toEqual(f(input));
 				expect(kleisli(kleisli(f, g), h)(input)).toEqual(
 					kleisli(f, kleisli(g, h))(input),
 				);
 			}),
-			RUNS,
+			{ ...RUNS, examples: [[24, half, half, half]] },
 		);
+	});
+
+	test("[control:result-error-skip] an error skips the arrow", () => {
 		fc.assert(
 			fc.property(failure, (reason) => {
 				expect(andThen(err(reason), never)).toEqual(err(reason));
@@ -102,16 +113,10 @@ describe("the Result helpers keep their laws on generated values and arrows", ()
 			RUNS,
 		);
 	});
-	test("[control:result-functor-laws] map keeps identity and composition, and it returns an error unchanged", () => {
+	test("[control:result-map-identity] map keeps the identity, and it returns an error unchanged", () => {
 		fc.assert(
 			fc.property(result, (start) => {
 				expect(map(start, (item) => item)).toEqual(start);
-			}),
-			RUNS,
-		);
-		fc.assert(
-			fc.property(result, transform, transform, (start, f, g) => {
-				expect(map(start, (item) => g(f(item)))).toEqual(map(map(start, f), g));
 			}),
 			RUNS,
 		);
@@ -124,6 +129,16 @@ describe("the Result helpers keep their laws on generated values and arrows", ()
 				).toEqual(err(reason));
 			}),
 			RUNS,
+		);
+	});
+
+	test("[control:result-functor-laws] map keeps composition", () => {
+		const next = (item: number): number => item + 1;
+		fc.assert(
+			fc.property(result, transform, transform, (start, f, g) => {
+				expect(map(start, (item) => g(f(item)))).toEqual(map(map(start, f), g));
+			}),
+			{ ...RUNS, examples: [[ok(1), next, next]] },
 		);
 	});
 

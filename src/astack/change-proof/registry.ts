@@ -42,9 +42,21 @@ const ENTRY_KEYS = [
 	"conformance",
 ];
 
+const TESTED_CODE = /\.(?:[cm]?[jt]sx?|py|rs|go|swift)$/;
+
+function codePath(fields: Fields, key: string): string {
+	const path = fields.path(key);
+	if (path !== "" && !TESTED_CODE.test(path))
+		fields.fail(
+			key,
+			"must be a TypeScript, JavaScript, Python, Rust, Go or Swift file",
+		);
+	return path;
+}
+
 function readMutation(mutation: Fields): CodeMutation {
 	return {
-		file: mutation.path("file", ".ts"),
+		file: codePath(mutation, "file"),
 		symbol: mutation.text("symbol", SYMBOL, "an identifier"),
 		original: mutation.text("original"),
 		replacement: mutation.string("replacement"),
@@ -54,7 +66,7 @@ function readMutation(mutation: Fields): CodeMutation {
 
 function readConformance(conformance: Fields): Conformance {
 	return {
-		test: conformance.path("test", ".ts"),
+		test: codePath(conformance, "test"),
 		mutation: conformance.object(
 			"mutation",
 			["file", "symbol", "original", "replacement", "defect"],
