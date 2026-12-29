@@ -7,12 +7,14 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { readRepoFile } from "../change-proof/candidate.ts";
 import { runGit } from "../git.ts";
 import { runProcess } from "../process.ts";
 import { err, ok, type Result } from "../result.ts";
@@ -168,10 +170,19 @@ function hasLean(copy: string): boolean {
 	return probe.ok && probe.value.status === 0;
 }
 
+function textIn(copy: string, path: string): string | undefined {
+	const file = readRepoFile(copy, path);
+	return file.kind === "text" ? file.text : undefined;
+}
+
 function runLean(copy: string, { file, theorem }: LeanProof): LeanOutcome {
-	const text = readFileSync(join(copy, file), "utf8");
-	const probe = join(copy, file.replace(/\.lean$/, "_astack_axioms.lean"));
-	writeFileSync(probe, leanSource(text, theorem));
+	const text = textIn(copy, file);
+	if (text === undefined) return leanOutcome(theorem, null, "");
+	const probe = join(
+		copy,
+		file.replace(/\.lean$/, `_axioms_${process.pid}.lean`),
+	);
+	writeFileSync(probe, leanSource(text, theorem), { flag: "wx" });
 	const lake = lakeFolder(copy, file);
 	const run = runProcess(
 		lake === undefined ? "lean" : "lake",
@@ -204,10 +215,7 @@ function runProofs(copy: string, obligations: readonly Obligation[]): LawRun {
 		};
 	return {
 		findings: proofs.flatMap(({ row, lean }) => {
-			const outcome = existsSync(join(copy, lean.file))
-				? runLean(copy, lean)
-				: leanOutcome(lean.theorem, null, "");
-			return leanFinding(row, lean, outcome) ?? [];
+			return leanFinding(row, lean, runLean(copy, lean)) ?? [];
 		}),
 		skipped: [],
 	};
@@ -218,11 +226,8 @@ export function runLaws(
 	obligations: readonly Obligation[],
 ): Result<LawRun, LawStop> {
 	if (obligations.length === 0) return ok({ findings: [], skipped: [] });
-	const copy = mkdtempSync(join(tmpdir(), "astack-laws-"));
-	const read = (path: string): string | undefined =>
-		existsSync(join(copy, path))
-			? readFileSync(join(copy, path), "utf8")
-			: undefined;
+	const copy = realpathSync(mkdtempSync(join(tmpdir(), "astack-laws-")));
+	const read = (path: string): string | undefined => textIn(copy, path);
 	try {
 		copyTree(root, copy);
 		const first = runReal(copy, obligations, realFinding);

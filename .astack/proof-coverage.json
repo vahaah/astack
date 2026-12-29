@@ -931,7 +931,12 @@
 		},
 		{
 			"criterion": "LR-RUN",
-			"controls": ["laws-hold", "laws-vacuous", "laws-broken-code"]
+			"controls": [
+				"laws-hold",
+				"laws-vacuous",
+				"laws-broken-code",
+				"laws-links"
+			]
 		},
 		{
 			"criterion": "LR-NAMES",
@@ -1427,7 +1432,7 @@
 		},
 		{
 			"criterion": "MB-FRESH",
-			"controls": ["sc-fresh"]
+			"controls": ["sc-fresh", "sc-write-links"]
 		},
 		{
 			"criterion": "MB-CONFORM",
