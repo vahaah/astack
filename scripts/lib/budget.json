@@ -1,5 +1,5 @@
 {
-	"total": 79014,
+	"total": 79415,
 	"skills": {
 		"arena": 1213,
 		"catch-up": 868,
@@ -17,7 +17,7 @@
 		"grilling": 160,
 		"how": 145,
 		"leaving-pr-comments": 148,
-		"mode": 15753,
+		"mode": 15783,
 		"no-comments": 184,
 		"plan": 5626,
 		"pr-review-hardening": 22003,
@@ -25,7 +25,7 @@
 		"setup": 3872,
 		"sol-loop": 1309,
 		"tdd": 581,
-		"types": 2777,
+		"types": 3148,
 		"why": 1145,
 		"write-docs": 4106,
 		"write-ticket": 3265

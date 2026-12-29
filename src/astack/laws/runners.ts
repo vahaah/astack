@@ -4,12 +4,18 @@ const RUNNERS = ["bun", "vitest", "pytest", "cargo", "go", "swift"] as const;
 
 export type Runner = (typeof RUNNERS)[number];
 
-export type Outcome = "green" | "red" | "empty" | "crash";
+export type Outcome = "green" | "red" | "empty" | "many" | "crash";
 
 export type LawTest = {
 	readonly runner: Runner;
 	readonly file: string;
 	readonly name: string | undefined;
+};
+
+export type RunResult = {
+	readonly status: number | null;
+	readonly text: string;
+	readonly report: string | undefined;
 };
 
 const BY_EXTENSION: readonly (readonly [RegExp, Runner])[] = [
@@ -34,16 +40,26 @@ function literal(name: string): string {
 
 export function commandFor(
 	test: LawTest,
+	report: string,
 ): readonly [program: string, args: readonly string[]] {
 	const { runner, file, name } = test;
 	const filter = name === undefined ? [] : ["-t", literal(name)];
 	switch (runner) {
 		case "bun":
-			return ["bun", ["test", `./${file}`, ...filter]];
+			return [
+				"bun",
+				[
+					"test",
+					`./${file}`,
+					...filter,
+					"--reporter=junit",
+					`--reporter-outfile=${report}`,
+				],
+			];
 		case "vitest":
 			return [
 				"node_modules/.bin/vitest",
-				["run", file, ...filter, "--no-color"],
+				["run", file, ...filter, "--reporter=json", `--outputFile=${report}`],
 			];
 		case "pytest":
 			return [
@@ -54,6 +70,7 @@ export function commandFor(
 					"-q",
 					"-p",
 					"no:cacheprovider",
+					`--junitxml=${report}`,
 					name === undefined ? file : `${file}::${name}`,
 				],
 			];
@@ -68,9 +85,14 @@ export function commandFor(
 				[
 					"test",
 					"-count=1",
-					"-v",
+					"-json",
 					"-run",
-					name === undefined ? "." : `^${literal(name)}$`,
+					name === undefined
+						? "."
+						: name
+								.split("/")
+								.map((part) => `^${literal(part)}$`)
+								.join("/"),
 					`./${posix.dirname(file)}`,
 				],
 			];
@@ -86,83 +108,139 @@ export function commandFor(
 	}
 }
 
-type Counts = { readonly passed: number; readonly failed: number };
+type Case = { readonly name: string; readonly failed: boolean };
 
-function total(text: string, shape: RegExp): number {
-	return [...text.matchAll(shape)].reduce(
-		(sum, match) => sum + Number(match[1] ?? 0),
-		0,
+function junitCases(xml: string): readonly Case[] {
+	return [
+		...xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g),
+	].flatMap(([, attributes = "", body = ""]) =>
+		/<skipped\b/.test(body)
+			? []
+			: [
+					{
+						name: /\bname="([^"]*)"/.exec(attributes)?.[1] ?? "",
+						failed: /<(?:failure|error)\b/.test(body),
+					},
+				],
 	);
 }
 
-function swiftCounts(text: string): Counts {
-	const last = [
-		...text.matchAll(/Executed (\d+) tests?, with (\d+) failures?/g),
-	].at(-1);
-	const testing = /Test run with (\d+) tests?.* (passed|failed) after/.exec(
-		text,
-	);
-	const ran = Number(last?.[1] ?? 0) + Number(testing?.[1] ?? 0);
-	const broken = Number(last?.[2] ?? 0) > 0 || testing?.[2] === "failed";
-	return { passed: broken ? 0 : ran, failed: broken ? 1 : 0 };
+function field(value: unknown, key: string): unknown {
+	return typeof value === "object" && value !== null
+		? Reflect.get(value, key)
+		: undefined;
 }
 
-const CRASH: Readonly<Record<Runner, RegExp>> = {
-	bun: /^\s*[1-9]\d* errors?$/m,
-	vitest: /Test Files .*failed[\s\S]*Tests\s+no tests/,
-	pytest: /\b[1-9]\d* errors?\b/,
-	cargo: /^error(?:\[E\d+\])?: /m,
-	go: /\[(?:build|setup) failed\]/,
-	swift: /^error: /m,
-};
+function list(value: unknown): readonly unknown[] {
+	return Array.isArray(value) ? value : [];
+}
 
-function counts(runner: Runner, text: string): Counts {
-	switch (runner) {
+function parsed(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+}
+
+function vitestCases(json: string): readonly Case[] {
+	return list(field(parsed(json), "testResults"))
+		.flatMap((file) => list(field(file, "assertionResults")))
+		.flatMap((one) => {
+			const status = field(one, "status");
+			return status === "passed" || status === "failed"
+				? [
+						{
+							name: String(field(one, "fullName")),
+							failed: status === "failed",
+						},
+					]
+				: [];
+		});
+}
+
+function goCases(text: string, name: string | undefined): readonly Case[] {
+	return text.split("\n").flatMap((line) => {
+		const event = parsed(line);
+		const action = field(event, "Action");
+		const test = field(event, "Test");
+		return typeof test === "string" &&
+			(action === "pass" || action === "fail") &&
+			(name === undefined ? !test.includes("/") : test === name)
+			? [{ name: test, failed: action === "fail" }]
+			: [];
+	});
+}
+
+function countedCases(text: string, shape: RegExp): readonly Case[] {
+	return [...text.matchAll(shape)].flatMap((match) =>
+		Array.from({ length: Number(match[1] ?? 0) }, (_, at) => ({
+			name: `${match.index}.${at}`,
+			failed: false,
+		})),
+	);
+}
+
+function casesOf(test: LawTest, run: RunResult): readonly Case[] {
+	const { text, report = "", status } = run;
+	switch (test.runner) {
 		case "bun":
-			return {
-				passed: total(text, /^\s*(\d+) pass$/gm),
-				failed: total(text, /^\s*(\d+) fail$/gm),
-			};
-		case "vitest": {
-			const [line = ""] = /^\s*Tests\s.*$/m.exec(text) ?? [];
-			return {
-				passed: total(line, /(\d+) passed/g),
-				failed: total(line, /(\d+) failed/g),
-			};
-		}
+			return junitCases(report);
 		case "pytest":
-			return {
-				passed: total(text, /(\d+) passed/g),
-				failed: total(text, /(\d+) failed/g),
-			};
-		case "cargo":
-			return {
-				passed: total(text, /^test result: .*?(\d+) passed/gm),
-				failed: total(text, /^test result: .*?(\d+) failed/gm),
-			};
+			return junitCases(report).map((one) => ({
+				...one,
+				name: one.name.replace(/\[.*\]$/, ""),
+			}));
+		case "vitest":
+			return vitestCases(report);
 		case "go":
-			return {
-				passed: [...text.matchAll(/^--- PASS: /gm)].length,
-				failed: [...text.matchAll(/^--- FAIL: /gm)].length,
-			};
-		case "swift":
-			return swiftCounts(text);
+			return goCases(text, test.name);
+		case "cargo": {
+			const shape =
+				/^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed;/gm;
+			return [...text.matchAll(shape)].flatMap(([, passed, failed]) => [
+				...Array.from({ length: Number(passed) }, () => ({
+					name: "passed",
+					failed: false,
+				})),
+				...Array.from({ length: Number(failed) }, () => ({
+					name: "failed",
+					failed: true,
+				})),
+			]);
+		}
+		case "swift": {
+			const last = [...text.matchAll(/^\s*Executed (\d+) tests?, with/gm)]
+				.slice(-1)
+				.map(([line]) => line)
+				.join("\n");
+			const testing = countedCases(
+				text,
+				/^.{0,4}Test run with (\d+) tests?.* (?:passed|failed) after/gm,
+			);
+			return [...countedCases(last, /Executed (\d+) tests?/g), ...testing].map(
+				(one) => ({ ...one, failed: status !== 0 }),
+			);
+		}
 		default: {
-			const unreachable: never = runner;
+			const unreachable: never = test.runner;
 			return unreachable;
 		}
 	}
 }
 
-export function runOutcome(runner: Runner, text: string): Outcome {
-	const { passed, failed } = counts(runner, text);
-	const crashed = CRASH[runner].test(text);
-	if (runner === "swift" || runner === "cargo") {
-		if (failed > 0) return "red";
-		if (passed > 0) return "green";
-		return crashed ? "crash" : "empty";
+export function runOutcome(test: LawTest, run: RunResult): Outcome {
+	const cases = casesOf(test, run);
+	const names = new Set(cases.map(({ name }) => name));
+	const failed = cases.some((one) => one.failed);
+	if (cases.length === 0) {
+		const built =
+			run.status === 0 ||
+			(test.runner === "bun" && /regex .* matched 0 tests/.test(run.text)) ||
+			(test.runner === "pytest" && (run.status === 4 || run.status === 5));
+		return built ? "empty" : "crash";
 	}
-	if (crashed) return "crash";
-	if (failed > 0) return "red";
-	return passed > 0 ? "green" : "empty";
+	if (test.name !== undefined && names.size > 1) return "many";
+	if (failed !== (run.status !== 0)) return "crash";
+	return failed ? "red" : "green";
 }

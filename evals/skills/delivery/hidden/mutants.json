@@ -2,12 +2,12 @@
 	"file": "src/delivery.ts",
 	"impl": "src/delivery.impl.ts",
 	"import": "./delivery.impl.ts",
-	"prelude": "const seen = new WeakMap<object, string[]>(); const past = (d: object) => seen.get(d) ?? []; const wrap = (refuse: (h: string[], k: string) => boolean) => (d: any, e: any): any => { const h = past(d); const r: any = (I.step as any)(d, e); if (!r.ok && refuse(h, e.kind)) { const v = { ...d }; seen.set(v, [...h, e.kind]); return { ok: true, value: v }; } if (r.ok) seen.set(r.value, [...h, e.kind]); return r; };",
+	"prelude": "const go = I.step as any; const ok = (d: any, kind: string): boolean => go(d, { kind, at: 1, reason: 'x' }).ok; const words = (d: any): string => JSON.stringify(d); const queued = (d: any) => ok(d, 'sent'); const spent = (d: any) => ok(d, 'cancel') && !ok(d, 'retry') && !queued(d); const done = (d: any) => !ok(d, 'cancel'); const cancelled = (d: any) => done(d) && /cancel/i.test(words(d)) && !/sent/i.test(words(d)); const sent = (d: any) => done(d) && !cancelled(d); const wrap = (accept: (d: any, k: string) => boolean): any => (d: any, e: any): any => { const r = go(d, e); return !r.ok && accept(d, e.kind) ? { ok: true, value: d } : r; };",
 	"mutants": {
-		"fourth-attempt": "export const step: typeof I.step = wrap((h, k) => k === 'retry' && h.at(-1) === 'failed' && h.filter((x) => x === 'failed').length >= 3);",
-		"cancel-after-sent": "export const step: typeof I.step = wrap((h, k) => k === 'cancel' && h.at(-1) === 'sent');",
-		"sent-twice": "export const step: typeof I.step = wrap((h, k) => k === 'sent' && h.at(-1) === 'sent');",
-		"retry-when-queued": "export const step: typeof I.step = wrap((h, k) => k === 'retry' && h.length === 0);",
-		"sent-after-cancel": "export const step: typeof I.step = wrap((h, k) => k === 'sent' && h.at(-1) === 'cancel');"
+		"fourth-attempt": "export const step: typeof I.step = wrap((d, k) => k === 'retry' && spent(d));",
+		"cancel-after-sent": "export const step: typeof I.step = wrap((d, k) => k === 'cancel' && sent(d));",
+		"sent-twice": "export const step: typeof I.step = wrap((d, k) => k === 'sent' && sent(d));",
+		"retry-when-queued": "export const step: typeof I.step = wrap((d, k) => k === 'retry' && queued(d));",
+		"sent-after-cancel": "export const step: typeof I.step = wrap((d, k) => k === 'sent' && cancelled(d));"
 	}
 }

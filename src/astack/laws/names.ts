@@ -7,19 +7,30 @@ export type NameFinding = {
 };
 
 const NAMED =
-	"(?:Semigroup|Monoid|Semilattice|Homomorphism|Functor|Applicative|Monad|NaturalTransformation|Catamorphism|Coalgebra)";
+	"(?:Semigroup|Monoid|Semilattice|Homomorphism|Functor|Applicative|Monad|NaturalTransformation|Catamorphism|Coalgebra|TotalOrder)";
 const DECLARATION = new RegExp(
-	`^\\s*(?:(?:export|default|declare|public|private|internal|open|final|abstract|static|async|pub(?:\\([^)]*\\))?)\\s+)*(?:const|let|var|type|interface|class|function|def|struct|enum|trait|protocol|func|fn|object)\\s+([A-Za-z_]\\w*${NAMED})\\b`,
+	`^\\s*(?:(?:export|default|declare|public|private|internal|open|final|abstract|static|async|data|sealed|pub(?:\\([^)]*\\))?)\\s+)*(?:const|let|var|val|type|interface|class|function|fun|def|struct|enum|trait|protocol|func|fn|object)\\s+([A-Za-z_]\\w*${NAMED})\\b`,
 );
 const MENTION = new RegExp(`\\b[A-Za-z_]\\w*${NAMED}\\b`, "g");
 
+function spaced(text: string): string {
+	return text.replace(/[^\n]/g, " ");
+}
+
+function codeOf({ path, text }: SourceFile): string {
+	const code = text.replace(/\/\*[\s\S]*?\*\//g, spaced);
+	return /\.[cm]?[jt]sx?$/.test(path) ? code.replace(/`[^`]*`/g, spaced) : code;
+}
+
 function declaredIn(file: SourceFile): readonly NameFinding[] {
-	return file.text.split("\n").flatMap((text, index) => {
-		const name = DECLARATION.exec(text)?.[1];
-		return name === undefined
-			? []
-			: [{ path: file.path, line: index + 1, name }];
-	});
+	return codeOf(file)
+		.split("\n")
+		.flatMap((text, index) => {
+			const name = DECLARATION.exec(text)?.[1];
+			return name === undefined
+				? []
+				: [{ path: file.path, line: index + 1, name }];
+		});
 }
 
 function mentionedIn(file: SourceFile): readonly NameFinding[] {

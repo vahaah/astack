@@ -16,7 +16,7 @@ The owner also wants each skill edit to pass a blinded eval, and no new stop for
 pstack published `/no-prose` on 2026-12-04, and its author reported on 2026-12-29 that each skill edit of a private project passes a blinded A/B eval.
 The playbook of pstack itself exempts a mechanical fix, and a post of 2026-11-27 exempts a stale fact.
 
-PR #90 cut four rules with real effect: the isolation check of an eval, the owner gates, the positive control and the verifier who did not write the code.
+PR #90 cut four rules with real effect. They are the isolation check of an eval, the owner gates, the positive control and the separate verifier.
 `playbooks/fork-sync.md` still promised that verifier.
 
 Two judges from other vendors read the brief and the repo with no view of each other. Both asked for no new skill, for cuts before additions, and for an arm with no text.

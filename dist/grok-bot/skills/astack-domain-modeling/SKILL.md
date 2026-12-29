@@ -34,6 +34,23 @@ A Billing account can hold funds while an Access account controls sign-in.
 Define the term in each context and describe the translation where the two meet.
 Ask only if a choice still affects the design after you check the examples.
 
+Report a term that conflicts with its glossary definition.
+
+### Give each term its algebra
+
+A term is settled when its shape is settled.
+
+```haskell
+data Order = Draft Cart | Placed Cart PaidAt | Cancelled Reason   -- an entity with a life is a sum
+place :: Cart -> Payment -> Either PlaceError Order               -- a command is an arrow with named errors
+toInvoice :: Sales.Order -> Billing.Invoice                       -- two contexts meet in one translation
+```
+
+- Name each state, each command and each error in the words of the business. An impossible state has no constructor.
+- Ask what the business does with two of them. Totals, merges, latest values and duplicates each name a structure in `astack-types`.
+- Write the noun first, then the structure: `UsageMonoid`. No law, no name.
+- An entity with a life is a state machine. When order, retries or two writers matter, model it in TLA+ and show the owner its chart with `astack statechart`.
+
 ### Test concrete scenarios
 
 Test each relationship with an example and a case near its limit.

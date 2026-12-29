@@ -1,6 +1,6 @@
 ---
 name: "astack-tdd"
-description: "Develop a change test first, with a failing example, a small fix and a passing check."
+description: "Develop a change test first, with a failing example, a small fix and a passing check. Use law tests for a merge, a parser, a normalizer or a state machine."
 license: "MIT"
 metadata:
   astack-version: "0.7.0"
@@ -9,38 +9,48 @@ metadata:
 
 # Test-Driven Development
 
-Use the red then green loop to build tests worth keeping.
-Use the repo test runner and existing conventions.
+Use the repo test runner and conventions.
+Read the glossary of the area and its ADRs. Use their words in test names.
+The glossary is `CONTEXT.md`, or `GLOSSARY.md` where the repo already uses that name.
 
-Before code exploration, read the domain glossary when present.
-Use `CONTEXT.md`, or `GLOSSARY.md` where the repo already uses that name.
-Match its vocabulary in test names and interfaces.
-Respect ADRs in the affected area.
+## The loop
 
-## What a good test is
+1. Red. Write one test at a public seam and run it. It must fail for the reported reason.
+2. Green. Write the least code that passes. Add nothing for a later test.
+3. Refactor. Keep the test green.
 
-Test behavior through public interfaces.
-Keep tests independent from internal structure so they survive a full implementation rewrite.
-A name such as "user can checkout with valid cart" states a capability as a specification.
-Use [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidance.
+Take one behavior through the loop before you write the next test.
 
-## Seams: where tests go
+## Example or law
 
-A seam is the interface where a test observes behavior without accessing internals.
-Put tests at seams rather than inside implementations.
+An example pins what one input means. A law pins what each input shares. Write both when the code has both.
 
-Use the public interface the user or repo specifies. Otherwise choose the nearest stable interface that exposes the behavior.
-Ask only if the intended behavior remains unclear. See `astack-codebase-design` for interface tradeoffs.
+| The change | Law to write first |
+|---|---|
+| merge, rollup, fold, reduce | associativity and identity, then commutativity if order can change, then `a <> a = a` if a message can repeat |
+| parse and print | `parse (print x) = Right x`, and one row for each class of bad text |
+| normalize | `n (n x) = n x` |
+| state machine | each event in each state, against a small table or model |
+| anything with a history or a cache | the old value is equal to its copy after the call |
 
-## Anti-patterns
+`astack-types references/laws.md` shows the form in five languages.
+Generate the values that break laws: ties, zero, empty, duplicates, fractions and equal keys.
 
-- An implementation-coupled test mocks internal collaborators, calls private methods or verifies through a side channel. Direct database queries can bypass the tested interface. If behavior is unchanged but a refactor breaks the test, inspect that coupling.
-- A tautological assertion computes its expectation the same way as production. Examples include `expect(add(a, b)).toBe(a + b)`, a manually derived equivalent snapshot, or a constant compared with itself. Use an independent known-good literal, worked example or specification as the expected result.
-- Mock drift makes a mock return, raise or write something that the real dependency never does. The test then passes against false behavior. Take mock behavior from a recorded response, the dependency's docs or types, or a contract test.
-- Horizontal slicing writes all tests before all implementation. It commits to imagined structure before feedback from real behavior. Use vertical slices instead. Write one test, implement it, then use that result to choose the next test.
+## A test must be able to fail
 
-## Rules of the loop
+Plant the bug that the test claims to catch, and watch it fail. Then take the bug out.
+`astack check laws` does this for each declared law.
+A name that selects no test exits 0 in Go and Swift, so read the count of tests that ran.
 
-- Write and run the failing test before the code. Add only enough implementation to pass. Do not anticipate future tests or features.
-- Use one seam, one test and one minimal implementation in each cycle.
-- Refactor after the test passes. Run it again to confirm that behavior stays the same.
+## Seams
+
+Test behavior through the public interface, so the test survives a rewrite of the inside.
+Use the interface that the user or repo names. Else use the nearest stable one.
+`astack-codebase-design` compares interfaces. [mocking.md](mocking.md) covers fakes.
+
+## Reject these tests
+
+- It mocks an internal collaborator, calls a private function or reads the database past the interface.
+- It computes its expected value the way the code does. Use a literal, a worked example or a law.
+- Its fake returns what the real service never returns. Take the shape from a recorded response or the service types.
+- It passes when each imported function returns `undefined`.

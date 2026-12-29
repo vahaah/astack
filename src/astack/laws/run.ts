@@ -13,10 +13,11 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { readRepoFile } from "../change-proof/candidate.ts";
+import { basename, delimiter, dirname, join, relative, sep } from "node:path";
+import { isInside, readRepoFile } from "../change-proof/candidate.ts";
 import { runGit } from "../git.ts";
-import { runProcess } from "../process.ts";
+import { listDir, readOptional, realPath } from "../paths.ts";
+import { type Env, runProcess } from "../process.ts";
 import { err, ok, type Result } from "../result.ts";
 import {
 	breakProblem,
@@ -36,6 +37,7 @@ import {
 } from "./runners.ts";
 
 const DEPENDENCIES = new Set(["node_modules", ".venv", "venv"]);
+const PACKAGE_STORES = new Set([".bin", ".bun", ".pnpm"]);
 const TIMEOUT_MS = 300_000;
 const OUTPUT_CAP = 64 * 1024 * 1024;
 
@@ -54,6 +56,35 @@ function listed(root: string, ...args: readonly string[]): readonly string[] {
 				.split("\0")
 				.filter((path) => path !== "")
 		: [];
+}
+
+function linkEntry(root: string, copy: string, path: string): void {
+	const from = join(root, path);
+	const real = realPath(from);
+	if (real === undefined) return;
+	const own = isInside(root, real) ? relative(root, real) : undefined;
+	const workspace =
+		own !== undefined &&
+		!own.split(sep).some((part) => DEPENDENCIES.has(part)) &&
+		lstatSync(from).isSymbolicLink();
+	mkdirSync(dirname(join(copy, path)), { recursive: true });
+	symlinkSync(workspace ? join(copy, own) : real, join(copy, path));
+}
+
+function linkDependencies(root: string, copy: string, folder: string): void {
+	if (basename(folder) !== "node_modules") {
+		linkEntry(root, copy, folder);
+		return;
+	}
+	mkdirSync(join(copy, folder), { recursive: true });
+	for (const name of listDir(join(root, folder)) ?? []) {
+		if (name.startsWith(".") && !PACKAGE_STORES.has(name)) continue;
+		const path = join(folder, name);
+		if (name.startsWith("@") && !lstatSync(join(root, path)).isSymbolicLink())
+			for (const scoped of listDir(join(root, path)) ?? [])
+				linkEntry(root, copy, join(path, scoped));
+		else linkEntry(root, copy, path);
+	}
 }
 
 function copyTree(root: string, copy: string): void {
@@ -77,10 +108,8 @@ function copyTree(root: string, copy: string): void {
 	);
 	for (const path of ignored) {
 		const folder = path.replace(/\/$/, "");
-		if (!DEPENDENCIES.has(basename(folder)) || existsSync(join(copy, folder)))
-			continue;
-		mkdirSync(dirname(join(copy, folder)), { recursive: true });
-		symlinkSync(join(root, folder), join(copy, folder));
+		if (DEPENDENCIES.has(basename(folder)) && !existsSync(join(copy, folder)))
+			linkDependencies(root, copy, folder);
 	}
 }
 
@@ -89,19 +118,42 @@ function programIn(copy: string, program: string): string {
 	return program === "python3" && existsSync(python) ? python : program;
 }
 
+function testEnv(copy: string): Env {
+	return {
+		...process.env,
+		PYTHONDONTWRITEBYTECODE: "1",
+		PYTHONPATH: [copy, join(copy, "src"), process.env.PYTHONPATH]
+			.filter((path) => path !== undefined && path !== "")
+			.join(delimiter),
+	};
+}
+
 function runTest(copy: string, test: LawTest): Result<Outcome, LawStop> {
-	const [program, args] = commandFor(test);
-	const run = runProcess(programIn(copy, program), args, {
-		cwd: copy,
-		stdin: "ignore",
-		timeoutMs: TIMEOUT_MS,
-		maxBuffer: OUTPUT_CAP,
-	});
-	if (!run.ok)
-		return err({ message: `cannot start ${program}: ${run.error.cause}` });
-	if (run.value.stopped !== undefined) return ok("crash");
-	const text = `${run.value.stdout.toString("utf8")}\n${run.value.stderr.toString("utf8")}`;
-	return ok(runOutcome(test.runner, text));
+	const reports = mkdtempSync(join(tmpdir(), "astack-law-report-"));
+	const report = join(reports, "report");
+	const [program, args] = commandFor(test, report);
+	try {
+		const run = runProcess(programIn(copy, program), args, {
+			cwd: copy,
+			env: testEnv(copy),
+			stdin: "ignore",
+			timeoutMs: TIMEOUT_MS,
+			maxBuffer: OUTPUT_CAP,
+		});
+		if (!run.ok)
+			return err({ message: `cannot start ${program}: ${run.error.cause}` });
+		const { status, stdout, stderr, stopped } = run.value;
+		if (stopped !== undefined) return ok("crash");
+		return ok(
+			runOutcome(test, {
+				status,
+				text: `${stdout.toString("utf8")}\n${stderr.toString("utf8")}`,
+				report: readOptional(report),
+			}),
+		);
+	} finally {
+		rmSync(reports, { recursive: true, force: true });
+	}
 }
 
 function testKey({ runner, file, name }: LawTest): string {
@@ -240,15 +292,17 @@ export function runLaws(
 			if (!run.ok) return run;
 			if (run.value !== undefined) findings.push(run.value);
 		}
-		const last = runReal(copy, obligations, (obligation, outcome) =>
-			outcome === "green" || first.value.length > 0
+		const broken = new Set(first.value.map(({ message }) => message));
+		const last = runReal(copy, obligations, (obligation, outcome) => {
+			const early = realFinding(obligation, outcome);
+			return early === undefined || broken.has(early.message)
 				? undefined
 				: {
 						path: obligation.test.file,
 						rule: "flaky",
 						message: `${obligation.instance} ${obligation.law}: its test passes once and then fails on the same code`,
-					},
-		);
+					};
+		});
 		if (!last.ok) return last;
 		const proofs = runProofs(copy, obligations);
 		return ok({

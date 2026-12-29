@@ -8,6 +8,7 @@
 - [criterion:EVAL-ENTRY] A scored entry names a result file under `evals/skills/results/`. A mechanical entry names a reason. A missing field stops the parse.
 - [criterion:EVAL-AUDIT] A mechanical entry is no eval. The audit lists each skill with no eval or with an eval older than the given days.
 - [criterion:EVAL-ADVICE] The plain check exits 0 with findings, and an unknown argument exits 2.
+- [criterion:EVAL-GRADER] The grader gives 10 to good work in a test file and in a spec file. Tests with no law, a new escape, an extra file, a vague review claim and a review that edits the source lose points.
 
 ## Claim boundary
 

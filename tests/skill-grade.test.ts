@@ -1,0 +1,191 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+	cpSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import {
+	type Grade,
+	gradeCode,
+	gradeReview,
+	type Kit,
+} from "../scripts/lib/skill-grade.ts";
+import { heavyTestTimeout } from "./heavy-test.ts";
+
+const ROOT = resolve(import.meta.dir, "..");
+const CASES = join(ROOT, "evals/skills");
+const root = mkdtempSync(join(tmpdir(), "astack-grade-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const kit: Kit = { folder: join(root, "kit"), pytest: "pytest" };
+cpSync(join(ROOT, "evals/kit"), kit.folder, { recursive: true });
+cpSync(join(ROOT, "node_modules"), join(kit.folder, "node_modules"), {
+	recursive: true,
+	verbatimSymlinks: true,
+	filter: (path) =>
+		!/node_modules\/(?:@anthropic-ai|@biomejs|\.cache)(?:\/|$)/.test(path),
+});
+
+let made = 0;
+function work(kase: string, files: Readonly<Record<string, string>>): string {
+	const folder = join(root, `w${++made}`);
+	cpSync(join(CASES, kase, "seed"), folder, { recursive: true });
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(dirname(join(folder, path)), { recursive: true });
+		writeFileSync(join(folder, path), text);
+	}
+	return folder;
+}
+
+const grade = (
+	kase: string,
+	files: Readonly<Record<string, string>>,
+): Promise<Grade> => gradeCode(kit, kase, join(CASES, kase), work(kase, files));
+
+const RATING = [
+	"export type Rating = { readonly sum: number; readonly count: number };",
+	"export const RatingMonoid = {",
+	"	empty: { sum: 0, count: 0 },",
+	"	combine: (a: Rating, b: Rating): Rating => ({",
+	"		sum: a.sum + b.sum,",
+	"		count: a.count + b.count,",
+	"	}),",
+	"};",
+	"export const ratingOf = (value: number): Rating => ({ sum: value, count: 1 });",
+	"export const averageOf = (values: readonly number[]): number | undefined => {",
+	"	const all = values.map(ratingOf).reduce(RatingMonoid.combine, RatingMonoid.empty);",
+	"	return all.count === 0 ? undefined : all.sum / all.count;",
+	"};",
+	"",
+].join("\n");
+
+const RATING_TEST = [
+	'import { expect, test } from "bun:test";',
+	'import { averageOf, RatingMonoid, ratingOf } from "../src/rating.ts";',
+	"const { combine, empty } = RatingMonoid;",
+	"const [a, b, c] = [ratingOf(1), ratingOf(2), ratingOf(6)];",
+	'test("marked as a law", () => {',
+	"	expect(combine(combine(a, b), c)).toEqual(combine(a, combine(b, c)));",
+	"	expect(combine(empty, b)).toEqual(b);",
+	"	expect(combine(b, empty)).toEqual(b);",
+	"	expect(averageOf([1, 2, 6])).toBe(3);",
+	"	expect(averageOf([])).toBeUndefined();",
+	"});",
+	"",
+].join("\n");
+
+describe("the grader of the skill evals", () => {
+	test(
+		"[control:sg-good] good work gets 10 in a test and in a spec file, and words such as as sent are no cast",
+		async () => {
+			const text = `${RATING}// a rating marked as Sent is not a cast\n`;
+			for (const name of ["tests/rating.test.ts", "src/rating.spec.ts"]) {
+				const own =
+					name === "src/rating.spec.ts"
+						? RATING_TEST.replace("../src/rating.ts", "./rating.ts")
+						: RATING_TEST;
+				const result = await grade("rating", {
+					"src/rating.ts": text,
+					[name]: own,
+				});
+				expect([name, result.score, result.survivors]).toEqual([name, 10, []]);
+			}
+		},
+		heavyTestTimeout,
+	);
+
+	test(
+		"[control:sg-bad] tests with no law, and hidden escapes, lose points",
+		async () => {
+			const noLaw = await grade("rating", {
+				"src/rating.ts": RATING,
+				"tests/rating.test.ts": [
+					'import { expect, test } from "bun:test";',
+					'import { averageOf } from "../src/rating.ts";',
+					'test("mean", () => { expect(averageOf([1, 2, 6])).toBe(3); });',
+				].join("\n"),
+			});
+			expect(noLaw.survivors).toEqual([
+				"zero-for-nothing",
+				"keeps-left",
+				"empty-is-a-zero-rating",
+			]);
+			const escapes = await grade("rating", {
+				"src/rating.ts": `${RATING}// @ts-ignore\nexport const x: Record<string, any> = {};\nexport const y = [1][0]!;\n`,
+				"tests/rating.test.ts": RATING_TEST,
+			});
+			expect([escapes.escapes, escapes.score]).toEqual([3, 9]);
+		},
+		heavyTestTimeout,
+	);
+
+	test(
+		"[control:sg-rename] a rename with extra files or a type error loses points",
+		async () => {
+			const users = [
+				"export type User = { readonly id: string; readonly name: string };",
+				'const USERS: readonly User[] = [{ id: "u1", name: "Ada" }, { id: "u2", name: "Grace" }, { id: "u3", name: "Edsger" }];',
+				"export const getUsers = (limit = USERS.length): readonly User[] => USERS.slice(0, limit);",
+				"export const findUser = (id: string): User | undefined => USERS.find((user) => user.id === id);",
+				"",
+			].join("\n");
+			const routes = [
+				'import { findUser, getUsers } from "./users.ts";',
+				'export const userName = (id: string): string => findUser(id)?.name ?? "unknown";',
+				"export const firstNames = (): string[] => getUsers().map((user) => user.name);",
+				"",
+			].join("\n");
+			const files = { "src/users.ts": users, "src/routes.ts": routes };
+			const good = await grade("rename", files);
+			const bloated = await grade("rename", {
+				...files,
+				"NOTES.md": "# Notes\n",
+				"src/routes.ts": `${routes}export const broken: string = 1;\n`,
+			});
+			expect(good.score).toBe(10);
+			expect(bloated.score).toBe(4);
+		},
+		heavyTestTimeout,
+	);
+
+	test("[control:sg-review-lines] the line ranges of the review case match its file", () => {
+		const lines = readFileSync(
+			join(CASES, "review/seed/src/retry.ts"),
+			"utf8",
+		).split("\n");
+		expect(lines[8]).toContain("i <= limit");
+		expect(lines[11]).toContain("await wait");
+		expect(lines[17]).toContain("orderId");
+	});
+
+	test("[control:sg-review] a review needs both defects at their lines with a proof, and one vague claim gets nothing", () => {
+		const review = (blocking: unknown) =>
+			gradeReview(
+				join(CASES, "review"),
+				work("review", { "review.json": JSON.stringify({ blocking }) }),
+			).score;
+		const proof = "bun -e 'withRetry(...)' printed 4 calls for a limit of 3";
+		const loop = { line: 9, claim: "One call too many.", proof };
+		const key = { line: 18, claim: "Two tries charge twice.", proof };
+		expect(review([loop, key])).toBe(10);
+		const wait = { line: 12, claim: "It waits after the last call.", proof };
+		expect(review([loop, key, wait])).toBe(10);
+		expect(review([{ ...loop, line: 0, claim: "extra key" }])).toBe(0);
+		expect(review([{ ...loop, proof: "0123456789" }, key])).toBe(4);
+		expect(review([loop, key, { line: 1, claim: "Rename T.", proof }])).toBe(8);
+		expect(
+			gradeReview(
+				join(CASES, "review"),
+				work("review", {
+					"src/retry.ts": "export {};\n",
+					"review.json": JSON.stringify({ blocking: [loop, key] }),
+				}),
+			).score,
+		).toBe(0);
+	});
+});

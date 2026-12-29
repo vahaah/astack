@@ -13,6 +13,15 @@ Nothing in astack starts it. You add the schedule to your host or your CI.
 
 Stop with no PR when nothing repeats. An empty run is a good result.
 
+## Where to look first
+
+- `status: string` beside optional fields. It wants a sum type, and a `check` in the table.
+- A cast on a database row or a request body. It wants one parser at the edge.
+- A webhook, a queue or a cron job with no unique key. It wants a law for a repeat.
+- `new Date()` or `Date.now()` inside a rule. It wants the time as an argument.
+- `throw` for an answer that the caller handles. It wants a result value.
+- A merge, a total or a rollup with one example test. It wants its law.
+
 ## Limits
 
 - One class and one PR for each run. Start no new run while the last PR is open.

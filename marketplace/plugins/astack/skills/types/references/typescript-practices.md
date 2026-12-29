@@ -129,6 +129,13 @@ The method forms still run in Zod 4 but are deprecated.
 `z.uuid()` checks the version and variant bits.
 A fixture such as `00000000-0000-0000-0000-000000000001` fails that check and passes `z.guid()`.
 
+## Compiler and linter
+
+Put these flags in the shared base config, and turn none off in a package: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch` and `verbatimModuleSyntax`.
+Use a union of string literals, not `enum`. Biome `noEnum` holds that.
+Never apply the fix of Biome `useExhaustiveSwitchCases`, because it adds a `throw` with a TODO.
+Log through the structured logger of the repo with an ID. Ship no `console.log`.
+
 ## Object arguments
 
 Pass one object when two arguments have the same type, so a swap does not compile.

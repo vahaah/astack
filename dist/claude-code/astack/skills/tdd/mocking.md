@@ -10,26 +10,9 @@ Do not mock the database or file system.
 
 Do not mock your own classes, modules or internal collaborators.
 
-## Designing for Mockability
+## Design for a fake
 
-Give system-edge interfaces explicit dependencies that tests can substitute.
-
-1. Pass dependencies into the function instead of constructing them internally:
-
-```typescript
-// Easy to mock
-function processPayment(order, paymentClient) {
-  return paymentClient.charge(order.total);
-}
-
-// Hard to mock
-function processPayment(order) {
-  const client = new StripeClient(process.env.STRIPE_KEY);
-  return client.charge(order.total);
-}
-```
-
-2. Prefer an SDK-style operation for each action to a generic fetcher with conditional logic:
+Pass each edge dependency as an argument. Prefer an SDK-style operation for each action to a generic fetcher with conditional logic:
 
 ```typescript
 // GOOD: Each function is independently mockable

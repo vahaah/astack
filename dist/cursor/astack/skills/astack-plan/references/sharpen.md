@@ -5,6 +5,8 @@ Make the task deeper, not bigger.
 
 1. Restate the goals of the user and the problem to solve in your own words.
 2. When the ask can name more than one problem, list 2 or 3 of them. Give each its expert term and the sign that tells it apart. Pick the most likely problem, with its reason.
+   Restate it in the exact words: the domain noun, its states, and the law or guarantee that the user wants. "Make sync reliable" can mean at-least-once delivery into a `Semilattice`, an ordered log, or a `Coalgebra` with bounded retry.
+   Use a term only when it changes what you build. Say where an analogy breaks, which is the law that fails.
 3. Answer these questions about the task.
    1. What does a top expert do here that the ask does not name?
    2. Which raw source material holds the answer?
@@ -17,6 +19,10 @@ Make the task deeper, not bigger.
 For "sharpen" and at plan S0, apply the sharper ask with no narration of the preparation.
 Then do the work.
 Never return only a rewritten prompt.
+
+For "reframe", or when the user asks for the words of a field, give 8 terms at most.
+Rank them by how much each one changes the work.
+Each has one plain sentence, the part of the ask that it names, and a source that you opened. Then rewrite the ask with them.
 
 For "in your own words", run only step 1. Then stop, so that the owner can examine the restatement.
 Do no work until the owner answers.

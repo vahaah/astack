@@ -33,9 +33,40 @@ export function obligationsOf(laws: Laws): readonly Obligation[] {
 function declares(text: string, symbol: string): boolean {
 	const [base = symbol] = symbol.split(".");
 	return new RegExp(
-		`(?:^|[\\s(])(?:const|let|var|function|def|class|struct|enum|trait|protocol|func|fn|type|static|object)\\s+(?:\\([^)]*\\)\\s*)?${base.replace(/\$/g, "\\$")}(?![\\w$])|^${base.replace(/\$/g, "\\$")}\\s*(?::[^=\\n]*)?=[^=]`,
+		`(?:^|[\\s(])(?:const|let|var|val|function|fun|def|class|struct|enum|trait|protocol|func|fn|type|static|object)\\s+(?:\\([^)]*\\)\\s*)?${base.replace(/\$/g, "\\$")}(?![\\w$])|^${base.replace(/\$/g, "\\$")}\\s*(?::[^=\\n]*)?=[^=]`,
 		"m",
 	).test(text);
+}
+
+function names(text: string, word: string): boolean {
+	return new RegExp(`(?<![\\w$])${word.replace(/\$/g, "\\$")}(?![\\w$])`).test(
+		text,
+	);
+}
+
+function holds(text: string, symbol: string): boolean {
+	const [, ...members] = symbol.split(".");
+	return (
+		declares(text, symbol) && members.every((member) => names(text, member))
+	);
+}
+
+function unnamedOperations(
+	{ name, operations, rows }: Instance,
+	read: ReadText,
+): readonly LawFinding[] {
+	const files = new Set(rows.map(({ test }) => test.file));
+	return [...files].flatMap((path) => {
+		const text = read(path);
+		if (text === undefined) return [];
+		return operations
+			.filter(({ code }) => !names(text, code.split(".")[0] ?? code))
+			.map(({ math, code }) => ({
+				path,
+				rule: "operation",
+				message: `${name} maps ${math} to ${code}, and this test file never names it, so its tests can examine another function`,
+			}));
+	});
 }
 
 function instanceFindings(
@@ -51,13 +82,16 @@ function instanceFindings(
 				message: `${instance.name} names this module, and it is no file of the repo`,
 			},
 		];
-	return instance.operations
-		.filter(({ code }) => !declares(text, code))
-		.map(({ math, code }) => ({
-			path: instance.module,
-			rule: "operation",
-			message: `${instance.name} maps ${math} to ${code}, which the module does not declare`,
-		}));
+	return [
+		...instance.operations
+			.filter(({ code }) => !holds(text, code))
+			.map(({ math, code }) => ({
+				path: instance.module,
+				rule: "operation",
+				message: `${instance.name} maps ${math} to ${code}, which the module does not declare`,
+			})),
+		...unnamedOperations(instance, read),
+	];
 }
 
 export function breakProblem(
@@ -81,13 +115,18 @@ export function registryFindings(
 	return laws.instances.flatMap((instance) => instanceFindings(instance, read));
 }
 
+const MANY =
+	"its test name selects more than one test, so another test can hide a vacuous one";
+
 const NOT_GREEN: Readonly<Record<Exclude<Outcome, "green">, string>> = {
+	many: MANY,
 	red: "its test fails on the real code",
 	empty: "its test name selects no test, so nothing examines the law",
 	crash: "its test does not start on the real code",
 };
 
 const NOT_RED: Readonly<Record<Exclude<Outcome, "red">, string>> = {
+	many: MANY,
 	green: "its test still passes with the planted bug, so the test is vacuous",
 	empty: "its test does not run with the planted bug",
 	crash:

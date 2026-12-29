@@ -64,6 +64,7 @@ Correct any mismatch in the source plan before rendering again.
 ## Split the work
 
 When the user requests a split, keep the overall outcome and end-to-end check on the parent.
-Give each child an independently testable result. Link real dependencies and use the tracker conventions.
+Give each child one PR and at most seven acceptance criteria. A test shows its result without the other children.
+Link real dependencies and use the tracker conventions. For a wide mechanical change, expand, migrate, then contract.
 For follow-up findings, suggest separate work only when it helps the owner.
 Use `Part of <key>` on a PR when the repo requires it.

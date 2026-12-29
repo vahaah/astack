@@ -321,7 +321,7 @@ async function evalArm(
 				model: options.model,
 				grade: existsSync(join(folder, "hidden"))
 					? await gradeCode(kit, kase.name, folder, work)
-					: gradeReview(work),
+					: gradeReview(folder, work),
 				opened: read.opened,
 				inputTokens: read.input,
 				outputTokens: read.output,

@@ -13,7 +13,7 @@ parse   :: Unknown -> Either E A       -- once, at the system edge
 step    :: S -> Event -> Either E S    -- pure and total: no I/O, clock, random or throw
 run     :: Event -> IO (Either E S)    -- a thin shell: read, call step, write
 f >=> g                                -- chain steps, the first error stops
-traverse check fields                  -- independent checks, keep each error
+traverse check fields                  -- independent checks: Validation keeps each error, Either stops
 ```
 
 | Haskell | TypeScript | Python | Rust | Go | Swift |
@@ -22,10 +22,10 @@ traverse check fields                  -- independent checks, keep each error
 | total `case` | `never` in `default` | `assert_never` | `match`, no `_` | type switch and linter | `switch`, no `default` |
 | `Either E A` | one `Result` union | `Ok[A] \| Err[E]` | `Result<A, E>` | `(A, error)` | typed `throws`, `Result` |
 | `Maybe A` | `A \| undefined` | `A \| None` | `Option<A>` | `(A, bool)` | `A?` |
-| `newtype Id` | brand from the parser | `NewType` | tuple struct | defined type | struct, private `init` |
-| QuickCheck | fast-check | hypothesis | proptest | rapid | `@Test(arguments:)` |
+| `newtype Id` | brand from the parser | `NewType` | tuple struct, private field | struct, unexported field | struct, private `init` |
+| QuickCheck | fast-check | hypothesis | proptest | rapid | a seeded loop in `@Test` |
 
-`references/languages.md` names the native check for each cell.
+`references/languages.md` names the native check for each cell, and gives the same map for SQL and Kotlin.
 
 ## Rules
 
@@ -50,7 +50,7 @@ Ask what the caller does with the value. The answer is the structure.
 |---|---|
 | folds in chunks on many machines | `Monoid` |
 | gets results in any order | `CommutativeMonoid` |
-| gets a message twice, late or after a retry | `Semilattice` |
+| gets a message twice, late or after a retry, such as a webhook | `Semilattice` |
 | summarizes parts, then combines summaries | `MonoidHomomorphism` |
 | reads text that a person wrote, and prints it | `Retract`. An `Iso` has one text for each value |
 | cleans a value, maybe more than once | `Idempotent` |

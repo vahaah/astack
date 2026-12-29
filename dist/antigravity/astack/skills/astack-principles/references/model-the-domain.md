@@ -1,21 +1,14 @@
 # Model the Domain
 
-Put the real domain in a data structure, not in conditionals across files.
-A structure that fits the domain makes invalid states impossible and removes branches.
-Choose it early, because teams defer a later refactor.
+Name it by its mathematics, prove it by its laws.
+Put the real domain in a data structure, not in conditions across files.
 
-Use a structure that fits:
+- Alternatives are a sum. Facts that hold together are a product. A second boolean that must agree with the first is a missing sum.
+- A life is a state machine, `step :: S -> Event -> Either E S`, not a set of phase checks.
+- Two values that become one need a law: associative for chunks, commutative for any order, idempotent for a repeat.
+- A module owns one body of domain knowledge. Load, validate and save is an order of execution, not an owner.
 
-- A state machine, not scattered booleans or phase checks.
-- A typed model, not loose parameters.
-- A lookup table or a discriminated union, not branches in many files.
-- A reducer or a command and event model, not ad hoc state changes.
-- A module around one body of domain knowledge, not a sequence such as load, validate and save. The order of execution is not ownership.
-
-When nothing fits, find what the code must never allow and how callers read the data.
-Choose a structure for those constraints.
+When nothing fits, write down what the code must never allow and what each caller asks. Choose the shape for that.
 Keep plain code when its shape is clear, local and not likely to grow.
 
 You skipped this principle when a new feature adds one more branch to an if and else chain.
-A second boolean that must stay in sync with the first is a sign too.
-Temporal decomposition is a sign too. Phase modules repeat the same domain rules in each step.

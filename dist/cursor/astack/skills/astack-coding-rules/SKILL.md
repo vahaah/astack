@@ -9,27 +9,7 @@ Follow the user and repo instructions first. Use the existing workflow and nativ
 These practices guide implementation and review. They add no automatic checks.
 `references/overlays.md` describes repo-specific rules. `astack-coding-guide` covers delivery.
 
-## Principles
-
-Use the relevant summary below or read the full reference in `astack-principles`.
-
-| Principle | Summary |
-|---|---|
-| `laziness-protocol` | Make the smallest change that solves the problem. Put each decision in one place. |
-| `subtract-before-you-add` | Remove dead code and redundant guards before you build on top. |
-| `fix-root-causes` | Reproduce, ask why until you reach the cause, and fix it there and at every instance of the pattern. |
-| `type-system-discipline` | Make illegal states unrepresentable, brand primitives, parse external data, and never lie to the compiler. |
-| `boundary-discipline` | Validate where data crosses into the system, trust types inside, and keep business logic pure. |
-| `model-the-domain` | Encode the domain in a data structure instead of conditionals spread across files. |
-| `minimize-reader-load` | Count the layers a reader must trace and the state they must hold, and cut both. |
-| `migrate-callers-then-delete-legacy-apis` | Move every caller to the new internal API and delete the old one in the same change. |
-| `test-behavior-not-implementation` | Call the code as its users do and assert the exact result they see. |
-| `encode-lessons-in-structure` | Turn a correction you keep repeating into a type, test, lint or script. |
-| `prove-it-works` | Check the real artifact, not a proxy, before you call the work done. |
-| `sequence-verifiable-units` | Split work into small units that each end green, and order commits so they prove the change. |
-
-`astack-types` gives the house type and FP rules and what enforces each one.
-`references/typescript.md` adds the Zod forms and more examples.
+Read the matching file of `astack-principles` when a decision needs more than these rules.
 
 ## Keep the change small and fenced
 
@@ -97,25 +77,11 @@ Examples are a log field, a metric and a test.
 
 ## Make wrong states fail to compile
 
-`astack-types` holds the type and FP rules.
-They cover unions with full matches, brands and types from the schema that owns the shape.
-They also cover `any`, casts, `!`, total functions, errors as values and a pure core.
-They cover laws as property tests and limits against over-engineering too.
-Use the relevant sections when they fit the repo.
-Each rule names the tool that enforces it.
-
-When enabled, the astack type hook denies a change that adds an `any`, an unsafe cast, a `!` or a compiler suppression.
-It also reads a lint control inside the project.
+`astack-types` holds the algebra: sums, products, total steps, errors as values and laws.
 Make a lint positive control with a rule such as `no-debugger`, never with `any`, a cast or `!`.
 
-Use `type` for unions, intersections, mapped types and anything derived with `z.infer`.
-Use `interface` for a plain object contract, especially one that other code extends or implements.
-Do not convert between them outside the task's scope.
-
-In new code, use `z.uuid()`, `z.email()` and `z.url()` rather than forms such as `z.string().uuid()`.
-Zod 4's `z.uuid()` rejects IDs that are not RFC 9562 UUIDs.
-Use `z.guid()` for any 8-4-4-4-12 hex ID.
-In a repo still on Zod 3, follow the repo and the migration rule above.
+Use `type` for a union, a mapped type and `z.infer`, and `interface` for an object contract that other code implements.
+`astack-types references/typescript-practices.md` holds the Zod 4 forms. In a repo on Zod 3, follow the repo.
 
 ## Validate at the system edge
 
@@ -163,13 +129,8 @@ If a name needs a comment, rename it.
 Put units in names, such as `timeoutMs`.
 Name booleans as predicates, such as `isArchived` and `hasAccess`.
 
-## Use one design vocabulary
-
-- A module is any unit with an interface and an implementation: a function, a file, a package.
-- The interface is everything a caller must know to use it, including errors, ordering and side effects.
-- A public API is an export that other packages import from its package's entry point, or an HTTP or RPC route that clients call. An export that only its own package imports is not one.
-- Depth is how much a module hides behind its interface. A deep module has a small interface and does a lot. A shallow module makes the caller learn almost as much as the implementation holds.
-- The deletion test asks whether complexity would reappear in each caller if you deleted the module and inlined its code. If not, the module is shallow, so inline it.
+`astack-codebase-design` defines module, interface, depth, seam and the deletion test.
+A public API is an export that other packages import from its package's entry point, or an HTTP or RPC route that clients call.
 
 ## Test behavior, not implementation
 
@@ -240,10 +201,6 @@ Never shorten it to pass.
 For a covered comment over the limit, keep the lines that state the external constraint.
 Move the rest to a name, a type, a test or an ADR.
 
-When enabled, the astack comment hook denies classes that no keep clause covers.
-They are narration, provenance tags, `file:line` references, the file's own path, banners and commented-out code.
-They also include comments that only restate adjacent code, and correctness or safety suppressions.
-The hook denies an added block over 2 lines, or over the repo's `maxCommentLines`.
 A license header passes at any length when each part split by blank lines holds a license line.
 The astack README names the license lines and the headers that pass.
 A repo keep pattern passes only inside the line limit.

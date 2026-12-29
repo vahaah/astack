@@ -41,7 +41,7 @@ A term is settled when its shape is settled.
 ```haskell
 data Order = Draft Cart | Placed Cart PaidAt | Cancelled Reason   -- an entity with a life is a sum
 place :: Cart -> Payment -> Either PlaceError Order               -- a command is an arrow with named errors
-toInvoice :: Billing.Order -> Access.Account                      -- two contexts meet in one translation
+toInvoice :: Sales.Order -> Billing.Invoice                       -- two contexts meet in one translation
 ```
 
 - Name each state, each command and each error in the words of the business. An impossible state has no constructor.

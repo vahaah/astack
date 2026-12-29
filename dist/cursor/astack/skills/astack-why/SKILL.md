@@ -83,12 +83,12 @@ Search by the commit dates, ticket IDs, PR numbers and symbols. Name material ga
 
 Code shows behavior, but it does not prove why that behavior exists.
 Give each claim one of these five tiers.
-Match its section and its words to that tier.
+Match its words to that tier.
 
 1. Direct. One written source states the reason. Write "This exists because X", with the citation beside it.
 2. Supported. Several indirect items point to one conclusion. Name each item and what it adds.
 3. Inferred. Context makes a reading reasonable, but no source supports it. Write "Given A and B, C seems likely because D".
-4. Speculative. Weak evidence fits, and other hypotheses fit equally well. Write "One possibility is X, but we have no direct evidence". Put it under `Competing Hypotheses`.
+4. Speculative. Weak evidence fits, and other hypotheses fit equally well. Write "One possibility is X, but we have no direct evidence". Label it as a hypothesis.
 5. Unknown. You searched and found no reason. Name the sources, the queries, and the coverage.
 
 Use a word that asserts intent or success only for a Direct or Supported claim with its citation.
@@ -107,6 +107,7 @@ Obey these rules too:
 
 ## 5. Present
 
+Before you reply, give each claim a citation, or mark it as an inference.
 Lead with the best supported explanation and its source.
 Explain remaining uncertainty and the effect on any proposed change.
 

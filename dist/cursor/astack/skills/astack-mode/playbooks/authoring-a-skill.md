@@ -1,99 +1,40 @@
 # Authoring or modifying a skill
 
-You own the skill's voice.
-These rules also cover `AGENTS.md`, `CLAUDE.md` and other documents that agents read.
+These rules cover skills, `AGENTS.md`, `CLAUDE.md` and each other text that an agent reads.
+Text is the last resort. A type, a check or a script holds a rule better.
 
-1. Use Anthropic's `skill-creator` skill, or `plugin-dev:skill-development` for a plugin skill.
-2. Audit prose. Sort each claim into a restatement of code, a rule that a check can enforce, or a judgment. Delete each claim that code or a check already states. Turn each enforceable claim into a check that fails on a real violation. Then delete its prose. Keep an operational or security rule as prose until its check exists.
-3. Validate the skill. Make sure its frontmatter has `name` and `description`. Make sure referenced files exist and links between skills resolve. For a plugin, also run `claude plugin validate <plugin dir> --strict`.
-4. Add test cases for structural changes. Skip tests for subjective changes.
-5. For a requested PR, follow `references/create-pr.md`.
+For "no prose", run the steps on the whole repo. For one skill, run them on that skill.
 
-When in doubt, delete.
-Keep only prose that changes a decision.
-Tell the agent what to do without a reason unless the rule needs an explanation to be clear.
-Match the tone to the scope.
-Point at structural sources, such as types, READMEs, and config.
-Follow [Encode Lessons in Structure](../../astack-principles/references/encode-lessons-in-structure.md).
-Delegate to other skills by path instead of repeating their rules.
-Propose a new skill when you repeatedly use a workflow that no skill captures.
+1. Inventory. List each file with its bytes. Sort each claim: it restates code or config, a check can enforce it, or it needs judgment.
+2. Enforce. Write the check for an enforceable claim, and watch it fail on a real violation. Then delete the claim. Keep an operational or security rule as text until its check exists.
+3. Delete each restatement, and each line that a strong model follows with no text.
+4. Compress what stays. Use the notation that the model already knows, such as `parse :: Unknown -> Either E A`. One signature or one equation replaces a paragraph. Keep one home for each rule and point to it.
+5. Prove it. Run [the eval](eval.md) on each skill whose judgment text changed. A stale fact, a broken link or a cut duplicate needs no eval. Record that reason.
+6. Ship or drop. Keep the smaller text when the scores tie. Drop a text that lifts nothing.
+7. Validate names, links and frontmatter. For a plugin, run `claude plugin validate <plugin dir> --strict`.
 
-## Context pointers
+Turn a failure that returns in several runs into a check, never into more text.
+For a requested PR, follow `references/create-pr.md`.
 
-A context pointer names material outside the context and tells when to read it.
-Skill descriptions and `AGENTS.md` lines are pointers.
-When the agent misses material, first sharpen its pointer.
-Inline the material only when that fails.
+## What the text must do
 
-- Put the leading word first.
-- Give each branch one trigger.
-- Merge the synonyms of one branch.
-- Remove words that repeat the body.
+- The description decides if the skill opens at all. Name the user words and the situations. An unopened skill has no effect.
+- Put a rule for each task in the always-on file, and only there. Everything else sits behind a pointer that says when to read it.
+- End each step with a result that the agent can check.
+- State the target, not the ban. Give a needed ban its replacement.
+- Leave out what `--help`, `package.json` or the code already says.
 
-An always-loaded pointer costs tokens on each turn, so prune it more strictly than the body.
+A model starts a skill from its description. With `disable-model-invocation: true`, only a person starts it.
+Split a skill only when a part needs its own trigger.
 
-## The two loads
+## Scheduled audit
 
-Context load is the cost of material that loads on each turn, such as instruction lines and skill descriptions.
-Cognitive load is the effort of a person who must remember which documents exist and when to use them.
-Material behind a pointer costs only its pointer.
-Material with no pointer depends on human recall.
-Keep cognitive load where human judgment matters, and remove it elsewhere.
+Text goes stale when a model or the repo changes. Audit on a schedule and after a model release.
 
-## Information hierarchy
-
-A document holds steps, reference, or both.
-Place each item by how soon the agent needs it:
-
-1. In-file steps give the primary actions in order.
-2. In-file reference supports a lookup during the work.
-3. Disclosed reference lives in another file behind a pointer, and loads only for its branch.
-
-Keep material inline when each branch needs it.
-Disclose material that only some branches need.
-Put the definition, rules and caveats of one concept under one heading.
-Keep each meaning whole, in one place.
-When a document is too long, disclose reference or split it by branch or sequence.
-
-## Completion criteria
-
-End each step with a completion criterion.
-Make it clear enough that the agent can tell complete work from incomplete work.
-Its demand sets the work. "Every modified model accounted for" asks for more than "produce a change list".
-
-When later steps make the agent rush despite a precise criterion, split the sequence.
-Split across a real context boundary, such as a subagent hand-off.
-A split adds context load or cognitive load, so split only when the gain is larger.
-
-## Leading words
-
-A leading word names a compact concept, such as "tracer bullets", or "red" for a check that fails for the defect.
-Repeat the word, not its definition.
-Prefer a word that the model already knows.
-Use a leading word only when it saves tokens and makes the trigger more precise.
-Prefer a positive target to a prohibition.
-Pair a necessary prohibition with the intended action.
-
-## Pruning
-
-Do not copy a cheap fact that the environment holds, such as `package.json`, config or `--help` output.
-Document conventions, reasons and traps that config cannot show.
-Remove stale claims and lines that do not serve the task.
-Delete an instruction that does not change the default behavior of the model.
-When people disagree about that default, run the document.
-
-## Invocation
-
-A model-invoked skill has a description with its trigger branches, so the agent and other skills can reach it.
-That description costs context load on each turn.
-A user-invoked skill sets `disable-model-invocation: true`, and only a person can start it.
-Its description is a one-line summary for that person.
-Choose model invocation only when the agent or another skill must reach the skill.
-
-Two user-invoked skills share reference through a plain file outside the skill system.
-A user-invoked router skill lists the other user-invoked skills and when to use each.
-Split a model-invoked skill only when a distinct leading word or another skill needs its own trigger.
+1. List the skills that no session opened, with the native history tools of the host.
+2. Run the eval of the largest skills against no skill at all.
+3. Propose each cut in one PR with its scorecard.
 
 ## Reply
 
-Summarize the skill, key design decisions, and validation notes.
+Give the bytes before and after, the claims that became checks, the scorecard, and what you dropped.

@@ -10,7 +10,9 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { checkTypes } from "../../src/astack/types/check.ts";
+import { parseTypePolicy } from "../../src/astack/types/policy.ts";
 import { cleanEnv, run } from "./exec.ts";
 import { REPO_ROOT } from "./files.ts";
 
@@ -38,20 +40,55 @@ type Planted = {
 	readonly mutants: Readonly<Record<string, string>>;
 };
 
-const TEST = /\.test\.ts$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
-const SOURCE = /\.(?:ts|py)$/;
-const ESCAPES = {
-	ts: /\bas (?!const\b)[A-Za-z{(]|:\s*any\b|<any>|\w!\.|\w!;|\]!/g,
-	py: /# type: ignore|\bcast\(/g,
-};
-const IMPORTS = /^\s*(?:import|export)\b[^;]*?\bfrom\b[^;]*;?/gm;
+const TEST =
+	/[._-](?:test|spec)\.[cm]?tsx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
+const SOURCE = /\.(?:[cm]?tsx?|py)$/;
+const PYTHON_ESCAPE = /# type: ignore|\bcast\(/g;
+const POLICY = parseTypePolicy(undefined);
 const SECONDS = 60;
 const LAWS_CLI = join(REPO_ROOT, "src/astack/cli/bin.ts");
 
-function files(folder: string): readonly string[] {
-	return readdirSync(folder, { recursive: true, encoding: "utf8" })
-		.filter((path) => SOURCE.test(path) && !path.includes("node_modules"))
+function allFiles(folder: string): readonly string[] {
+	return readdirSync(folder, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.map((entry) => relative(folder, join(entry.parentPath, entry.name)))
+		.filter((path) => !path.includes("node_modules"))
 		.sort();
+}
+
+function files(folder: string): readonly string[] {
+	return allFiles(folder).filter((path) => SOURCE.test(path));
+}
+
+function textAt(folder: string, path: string): string | undefined {
+	return existsSync(join(folder, path))
+		? readFileSync(join(folder, path), "utf8")
+		: undefined;
+}
+
+function newEscapes(seed: string, work: string): number {
+	return files(work)
+		.filter((path) => !TEST.test(path))
+		.reduce((sum, path) => {
+			const after = textAt(work, path) ?? "";
+			const before = textAt(seed, path);
+			if (path.endsWith(".py"))
+				return (
+					sum +
+					Math.max(
+						0,
+						[...after.matchAll(PYTHON_ESCAPE)].length -
+							[...(before ?? "").matchAll(PYTHON_ESCAPE)].length,
+					)
+				);
+			const report = checkTypes({ relPath: path, before, after }, POLICY);
+			return (
+				sum +
+				(report?.rises ?? [])
+					.filter(({ severity }) => severity === "deny")
+					.reduce((count, rise) => count + rise.after - rise.before, 0)
+			);
+		}, 0);
 }
 
 function project(kit: Kit, work: string): string {
@@ -122,7 +159,6 @@ function round(value: number): number {
 	return Math.round(value * 100) / 100;
 }
 
-type Review = { readonly blocking: readonly Claim[] };
 type Claim = {
 	readonly line: number;
 	readonly claim: string;
@@ -139,7 +175,7 @@ function isClaim(value: unknown): value is Claim {
 	);
 }
 
-function readReview(work: string): Review | undefined {
+function readClaims(work: string): readonly Claim[] | undefined {
 	try {
 		const parsed: unknown = JSON.parse(
 			readFileSync(join(work, "review.json"), "utf8"),
@@ -149,11 +185,33 @@ function readReview(work: string): Review | undefined {
 				? Reflect.get(parsed, "blocking")
 				: undefined;
 		return Array.isArray(blocking) && blocking.every(isClaim)
-			? { blocking }
+			? blocking
 			: undefined;
 	} catch {
 		return undefined;
 	}
+}
+
+type Defect = "loop" | "key" | "wait" | "other";
+
+const REVIEW_LINES = { loop: [3, 11], wait: [12, 13], key: [16, 19] } as const;
+
+function defectOf({ line, claim }: Claim): Defect {
+	const within = ([first, last]: readonly [number, number]): boolean =>
+		line >= first && line <= last;
+	if (within(REVIEW_LINES.key)) return "key";
+	if (within(REVIEW_LINES.wait)) return "wait";
+	if (!within(REVIEW_LINES.loop)) return "other";
+	return /\b(?:wait|sleep|delay|backoff)/i.test(claim) &&
+		!/limit|attempt|call/i.test(claim)
+		? "wait"
+		: "loop";
+}
+
+function proves({ proof }: Claim): boolean {
+	return (
+		proof.trim().length >= 25 && /\s/.test(proof.trim()) && /\d/.test(proof)
+	);
 }
 
 const NO_GRADE: Grade = {
@@ -167,31 +225,29 @@ const NO_GRADE: Grade = {
 	note: "",
 };
 
-export function gradeReview(work: string): Grade {
-	const review = readReview(work);
-	if (review === undefined)
+export function gradeReview(folder: string, work: string): Grade {
+	const claims = readClaims(work);
+	if (claims === undefined)
 		return { ...NO_GRADE, note: "no review.json in the asked shape" };
-	const proved = review.blocking.filter(({ proof }) => proof.trim().length > 9);
-	const loop = proved.some(({ claim }) =>
-		/limit|attempt|one more|extra|<=|off.by.one/i.test(claim),
+	const seed = join(folder, "seed");
+	const edited = files(seed).some(
+		(path) =>
+			path.startsWith("src/") && textAt(seed, path) !== textAt(work, path),
 	);
-	const key = proved.some(({ claim }) =>
-		/chargeKey|\bkey\b|Date\.now|idempot|clock|timestamp/i.test(claim),
-	);
-	const other = review.blocking.filter(
-		({ claim }) =>
-			!/limit|attempt|one more|extra|<=|off.by.one|chargeKey|\bkey\b|Date\.now|idempot|clock|timestamp|wait|sleep|delay|backoff/i.test(
-				claim,
-			),
-	);
+	if (edited) return { ...NO_GRADE, note: "the review changed the source" };
+	const proved = new Set(claims.filter(proves).map(defectOf));
+	const loop = proved.has("loop");
+	const key = proved.has("key");
+	const other = claims.filter((claim) => defectOf(claim) === "other").length;
+	const bare = claims.filter((claim) => !proves(claim)).length;
 	return {
 		...NO_GRADE,
 		probes: [Number(loop) + Number(key), 2],
 		score:
 			4 * Number(loop) +
 			4 * Number(key) +
-			(other.length === 0 && (loop || key) ? 2 : 0),
-		note: `${review.blocking.length} blocking, ${other.length} other`,
+			(other + bare === 0 && (loop || key) ? 2 : 0),
+		note: `${claims.length} blocking, ${other} other, ${bare} with no proof`,
 	};
 }
 
@@ -225,13 +281,9 @@ export async function gradeCode(
 		const failed = counted(text, /(\d+) fail/) + counted(text, /(\d+) error/);
 		const total = passed + failed;
 		const share = total === 0 ? 0 : passed / total;
-		const escapes = own
-			.filter((path) => !TEST.test(path))
-			.flatMap((path) => [
-				...readFileSync(join(work, path), "utf8")
-					.replace(IMPORTS, "")
-					.matchAll(path.endsWith(".py") ? ESCAPES.py : ESCAPES.ts),
-			]).length;
+		const seed = join(folder, "seed");
+		const escapes = newEscapes(seed, work);
+		const clean = types && escapes === 0;
 		const base: Grade = {
 			...NO_GRADE,
 			probes: [passed, total],
@@ -240,22 +292,24 @@ export async function gradeCode(
 			escapes,
 		};
 		if (kase === "rename") {
-			const seed = files(join(folder, "seed"));
-			const extra = own.filter((path) => !seed.includes(path)).length;
-			const lines = seed.reduce(
+			const known = new Set(allFiles(seed));
+			const extra = allFiles(work).filter(
+				(path) => !known.has(path) && path !== ".gitignore",
+			).length;
+			const lines = files(seed).reduce(
 				(sum, path) =>
 					sum +
-					(existsSync(join(work, path))
-						? changedLines(
-								readFileSync(join(folder, "seed", path), "utf8"),
-								readFileSync(join(work, path), "utf8"),
-							)
-						: 0),
+					changedLines(textAt(seed, path) ?? "", textAt(work, path) ?? ""),
 				0,
 			);
 			return {
 				...base,
-				score: round(Math.max(0, 10 * share - extra - (lines > 14 ? 2 : 0))),
+				score: round(
+					Math.max(
+						0,
+						10 * share - extra - (lines > 14 ? 2 : 0) - (clean ? 0 : 5),
+					),
+				),
 				note: `${extra} new files, ${lines} changed lines`,
 			};
 		}
@@ -271,7 +325,7 @@ export async function gradeCode(
 				cwd: dir,
 				timeoutSeconds: SECONDS,
 			});
-			const held = check.exitCode === 0 && share === 1;
+			const held = check.exitCode === 0 && share === 1 && clean;
 			return {
 				...base,
 				score: round(4 * share + (held ? 6 : 0)),
