@@ -7,12 +7,14 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { readRepoFile } from "../change-proof/candidate.ts";
 import { runGit } from "../git.ts";
 import { runProcess } from "../process.ts";
 import { err, ok, type Result } from "../result.ts";
@@ -144,11 +146,11 @@ export function runLaws(
 	obligations: readonly Obligation[],
 ): Result<readonly LawFinding[], LawStop> {
 	if (obligations.length === 0) return ok([]);
-	const copy = mkdtempSync(join(tmpdir(), "astack-laws-"));
-	const read = (path: string): string | undefined =>
-		existsSync(join(copy, path))
-			? readFileSync(join(copy, path), "utf8")
-			: undefined;
+	const copy = realpathSync(mkdtempSync(join(tmpdir(), "astack-laws-")));
+	const read = (path: string): string | undefined => {
+		const file = readRepoFile(copy, path);
+		return file.kind === "text" ? file.text : undefined;
+	};
 	try {
 		copyTree(root, copy);
 		const first = runReal(copy, obligations, realFinding);

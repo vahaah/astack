@@ -927,7 +927,12 @@
 		},
 		{
 			"criterion": "LR-RUN",
-			"controls": ["laws-hold", "laws-vacuous", "laws-broken-code"]
+			"controls": [
+				"laws-hold",
+				"laws-vacuous",
+				"laws-broken-code",
+				"laws-links"
+			]
 		},
 		{
 			"criterion": "LR-NAMES",
