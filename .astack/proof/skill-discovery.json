@@ -76,6 +76,10 @@
 			"obligation": "SG-preserve"
 		},
 		{
+			"path": "tests/discovery-agent.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
 			"path": "tests/mode-router.test.ts",
 			"obligation": "MR-card-map"
 		},
