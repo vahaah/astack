@@ -41,8 +41,8 @@ type Planted = {
 };
 
 const TEST =
-	/[._-](?:test|spec)\.[cm]?tsx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
-const SOURCE = /\.(?:[cm]?tsx?|py)$/;
+	/[._-](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
+const SOURCE = /\.(?:[cm]?[jt]sx?|py)$/;
 const PYTHON_ESCAPE = /# type: ignore|\bcast\(/g;
 const SCAFFOLD = new Set([".gitignore", "package.json", "tsconfig.json"]);
 const POLICY = parseTypePolicy(undefined);
@@ -350,9 +350,10 @@ export async function gradeCode(
 			readFileSync(join(folder, "hidden/mutants.json"), "utf8"),
 		);
 		const count = Object.keys(planted.mutants).length;
-		const survivors = ownTests
-			? await survivorsOf(kit, work, planted, tests)
-			: Object.keys(planted.mutants);
+		const survivors =
+			ownTests && own.includes(planted.file)
+				? await survivorsOf(kit, work, planted, tests)
+				: Object.keys(planted.mutants);
 		const killed = count - survivors.length;
 		return {
 			...base,
