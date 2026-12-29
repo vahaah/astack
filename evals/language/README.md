@@ -112,7 +112,7 @@ The rule from before the scores: the log replaces the old files only when its sc
 
 These are the scores under the keys of the writers. They speak against the log in exam 2.
 
-The author of the log ordered a check of the keys only after the log had lost exam 2, so read the next table with care.
+The author of the log ordered a check of the keys only after the log had lost exam 2. Read the next table with that in mind.
 Two judges decided each option of both exams from the code. They did not see the keys, the answers or the scores.
 The rule for the new key was fixed before their results: a situation counts only when both judges agree on each option.
 That kept 93 of 108 situations and changed 2 keys.
