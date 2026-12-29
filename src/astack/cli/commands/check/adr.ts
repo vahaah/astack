@@ -8,6 +8,14 @@ import {
 } from "../../../adr.ts";
 import { glossaryTerms } from "../../../change-proof/admission.ts";
 import { readRepoFile } from "../../../change-proof/candidate.ts";
+import type { ModelRegistry } from "../../../change-proof/rung.ts";
+import {
+	type LogFacts,
+	logChanges,
+	logCount,
+	logProblems,
+	parseLog,
+} from "../../../decision-log.ts";
 import { repoRoot, runGit } from "../../../git.ts";
 import { canonical, readOptional } from "../../../paths.ts";
 import {
@@ -17,11 +25,16 @@ import {
 } from "../../../plan/files.ts";
 import { processPorts } from "../../../ports.ts";
 import { andThen, err, ok, type Result } from "../../../result.ts";
+import { checkText, denied } from "../../../ste/check.ts";
+import { loadSettings } from "../../../ste/profile.ts";
 import type { Command } from "../../command.ts";
 import { type Io, usageError } from "../../io.ts";
 import { mergeBase, readBaseFolder, readTreeFolder } from "./adr-base.ts";
 
 const NAME = "astack check adr";
+const TEST_FOLDER = /(?<=^|\/)(?:tests?|__tests__|specs?)\//i;
+const NO_TESTS =
+	/(^|\/)(?:docs|adr|plans|dist|node_modules|upstream|vendor|build)\//i;
 const CONTROL = /\[control:([A-Za-z][A-Za-z0-9._-]*)\]/g;
 
 function options(
@@ -52,12 +65,8 @@ function testControls(root: string): ReadonlySet<string> {
 	const controls = new Set<string>();
 	if (!listed.ok) return controls;
 	for (const path of listed.stdout.toString("utf8").split("\0")) {
-		if (
-			/(^|\/)(?:docs|adr|plans|dist|node_modules|upstream|vendor|build)\//i.test(
-				path,
-			)
-		)
-			continue;
+		const [before = ""] = path.split(TEST_FOLDER);
+		if (NO_TESTS.test(before)) continue;
 		if (
 			!/(^|\/)(?:tests?|__tests__|specs?)\/|(?:[._-](?:spec|test)|(?:^|\/)test_[^/]+)\.[^/]+$/i.test(
 				path,
@@ -100,6 +109,35 @@ function templateFacts(root: string): TemplateFacts {
 	};
 }
 
+function propertiesOf(registry: ModelRegistry | undefined): Set<string> {
+	return new Set(
+		(registry?.models ?? []).flatMap(({ name, model }) =>
+			[...model.invariants, ...model.properties].map((one) => `${name}.${one}`),
+		),
+	);
+}
+
+function logFacts(root: string, facts: TemplateFacts): LogFacts {
+	const { card, controls, registry } = facts;
+	const { glossary } = loadSettings(root);
+	return {
+		contexts:
+			card === undefined
+				? undefined
+				: new Set(card.contexts.map(({ name }) => name)),
+		controls,
+		properties: propertiesOf(registry),
+		prose: (sentence) =>
+			denied(
+				checkText(sentence, { surface: "doc", enforcement: "deny", glossary }),
+			).map((finding) => finding.fix),
+		source: (path) => {
+			const read = readRepoFile(root, path);
+			return read.kind === "text" ? read.text : undefined;
+		},
+	};
+}
+
 function count(problems: readonly AdrProblem[], files: number): string {
 	return `adr: ${problems.length} ${problems.length === 1 ? "problem" : "problems"} in ${files} ADR ${files === 1 ? "file" : "files"}`;
 }
@@ -116,10 +154,18 @@ function run(args: readonly string[], io: Io): number {
 	const { base } = parsed.value;
 	const lines = (problems: readonly AdrProblem[]) =>
 		problems.map((one) => `${one.file}:${one.line}: ${one.message}\n`).join("");
+	const tree = [
+		...treeProblems(head),
+		...(head.log === undefined
+			? []
+			: logProblems(head, logFacts(root, templateFacts(root)))),
+	];
+	const total =
+		head.log === undefined ? "" : `${logCount(parseLog(head.log.text))}\n`;
 	if (base === undefined) {
-		const problems = treeProblems(head);
+		const problems = tree;
 		io.out(
-			`${lines(problems)}${count(problems, head.files.length)}; with no --base, the amend-only and template rules did not run\n`,
+			`${lines(problems)}${count(problems, head.files.length)}; with no --base, the amend-only and template rules did not run\n${total}`,
 		);
 		return problems.length === 0 ? 0 : 1;
 	}
@@ -133,13 +179,18 @@ function run(args: readonly string[], io: Io): number {
 		return 1;
 	}
 	const { commit, folder } = read.value;
+	const changes = logChanges(folder, head);
 	const problems = [
 		...amendProblems(folder, head),
-		...treeProblems(head),
-		...templateProblems(folder, head, templateFacts(root)),
+		...tree,
+		...changes.problems,
+		...(folder.log === undefined
+			? templateProblems(folder, head, templateFacts(root))
+			: []),
 	];
+	const notes = lines(changes.notes).replace(/^(?=.)/gm, "note: ");
 	io.out(
-		`${lines(problems)}${count(problems, head.files.length)}, from the merge base ${commit.slice(0, 12)} of ${base}\n`,
+		`${notes}${lines(problems)}${count(problems, head.files.length)}, from the merge base ${commit.slice(0, 12)} of ${base}\n${total}`,
 	);
 	return problems.length === 0 ? 0 : 1;
 }
@@ -147,7 +198,7 @@ function run(args: readonly string[], io: Io): number {
 export const command: Command = {
 	name: "adr",
 	summary:
-		"Checks the ADR folder of the plan profile, docs/adr by default. Each ADR file needs one Status line with a known status, and one index row in README.md with its link, title and status, and each row needs one file. A Supersedes, Amends or Amended by: relation needs a back link in the other ADR, and each cited decision needs its heading. With --base, it reads the folder at the merge base of the ref and HEAD. An ADR past Proposed at that base then changes only by a dated > Note or > Amended block, a status move to Superseded by or Deprecated in the header, or its Amended by: line. Its proof subsections and its Domain and effects and Invariant audit parts can change. A new ADR needs the header lines and the five parts of the template, a Terms. line that the glossary resolves, and one domain fence or None. with a reason. Its block passes the card, cap and law rules, and each prop law needs a control in a test file. It prints file:line: message lines and a count line. Exits 0 with no problem, 1 with problems or a base that git cannot read, and 2 for a wrong argument.",
+		"Checks the ADR folder of the plan profile, docs/adr by default. With a decision log DECISIONS.md, each entry needs astack notation, a why line and evidence that exists, and each decision of an old ADR file is live or gone in the log. It prints how many decisions only a review holds. Once the base has the log, no number leaves it, a gone number never returns, a new prose ADR fails and an old file does not change. Each ADR file needs one Status line with a known status, and one index row in README.md with its link, title and status, and each row needs one file. A Supersedes, Amends or Amended by: relation needs a back link in the other ADR, and each cited decision needs its heading. With --base, it reads the folder at the merge base of the ref and HEAD. An ADR past Proposed at that base then changes only by a dated > Note or > Amended block, a status move to Superseded by or Deprecated in the header, or its Amended by: line. Its proof subsections and its Domain and effects and Invariant audit parts can change. A new ADR needs the header lines and the five parts of the template, a Terms. line that the glossary resolves, and one domain fence or None. with a reason. Its block passes the card, cap and law rules, and each prop law needs a control in a test file. It prints file:line: message lines and a count line. Exits 0 with no problem, 1 with problems or a base that git cannot read, and 2 for a wrong argument.",
 	usage: "check adr [--base <ref>]",
 	run,
 };

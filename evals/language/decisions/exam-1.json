@@ -1,0 +1,957 @@
+[
+	{
+		"id": "adr-01",
+		"files": ["log.md"],
+		"sources": ["0001.D2", "0001.D3", "0009.D1"],
+		"situation": "A maintainer wants the next release to pick up a useful tstack change. They propose a TypeScript helper in scripts/ that reads a pinned skill to generate a patch, a registry test under tests/ that reads the same snapshot, and a dist check against upstream/cursor-plugin-schemas/. The patch would run only on demand. Which of these are right?",
+		"options": [
+			"Restrict snapshot reads to the notice test, excluding the registry test.",
+			"Adapt the change by hand in the astack source.",
+			"Move the registry comparison into scripts/ and import it only from the test.",
+			"Allow the helper if it opens snapshots read-only.",
+			"Keep the schema read in the dist build.",
+			"Refresh the frozen skill when the adaptation lands."
+		],
+		"writer": [1, 4],
+		"judges": [
+			["false", "true", "false", "false", "true", "false"],
+			["false", "true", "false", "false", "true", "false"]
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "adr-02",
+		"files": ["log.md"],
+		"sources": ["0003.D2", "0009.D1", "0038.D5"],
+		"situation": "A notice test finds a shared eight-word run from tstack in a newly adapted skill. The author recorded the newer adoption commit in a release note. The skill has no origin in the registry, the frozen snapshot predates the adaptation, and no ECC material ships. The release is MIT licensed. Which of these are right?",
+		"options": [
+			"Put an origin field in the skill instructions as the sole source of credit.",
+			"Leave ECC out of the generated credits for this adaptation.",
+			"Keep the frozen pin and record the adopted path and revision in the upstream registry.",
+			"Register the skill under tstack in SKILL_ORIGINS.",
+			"Advance the frozen pin to the adopted revision before generating the notice.",
+			"Regenerate the plugin notice with the skill credited under tstack."
+		],
+		"writer": [1, 2, 3, 5],
+		"judges": [
+			["false", "true", "true", "true", "false", "true"],
+			["false", "true", "true", "true", "false", "true"]
+		],
+		"answers": [1, 2, 3, 5]
+	},
+	{
+		"id": "adr-03",
+		"files": ["log.md"],
+		"sources": ["0004.D4", "0013.D4"],
+		"situation": "Cursor blocks a type change from A to B. A second edit adds an unrelated export to B. One completed stop still sees the violation. Before the next completed stop an external editor restores the good type and leaves the export. A legacy file of string findings also exists. The session and workspace have not changed. Which of these are right?",
+		"options": [
+			"Deliver the legacy strings once with an unverified label.",
+			"Read the external correction at the second stop and clear the resolved record.",
+			"Use B as the comparison baseline after the export edit.",
+			"Wait for another Cursor edit before clearing the type finding.",
+			"Keep A as the baseline through the first completed stop."
+		],
+		"writer": [1, 4],
+		"judges": [
+			["false", "true", "false", "false", "true"],
+			["false", "true", "false", "false", "true"]
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "adr-04",
+		"files": ["log.md"],
+		"sources": ["0004.D3", "0043.D2"],
+		"situation": "A project has hooks.profile set to minimal, comments true, workflow false and types set to the string false. A comment check would normally flag a suppression. The build runs CLI checks in CI and the local workspace has an outbound deny list. You compare this checkout with one where types is a Boolean false. Which of these are right?",
+		"options": [
+			"The validator identifies hooks.types and the original enables none of the four optional groups.",
+			"The original activates comments because its explicit flag is valid.",
+			"The original falls back to strict until repaired.",
+			"The comment suppression check can run after repair even with types disabled.",
+			"The corrected version enables only comments among those groups.",
+			"Changing either version of hooks leaves the CLI checks independently configured."
+		],
+		"writer": [0, 3, 4, 5],
+		"judges": [
+			["true", "false", "false", "true", "true", "true"],
+			["true", "false", "false", "true", "true", "true"]
+		],
+		"answers": [0, 3, 4, 5]
+	},
+	{
+		"id": "adr-05",
+		"files": ["log.md"],
+		"sources": ["0008.D1", "0008.D3", "0012.D4"],
+		"situation": "A ratified proposal has a valid plain Landed header at integration, manifest base, merge base and candidate. Only the scalar varies between those views. The Accepted process authorizes that update and is byte-identical. The manifest selects landed-header-value and the runner has Java installed. Consider independent variants of this run. Which of these are right?",
+		"options": [
+			"Changing the proposal header from plain to bold only in the candidate breaks the comparison.",
+			"The merge-base scalar difference alone can pass.",
+			"Changing the process's own landing value is also covered.",
+			"The comparison makes it safe to drop the separate proof record.",
+			"A second header-shaped label inside a fenced example invalidates the selected form.",
+			"Removing the selector still permits a scalar edit if the process explicitly authorizes it."
+		],
+		"writer": [0, 1, 4],
+		"judges": [
+			["true", "true", "false", "false", "true", "false"],
+			["true", "true", "false", "false", "true", "false"]
+		],
+		"answers": [0, 1, 4]
+	},
+	{
+		"id": "adr-06",
+		"files": ["log.md"],
+		"sources": ["0010.D1"],
+		"situation": "A strict project writes a probe with a forbidden type into several temporary locations outside its root. The folder notes has no repository or profile ancestor. Its symlink named link points to a sibling checkout's src directory. Another checkout uses a separate Git directory. The files are new and the OS temp volume has plenty of space. Which of these are right?",
+		"options": [
+			"Treat notes/link/../new.ts as scratch because the link cancels out.",
+			"Apply the strict project's type checks to notes/new.ts because the command started there.",
+			"Treat the separate checkout as scratch because its Git directory is elsewhere.",
+			"Classify notes/link/../new.ts inside the sibling checkout.",
+			"Keep a temporary folder with its own .astack/profile.json out of the scratch exemption."
+		],
+		"writer": [3, 4],
+		"judges": [
+			["false", "false", "false", "true", "true"],
+			["false", "false", "false", "true", "true"]
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "adr-07",
+		"files": ["log.md"],
+		"sources": ["0012.D3"],
+		"situation": "CI gets a push creating refs/heads/demo at commit T. The event names trunk as default, origin/trunk already contains T, and origin/HEAD still points to main. T has a parent P. A later push with the same default branch field adds an unmerged change on demo. A release tag also points at T. Each run has full history. Which of these are right?",
+		"options": [
+			"Use HEAD^ for the branch creation at T.",
+			"Use origin/trunk on the initial push because demo differs from the default branch.",
+			"Use origin/trunk for the later unmerged push.",
+			"Recover a missing default branch field on the demo push by checking containment in origin/HEAD.",
+			"Use HEAD^ for a tag push even without the default branch field.",
+			"Use origin/main for the later push because the symbolic remote default wins."
+		],
+		"writer": [0, 2, 4],
+		"judges": [
+			["true", "false", "true", "false", "true", "false"],
+			["true", "false", "true", "false", "true", "false"]
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "adr-08",
+		"files": ["log.md"],
+		"sources": ["0013.D1", "0037.D3", "0037.D4"],
+		"situation": "The duplicate-skill report sees user copies of wayfinder, to-tickets and to-questionnaire. All three match the upstream in the lock file. The installed catalog includes plan and write-ticket. You are moving a programme with a map and several slices to the current workflow. Its tracker already has labels. Which of these are right?",
+		"options": [
+			"Keep plan keys available and route issue creation through write-ticket.",
+			"Mark the upstream-matched copies superseded and print removal commands.",
+			"Expect wayfinder and to-tickets to point to astack:plan with the not-in-flow verdict.",
+			"Use plan export to file the slices, then plan drift to compare them.",
+			"Show to-questionnaire as superseded by write-ticket because issue creation now goes there."
+		],
+		"writer": [0, 2],
+		"judges": [
+			["true", "false", "true", "false", "false"],
+			["true", "false", "true", "false", "false"]
+		],
+		"answers": [0, 2]
+	},
+	{
+		"id": "adr-09",
+		"files": ["log.md"],
+		"sources": ["0013.D2"],
+		"situation": "A unit test of budgetReport and lowerBudget has skill caps of 100 for alpha, 80 for beta and 20 for a removed skill. Alpha now has 102 words including a Markdown reference. Beta has 75 and the total cap is 200. The longest tracked line is one character below its cap. A non-Markdown fixture adds another 40 words. Which of these are right?",
+		"options": [
+			"Lowering drops the removed entry and reduces beta to 75.",
+			"Lowering can reduce the line cap by one character.",
+			"The fixture forces a total overrun.",
+			"The total being under budget reduces alpha's overrun to a note.",
+			"The removed skill's cap is itself a blocking error.",
+			"The lower operation raises alpha to 102 to match its measured size."
+		],
+		"writer": [0, 1],
+		"judges": [
+			["true", "true", "false", "false", "false", "false"],
+			["true", "true", "false", "false", "false", "false"]
+		],
+		"answers": [0, 1]
+	},
+	{
+		"id": "adr-10",
+		"files": ["log.md"],
+		"sources": ["0014.D1"],
+		"situation": "A CI fixture exercises two independent positive model failures. The first exits 12 and reports invariant Limit with 25 state records, each over 300 characters. The second exits 13 on a temporal property and loops from its third state to its first. The logs use CRLF and the timeout was never reached. Which of these are right?",
+		"options": [
+			"Show the first ten records and a count of fifteen remaining.",
+			"Count the loop marker as a fourth state when computing the temporal trace length.",
+			"Allow 200 characters of state content before adding the step number and ellipsis.",
+			"For Limit, report 25 states, show twenty numbered steps and account for five omitted steps.",
+			"Report twenty total states for Limit because only rendered states count."
+		],
+		"writer": [3],
+		"judges": [
+			["false", "false", "false", "true", "false"],
+			["false", "false", "false", "true", "false"]
+		],
+		"answers": [3]
+	},
+	{
+		"id": "adr-11",
+		"files": ["log.md"],
+		"sources": ["0014.D3", "0041.D1", "0041.D2"],
+		"situation": "A proof fixture supplies empty category.arrows and limits arrays, a syntactically valid base on an unrelated branch, and a well-formed matrix file listing two nonexistent controls. The witness omits both intended arrows. A Java shim logs each launch. The command runs without a summary flag and reads a legacy manifest. Which of these are right?",
+		"options": [
+			"Return 1 because the controls finding appears last.",
+			"Exit 2 because the earliest stops are schema errors.",
+			"Also list both absent arrow mentions on this pass.",
+			"Start Java for the valid model section before reporting the missing controls.",
+			"Only print the two schema errors until they are fixed.",
+			"Report the unrelated base before the independently detectable matrix faults."
+		],
+		"writer": [1, 5],
+		"judges": [
+			["false", "true", "false", "false", "false", "true"],
+			["false", "true", "false", "false", "false", "true"]
+		],
+		"answers": [1, 5]
+	},
+	{
+		"id": "adr-12",
+		"files": ["log.md"],
+		"sources": ["0015.D3", "0015.D4", "0015.D5"],
+		"situation": "The registry lists Guards before Admission. The registry's contractOnly globs include all Markdown, but Guards also has a text glob covering skills/stop/**. The change edits skills/stop/SKILL.md and an Admission source file. The manifest names Admission with two valid negative controls. Both floors are R0 and the previous run passed. Which of these are right?",
+		"options": [
+			"Run Guards first because its registry entry precedes Admission.",
+			"Use one positive and one restored execution for Admission, then run Guards if Admission passes.",
+			"Run Admission once and judge its two controls in list order on separate copies.",
+			"Add the registry's negative to the manifest pair for Admission.",
+			"Reuse the previous Guards verdict if its module digest matches.",
+			"Use the Markdown exemption to skip Guards."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false", "false"],
+			["false", "true", "true", "false", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "adr-13",
+		"files": ["log.md"],
+		"sources": ["0015.D4", "0015.D6"],
+		"situation": "A PR removes the fail-closed glob src/hooks/** from formal/models.json and adds src/hooks/new.ts without model coverage or an unmodelled entry. All model modules remain available. The base had the glob. An unrelated README change is contract-only. You also try variants that leave out the new file. Which of these are right?",
+		"options": [
+			"Running all registered models automatically covers the new file.",
+			"The original stops at rung even though the tree dropped the glob.",
+			"With only the registry edit and README change, run just the manifest model even when several models are registered.",
+			"If neither side ever had a registry, the manifest model would run without a rung line.",
+			"Deleting the tree registry instead makes the gate use legacy mode."
+		],
+		"writer": [1, 3],
+		"judges": [
+			["false", "true", "false", "true", "false"],
+			["false", "true", "false", "true", "false"]
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "adr-14",
+		"files": ["log.md"],
+		"sources": ["0015.D7", "0018.D5"],
+		"situation": "The highest path contribution in a fixture is R1. A plan has a tsc law and a prop law over a read-only capability. The diff-base profile sets proof.minRung to R3 and the candidate sets it to R0. The registry and manifest are valid. The test machine has no Java binary. Consider each variant independently. Which of these are right?",
+		"options": [
+			"The derived rung is R2 because the candidate lowered the floor.",
+			"The original gets R3 without starting Java.",
+			"With both floors at R0, the same laws give R2.",
+			"Replacing the prop law with a tla law for a different registered model selects that model as well as the manifest model.",
+			"Removing the candidate profile still leaves the R3 base floor in force.",
+			"A prop law on an invariant would still give R2 with zero floors because it invokes no write."
+		],
+		"writer": [1, 2, 3, 4],
+		"judges": [
+			["false", "true", "true", "true", "true", "false"],
+			["false", "true", "true", "true", "true", "false"]
+		],
+		"answers": [1, 2, 3, 4]
+	},
+	{
+		"id": "adr-15",
+		"files": ["log.md"],
+		"sources": ["0012.D1", "0016.D2", "0016.D3", "0016.D4", "0016.D8"],
+		"situation": "Commit A held old.json under .astack/proof/. Main deleted it and added main.json at B. Your branch incorporates B, adds work.json with fixed base A, and leaves main.json unchanged. The merge base with origin/main is B. A scope row still names old.json. All other scope and proof inputs are valid. Which of these are right?",
+		"options": [
+			"Use A as the scope diff base with --base origin/main.",
+			"With --base origin/main, select work.json alone.",
+			"Without a base or explicit path, discovery stops on the two present files.",
+			"Delete main.json to pass the stale check because B contains it.",
+			"The row for old.json can stay even though the current diff lacks it.",
+			"Change work.json to edit main.json in place to avoid the ambiguity with --base."
+		],
+		"writer": [1, 2, 4],
+		"judges": [
+			["false", "true", "true", "false", "true", "false"],
+			["false", "true", "true", "false", "true", "false"]
+		],
+		"answers": [1, 2, 4]
+	},
+	{
+		"id": "adr-16",
+		"files": ["log.md"],
+		"sources": ["0016.D4", "0041.D3", "0041.D4"],
+		"situation": "You run proof init gate --base main. The sole old manifest belongs to the merge base. Its index entry has been edited but its working copy again matches the base. The source diff selects two models, Gate and Lock. There is no gate.json yet, and the project has a glossary. Which of these are right?",
+		"options": [
+			"Choosing Lock explicitly makes the skeleton sufficient for admission.",
+			"The staged change blocks initialization without writing the new manifest.",
+			"With the index repaired and no model argument, expect a blank model and a choice of candidates.",
+			"Write the skeleton but preserve the staged base manifest for a manual cleanup.",
+			"The change name gate causes automatic selection of Gate in the two-model case.",
+			"After repairing the index, retain the old manifest alongside the new one until check proof succeeds."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false", "false"],
+			["false", "true", "true", "false", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "adr-17",
+		"files": ["log.md"],
+		"sources": ["0017.D2", "0017.D3", "0017.D4"],
+		"situation": "A product still submits a category record with a promise-result carrier and no composites. It declares a combine arrow and claims monoid identity. No functor is claimed. One existing law has a valid model witness. The product has not yet migrated to a plan block. You are repairing the law rows. Which of these are right?",
+		"options": [
+			"Supply all three category witnesses solely because the carrier is asynchronous.",
+			"Witness monoid associativity as well as identity.",
+			"Keep the valid legacy model witness readable and use control witnesses for new rows.",
+			"Supply all three monad witnesses despite the empty composites list.",
+			"Require both functor rows to preserve the older eight-row minimum.",
+			"Adding a composite would make the category law witnesses necessary too."
+		],
+		"writer": [1, 2, 3, 5],
+		"judges": [
+			["false", "true", "true", "true", "false", "true"],
+			["false", "true", "true", "true", "false", "true"]
+		],
+		"answers": [1, 2, 3, 5]
+	},
+	{
+		"id": "adr-18",
+		"files": ["log.md"],
+		"sources": ["0018.D6", "0018.D9"],
+		"situation": "A plan links two concrete steps, each with its own Files cell. The first module uses the root tsconfig, while a second module uses a nested package tsconfig. The root enables incremental compilation. A contributor proposes linking a generic identity helper too. An untracked local tsc is installed. Which of these are right?",
+		"options": [
+			"Preserve the root's incremental build information in the witness cache for the next run.",
+			"Keep the generic link if its only current caller supplies concrete type arguments.",
+			"Map type errors only to the generated file and retain it for repair.",
+			"Run one witness per tsconfig and combine their exit codes.",
+			"The second configuration is a witness stop even if its compiler options match the root's.",
+			"A Git-tracked compiler would block the witness before it runs."
+		],
+		"writer": [4, 5],
+		"judges": [
+			["false", "false", "false", "false", "true", "true"],
+			["false", "false", "false", "false", "true", "true"]
+		],
+		"answers": [4, 5]
+	},
+	{
+		"id": "adr-19",
+		"files": ["log.md"],
+		"sources": ["0016.D5", "0020.D1", "0020.D4", "0008.D2"],
+		"situation": "A plan replaces a live owner row with a graduation row pointing at a decision in an Accepted record. A fenced example contains a full decision heading. Outside the fence the same number has an em dash and a real title, followed by text in a level-four subsection. No formal proof subsections appear. The tracker ticket is closed. Which of these are right?",
+		"options": [
+			"The subsection text can satisfy an ordinary proof reference to that decision.",
+			"Once the graduation is in the base, reusing that handle for a live row fails.",
+			"Only dot-separated headings resolve for a graduation, even when the em dash form has a title.",
+			"A separate formal claim is mandatory for this ordinary reference.",
+			"Removing the real title still works because the example supplies it.",
+			"The fenced copy makes the real heading ambiguous."
+		],
+		"writer": [0, 1],
+		"judges": [
+			["true", "true", "false", "false", "false", "false"],
+			["true", "true", "false", "false", "false", "false"]
+		],
+		"answers": [0, 1]
+	},
+	{
+		"id": "adr-20",
+		"files": ["log.md"],
+		"sources": ["0020.D2"],
+		"situation": "A brief reviewed on 2026-10-16 contains pending sessions B01/S1 and B01/S2. The board has no tracker state to override subject matches. On origin/HEAD the subject naming B01/S1 is dated 23:59:59 UTC on the 15th. At midnight on the 16th another subject names only B01. A local commit later names B01/S2. The working tree is clean. Which of these are right?",
+		"options": [
+			"Mark S2 because a local subject from after review takes precedence over origin/HEAD.",
+			"Mark both from the midnight subject because the block name is exact.",
+			"If this were a single-session brief for S1, the midnight subject would count.",
+			"With origin/HEAD missing, give no subject match and no lookup error.",
+			"An explicit S2 match on the remote in the window would suppress its start line without closing a dependency.",
+			"Mark S1 because the scan includes the preceding UTC day."
+		],
+		"writer": [2, 3, 4],
+		"judges": [
+			["false", "false", "true", "true", "true", "false"],
+			["false", "false", "true", "true", "true", "false"]
+		],
+		"answers": [2, 3, 4]
+	},
+	{
+		"id": "adr-21",
+		"files": ["log.md"],
+		"sources": ["0021.D1", "0021.D2"],
+		"situation": "Codex has the plugin enabled. All stored trusted_hash values match the release pins. In one doctor run the app server exits before replying. In a second run it lists an enabled managed hook and an enabled modified hook, with the others trusted. The CLI bundle is current in both runs. Which of these are right?",
+		"options": [
+			"Treat matching pins as proof of runtime trust on the first run.",
+			"In the second run accept the managed hook with a note and fail the modified hook by name.",
+			"The first run warns about the failed read and gives no hook success line.",
+			"Fail the managed hook because only user trust is valid.",
+			"Retry against a fresh temporary Codex home to establish the owner's trust.",
+			"If a stored pin is wrong and the server still gives no reply, emit only the same warning."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false", "false"],
+			["false", "true", "true", "false", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "adr-22",
+		"files": ["log.md"],
+		"sources": ["0021.D4"],
+		"situation": "Doctor's branch reader gets main from the GitHub repository response. Its configured bases in order are v2, main, v3 and v4. Main has classic protection with required checks off and a deletion-only ruleset. Version v2 has a pull_request rule. All calls succeed and the local branch is v4. Which of these are right?",
+		"options": [
+			"Count main twice because it occurs in both inputs.",
+			"Fail main because deletion protection cannot prevent an unreviewed push.",
+			"Treat the v2 rule as insufficient without a classic protection flag.",
+			"After the repository lookup, spend at most six branch and ruleset calls across three distinct bases.",
+			"Read protection for main plus three additional distinct configured bases.",
+			"Give main a note about uncertain review enforcement."
+		],
+		"writer": [3, 5],
+		"judges": [
+			["false", "false", "false", "true", "false", "true"],
+			["false", "false", "false", "true", "false", "true"]
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "adr-23",
+		"files": ["log.md"],
+		"sources": ["0022.D1", "0022.D2", "0004.D4"],
+		"situation": "One artifact handler denies an edit. The same run also finds ordinary advice, a quiet rule and a previously demoted finding. A separate handler issues advice suppressed by the combined verdict. Cursor later refreshes the unresolved edit twice. The session has an existing ledger and its event log is writable. Which of these are right?",
+		"options": [
+			"Append another event for each finding on both refreshes.",
+			"Keep the quiet finding quiet.",
+			"Log the demoted finding as demoted because the ledger already changed its status.",
+			"Log the ordinary advice and demoted finding from the denying handler as masked.",
+			"Keep the separate handler's outcome as advise.",
+			"Store the canonical file path beside the fingerprint to correlate the two handlers."
+		],
+		"writer": [1, 3, 4],
+		"judges": [
+			["false", "true", "false", "true", "true", "false"],
+			["false", "true", "false", "true", "true", "false"]
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "adr-24",
+		"files": ["log.md"],
+		"sources": ["0022.D1", "0022.D3"],
+		"situation": "Two sessions under the state directory contain matching rule and surface events from yesterday, with two denies and one demotion in total. Another deny is eight days old. One JSON line is truncated. The session folders are nine days old and the operator requests doctor --json. No session is currently active. Which of these are right?",
+		"options": [
+			"Aggregate the two recent denies together and count the demotion separately.",
+			"Abort the summary at the malformed line.",
+			"Count one recent deny per session and report them in separate session groups.",
+			"Fold the demotion into the deny count because it has the same rule and surface.",
+			"Expose the counts through the existing notes in JSON.",
+			"Include the older deny until session pruning removes the file."
+		],
+		"writer": [0, 4],
+		"judges": [
+			["true", "false", "false", "false", "true", "false"],
+			["true", "false", "false", "false", "true", "false"]
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "adr-25",
+		"files": ["log.md"],
+		"sources": ["0023.D1"],
+		"situation": "A ci-pins test file uses two seed configurations. Each produces a working repository and a local origin, and tests push different commits. A previous optimization left copied working trees looking dirty. One seed build now throws after writing its first file. The test runner uses its normal timeout. Which of these are right?",
+		"options": [
+			"For per-test histories, use fixed dates and one fast-import stream followed by checkout.",
+			"Remove the failed build directory without publishing a partial template.",
+			"Build a separate reusable template for each distinct seed in the file.",
+			"Reuse the template's origin across copies to preserve commit IDs.",
+			"Repoint copied Git configs and refresh the copied indexes before assertions.",
+			"Use the current time for each copied commit to isolate histories."
+		],
+		"writer": [0, 1, 2, 4],
+		"judges": [
+			["true", "true", "true", "false", "true", "false"],
+			["true", "true", "true", "false", "true", "false"]
+		],
+		"answers": [0, 1, 2, 4]
+	},
+	{
+		"id": "adr-26",
+		"files": ["log.md"],
+		"sources": ["0009.D3", "0024.D4"],
+		"situation": "A wrapper still invokes astack watch-pr with --stack-prs for two dependent PRs. It parses compact JSON and treats a READY event from yesterday's lower head as final even after a new push there. The top PR is green now and the GitHub reader is instrumented to count calls. The release build also ships a shell launcher. Which of these are right?",
+		"options": [
+			"The obsolete option fails with exit 64 before any reader call.",
+			"Reuse the lower PR's previous READY result until its base changes, even after a new head push.",
+			"Install pr-wait as the stack watcher shipped with the plugin.",
+			"Expect a compatibility redirect to the first PR with a warning on stderr.",
+			"Treat a READY result as the merge read-back.",
+			"Switch to one --pr target at a time and keep reading schemaVersion 1 in single mode."
+		],
+		"writer": [0, 5],
+		"judges": [
+			["true", "false", "false", "false", "false", "true"],
+			["true", "false", "false", "false", "false", "true"]
+		],
+		"answers": [0, 5]
+	},
+	{
+		"id": "adr-27",
+		"files": ["log.md"],
+		"sources": ["0025.D1", "0025.D2"],
+		"situation": "A triage helper handles a named PR and also supports discovery on the current branch. In discovery mode gh emits its recognized no-PR message. For a named lookup it emits exactly the same message. In a third run the local HEAD descends from the PR head by one commit. The working tree is clean. Which of these are right?",
+		"options": [
+			"Accept the discovery result only with exit 3 and a final no_pr: line.",
+			"Pull and rerun after any stop, including a network error.",
+			"Require a push before the descendant can receive exit 0 from the head check.",
+			"Read the first stdout line alone to distinguish success from a stop.",
+			"Pass --pr for the named check and stop on its lookup failure.",
+			"Treat the same message for the named lookup as an empty result too."
+		],
+		"writer": [0, 4],
+		"judges": [
+			["true", "false", "false", "false", "true", "false"],
+			["true", "false", "false", "false", "true", "false"]
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "adr-28",
+		"files": ["log.md"],
+		"sources": ["0026.D1", "0026.D2", "0026.D3"],
+		"situation": "A scanner change passes simple division tests but hides suppression comments in a TSX fixture. Separate lines contain obj.return / 2, obj.default / 2 and a variable named satisfies divided by two, each followed by a real line comment. Another file exports a default regex containing [//]. Both files end with a newline. Which of these are right?",
+		"options": [
+			"Use a separate JavaScript comment lexer when the shared scan fails.",
+			"Preserve the comments after both member accesses.",
+			"Always parse default followed by a type argument list as the start of JSX.",
+			"Preserve the line comment after division by two using the variable satisfies.",
+			"An incomplete scan should yield no comments and indicate incompleteness.",
+			"Ignore the slashes inside the exported regex."
+		],
+		"writer": [1, 3, 4, 5],
+		"judges": [
+			["false", "true", "false", "true", "true", "true"],
+			["false", "true", "false", "true", "true", "true"]
+		],
+		"answers": [1, 3, 4, 5]
+	},
+	{
+		"id": "adr-29",
+		"files": ["log.md"],
+		"sources": ["0021.D3", "0027.D4", "0027.D5", "0043.D3"],
+		"situation": "A hardening profile declares a boundary cast marker. Its legacy comments.keep_patterns matches that marker, but the root profile's commentKeep does not. The profile omits change-proof, and all other gates and fields are valid. A companion still contains the same comments section. You compare the installed checker with apply. Which of these are right?",
+		"options": [
+			"Treat the matching legacy pattern as an override of commentKeep.",
+			"Require change-proof before the profile can validate.",
+			"Expect the marker mismatch to produce exit 1 in the installed checker.",
+			"Once commentKeep matches, the installed checker can accept the legacy field without using it.",
+			"Reinstate the old fallback key tables to validate the omission.",
+			"Remove the companion's comments section and supply the pattern through the project's keepPatterns for apply."
+		],
+		"writer": [2, 3, 5],
+		"judges": [
+			["false", "false", "true", "true", "false", "true"],
+			["false", "false", "true", "true", "false", "true"]
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "adr-30",
+		"files": ["log.md"],
+		"sources": ["0028.D4", "0028.D5", "0028.D7", "0028.D8"],
+		"situation": "The session created a clone and the next shell call successfully bound it. It now has an unstaged edit, no gitlinks and no nested repos. The branch is local. In independent runs with fresh bindings you try an outside read, an index update and a replacement Git directory before a broad discard. Which of these are right?",
+		"options": [
+			"A different session inherits the exemption if it starts in this clone.",
+			"An index write that changes its recorded modification time is harmless while HEAD is unchanged.",
+			"Use the same exemption for a shared-branch force-push while the clone identity matches.",
+			"Redirecting that outside file into the clone can drop the exemption.",
+			"A replacement .git directory with identical HEAD and contents qualifies because the checkout inode is unchanged.",
+			"Reading an outside file with cat and no output redirect preserves the exemption."
+		],
+		"writer": [3, 5],
+		"judges": [
+			["false", "false", "false", "true", "false", "true"],
+			["false", "false", "false", "true", "false", "true"]
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "adr-31",
+		"files": ["log.md"],
+		"sources": ["0029.D6"],
+		"situation": "A regression suite checks how the shell scanner classifies record-folder operands. Every path is literal, the folder exists, and no test sends output to a file except where specified. A new contributor grouped all commands that normally display text into one read-only table. The machine has both grep and rg installed. Which of these are right?",
+		"options": [
+			"A static find with a quoted name pattern and no write action can be a read.",
+			"Treat uniq with one input path as a guaranteed read.",
+			"Allow astack skill-path to have no write operands while keeping check pr-head in the writer group.",
+			"Keep the output target of a redirect attached to a cd step.",
+			"A plain rg search has the same operand classification as grep.",
+			"A file invocation with -0C has potential writes."
+		],
+		"writer": [0, 2, 3, 5],
+		"judges": [
+			["true", "false", "true", "true", "false", "true"],
+			["true", "false", "true", "true", "false", "true"]
+		],
+		"answers": [0, 2, 3, 5]
+	},
+	{
+		"id": "adr-32",
+		"files": ["log.md"],
+		"sources": ["0030.D1", "0030.D3", "0030.D5", "0030.D7"],
+		"situation": "Production modules A and B import each other by value. B adds a literal dynamic import of node:child_process. A is marked pure and neither module had effects before this diff. Neither module has a cap port or a linked step. A test outside the code roots imports both. The plan parses and check effects runs with a good base. Which of these are right?",
+		"options": [
+			"Require the outside test to get a step because it imports both members of the cycle.",
+			"The change rule asks for links to both A and B because both acquire the same transitive class.",
+			"Report advice without changing the proof verdict on that account.",
+			"Return 1 for the purity violation once the change comparison also reports B.",
+			"Ignore the new import because its syntax uses parentheses.",
+			"The process effect reaches A for the purity check."
+		],
+		"writer": [2, 5],
+		"judges": [
+			["false", "false", "true", "false", "false", "true"],
+			["false", "false", "true", "false", "false", "true"]
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "adr-33",
+		"files": ["log.md"],
+		"sources": ["0031.D2", "0031.D3", "0031.D7"],
+		"situation": "A record was Accepted at the merge base with a date of 2026-11-05. The branch rewrites a sentence of ordinary decision prose in place and adds a live reciprocal amendment relationship with valid headings. Its index entry still matches. The local editor wraps lines at 80 columns. You compare direct check adr runs with and without --base. Which of these are right?",
+		"options": [
+			"Compare the candidate with the latest tip of the target ref even when that tip is past the merge base.",
+			"Without a base the command still checks the index and relations.",
+			"Put a second Amended by header beside the decision to document the edit.",
+			"A quoted Note block dated the preceding day would also work.",
+			"A reciprocal link alone makes the rewritten sentence permissible with a base.",
+			"Restore the sentence and add the correction in a quoted Amended block dated 2026-11-05."
+		],
+		"writer": [1, 5],
+		"judges": [
+			["false", "true", "false", "false", "false", "unclear"],
+			["false", "true", "false", "false", "false", "unclear"]
+		],
+		"answers": null
+	},
+	{
+		"id": "adr-34",
+		"files": ["log.md"],
+		"sources": ["0032.D1", "0032.D3", "0032.D4", "0032.D9"],
+		"situation": "Two hook handlers resolve the same folder through different symlinks. Both ask for its Git root and discover that the profile is absent. Before the next hook invocation a profile appears. A replay test deletes the fixture after recording responses. The developer proposes a process-wide cache and an optional direct disk reader. Which of these are right?",
+		"options": [
+			"Give each handler its own ports value so that one handler cannot cache the other's root.",
+			"Cache only the profile and leave Git root resolution uncached for replay.",
+			"Repeat a negative profile lookup for every handler because there is no value to cache.",
+			"Reuse the cache until the agent session changes.",
+			"Let the second handler import a filesystem reader directly if replay data is unavailable.",
+			"Cache the root and absent profile by canonical folder for this call."
+		],
+		"writer": [5],
+		"judges": [
+			["false", "false", "false", "false", "false", "true"],
+			["false", "false", "false", "false", "false", "true"]
+		],
+		"answers": [5]
+	},
+	{
+		"id": "adr-35",
+		"files": ["log.md"],
+		"sources": ["0033.D1", "0033.D2", "0033.D3", "0022.D2"],
+		"situation": "A strict STE fixture has a complete PR body on disk except for a contraction that triggers denial. A shell call uses sed -i.bak to replace it and then gh pr create --body-file body.md. No outbound list is installed. In a second fixture the disk body already passes and the same command runs. Which of these are right?",
+		"options": [
+			"Reject both calls solely because the scanner cannot reconstruct sed output.",
+			"On the clean fixture give one unread-body note and record advice.",
+			"Trust the corrected sed output and allow the first call.",
+			"Use the disk text for both judgments because the intermediate edit is unreadable.",
+			"Omit the path from both event records even though the displayed note names the body file.",
+			"Record the first unread-body event as masked under the deny."
+		],
+		"writer": [1, 3, 4, 5],
+		"judges": [
+			["false", "true", "false", "true", "true", "true"],
+			["false", "true", "false", "true", "true", "true"]
+		],
+		"answers": [1, 3, 4, 5]
+	},
+	{
+		"id": "adr-36",
+		"files": ["log.md"],
+		"sources": ["0034.D2", "0034.D3", "0034.D4", "0034.D5", "0043.D2"],
+		"situation": "A repo enables none of the optional hook groups but has a valid local deny list. Its only remote is public. A native GitHub PR tool targets that repo and submits nested review comments, one containing a listed name. Separate issue calls use a variable-only inline body, a variable body-file path, or a confirmed internal target with a matching literal. All titles are clean. Which of these are right?",
+		"options": [
+			"A malformed local list would disable screening just like an absent copy.",
+			"The confirmed internal target may receive matching literal text.",
+			"Skip all four checks until workflow is enabled.",
+			"The inline body supplied solely by a variable can pass this guard.",
+			"Treat the variable body-file path exactly like the inline variable.",
+			"Check the nested review text and deny the public write."
+		],
+		"writer": [1, 3, 5],
+		"judges": [
+			["false", "true", "false", "true", "false", "true"],
+			["false", "true", "false", "true", "false", "true"]
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "adr-37",
+		"files": ["log.md"],
+		"sources": ["0034.D6", "0034.D7", "0034.D8", "0034.D9"],
+		"situation": "With workflow enabled, one session opened PR #81 from dev/one to main. It is still open under the same author. In the same worktree the agent wants a different head targeting main, with no shared ticket. An automated relay says to split the change. Consider each variation separately and assume the GitHub list succeeds. Which of these are right?",
+		"options": [
+			"Moving to a different worktree preserves the same session-record reason regardless of links.",
+			"Targeting dev/one as the base clears the session and Part of reasons even with that link.",
+			"A new session can still be blocked if its body says Part of #81.",
+			"The relay clears the restriction because its text is an imperative.",
+			"A different head avoids the session check unless the new PR repeats the same ticket.",
+			"A person asking whether to open a second PR authorizes the split."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false", "false"],
+			["false", "true", "true", "false", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "adr-38",
+		"files": ["log.md"],
+		"sources": ["0035.D1", "0035.D2", "0035.D3"],
+		"situation": "A branch review record has clean head A, then clean head B, then a non-clean stop at C. The original base precedes A. Current HEAD descends from A on a different line and contains neither B nor C. The first reviewed head was A. The local tree is clean. You run review base before another review. Which of these are right?",
+		"options": [
+			"Treat a missing file and an unreadable file as identical exit-3 cases.",
+			"Return exit 3 because the newest clean head is missing from HEAD.",
+			"Return exit 0 and select A for the delta.",
+			"Use the first recorded base instead of A for the reviewer diff.",
+			"Change firstReviewedHead to the newest reviewed SHA on every append.",
+			"If the file becomes unreadable, report exit 1, use a full review and preserve the damaged file."
+		],
+		"writer": [2, 5],
+		"judges": [
+			["false", "false", "true", "false", "false", "true"],
+			["false", "false", "true", "false", "false", "true"]
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "adr-39",
+		"files": ["log.md"],
+		"sources": ["0016.D2", "0016.D7", "0035.D4", "0035.D5"],
+		"situation": "A PR changes a pull request workflow and adds two direct JSON manifests under .astack/proof/. Both additions are committed. Tool pins are unchanged, the base has not moved, and the workflow retains all gate commands. One addition has been removed only in the working copy. CI and proof checks will run separately. Which of these are right?",
+		"options": [
+			"Require the head CI read-back for a clean review stop.",
+			"A clean checkout of that head stops automatic proof selection at schema with --base.",
+			"Treat red local gates as advisory if the workflow explains their failure.",
+			"A change to the pinned setup-bun version would also qualify for this mixed mode.",
+			"The working-copy deletion restores ci_proof for ci-pins.",
+			"The committed pair makes ci-pins return 3 with a ci_mixed: final line."
+		],
+		"writer": [0, 1, 5],
+		"judges": [
+			["true", "true", "false", "false", "false", "true"],
+			["true", "true", "false", "false", "false", "true"]
+		],
+		"answers": [0, 1, 5]
+	},
+	{
+		"id": "adr-40",
+		"files": ["log.md"],
+		"sources": ["0036.D1", "0036.D3", "0043.D3"],
+		"situation": "A delegate gets a narrow bug-fix brief in a repo with its own tests. Neither user nor repo requires proof or STE, and neither selects a model. A proposed mode edit measures 1,710 words for SKILL.md and 270 for worker.md. The delegate has no publishing task. The budget report also lists a separate routes file. Which of these are right?",
+		"options": [
+			"Include routes.md in every delegate's mandatory two-file load in place of the worker card.",
+			"Reduce SKILL.md to at most 1,700 words even though the pair is under budget.",
+			"Use the host model and run the relevant repo checks.",
+			"Force the former default coding model for a bug fix.",
+			"Approve the edit because the pair fits under 2,000 words and the card fits under 300.",
+			"Require both proof and STE under the original fixed worker rules."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false", "false"],
+			["false", "true", "true", "false", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "adr-41",
+		"files": ["log.md"],
+		"sources": ["0024.D2", "0037.D5", "0038.D3"],
+		"situation": "A programme session has a recorded PR, a linked session ticket, two completed steps, a pending third step and five unresolved owner questions. Its last checkpoint has a head SHA. The agent generates a handoff, then the owner asks what waits on them. Both tracker and board reads work and the branch name is short. Which of these are right?",
+		"options": [
+			"Keep the posted handoff to four lines even with five questions.",
+			"Start catch-up and close obviously obsolete work in response to the query.",
+			"Append the open-question count between next step and resume.",
+			"Send the handoff body to the ticket and PR and put the resume command last in that body.",
+			"On the owner's query, list the individual decisions in a read-only status response.",
+			"Use the checkpoint shortcut to replace the status list with a count because it exceeds three."
+		],
+		"writer": [0, 3, 4],
+		"judges": [
+			["true", "false", "false", "true", "true", "false"],
+			["true", "false", "false", "true", "true", "false"]
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "adr-42",
+		"files": ["log.md"],
+		"sources": ["0038.D2", "0038.D3", "0025.D1"],
+		"situation": "The owner explicitly requests catch-up, authorizes closing obsolete work and posting the required notices, and permits updating a live pushed PR. The authenticated login owns those two PRs and the issue linked to the obsolete one. A teammate's PR clearly replaces the obsolete one. No client-message restriction applies. The current checkout has unrelated edits. Which of these are right?",
+		"options": [
+			"For the live PR, use a fresh detached worktree and verify the named PR head before changes.",
+			"Close the issue alongside that PR because both have the authenticated author.",
+			"Close the obsolete PR after a linked reason comment without checking its branch out.",
+			"Rebase the live branch and force-push with lease after green gates.",
+			"Keep the issue open and post the replacement notice on the teammate's PR.",
+			"Merge the base into the live branch for its update and leave the PR itself unmerged."
+		],
+		"writer": [0, 2, 4, 5],
+		"judges": [
+			["true", "false", "true", "false", "true", "true"],
+			["true", "false", "true", "false", "true", "true"]
+		],
+		"answers": [0, 2, 4, 5]
+	},
+	{
+		"id": "adr-43",
+		"files": ["log.md"],
+		"sources": ["0040.D1", "0040.D2"],
+		"situation": "A cross-project reflection in CoCode found no readable calls and recorded its start time. Exactly fourteen days later the newest verified owner input consists solely of the words “reflect across all projects”. The scan requests JSON output. The shell is agent-controlled but connected to a terminal. A teammate suggests inspecting one raw record by its full identifier. The clock is in UTC. Which of these are right?",
+		"options": [
+			"Keep the report to aggregate fields and at most three sample IDs per group.",
+			"A polite suffix on the otherwise exact input preserves the grant.",
+			"The empty run left the allowance unused, so a repeat on day thirteen would also have worked.",
+			"The verified request allows the agent to use --show for a full ID.",
+			"The new run is eligible at the exact fourteen-day boundary.",
+			"A workspace-only scan can run again immediately without the special phrase."
+		],
+		"writer": [0, 4, 5],
+		"judges": [
+			["true", "false", "false", "false", "true", "true"],
+			["true", "false", "false", "false", "true", "true"]
+		],
+		"answers": [0, 4, 5]
+	},
+	{
+		"id": "adr-44",
+		"files": ["log.md"],
+		"sources": ["0042.D2", "0042.D4", "0043.D1", "0043.D2"],
+		"situation": "An Antigravity integration harness sends a PreToolUse edit whose target occurs twice, a well-formed native merge with no outbound text, and an allowed call that produces advice. It also sends malformed JSON at Stop. Node is current, the host permits the merge, and no project merge condition applies. The hook runner completes normally. Which of these are right?",
+		"options": [
+			"Treat malformed Stop input like an unreadable PreToolUse and block the turn.",
+			"Let the readable merge pass without requiring a prompt-derived grant.",
+			"Forward the allowed call's advice as an injected session message.",
+			"Disable work-loss protection because this client lacks a prompt event.",
+			"Emit the same empty opinion for the advised call as for a plain allow.",
+			"Return a printed deny with process exit 0 for the ambiguous edit."
+		],
+		"writer": [1, 4, 5],
+		"judges": [
+			["false", "true", "false", "false", "true", "true"],
+			["false", "true", "false", "false", "true", "true"]
+		],
+		"answers": [1, 4, 5]
+	},
+	{
+		"id": "adr-45",
+		"files": ["log.md"],
+		"sources": ["0044.D2", "0044.D3", "0044.D6"],
+		"situation": "A new UsageMonoid declaration has a registry instance. Its Bun associativity selector returns two passing tests in the baseline runner report. In a separate manual run, one test fails after the planned operation change. A second module declares cameraLens and isIdempotent with no registry entries. The repo has no laws policy and all configuration parses. Which of these are right?",
+		"options": [
+			"Return exit 1 for this selector finding under the repo's default enforcement.",
+			"Leave the camera and predicate names alone in the declaration scan.",
+			"Accept the mutation because one matching failure is sufficient.",
+			"A failing module load during the mutation would be an acceptable substitute.",
+			"A --block run treats this as malformed configuration and exits 2.",
+			"Report a finding because the selector did not isolate one test."
+		],
+		"writer": [1, 5],
+		"judges": [
+			["false", "true", "false", "false", "false", "true"],
+			["false", "true", "false", "false", "false", "true"]
+		],
+		"answers": [1, 5]
+	},
+	{
+		"id": "adr-46",
+		"files": ["log.md"],
+		"sources": ["0038.D5", "0045.D1", "0045.D2", "0045.D3", "0045.D4"],
+		"situation": "A model view hides the Retry action and gives two states distinct display labels. The TLC run succeeds and includes Retry steps. A code transition between two visible states appears nowhere in the generated steps and has no recorded exception. A reviewer offers to edit the stored JSON because the Mermaid picture looks plausible. The build machine has Java. Which of these are right?",
+		"options": [
+			"Regenerate the artifacts with --write and use --check to detect drift against the pinned run.",
+			"Use the chart as evidence of scheduler and timing correctness.",
+			"Keep Retry in the step table and name the hidden action in a chart comment.",
+			"Remove Retry from the conformance inputs because the view hides it.",
+			"Import the upstream chart compiler to make the stored edit authoritative.",
+			"Check the extra code transition in the reverse direction and require a modeled step or a reasoned exception."
+		],
+		"writer": [0, 2, 5],
+		"judges": [
+			["true", "false", "true", "false", "false", "true"],
+			["true", "false", "true", "false", "false", "true"]
+		],
+		"answers": [0, 2, 5]
+	},
+	{
+		"id": "adr-47",
+		"files": ["log.md"],
+		"sources": ["0044.D3", "0045.D5"],
+		"situation": "A law names a Lean theorem alongside its mutation test. The compiler exits zero and prints two axiom reports for that theorem. The first lists only propext. The last lists Classical.choice and sorryAx. A different theorem has no dependencies. A second CI runner lacks Lean but has the ordinary test runner. Which of these are right?",
+		"options": [
+			"Report a skip naming the theorem on the runner without Lean.",
+			"Accept the first report because it names the requested theorem exactly.",
+			"The final report for the named theorem leaves the proof open because of sorryAx.",
+			"If the last report contained only Classical.choice and Quot.sound it could pass.",
+			"Remove the mutation test once the theorem passes on the first runner.",
+			"Use the different theorem's empty axiom list as the module verdict."
+		],
+		"writer": [0, 2, 3],
+		"judges": [
+			["true", "false", "true", "true", "false", "false"],
+			["true", "false", "true", "true", "false", "false"]
+		],
+		"answers": [0, 2, 3]
+	},
+	{
+		"id": "adr-48",
+		"files": ["log.md"],
+		"sources": ["0013.D2", "0046.D3", "0046.D4"],
+		"situation": "A skill passed a scored evaluation 45 days ago. Yesterday a maintainer repaired a broken link and recorded a mechanical entry with the reason. Today a reference Markdown file moved within the skill without a byte change. The word count still fits, the previous result file exists, and every other skill is current. Which of these are right?",
+		"options": [
+			"The reference move can invalidate the latest tree hash even with identical file contents.",
+			"Adding --block makes the stale entry yield exit 1.",
+			"A passing word budget automatically renews the ledger entry.",
+			"The plain ledger check reports the changed skill with exit 0.",
+			"Yesterday's mechanical entry resets the 30-day scored-audit clock.",
+			"The 30-day audit still considers the last scored evaluation."
+		],
+		"writer": [0, 1, 3, 5],
+		"judges": [
+			["true", "true", "false", "true", "false", "true"],
+			["true", "true", "false", "true", "false", "true"]
+		],
+		"answers": [0, 1, 3, 5]
+	}
+]

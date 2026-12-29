@@ -37,6 +37,7 @@ const QUOTED_HEADINGS: readonly string[] = [
 ];
 const COPIES: ReadonlySet<string> = new Set(["rules/astack.md"]);
 export const CODE_AND_DATA_FENCES: readonly string[] = [
+	"adr",
 	"bash",
 	"conf",
 	"console",

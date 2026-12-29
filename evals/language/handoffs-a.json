@@ -1,0 +1,287 @@
+[
+	{
+		"id": "astra-h1",
+		"record": "Back at the borrowed light table tomorrow if it's free. The pale band on the harbor prints is on the negative. Don't spend another afternoon adjusting contrast. I put those six frames in the control set deliberately.\n\nSmall victory before lunch, the contact sheet now follows the order on the paper envelope. Edits in sheet/order.ts and sheet/layout.ts, still local. I did commit the reader change yesterday, 7bc210a. It's on spool-sort, which is also where the two loose edits belong. Owner asked for a patch only. Leave the shared catalog and every file under originals alone. Even rotating a master to see it upright counts as a change.\n\nNumbers from the last pass, 144 frames across 12 envelopes. The run at 10 had 141 because I forgot the loose strip under the lid. Use the amber fixture, the gray one still has the old shelf labels. Ran `sheet render amber --dpi 150` into the default scratch folder. It made 12 pages, with two blank cells total. Blank cells are intended where the paper says VOID. One missing caption at the bottom of page 9, that one is real. It's the long handwritten place name on frame J4. Printed the same page at 300 and it was fine. We have to support both resolutions.\n\nOops, about the order. Index zero in the reader means the envelope flap. Leave it in memory for the date stamp. Layout filters it before assigning cell numbers. I tried dropping it from the reader and every page lost its date. That's reverted. The new sort compares strip numbers as integers because strip 10 was coming before strip 2. We kept the pencil suffix as a second key.\n\n`bun test sheet/order.test.ts` 23 passed. Don't trust the old green layout run, it predates the flap fix. Next thing I'd do is measure the caption box at 150 with the embedded font. The preview uses the system font until the first paint, so screenshots from opening a file directly don't settle it. The archive wants eight points minimum. No smaller type, even just for J4. Still waiting for Ana to say whether a second line is acceptable. If she says no, we have permission to widen the caption area inward by up to four millimeters. No change to the outer margin. The sample PDF on my desk is the morning run with the missing strip.",
+		"questions": [
+			{
+				"question": "Which work still needs to be included in the patch alongside the committed reader change?",
+				"options": [
+					"The local order and layout edits",
+					"Only the layout edit",
+					"The reader and order edits"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which input should reproduce the most recent full run?",
+				"options": [
+					"Gray with 144 frames",
+					"Amber with 141 frames",
+					"Amber with 144 frames"
+				],
+				"answer": 2
+			},
+			{
+				"question": "What should be investigated on page 9?",
+				"options": [
+					"J4's missing caption at 150 dpi",
+					"A pale band on the harbor negatives",
+					"A missing date on the 300 dpi print",
+					"J4's missing caption at 300 dpi"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Why keep the flap in the reader?",
+				"options": [
+					"It supplies the date stamp",
+					"It reserves a cell for VOID",
+					"It provides the strip number"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which edit fixed the sequence of strips 2 and 10?",
+				"options": [
+					"Sorting by pencil suffix first",
+					"Removing index zero before reading",
+					"Comparing strip numbers as integers"
+				],
+				"answer": 2
+			},
+			{
+				"question": "What evidence is current for the order and layout changes?",
+				"options": [
+					"23 layout tests passed, but order needs a fresh run",
+					"23 order tests passed, but layout needs a fresh run",
+					"Both suites passed after the flap fix"
+				],
+				"answer": 1
+			},
+			{
+				"question": "If a second caption line is refused, what adjustment has approval?",
+				"options": [
+					"Reduce type to seven points on J4",
+					"Move the outer margin by four millimeters",
+					"Widen inward by at most four millimeters"
+				],
+				"answer": 2
+			},
+			{
+				"question": "How should the two blank cells be treated?",
+				"options": [
+					"Restore the loose strip to fill them",
+					"Keep them because the paper marks VOID",
+					"Fill them using the envelope flaps"
+				],
+				"answer": 1
+			},
+			{
+				"question": "What delivery did the owner request?",
+				"options": [
+					"A replacement set of rotated originals",
+					"A patch only",
+					"A patch and a shared catalog update"
+				],
+				"answer": 1
+			},
+			{
+				"question": "Which measurement should the next engineer take first?",
+				"options": [
+					"The caption box with the embedded font at 150 dpi",
+					"The system font at first paint at 150 dpi",
+					"The embedded font at 300 dpi"
+				],
+				"answer": 0
+			}
+		]
+	},
+	{
+		"id": "astra-h2",
+		"record": "Left the yellow lead plugged into the spare rain gauge. That one has a sticky bucket, still useful for testing long silences. The clean pulse numbers below came from the bench wheel, not that gauge. Return the wheel to bay 6 on Friday.\n\nI got as far as the reader and half the simulator. No dashboard work. The owner only approved bench work this week, absolutely no writes to the hillside units, and don't bump the packet version. Version 4 has a spare flag but the school logger checks that every spare flag is clear. Decided to infer the rollover from adjacent samples instead. I left my attempt at a flag in a notebook, never in the branch.\n\n`rain replay wheel-3 --speed 1` gave 612 tips. Good. At speed 8 the same recording gave 609, and I still owe a fix for that. Dump shows all 612 records reach the simulator. Three pairs landed together on a single scheduler tick. The simulator uses the wall clock of delivery for the bounce filter, so we threw away the second of each pair. The field reader already uses the capture tick in the packet. Port that part to sim/feed.ts next. Ignore the message in yesterday's chat about a full receive queue, I doubled it and saw exactly the same loss. Put it back at 32.\n\nA tick lasts ten milliseconds. We reject a gap strictly below five ticks as bounce. Exactly five counts as a tip. A valid tip adds 0.2 millimeters. The display rounds the total once at the end. Old paper chart in the lid says 0.25, wrong wheel. Weirdly the spare gauge was calibrated for that other wheel.\n\nReader tests in `bun test rain/reader.test.ts` all 31 passed including 65535 to 0. That's the 16 bit capture counter wrapping. Check the simulator against the seam too, with two tips at 65533 and 2, after the replay is fixed. A reset in the middle of a recording is still an open question for Jo. Leave that fixture marked pending until she says how resets look on this model.\n\nLast coffee thought, the outdoor calibration log is the only copy. Don't put bench results there. Scratch CSVs go in bench/out and can be regenerated. The owner's acceptance run requires 612 tips at speeds 1 and 8 on wheel-3, then the wrap pair. Haven't run the pair yet. My changes are on local branch ticks, no push requested.",
+		"questions": [
+			{
+				"question": "Which source produced the baseline of 612 tips?",
+				"options": [
+					"The bench wheel recording wheel-3",
+					"The yellow lead on the spare gauge",
+					"The hillside unit in bay 6"
+				],
+				"answer": 0
+			},
+			{
+				"question": "What accounts for the three missing tips at speed 8?",
+				"options": [
+					"The simulator filtered paired deliveries using wall time",
+					"A queue of 32 overflowed",
+					"The spare bucket stuck three times"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Where should the next timing edit go?",
+				"options": [
+					"The dashboard's display routine",
+					"rain/reader.test.ts",
+					"sim/feed.ts"
+				],
+				"answer": 2
+			},
+			{
+				"question": "Which timing should drive the simulator's filter?",
+				"options": [
+					"The wall clock at the point of delivery",
+					"The scheduler tick when the replay begins",
+					"The capture tick in each packet"
+				],
+				"answer": 2
+			},
+			{
+				"question": "What gap is the shortest one that counts as a new tip?",
+				"options": ["Four ticks", "Five ticks", "Six ticks"],
+				"answer": 1
+			},
+			{
+				"question": "What must the simulator demonstrate after both replay speeds agree?",
+				"options": [
+					"The reader's single transition from 65535 to 0",
+					"The wrap pair at 65533 and 2",
+					"A reset at the start of wheel-3"
+				],
+				"answer": 1
+			},
+			{
+				"question": "Why leave version 4's spare flag clear?",
+				"options": [
+					"The school logger checks all spare flags are clear",
+					"The dashboard reads it as a calibration code",
+					"The hillside reader uses it to detect bounce"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which conversion applies to the wheel recording?",
+				"options": [
+					"0.2 millimeters per tip, rounded at the end",
+					"0.25 millimeters per tip, rounded at the end",
+					"0.2 millimeters per tip, rounded after every tip"
+				],
+				"answer": 0
+			},
+			{
+				"question": "What should happen to the reset fixture?",
+				"options": [
+					"Enable it with the wrap pair as its expected result",
+					"Keep it pending until Jo explains resets",
+					"Remove it because all 31 reader tests passed"
+				],
+				"answer": 1
+			},
+			{
+				"question": "Where may this week's results be written?",
+				"options": [
+					"The outdoor calibration log",
+					"The hillside packet store",
+					"Regenerable CSVs under bench/out"
+				],
+				"answer": 2
+			}
+		]
+	},
+	{
+		"id": "astra-h3",
+		"record": "Found another carton of blue cards by the freight lift. Those are last season's, the printer test needs the cream stock. The blue stack was what caused the harmless half millimeter drift on the left edge. Don't recalibrate the printer. Owner says keep the old serial driver untouched until the tour ends.\n\nWhere I stopped, usher import works for evening shows. Matinee still wrong for the balcony. I loaded the rehearsal database from snapshot reeds-17 before starting, then found two rows where the access lift is booked for a different time from the seat. Kept them both. We need them to prove the lift time survives. Today's edits are in import/fold.ts and print/card.ts. Both saved, neither committed. The odd edit in prices.csv belongs to Miro. Leave it out of everything.\n\nI ran `curtain check reeds-17 --show evening` and got 286 accepted, 4 held. Those four are the sponsor holds the owner asked us to leave alone. No emails and no release of holds. The matinee command, same except for the show name, returned 190 accepted and 8 held. Should be 194 and 4. All four extra holds are balcony cards with a row letter that looks like zero. On the old seating plan it's a capital O. I verified with the house manager after the first run. The scanner emits zero. Our importer handles that in the stalls because of last year's patch but the balcony still takes the raw value. Fix it only in the balcony row field. A zero in the seat number is genuine.\n\nUnrelated print note. I switched the card to print lift time from the assistance row instead of copying doors time. Ran `bun test print/card.test.ts`, 16 green, including the two different time cases. The lobby sample dated Tuesday still shows doors time, bin that sample when you print another. Production printer is off limits. Use the training printer in room 12. One sheet of nine cards is the whole allowance remaining, so check a PDF first.\n\nStill waiting on the venue for the spelling of the new balcony entrance. Don't guess. Owner wants the existing entrance text until a reply. Once the matinee counts are right, rerun evening on a fresh restore of reeds-17 because the importer marks rows consumed. Yesterday I ran it twice on the same restore and got an empty list. Scared myself for nothing. Deliver the diff and the PDF locally, the venue handles publishing.",
+		"questions": [
+			{
+				"question": "What is the target matinee result?",
+				"options": [
+					"194 accepted and 4 held",
+					"190 accepted and 8 held",
+					"198 accepted and none held"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which scanner value needs correction?",
+				"options": [
+					"A zero in any seat number",
+					"A capital O in the stalls row field",
+					"A zero in the balcony row field"
+				],
+				"answer": 2
+			},
+			{
+				"question": "Which records should supply printed lift times?",
+				"options": [
+					"The assistance rows",
+					"The doors schedule",
+					"The seat booking times"
+				],
+				"answer": 0
+			},
+			{
+				"question": "Why restore reeds-17 before rerunning the evening check?",
+				"options": [
+					"The importer marks processed rows consumed",
+					"The snapshot normalizes all balcony rows",
+					"The evening check needs Tuesday's lobby sample"
+				],
+				"answer": 0
+			},
+			{
+				"question": "What is the evening baseline?",
+				"options": [
+					"290 accepted and 4 held",
+					"286 accepted and 8 held",
+					"286 accepted and 4 held"
+				],
+				"answer": 2
+			},
+			{
+				"question": "Which edits belong in the local diff?",
+				"options": [
+					"import/fold.ts and prices.csv",
+					"import/fold.ts and print/card.ts",
+					"print/card.ts and the serial driver"
+				],
+				"answer": 1
+			},
+			{
+				"question": "After checking the PDF, what physical print is allowed?",
+				"options": [
+					"One blue sheet on the training printer",
+					"One cream sheet of nine cards on the training printer",
+					"One cream sheet on the production printer"
+				],
+				"answer": 1
+			},
+			{
+				"question": "What should appear for the balcony entrance while the venue reply is pending?",
+				"options": [
+					"The existing entrance text",
+					"The house manager's provisional spelling",
+					"A blank entrance field"
+				],
+				"answer": 0
+			},
+			{
+				"question": "What should happen to the sponsor holds?",
+				"options": [
+					"Email the sponsors and keep them held",
+					"Leave them held and send no email",
+					"Release them after both shows agree"
+				],
+				"answer": 1
+			},
+			{
+				"question": "What is the requested handoff to the owner?",
+				"options": [
+					"A published seating plan and a PDF",
+					"A local database snapshot and a printed set",
+					"A local diff and a PDF"
+				],
+				"answer": 2
+			}
+		]
+	}
+]

@@ -1,6 +1,6 @@
 ---
 name: "astack-domain-modeling"
-description: "Build a project domain model. Use when you discuss terminology, change CONTEXT.md, or record or edit an ADR."
+description: "Build a project domain model. Use when you discuss terminology, change CONTEXT.md, or record or change a decision (ADR)."
 metadata:
   astack-version: "0.7.0"
 ---
@@ -9,7 +9,7 @@ metadata:
 
 Start with the language in the request, repo glossary and code.
 For a terminology question, explain the terms without changing files.
-When the task includes a glossary or ADR, record only settled terms and decisions.
+When the task includes a glossary or a decision, record only what is settled.
 In an astack code plan, link its `domain` block to the contexts card.
 A repo that uses ChangeProof can cite that block with `domain.plan`.
 
@@ -18,7 +18,7 @@ A repo that uses ChangeProof can cite that block with `domain.plan`.
 Use the repo layout or `docs/agents/domain.md`.
 For one context, use a root `CONTEXT.md`.
 For several contexts, link their glossaries from `CONTEXT-MAP.md`.
-Put decisions in `docs/adr/` at the root or in the relevant context.
+Put decisions in the log `docs/adr/DECISIONS.md` at the root or in the relevant context.
 Create files only when needed.
 If the repo already has a `GLOSSARY.md` and no `CONTEXT.md`, keep `GLOSSARY.md`. In that case, use `GLOSSARY-MAP.md` wherever this skill names `CONTEXT-MAP.md`.
 
@@ -69,6 +69,7 @@ Use [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
 Keep `CONTEXT.md` as a glossary with its contexts card.
 Exclude specifications, scratch notes and implementation decisions.
 
-### Offer ADRs only when needed
+### Record a decision only when needed
 
-See [ADR-FORMAT.md](./ADR-FORMAT.md) for the tests, template and lifecycle.
+See [ADR-FORMAT.md](./ADR-FORMAT.md) for the three tests, the entry and its changes.
+Write each entry in astack language, not in people language.

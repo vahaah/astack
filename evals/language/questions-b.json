@@ -1,0 +1,362 @@
+[
+	{
+		"id": "neon-01",
+		"source": "0023.D3",
+		"question": "A test file copies the entire repository tree into a temporary directory and deletes that copy inside an afterAll hook. The test suite runs without a --timeout flag. What does the repo timeout rule require here?",
+		"options": [
+			"The suite runs at bun's 5 s default including hooks, so the test must remove its whole-tree copy inside the test itself (using the 20 s heavyTestTimeout) rather than in afterAll.",
+			"The suite runs at bun's 5 s default for tests only; afterAll hooks inherit the 20 s heavyTestTimeout automatically.",
+			"The test file should call setDefaultTimeout(20_000) at the top of the file so both the test and its afterAll hook share the heavy budget.",
+			"Whole-tree copy tests use the 120 s budget alongside gitleaks tests, while all other tests run at 5 s."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-02",
+		"source": "0024.D4",
+		"question": "An engineer runs `astack watch-pr --stack` to watch a stacked set of pull requests. What happens?",
+		"options": [
+			"It walks the stack from base to tip and emits JSON lines with mode set to \"stack\".",
+			"It prints a deprecation warning, falls back to watching the current branch's single PR, and exits 0.",
+			"It exits 64 with an unknown option error and makes no GitHub reader call.",
+			"It exits 2 with a usage error and falls back to reading the PR number from git config."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-03",
+		"source": "0025.D1",
+		"question": "An agent runs `astack check pr-head --pr 42`, and `gh pr view 42 --json number,headRefOid` exits 1 with stderr \"no pull requests found for branch\". What does `astack check pr-head` output as its last line and exit with?",
+		"options": [
+			"It prints a `no_pr:` last line and exits 3.",
+			"It prints a `stop:` last line for `gh pr view` exiting 1 and exits 1.",
+			"It prints a usage error to stderr and exits 2.",
+			"It prints `ok: no pull request for --pr 42` and exits 0."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-04",
+		"source": "0026.D3",
+		"question": "The shared TypeScript/JSX scanner reads a `.tsx` file containing `type F<T> = T extends <Item>(x: Item) => void ? 1 : 0;` and `class C { default<Item>(x: Item) {} }`. How does the scanner treat `<Item>` in both places?",
+		"options": [
+			"In both places `<Item>` starts a JSX element because JSX mode is enabled and `Item` is longer than two characters.",
+			"After `extends` it starts JSX, while after `default` it does not because `default` is never an operand keyword.",
+			"After `default` it starts JSX, while after `extends` it does not because `extends` is not in the operand keyword set.",
+			"In neither place does `<Item>` start JSX: no JSX follows `extends` or `new` in `.tsx`, and `default` takes an operand only when directly preceded by `export`."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-05",
+		"source": "0027.D5",
+		"question": "A product repo's `.claude/pr-review-hardening.profile.md` still contains a `comments.keep_patterns` block, and the matching companion profile also defines `comments`. What happens when `astack check hardening-profile` runs in the repo versus when `astack apply` runs from the companion?",
+		"options": [
+			"Both commands fail because `comments` was removed from the hardening profile schema.",
+			"Both commands pass, and `comments.keep_patterns` overrides `commentKeep` from `.astack/profile.json`.",
+			"`astack check hardening-profile` passes (treating `comments.keep_patterns` as legal and unread while reading `commentKeep`), whereas `astack apply` refuses the companion profile that sets `comments`.",
+			"`astack check hardening-profile` fails on the `comments` key, whereas `astack apply` silently strips `comments` when rendering."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-06",
+		"source": "0028.D5",
+		"question": "An agent creates a new repository with `git init scratch-repo`, runs another shell command that settles and binds the session-repo record, stages and commits a file inside `scratch-repo`, and then runs `git reset --hard` on dirty edits there. What does the destructive guard do?",
+		"options": [
+			"It denies with the owner gate, because the bound record pins the HEAD commit, index mtime, and object count at bind time, and committing or writing the index drops the exemption.",
+			"It allows the reset, because the session-repo exemption lasts for the entire session as long as the directory device, inode, and birth time match.",
+			"It allows the reset only if the new commit has not been pushed to any remote.",
+			"It denies only if the agent created a second branch; commits on the initial branch keep the exemption."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-07",
+		"source": "0028.D7",
+		"question": "Inside a repo that the current session created and bound, the index contains a gitlink (mode `160000` submodule entry), and `submodule.recurse` is `false` in `.git/config`. The agent runs `git checkout -- .` on uncommitted changes. What does the destructive guard decide?",
+		"options": [
+			"It allows the command because the repo is bound to this session and `submodule.recurse` is false.",
+			"It allows `git checkout` and only denies `git clean -ffd` when a gitlink is present.",
+			"It denies with the owner gate without reading git config, because in a repo with a gitlink, `checkout`, `read-tree`, `reset`, `restore`, and `switch` never get the session-repo exemption.",
+			"It allows the command unless `--recurse-submodules` or `-c submodule.recurse=true` appears on the command line."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-08",
+		"source": "0029.D3",
+		"question": "An agent runs `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/extra.cfg git push`. How does the destructive guard classify this command?",
+		"options": [
+			"It allows the push because `GIT_CONFIG_COUNT` and its key/value pair are static and do not set `core.hooksPath`.",
+			"It reads `/tmp/extra.cfg` and denies only if that file overrides `core.hooksPath`.",
+			"It allows the push only if `/tmp/extra.cfg` is inside the repository tree.",
+			"It denies it as a hook skip, because static `GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>` pairs feed git config like `-c` and any `include.path` or `includeIf.<cond>.path` key is treated as a hook skip."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-09",
+		"source": "0029.D6",
+		"question": "Under the record-folder write guard (`stepWrites`), an agent runs three separate commands without redirects: (1) `less ~/.local/state/astack/gates/r.json`, (2) `tr / _`, and (3) `find ~/.local/state/astack/gates -name '*.json'`. Which of the three are allowed to pass the record-folder write check?",
+		"options": [
+			"Only (1) and (3) pass; `tr / _` is denied because `/` is a parent of the state folder.",
+			"Only (2) and (3) pass; `less` is denied because its `-o`, `-O`, and `--log-file` flags can write files.",
+			"All three pass because none of them has an output redirect.",
+			"Only (2) passes; both `less` and `find` are always treated as writers."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-10",
+		"source": "0030.D2",
+		"question": "In `astack check effects`, module A has `import { readFileSync } from \"node:fs\"; import type { Stats } from \"node:fs\";` and module B has `import * as fs from \"node:fs\";`. What effect classes are recorded for A and B?",
+		"options": [
+			"A gets `fs-read` only; B gets both `fs-read` and `fs-write`.",
+			"A gets `fs-read` and `fs-write` because `Stats` is not in the read list; B gets `fs-read` and `fs-write`.",
+			"Both A and B get `fs-read` only unless a write function like `writeFileSync` is actually called.",
+			"A gets no effect class because `readFileSync` is synchronous; B gets `fs-write` only."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-11",
+		"source": "0030.D3",
+		"question": "Module `a.ts` is listed under a `pure` line in `CONTEXT.md` and imports `b.ts` by value. A PR adds `import { spawnSync } from \"node:child_process\"` to `b.ts` without editing `a.ts`. In `astack check effects --base main --plan plan.md`, how do the card `pure` rule and the change rule treat `a.ts`?",
+		"options": [
+			"Both the `pure` rule and the change rule flag `a.ts` because both compute transitive classes through value imports.",
+			"Neither rule flags `a.ts` because `a.ts` has no own effect imports and was not modified in the diff.",
+			"The change rule flags `a.ts`, while the `pure` rule checks only `a.ts`'s own imports.",
+			"The `pure` rule flags `a.ts` (card and step rules use transitive classes through value imports), while the change rule does not flag `a.ts` (it uses only each module's own classes at diff base and HEAD)."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-12",
+		"source": "0031.D2",
+		"question": "A decision record whose status at the merge base is `Accepted` with `Date: 2026-11-23` needs an amendment. Which edit passes `astack check adr --base main`?",
+		"options": [
+			"Editing a sentence directly inside `### D2.` as long as the `Date:` header line is updated to today.",
+			"Adding a `> Amended 2026-11-22:` block under `### D2.` to note a pre-acceptance detail.",
+			"Adding a `> Amended 2026-11-24:` block under `### D2.`, updating the header `Status:` to `Deprecated`, or editing an exempt base `Domain and effects` / `Invariant audit` span.",
+			"Deleting the file after moving its text into a newer superseding record."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-13",
+		"source": "0031.D7",
+		"question": "An engineer runs `astack check adr` with no `--base` flag in a repository that has an `origin/HEAD` ref. What does the command do?",
+		"options": [
+			"It automatically uses the merge base of `origin/HEAD` and `HEAD` to run all four rule groups.",
+			"It runs only the index and relation rules and prints that, with no `--base`, the amend-only and template rules did not run.",
+			"It exits 2 with a usage error requiring `--base <ref>`.",
+			"It runs the template and relation rules on untracked files only and skips the index rule."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-14",
+		"source": "0032.D3",
+		"question": "During a single hook invocation on macOS, three different handlers call `context.ports.profile.readProfile` passing `/var/folders/x/repo` and `/private/var/folders/x/repo` (where `/var` symlinks to `/private/var`). How does `portsFrom` handle these calls?",
+		"options": [
+			"It reads the profile from disk once, caching `readProfile` and `gitRoot` by canonical `realPath` for the lifetime of that `Ports` instance, and the next hook call starts a fresh cache.",
+			"It reads the profile twice (once per spelling) because cache keys are raw path strings, not canonical paths.",
+			"It caches the profile in a module-scoped Map shared across all hook calls in the same process.",
+			"It reads the profile three times because `Ports` wraps node operations without caching."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-15",
+		"source": "0033.D1",
+		"question": "A file `body.md` already exists on disk with clean text. An agent runs `test -f body.md || echo \"bad text\" > body.md && gh pr create --title \"Fix\" --body-file body.md`. How does `stagedText` evaluate `body.md` for the body hooks?",
+		"options": [
+			"It judges `\"bad text\"` because `echo > body.md` is the last static write before `gh pr create`.",
+			"It skips the body hooks completely because `body.md` is modified conditionally in the same command.",
+			"It treats the write after `||` as uncertain, marks the body unread, and falls back to judging the existing disk text.",
+			"It denies the command outright because conditional writes to a `--body-file` are forbidden."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-16",
+		"source": "0033.D4",
+		"question": "A PreToolUse shell hook denies the command `cd packages/app && git add . && git push --force origin main`. What chain notice does `judge` prepend to the denial?",
+		"options": [
+			"It prepends `Nothing in this command ran. It had 2 steps. git, git.` because `cd` is excluded from step counts.",
+			"It prepends `Nothing in this command ran. It had 3 steps. cd, git, git.` because `cd` counts as a top-level step.",
+			"It prepends no chain notice because only commands with 4 or more steps get the notice.",
+			"It prepends the chain notice plus advice telling the agent to re-run each step separately."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-17",
+		"source": "0034.D2",
+		"question": "Compare two machines running `gh issue create --title \"Bug\" --body \"details\"` on a public repository: Machine A has no `<state>/deny/names.sha256` file at all, while Machine B has that file present with one malformed line. What does the outbound hook decide on each machine?",
+		"options": [
+			"Both machines deny the write because the outbound guard always fails closed.",
+			"Both machines allow the write and log a warning because a bad line is ignored.",
+			"Machine A denies until `bun run deny sync` is run; Machine B ignores the malformed line and checks the remaining hashes.",
+			"Machine A allows with no check; Machine B denies every GitHub text write because the state copy cannot be read cleanly."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-18",
+		"source": "0034.D5",
+		"question": "A valid outbound deny list copy exists in `<state>/deny/names.sha256`. On a public repository, an agent tries (1) `gh pr create --title \"Fix\" --body \"$BODY\"` and (2) `cat notes.md | gh pr create --title \"Fix\" --body-file -`. What does the outbound hook do for each?",
+		"options": [
+			"(1) passes because a variable in `--body` keeps its verdict, while (2) is denied because the guard cannot read a body from piped stdin for a public or unknown target.",
+			"Both (1) and (2) are denied because neither body text is statically readable.",
+			"Both (1) and (2) pass because the guard only checks literal strings and static files on disk.",
+			"(1) is denied because `$BODY` is dynamic, while (2) passes because `notes.md` is a static file on disk."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-19",
+		"source": "0035.D2",
+		"question": "A branch's review record has `heads` in order: commit A (`stop_clean`), commit B (`stop_clean`), and commit C (`stop_recurring`). Current `HEAD` is a descendant of A, B, and C. What does `astack review base --head HEAD` print as its last line and exit with?",
+		"options": [
+			"It prints `full:` and exits 3 because the most recent recorded head C is not `stop_clean`.",
+			"It prints `delta: <A>` and exits 0, using the first `stop_clean` head.",
+			"It prints `delta: <B>` and exits 0, using the last `stop_clean` head that `HEAD` holds.",
+			"It prints `delta: <C>` and exits 0, using the most recent reviewed head regardless of its decision."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-20",
+		"source": "0035.D4",
+		"question": "A PR edits both `.github/workflows/ci.yml` (without changing any pinned tool versions or moving the base's CI) and `src/app.ts`. What does `astack check ci-pins --base main` exit with, and how are local hardening gates treated in the resulting mode?",
+		"options": [
+			"It exits 1 with `stop:` because any PR touching CI alongside non-CI files is forbidden from running locally.",
+			"It exits 3 with `ci_proof:`, where red local gates are advisory if proven to come from the CI change.",
+			"It exits 0 with `ok:` because no pinned tool version changed.",
+			"It exits 3 with `ci_mixed:`, where every local gate blocks (none is advisory) and a clean stop requires the CI read-back on the PR head."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-21",
+		"source": "0046.D4",
+		"question": "A skill file under the plugin was modified after its last entry in `evals/skills/ledger.json`. What happens when someone runs `bun scripts/check-skill-evals.ts` with no flags versus with `--block`, and what if someone runs `--record` with verdict `promote` pointing to a missing result file?",
+		"options": [
+			"Without flags it exits 1 with `stop:` lines; `--block` adds a CI eval run; `--record` accepts any non-empty evidence string for `promote`.",
+			"Without flags it prints `advice:` lines and exits 0; with `--block` it prints `stop:` lines and exits 1; `--record` with verdict `promote` and a missing evidence file exits 2 (only `mechanical` allows a reason without an existing file).",
+			"Without flags it prints `advice:` lines and exits 0; with `--block` it exits 2; `--record` requires an existing result file for all verdicts including `mechanical`.",
+			"Without flags it runs the blinded eval automatically; with `--block` it skips the eval and exits 1; `--record` writes the entry with a warning when the evidence file is missing."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-22",
+		"source": "0036.D1",
+		"question": "Under the mode skill read-set rules, which files does a delegated subagent read upfront, and what is the source word cap on that read set?",
+		"options": [
+			"Only `mode/SKILL.md` and `mode/references/worker.md`, capped at 2,000 source words in total with `SKILL.md` at most 1,700 and `worker.md` at most 300.",
+			"Only `mode/SKILL.md`, capped at 1,700 words; `worker.md` is loaded only on unclear roles.",
+			"`mode/SKILL.md`, `mode/references/routes.md`, and `mode/references/worker.md`, capped at 3,000 words in total.",
+			"`mode/SKILL.md`, `mode/references/worker.md`, and `principles/SKILL.md`, capped at 2,500 words in total."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-23",
+		"source": "0037.D5",
+		"question": "A plan session has 2 completed steps, 1 pending step, and 4 unresolved open questions in the plan file. What does `astack session handoff` output in the hand-off comment?",
+		"options": [
+			"Five lines: branch/PR, done steps, next step, `Open. 4 unresolved questions in the plan.`, and the resume command.",
+			"Up to 7 lines: the 4 standard lines plus the first 3 open questions listed verbatim.",
+			"Four lines: branch/PR, done steps, next step, and the resume command, with no open-question count.",
+			"Four lines only when there are 0 open questions; otherwise it adds a fifth line pointing to `status`."
+		],
+		"answer": 2
+	},
+	{
+		"id": "neon-24",
+		"source": "0038.D2",
+		"question": "During a `catch-up` run triggered by the user typing \"catch up\", one old PR authored by the user is chosen for Drop and another live PR authored by the user is chosen for Continue. What do Drop and Continue do with local checkouts, `astack check pr-head`, and branch updates?",
+		"options": [
+			"Both Drop and Continue check out the PR in a new worktree and run `astack check pr-head`; Continue rebases the branch onto `origin/<base>`.",
+			"Drop closes the PR with no local checkout and no head check; Continue checks out the PR in a new worktree, runs `astack check pr-head`, and updates the pushed branch with a merge (never rebasing, force-pushing, or merging the PR).",
+			"Drop runs `astack check pr-head --pr <n>` before closing; Continue updates the branch in the current checkout after stashing dirty files.",
+			"Drop closes both own and teammate PRs in the workstream; Continue merges the PR once CI turns green."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-25",
+		"source": "0040.D1",
+		"question": "Inside a CoCode session, the owner writes \"Please reflect across all projects\", and the agent runs `bun scripts/reflect.ts --all-projects`. Separately, 10 days after a valid `--all-projects` scan that found 0 calls, the owner sends the exact words `reflect across all projects` and the agent runs it again. What happens in each case?",
+		"options": [
+			"The first run proceeds because the phrase appears in the owner's message; the second run is refused by the 14-day cooldown.",
+			"The first run is refused because extra text surrounds the phrase; the second run proceeds because the prior scan found 0 calls.",
+			"Both runs proceed because a scan with 0 calls does not start the cooldown and CoCode messages are matched by substring.",
+			"Both runs are refused: in CoCode the newest owner input must be the exact string `reflect across all projects` with no other text, and the 14-day limit applies even when the previous scan found 0 calls."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-26",
+		"source": "0041.D4",
+		"question": "An engineer runs `astack proof init new-feature` when the manifest base contains an older manifest `.astack/proof/prev.json`, and the working tree has a local edit to `.astack/proof/prev.json`. What does `astack proof init` do?",
+		"options": [
+			"It refuses with exit 1 and writes nothing, because it deletes only unedited manifests held by the manifest base.",
+			"It overwrites `.astack/proof/prev.json` by deleting it and writes `.astack/proof/new-feature.json`.",
+			"It leaves `.astack/proof/prev.json` untouched and writes `.astack/proof/new-feature.json` alongside it.",
+			"It resets `.astack/proof/prev.json` back to the base revision and then deletes it before writing the new skeleton."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-27",
+		"source": "0042.D2",
+		"question": "In Antigravity hooks, how does astack handle (1) a PreToolUse edit whose Target text appears twice in the file, versus (2) a missing runtime or a Node version older than 22?",
+		"options": [
+			"Both (1) and (2) permit the call so hooks never block the editor.",
+			"(1) denies the call because Target is not in the file exactly once, whereas (2) still permits the call as in every other client.",
+			"Both (1) and (2) deny the call to prevent silent loss of guards.",
+			"(1) permits the call and drops advice, whereas (2) denies the call with an upgrade message."
+		],
+		"answer": 1
+	},
+	{
+		"id": "neon-28",
+		"source": "0043.D2",
+		"question": "A repo's `.astack/profile.json` sets `hooks` to `{ \"profile\": \"minimal\", \"types\": true }`, while another repo has no `hooks` section at all. Which opt-in hook groups (`ste`, `types`, `comments`, `workflow`) are enabled in each repo?",
+		"options": [
+			"The first repo enables `workflow` and `types` (explicit boolean overrides the `minimal` preset); the second repo enables none of the four opt-in groups while keeping default work-loss and outbound guards.",
+			"The first repo enables `workflow` only because `profile` overrides individual booleans; the second repo enables `workflow` by default.",
+			"The first repo enables all four groups because setting any boolean promotes `minimal` to `strict`; the second repo enables none.",
+			"The first repo enables `types` only because an explicit boolean replaces the preset; the second repo enables all four groups by default."
+		],
+		"answer": 0
+	},
+	{
+		"id": "neon-29",
+		"source": "0044.D2",
+		"question": "A TypeScript file declares four symbols not listed in `.astack/laws.json`: `export const DateIso = ...`, `export function isIdempotent(x: unknown): boolean`, `export function makeIdempotent(x: string): string`, and `export const UsageMonoid = ...`. Which symbol(s) does `astack check laws` flag as unregistered?",
+		"options": [
+			"`UsageMonoid` and `DateIso`, while `isIdempotent` and `makeIdempotent` are skipped.",
+			"`UsageMonoid` and `makeIdempotent`, while `DateIso` and `isIdempotent` are skipped.",
+			"All four symbols, because every declaration ending in a structure name requires an instance or exemption.",
+			"Only `UsageMonoid`: `Iso`, `Lens`, and `Prism` are skipped in names, predicates like `isIdempotent` claim no structure, and `Idempotent` requires an uppercase initial (so `makeIdempotent` does not claim it)."
+		],
+		"answer": 3
+	},
+	{
+		"id": "neon-30",
+		"source": "0045.D5",
+		"question": "A row in `.astack/laws.json` names a Lean file and theorem in addition to its code test and planted bug. When `astack check laws` runs with `lean` on PATH, the file compiles with exit 0, and `#print axioms` reports `propext`, `Classical.choice`, and `sorryAx`. What does `astack check laws` conclude?",
+		"options": [
+			"It marks the Lean proof passed because `lean` exited 0 and `propext` and `Classical.choice` are allowed.",
+			"It flags the Lean proof as open/failed because only `propext`, `Classical.choice`, and `Quot.sound` pass (`sorryAx` fails), and even a passing Lean proof still requires the code test and planted bug.",
+			"It skips the Lean check and prints a `skip:` line whenever `sorryAx` appears.",
+			"It passes the law as long as the code test fails on its planted bug, because Lean axioms are advisory only."
+		],
+		"answer": 1
+	}
+]

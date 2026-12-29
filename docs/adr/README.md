@@ -1,5 +1,8 @@
 # Architecture decision records
 
+Read [the decision log](DECISIONS.md). It holds each rule of today, and new decisions go only there.
+The files in this table are history. They do not change.
+
 | Number | Title | Status |
 |---|---|---|
 | [0001](0001-astack-owns-the-pstack-and-flow-text.md) | astack owns the pstack and flow text, and no upstream sync stays | Accepted |

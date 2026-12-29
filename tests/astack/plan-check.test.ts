@@ -717,6 +717,39 @@ describe("check against the base", () => {
 		]);
 	});
 
+	test("[control:dl-plan] a plan cites a decision of the log in both forms", () => {
+		const log =
+			"## Proof\n\n```adr\n0047.D1 decision = logEntry\n  why one file\n  by review\n```\n";
+		const real = fixtureEnv();
+		const env = {
+			...real,
+			readFile: (path: string) =>
+				path.endsWith("docs/adr/DECISIONS.md") ? log : real.readFile(path),
+			listDir: (path: string) =>
+				path.endsWith("docs/adr")
+					? [...real.listDir(path), "DECISIONS.md"]
+					: real.listDir(path),
+		};
+		const graduate = (cite: string) =>
+			checkAgainstBase(
+				parsePlan(
+					EXPORT,
+					memberExport.replace(
+						/\| D1 \|.*\n/,
+						`| D1 | | Graduated to ${cite} | | | | |\n`,
+					),
+				),
+				parsePlan(EXPORT, memberExport),
+				env,
+			).map((f) => f.message);
+		expect(graduate("ADR 0047 D1")).toEqual([]);
+		expect(graduate("0047.D1")).toEqual([]);
+		expect(graduate("ADR 0012 D1")).toEqual([]);
+		expect(graduate("0047.D2")).toEqual([
+			"D1 graduated to ADR 0047 D2, and there is no ADR 0047 under docs/adr",
+		]);
+	});
+
 	test("the slug of an index is its directory", () => {
 		expect(planSlug(join(FIXTURES, "repo", INDEX))).toBe("data-platform");
 	});

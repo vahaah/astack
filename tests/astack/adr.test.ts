@@ -176,6 +176,7 @@ function folder(text: string | undefined): AdrFolder {
 	return {
 		files: text === undefined ? [] : [{ path: ADR_PATH, text }],
 		index: undefined,
+		log: undefined,
 	};
 }
 

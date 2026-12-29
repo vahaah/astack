@@ -92,7 +92,7 @@ reserveAll = foldM reserve                             -- composition replaces a
 Run a survey only when the owner asks for codebase upkeep.
 
 1. Pick the scope. Use the area that the owner names. Otherwise read a long stretch of `git log --oneline`, and start with the files that change most.
-2. Read `CONTEXT.md` and the ADRs of the scope. Propose no change that an ADR forbids, unless real friction gives a reason to reopen it.
+2. Read `CONTEXT.md` and the decisions of the scope. Propose no change that a decision forbids, unless real friction gives a reason to reopen it.
 3. Read the scoped code with native tools. Look for these sources of friction.
    - One concept that needs many small modules to trace.
    - An interface that is almost as complex as its implementation.

@@ -7,7 +7,7 @@ These rules describe how engineering skills use the repo's domain documents duri
 - Read the root `CONTEXT.md` for a repo with one context.
 - If a root `CONTEXT-MAP.md` exists, read it first. Read each linked `CONTEXT.md` relevant to the topic.
 - The glossary is `GLOSSARY.md` instead when the repo already uses that name. Keep its existing `GLOSSARY-MAP.md` map name.
-- Read relevant ADRs in `docs/adr/`. In a repo with multiple contexts, also inspect `src/<context>/docs/adr/`.
+- Read `docs/adr/DECISIONS.md`, or relevant ADRs. In a repo with multiple contexts, also inspect `src/<context>/docs/adr/`.
 
 Proceed silently when these optional files do not exist.
 Do not report their absence or propose empty files in advance.
@@ -54,6 +54,6 @@ Record a real vocabulary gap for `/astack-domain-modeling`.
 
 ## Flag ADR conflicts
 
-State explicitly when your output contradicts an ADR.
+State explicitly when your output contradicts a decision.
 Explain why the decision needs reconsideration instead of silently replacing it.
-For example, "This contradicts ADR-0007 on event-sourced orders. The new constraint justifies reopening that decision."
+For example, "This contradicts 0007.D1 on event-sourced orders. The new constraint justifies reopening that decision."

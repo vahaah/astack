@@ -26,7 +26,8 @@
 		"docs/reference/skill-consolidation.md",
 		"docs/reference/antigravity-hooks.md",
 		"docs/reference/model-bridge.md",
-		"docs/reference/skill-evals.md"
+		"docs/reference/skill-evals.md",
+		"docs/reference/decision-log.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -152,7 +153,8 @@
 		"tests/astack/session-repo-model.test.ts",
 		"tests/statechart-fresh.test.ts",
 		"tests/skill-ledger.test.ts",
-		"tests/skill-grade.test.ts"
+		"tests/skill-grade.test.ts",
+		"tests/astack/decision-log.test.ts"
 	],
 	"links": [
 		{
@@ -1490,6 +1492,30 @@
 				"sg-review-lines",
 				"sg-no-module"
 			]
+		},
+		{
+			"criterion": "DL-ENTRY",
+			"controls": ["dl-parse", "dl-shape", "dl-open-fence", "dl-empty-evidence"]
+		},
+		{
+			"criterion": "DL-LANGUAGE",
+			"controls": ["dl-language", "dl-mixed"]
+		},
+		{
+			"criterion": "DL-EVIDENCE",
+			"controls": ["dl-evidence", "dl-count"]
+		},
+		{
+			"criterion": "DL-TOTAL",
+			"controls": ["dl-total"]
+		},
+		{
+			"criterion": "DL-CHANGE",
+			"controls": ["dl-change", "dl-cli"]
+		},
+		{
+			"criterion": "DL-CITE",
+			"controls": ["dl-admission", "dl-plan"]
 		}
 	]
 }

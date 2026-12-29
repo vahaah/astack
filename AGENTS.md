@@ -23,6 +23,7 @@
 - `tests/` holds unit tests and synthetic fixtures. `tests/fixtures/hook-input/` holds synthetic hook payloads with the shapes that Claude Code sends.
 - `evals/skills/` holds the tasks, the frozen design and the results of the skill evals. `bun scripts/check-skill-evals.ts` names each skill whose text changed after its last entry.
 - `.astack/laws.json` maps each lawful value to its code. `bun run check:laws` runs its tests with a planted bug.
+- `docs/adr/DECISIONS.md` holds each decision of today, one entry each, in astack language. Read the whole log before a design. In a test, agents that chose their own sections missed rules. Add a decision only there, never in a new ADR file and never in people language. `ADR-FORMAT.md` of `astack:domain-modeling` gives the form, and `astack check adr` checks it.
 - `docs/` holds the design. `docs/review-lessons.md` records each class of review finding with its rule and its guards. Its section `Questions for astack changes` holds the questions of the classes that only an astack change can show. The Standards axis of `astack:code-review` asks each such question whose area the diff changes. `tests/review-lessons.test.ts` compares the doc with the guard files, with that section and with the review checklist of the engine, `references/checklist.md`.
 
 ## Add a hook handler or a CLI command

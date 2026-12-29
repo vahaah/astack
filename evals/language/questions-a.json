@@ -1,0 +1,319 @@
+[
+	{
+		"id": "astra-01",
+		"source": "0004.D4",
+		"question": "Cursor has two unresolved edit records. At stop, one file was deleted externally and the other still exists but cannot be read. What happens in that order?",
+		"options": [
+			"Both records resolve",
+			"The first resolves and the second reports a verification limit",
+			"Both report verification limits",
+			"The first reports a limit and the second resolves"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-02",
+		"source": "0004.D5",
+		"question": "The bundled CLI and all its distribution copies agree byte for byte, but fresh source compiles differently. What does the drift check do?",
+		"options": [
+			"Passes because the copies agree",
+			"Refreshes all copies and checks again",
+			"Reports stale output and leaves the files untouched"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-03",
+		"source": "0008.D1",
+		"question": "An integrated proposal changes only the nonblank scalar of its existing Landed header. The reference omits governingMetadata. How does the checker compare it?",
+		"options": [
+			"Compares all bytes and refuses the change",
+			"Ignores the entire header if the proposal is still Proposed",
+			"Ignores the scalar because the header already existed"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-04",
+		"source": "0008.D3",
+		"question": "A ratified reference selects landed-header-value. Only the Accepted process document's Landed value changed since integration. Which comparison applies to that document?",
+		"options": [
+			"Compare all bytes including the scalar",
+			"Compare all bytes except the selected scalar",
+			"Compare its decision span alone"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-05",
+		"source": "0010.D1",
+		"question": "A developer writes a TypeScript file in a separate Git clone under the OS temp directory, outside the active project. Type and comment hooks are enabled there. Which run at write time?",
+		"options": [
+			"Only the comment hook",
+			"Only the type hook",
+			"Neither hook",
+			"Both hooks"
+		],
+		"answer": 3
+	},
+	{
+		"id": "astra-06",
+		"source": "0010.D2",
+		"question": "A file began in a scratch directory where write checks skipped it. It is now staged in a repo with comment checks on. The staged diff adds a forbidden provenance tag. When does the comment hook intervene?",
+		"options": [
+			"At the first edit after the commit",
+			"Only after a write event in the repo precedes staging",
+			"At the attempted commit"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-07",
+		"source": "0012.D1",
+		"question": "With --base origin/main, the manifest pins A, an ancestor of merge base B. A file changed only on main between A and B. What happens to scope if all other checks pass?",
+		"options": [
+			"Scope starts at A and needs a row for that file",
+			"Scope starts at B and excludes that file",
+			"The pin must move to B before scope runs"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-08",
+		"source": "0012.D3",
+		"question": "CI handles a push creating a feature branch at the current default branch tip. The event gives the default branch and HEAD has a parent. What base does the proof script pass?",
+		"options": [
+			"The manifest's fixed base",
+			"The remote default branch tip",
+			"The first parent of HEAD",
+			"The new branch tip"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-09",
+		"source": "0013.D2",
+		"question": "A skill has 82 words against a cap of 90. A second capped skill has been deleted. What does the budget lower step do with those two caps?",
+		"options": [
+			"Sets 82 and drops the deleted skill",
+			"Keeps 90 and drops the deleted skill",
+			"Sets 82 and keeps the deleted skill at zero"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-10",
+		"source": "0014.D1",
+		"question": "A failed TLC run produces 25 state records, each over 300 characters long. How does the violation trace report them?",
+		"options": [
+			"20 steps of up to 200 characters and a count of 5 more",
+			"20 steps of up to 256 characters and a count of 5 more",
+			"25 steps of up to 200 characters",
+			"10 steps of up to 300 characters and a count of 15 more"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-11",
+		"source": "0014.D3",
+		"question": "A proof invocation stops on one unknown manifest key. A script reads stdout and stderr separately. Where do the stop line and the proof contract section pointer go?",
+		"options": [
+			"The stop goes to stderr and the pointer to stdout",
+			"The stop goes to stdout and the pointer to stderr",
+			"Both go to stdout",
+			"Both go to stderr"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-12",
+		"source": "0015.D4",
+		"question": "A single changed file matches a fail-closed glob and has a valid unmodelled entry. No model covers it, both floors are R0 and no plan law raises the rung. What does the ladder derive?",
+		"options": ["R1", "R0", "A rung stop", "R4"],
+		"answer": 0
+	},
+	{
+		"id": "astra-13",
+		"source": "0015.D5",
+		"question": "At R4 the manifest names Coast. Changed paths select only Bay and Dune, encountered in that order. The registry lists Dune, Bay, Coast. In what order do the models run?",
+		"options": [
+			"Coast, Dune, Bay",
+			"Bay, Dune, Coast",
+			"Coast, Bay, Dune",
+			"Dune, Bay, Coast"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-14",
+		"source": "0015.D6",
+		"question": "A change removes the registry file entirely. The diff base has a registry and the manifest still names a valid model. How is that absence handled?",
+		"options": [
+			"Run only the manifest model in legacy mode",
+			"Use the base registry for this run and admit the removal",
+			"Stop at the rung stage"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-15",
+		"source": "0015.D7",
+		"question": "The profile at the diff base sets minRung to R4. The tree sets R0. The highest path rung is R1 and no law raises it. What is the result of floor selection?",
+		"options": ["R0", "R1", "A stop because the two floors differ", "R4"],
+		"answer": 3
+	},
+	{
+		"id": "astra-16",
+		"source": "0016.D2",
+		"question": "With --base, the only changed manifest directly under .astack/proof/ is an edit to a file already at the merge base. Its name matches its change field. What happens during selection?",
+		"options": [
+			"Select it because the diff has one present manifest",
+			"Ignore it and fall back to the legacy file",
+			"Stop at schema and name the path and merge base"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-17",
+		"source": "0016.D3",
+		"question": "A direct check proof invocation has neither --base nor a manifest path. Two manifests sit directly in the proof folder and only one has local edits. What does the search do?",
+		"options": [
+			"Selects the lexicographically first manifest",
+			"Stops at schema and asks for a base or path",
+			"Selects the edited manifest"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-18",
+		"source": "0016.D5",
+		"question": "An ordinary reference cites an Accepted decision whose only body text is inside a level-four Notes subsection. There are no proof sections. How does the decision text check treat it?",
+		"options": [
+			"Rejects it because a subsection ends the span",
+			"Accepts the subsection text as the decision body",
+			"Rejects it for missing proof sections"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-19",
+		"source": "0016.D10",
+		"question": "With no explicit path or base, a repo has .astack/proof.json and .astack/proof/archive/old.json but no JSON directly inside .astack/proof/. Which manifest does the search read?",
+		"options": [
+			".astack/proof.json",
+			"Neither, because the folder exists but has no direct manifest",
+			"The nested old.json"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-20",
+		"source": "0015.D3",
+		"question": "The manifest and a changed path both select model Canal. The registry and manifest give different valid negative controls for Canal. With one control in each, what runs for that model?",
+		"options": [
+			"One triple using the registry control",
+			"One positive run, both controls and one restored run",
+			"Two triples, one with each control",
+			"One triple using the manifest control"
+		],
+		"answer": 3
+	},
+	{
+		"id": "astra-21",
+		"source": "0018.D2",
+		"question": "A domain block has 16 nonblank lines, all individually valid. What does the block length check report?",
+		"options": [
+			"No error until line 17",
+			"No error until line 21",
+			"One error at line 16",
+			"One error at line 15"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-22",
+		"source": "0018.D5",
+		"question": "A path gives R1, the floors give R0, and the plan's only law is prop on a read-only capability. What is the minimum valid declared rung?",
+		"options": ["R3", "R4", "R2", "R1"],
+		"answer": 2
+	},
+	{
+		"id": "astra-23",
+		"source": "0018.D6",
+		"question": "Two linked step modules have different tsconfig files. Both pass tsc separately. What does the domain witness do?",
+		"options": [
+			"Checks both under the first module's config",
+			"Stops because the modules use different configs",
+			"Runs one witness under each config"
+		],
+		"answer": 1
+	},
+	{
+		"id": "astra-24",
+		"source": "0018.D10",
+		"question": "A manifest supplies both domain.plan and category. Their descriptions agree. How does the schema handle the pair?",
+		"options": [
+			"Checks both for consistency",
+			"Uses category and ignores the plan",
+			"Rejects the pair",
+			"Uses the plan and ignores category"
+		],
+		"answer": 2
+	},
+	{
+		"id": "astra-25",
+		"source": "0020.D1",
+		"question": "A document contains a fenced '### D7. Trial', then an unfenced '### D7.' with no title, then an unfenced '### D7 — Allocation'. Which heading does the shared decision reader resolve?",
+		"options": [
+			"The Allocation heading",
+			"The untitled heading",
+			"The fenced Trial heading",
+			"None of them"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-26",
+		"source": "0020.D4",
+		"question": "At the plan base, D6 had graduated to a valid decision. A later edit reuses D6 for a new live owner row. How does check-plan --base handle it?",
+		"options": [
+			"Fails because the graduated handle is live again",
+			"Accepts it if the old citation still resolves",
+			"Treats the row as graduated and skips it"
+		],
+		"answer": 0
+	},
+	{
+		"id": "astra-27",
+		"source": "0021.D3",
+		"question": "The review profile exists and contains prose but no fenced YAML or JSON block. Which exit code does check hardening-profile return?",
+		"options": ["1", "2", "0", "3"],
+		"answer": 1
+	},
+	{
+		"id": "astra-28",
+		"source": "0021.D4",
+		"question": "The default branch is main. The supplied standing bases are v2, main, v3, v4 in that order. Every lookup works. Which branches does the base protection reader inspect, in order?",
+		"options": ["v2, main, v3", "main, v2, v3", "main, v2", "main, v2, v3, v4"],
+		"answer": 1
+	},
+	{
+		"id": "astra-29",
+		"source": "0022.D2",
+		"question": "A single handler run has a blocking finding and an ordinary advisory finding. The advice is neither quiet nor demoted, and the denial hides it. What outcome does the advisory event record?",
+		"options": ["quiet", "advise", "pending", "masked"],
+		"answer": 3
+	},
+	{
+		"id": "astra-30",
+		"source": "0022.D5",
+		"question": "A skill file has a prompt fence and a sh fence. A file under docs/ has a bare fence. Each contains the same prose contraction. Which fences does the own-text gate examine for that contraction?",
+		"options": [
+			"Only the prompt fence",
+			"Only the bare fence",
+			"The prompt and bare fences",
+			"The prompt and sh fences"
+		],
+		"answer": 0
+	}
+]

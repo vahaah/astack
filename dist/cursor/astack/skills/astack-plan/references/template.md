@@ -7,7 +7,7 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 
 - Standard plan: `<plan dir>/<slug>.md`. Programme index: `<plan dir>/<slug>/index.md`, with briefs at `B<nn>.md` beside it.
 - Plan directory comes from `plan.dir` in `.astack/profile.json`, else `docs/plans`.
-- Glossary is `CONTEXT.md`, `GLOSSARY.md` or `plan.glossary`. ADRs live under `plan.adr`, else `docs/adr`.
+- Glossary is `CONTEXT.md`, `GLOSSARY.md` or `plan.glossary`. Decisions live in `DECISIONS.md` under `plan.adr`, else under `docs/adr`.
 - Commit plans so every tool can read them. When a repo forbids committed plans, keep them outside the worktree and run `astack check-plan` and `astack plan trail` from the repo.
 - Frontmatter `home` takes `repo` (default), `linear` or `github`. A non-repo `home` means the tracker copy is the plan, and no command reads that copy.
 
@@ -48,12 +48,12 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 | # | Kind | Decision | Rejected | Door | Settled | Record |
 |---|---|---|---|---|---|---|
 | D1 | goal | Serve access reviews with members only | Guest column | two-way | user R1 | plan |
-| D2 | tech | Stream CSV rows | Buffer in memory | one-way | user R2 | ADR 0012 D1 |
+| D2 | tech | Stream CSV rows | Buffer in memory | one-way | user R2 | 0012.D1 |
 | D3 | | Superseded by D4 | | | | |
 ```
 
 - `Kind`: `goal`, `decision`, `rule`, `tech`. `Door`: `one-way` or `two-way`. `Settled`: `user R<n>`, `delegated`, `evidence`, `default`.
-- Never reuse a `D<n>` handle. Supersede `user` rows with a new row. Graduate durable rows to `Graduated to ADR NNNN Dn`. Keep rows near 300 characters.
+- Never reuse a `D<n>` handle. Supersede `user` rows with a new row. Graduate durable rows to `Graduated to NNNN.Dn`. Keep rows near 300 characters.
 
 ## Sessions and steps
 

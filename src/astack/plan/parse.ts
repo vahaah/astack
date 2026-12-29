@@ -435,7 +435,9 @@ function retirementOf(decision: string): Retirement | undefined {
 	const by = /^Superseded by (D\d+)\.?$/i.exec(decision)?.[1];
 	if (by !== undefined) return { kind: "superseded", by };
 	const [, adr, number] =
-		/^Graduated to ADR (\d{4}) D(\d+)\.?$/i.exec(decision) ?? [];
+		/^Graduated to (?:ADR (?=\d{4} )|(?=\d{4}\.))(\d{4})[ .]D(\d+)\.?$/i.exec(
+			decision,
+		) ?? [];
 	return adr !== undefined && number !== undefined
 		? { kind: "graduated", adr, decision: number }
 		: undefined;

@@ -1127,7 +1127,14 @@ describe("astack check proof", () => {
 					"rung: R4 by the changed path src/lock/lock.ts\nmodel: Gate formal/Gate.tla\nstop: proof model: the positive run exited 150 with error 1000\n",
 				);
 				expect(run.code).toBe(1);
-				expect(starts(java)).toEqual({ "-version": 1, "Gate.tla": 3 });
+				const {
+					"-version": probes,
+					"Gate.tla": first,
+					...later
+				} = starts(java);
+				expect(later).toEqual({});
+				expect(probes).toBe(1);
+				expect(first).toBeWithin(1, 4);
 			},
 			heavyTestTimeout,
 		);

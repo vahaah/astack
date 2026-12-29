@@ -403,6 +403,45 @@ describe("ADR format admission", () => {
 	});
 });
 
+describe("decision log admission", () => {
+	const LOG = "docs/adr/DECISIONS.md";
+	const log = [
+		"## Proof",
+		"",
+		"```adr",
+		"0047.D1 decision = logEntry",
+		"  why one file",
+		"  by review",
+		"gone 0001.D1 -> 0047.D1",
+		"```",
+		"",
+	].join("\n");
+	const admit = (file: string, decision: string) => {
+		const proof = validChangeProof();
+		const original = facts(SNAPSHOT);
+		const files = new Map(original.view.files);
+		files.set(LOG, { kind: "text", text: log });
+		const result = admitChangeProof(
+			{ ...proof, domain: { ...proof.domain, adrs: [{ file, decision }] } },
+			{ ...original, view: { ...original.view, files } },
+		);
+		return result.ok ? "ok" : result.error.message;
+	};
+
+	test("[control:dl-admission] a manifest cites a live number of the log, and a gone or unknown number stops it", () => {
+		expect(admit(LOG, "0047.D1")).toBe("ok");
+		expect(admit(LOG, "0001.D1")).toBe(
+			"docs/adr/DECISIONS.md has 0001.D1 as gone, and a change cites a live decision",
+		);
+		expect(admit(LOG, "0047.D2")).toBe(
+			"docs/adr/DECISIONS.md has no decision 0047.D2",
+		);
+		expect(admit("docs/adr/0001-gate.md", "0047.D1")).toBe(
+			"docs/adr/0001-gate.md has no ### 0047.D1. decision heading",
+		);
+	});
+});
+
 describe("admitChangeProof", () => {
 	test("admits fresh evidence with unchanged inputs", () => {
 		expect(admitChangeProof(validChangeProof(), facts(SNAPSHOT))).toEqual(

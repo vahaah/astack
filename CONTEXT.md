@@ -9,7 +9,7 @@ Each card context groups the code owners of one area under this glossary.
 
 ```domain
 context Kernel shared : src/astack/result.ts, src/astack/glob.ts, src/astack/git.ts, src/astack/ports.ts, src/astack/process.ts, src/astack/json-format.ts, src/astack/headings.ts, src/astack/print.ts
-context Proof : src/astack/change-proof/**, src/astack/domain/**, src/astack/laws/**, src/astack/statechart/**, src/astack/cli/commands/check/laws.ts, src/astack/adr.ts, src/astack/spec-drift.ts, src/astack/cli/commands/check/proof.ts, src/astack/cli/commands/check/spec-drift.ts, src/astack/cli/commands/check/effects.ts, src/astack/cli/commands/check/adr.ts, src/astack/cli/commands/check/adr-base.ts
+context Proof : src/astack/change-proof/**, src/astack/domain/**, src/astack/laws/**, src/astack/statechart/**, src/astack/cli/commands/check/laws.ts, src/astack/adr.ts, src/astack/decision-log.ts, src/astack/spec-drift.ts, src/astack/cli/commands/check/proof.ts, src/astack/cli/commands/check/spec-drift.ts, src/astack/cli/commands/check/effects.ts, src/astack/cli/commands/check/adr.ts, src/astack/cli/commands/check/adr-base.ts
 context Guards : src/astack/hook/**, src/astack/pr/**, src/astack/deny-*.ts, src/astack/outbound.ts, src/astack/mcp-input.ts, src/astack/shell.ts, src/astack/git-command.ts, src/astack/gh.ts, src/astack/mcp-tool.ts, src/astack/attended.ts, src/astack/cocode.ts, src/astack/absolute-path.ts, src/astack/state.ts, src/astack/gates.ts, src/astack/paths.ts, src/astack/session-repos.ts, src/astack/cli/commands/check/pr.ts, src/astack/cli/commands/check/pr-head.ts, src/astack/cli/commands/check/body.ts
 context Writing : src/astack/ste/**, src/astack/comments/**, src/astack/types/**, src/astack/cli/commands/check/comments.ts, src/astack/cli/commands/check/ste.ts, src/astack/cli/commands/check/types.ts
 context Plan : src/astack/plan/**, src/astack/cli/commands/check/plan.ts, src/astack/cli/commands/check/ticket.ts
@@ -36,6 +36,7 @@ pure src/astack/pr/split.ts
 pure src/astack/review-record.ts
 pure src/astack/deny-list.ts
 pure src/astack/outbound.ts
+pure src/astack/decision-log.ts
 pure src/astack/laws/structures.ts
 pure src/astack/laws/runners.ts
 pure src/astack/laws/registry.ts
@@ -224,17 +225,31 @@ A current accepted ADR decision or a ratified proposal with checked authority an
 Its history remains available after a later ADR replaces it.
 _Avoid_: Deleted decision
 
+### Decision log
+
+The one file `docs/adr/DECISIONS.md` that holds each decision of today as an entry in astack language.
+An entry has a stable number, a claim, a reason, the rejected choices and its evidence. A `gone` line names the successor.
+_Avoid_: ADR index, summary of ADRs
+_Code_: `parseLog` in `src/astack/decision-log.ts`
+
+### Astack language
+
+The form in which agents write decisions, briefs and handoffs. Each line is notation or one short STE sentence.
+It is not for people. An agent translates it to plain words for a person.
+_Avoid_: Pseudocode, shorthand
+
 ### ADR template
 
-The one form of a new ADR: the header lines, then Context, Decisions, Domain and effects, Consequences and Alternatives considered.
+The one form of a new prose ADR, in a repo with no decision log.
+It has the header lines, then Context, Decisions, Domain and effects, Consequences and Alternatives considered.
 Its Domain and effects part names glossary terms on a `Terms.` line and holds one `domain` fence.
 _Avoid_: ADR format, record skeleton
 _Code_: `templateProblems` in `src/astack/adr.ts`
 
 ### Dated block
 
-A blockquote that starts with `> Note YYYY-MM-DD:` or `> Amended YYYY-MM-DD:` and changes the words of an ADR past Proposed.
-It is the only way that the prose of an accepted decision changes.
+A blockquote that starts with `> Note YYYY-MM-DD:` or `> Amended YYYY-MM-DD:` and changes the words of a prose ADR past Proposed.
+In a repo with no decision log, it is the only way that the prose of an accepted decision changes.
 _Avoid_: Inline edit, errata
 _Code_: `amendProblems` in `src/astack/adr.ts`
 
@@ -433,7 +448,7 @@ _Code_: `marketplace/plugins/astack/skills/plan/references/upkeep.md`
 
 ### Graduated row
 
-A decision row that shrinks to `Graduated to ADR NNNN Dm` when that ADR heading resolves.
+A decision row that shrinks to `Graduated to NNNN.Dm` when that decision resolves.
 It leaves the live rows, and its handle never becomes live again.
 _Avoid_: Deleted row
 _Code_: `Retirement`

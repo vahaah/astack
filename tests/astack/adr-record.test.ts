@@ -85,6 +85,7 @@ const ROWS = [
 const FOLDER: AdrFolder = {
 	files: [ALPHA, BETA, GAMMA, DELTA],
 	index: indexOf(ROWS),
+	log: undefined,
 };
 
 function replaced(file: AdrFile, from: string, to: string): AdrFile {

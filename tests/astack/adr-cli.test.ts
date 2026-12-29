@@ -183,6 +183,7 @@ describe("astack check adr", () => {
 
 	test.each([
 		"tests/export.test.ts",
+		"tests/dist/export.test.ts",
 		"apps/api/src/export/__tests__/rows.ts",
 		"packages/worker/export.spec.ts",
 		"app/Tests/ExportTests.swift",
@@ -227,6 +228,49 @@ describe("astack check adr", () => {
 		git(root, "add", "-A");
 		expect(adr(["--base", "main"], root).out).toContain("no test");
 	});
+	test("[control:dl-cli] a repo with a log checks each entry, prints the count, and freezes the old files once the base has the log", () => {
+		const { root } = repo("log");
+		const LOG = "docs/adr/DECISIONS.md";
+		const entry = (claim: string, by = "review") =>
+			`# Decisions\n\n## Repo\n\n\`\`\`adr\n0001.D4 ${claim}\n  why review finds defects\n  by ${by}\n\`\`\`\n`;
+		const good = entry("adopt change => review change");
+		writeFiles(root, { [LOG]: good });
+		git(root, "add", "-A");
+		const count =
+			"decisions: 1 live, 0 gone; 0 with a control or a model, 0 with a source only, 1 by review\n";
+		expect(adr([], root)).toEqual({
+			code: 0,
+			out: `adr: 0 problems in 1 ADR file; with no --base, the amend-only and template rules did not run\n${count}`,
+			err: "",
+		});
+		writeFiles(root, { [LOG]: entry("the review must stay", "control:none") });
+		const bad = adr([], root);
+		expect(bad.code).toBe(1);
+		expect(bad.out).toContain(`${LOG}:6: 0001.D4 is in people language`);
+		expect(bad.out).toContain("cites control:none");
+
+		writeFiles(root, { [LOG]: good });
+		git(root, "commit", "-q", "-m", "log");
+		const note = `${ALPHA_TEXT}\n> Note 2026-11-23: a note.\n`;
+		writeFiles(root, { [ALPHA]: note });
+		expect(adr(["--base", "HEAD"], root).out).toContain(
+			`${ALPHA}:13: ADR 0001 is history, because docs/adr/DECISIONS.md holds each decision. Change its entry there`,
+		);
+		writeFiles(root, {
+			[ALPHA]: ALPHA_TEXT,
+			[LOG]: entry("adopt change => review change && test change"),
+		});
+		const moved = adr(["--base", "HEAD"], root);
+		expect(moved.code).toBe(0);
+		expect(moved.out).toContain(
+			`note: ${LOG}:6: 0001.D4 has another claim than at the base`,
+		);
+		rmSync(join(root, LOG));
+		expect(adr(["--base", "HEAD"], root).out).toContain(
+			`${LOG}:1: the base has this decision log, and the tree does not`,
+		);
+	});
+
 	test.each([
 		[["--bogus"], "astack check adr: unknown argument --bogus\n"],
 		[["--base"], "astack check adr: --base needs a value\n"],

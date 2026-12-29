@@ -319,6 +319,28 @@ The findings are advice. To block on them, set this in `.astack/profile.json`:
 
 The check reads a tree and needs no pull request.
 
+### Decisions in one log
+
+[docs/adr/DECISIONS.md](docs/adr/DECISIONS.md) holds each decision of astack as one entry. An agent reads the whole log before a design.
+
+```adr
+0035.D3 unreadable record => exit 1 && fullRun && report names error
+    unreadable = not JSON | wrong shape | short SHA | read error; missing file = 0035.D2 Full, exit 3
+    absent `heads` => valid record, heads == []
+    No command overwrites an unreadable record.
+    repair = by hand; growth check = unavailable, not zero
+    save = write temp file >=> rename; failed save => old record kept
+  why stop on one bad file would block each later run
+  over stop run on unreadable record
+  by control:review-cli-unreadable, control:review-store-atomic
+```
+
+The first lines say what holds. Each line is notation or one short sentence, the form that is easier to follow.
+`why` gives the reason, `over` the rejected choices, and `by` the test, model or file that holds it.
+`astack check adr` refuses people language and evidence that does not exist. It also counts the decisions that only a review holds.
+In [our exams](evals/language/README.md), agents acted on the log as well as on the 45 files that it replaces, with 24% fewer tokens.
+A person can ask an agent to explain an entry in plain words.
+
 ### One state machine in the code, in TLA+ and on a chart
 
 `astack statechart <Model> --write` runs the pinned TLC once and writes two files.
@@ -465,7 +487,7 @@ Then run `astack doctor`. It reports the installed copies and each Codex hook th
 | `astack check spec-drift` | Check that each declared criterion links to a test control. A pass shows traceability, not coverage. Findings exit 1 |
 | `astack check hardening-profile` | Check `.claude/pr-review-hardening.profile.md` with the rules that apply uses. Each problem prints with its repair and exits 1. A missing profile or fenced block exits 2. `astack doctor` runs the same rules |
 | `astack check effects [--plan <file>] [--base <ref>] [--json]` | Compare the effect classes of each module with the `pure` lines and caps of the contexts card and with a plan domain block. Each finding is advice, and the check exits 0 |
-| `astack check adr [--base <ref>]` | Check the Status lines, index rows and relations of the ADR folder. With `--base`, an ADR past Proposed changes only by a dated block, a status move or its `Amended by:` line, and a new ADR follows the template. Problems exit 1 |
+| `astack check adr [--base <ref>]` | Check the decision log `DECISIONS.md`: its notation, its word caps, the evidence of each entry and the count of decisions that only a review holds. With `--base`, no number leaves the log and no new prose ADR passes. A repo with no log keeps the rules of its prose ADR files. Problems exit 1 |
 | `astack check laws [--block]` | Run each law test of `.astack/laws.json` on the real code, then with a planted bug that it must catch. Also run the code mutation of each model in `formal/models.json`. Each finding is advice, and `--block` makes it exit 1. `--structures` prints the signature and the equations of each structure |
 | `astack statechart <Model> [--steps \| --write \| --check]` | Draw one TLA+ model as a Mermaid statechart in the words of a user, and store each step as JSON. A test in any language drives the real code with that table. `--check` exits 1 when the stored files differ from the model |
 | `astack proof init <change> [--base <ref>] [--model <name>] [--plan <file>]` | Write the manifest skeleton of one change and delete each unedited manifest of its base. It leaves each judgment field empty, so the proof still stops |

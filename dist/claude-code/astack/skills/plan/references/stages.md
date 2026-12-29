@@ -34,7 +34,7 @@ Verify factual claims against available evidence.
 1. Use `astack:domain-modeling` for ambiguous terms. Update the glossary only within scope.
 2. Name the context from the `CONTEXT.md` contexts card that owns the change, ready for the `domain` block.
 3. Add each used term to frontmatter `terms:`.
-4. Offer an ADR only when the three tests of `astack:domain-modeling ADR-FORMAT.md` hold. Cite it as `ADR NNNN Dn`.
+4. Offer an ADR only when the three tests of `astack:domain-modeling ADR-FORMAT.md` hold. Log it, and cite it as `NNNN.Dn`.
 
 Exit. Each `terms:` entry is in the glossary, the card context is named, and one-way rows cite an ADR or question.
 
