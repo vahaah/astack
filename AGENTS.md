@@ -12,7 +12,7 @@
 - `src/astack/rules.ts` owns shared rule names and selection for installs, doctor, and builds. The scoped packs are `rules/typescript.md` and `rules/postgres.md`.
 - `src/astack/hook-profile.ts` parses `hooks.profile` and the `ste`, `types`, `comments` and `workflow` overrides. Only protection against work loss and leaks runs by default. Strict enables all groups. Minimal enables workflow checks. Invalid settings select no optional group. CLI checks stay independent. See `docs/runbooks/hook-profiles.md`.
 - `upstream/` holds pristine snapshots of the pinned upstream plugins. `upstream/lock.json` records the repo, path and commit of each.
-- The companion is a private folder of the owner, outside this repo. It holds the apply configs, their hardening profiles and the deny list. `scripts/lib/companion.ts` owns its layout. Apply, `bun run deny`, `bun run neutral` and `bun run check:companion` find it through `--companion <dir>`, then `ASTACK_COMPANION_DIR`, then the synthetic `examples/companion/`. The tests always use the example, and a write refuses it. `bun run check:companion` examines each config and profile of the companion, and fails on 0 configs. It also runs each test file that reads `profilePaths` or `scanProjectDirs` from `tests/profile-paths.ts`, with `ASTACK_PROFILE_SCAN_DIR` set to the companion. So the profile and config scans of the tests read each profile and overlay of the companion, with the exception rows of its `profile-scan.json`. It runs each `tests/*.test.ts` of the companion too.
+- The companion is a private folder of the owner, outside this repo. It holds the apply configs, their hardening profiles and the deny list. `scripts/lib/companion.ts` owns its layout. The tests always use the synthetic `examples/companion/`, and a write refuses it. [The companion runbook](docs/runbooks/private-companion.md) gives the flags and `bun run check:companion`.
 - `projects/<name>.json` in the companion holds the apply config for one project. [The companion runbook](docs/runbooks/private-companion.md#project-configs) gives its fields, its branch overlays and its decision citations.
 - `templates/pr-review-hardening.stub.SKILL.md` is the one thin review stub that apply writes into each repo. It invokes the `astack:pr-review-hardening` engine and holds no copy of the loop. When the plugin is absent, it runs no step and gives one install line. Apply renders that line from `MARKETPLACE_REPO` and `PLUGIN_IDS` in place of the install mark of the template. `.astack/pr-review-hardening/FALLBACK.md` is a retired path, so apply deletes an old copy once.
 - The gates of a hardening profile mirror the blocking jobs of the repo's CI. [The CI parity runbook](docs/runbooks/ci-parity.md) gives each rule of the parity check, of `astack check ci-pins` and of the gate checks of apply.
@@ -21,6 +21,8 @@
 - `scripts/` holds the build, apply, validate, dist and neutrality scripts, and `scripts/skill-load-report.ts`, which prints source load sets. `docs/runbooks/skill-load-measurement.md` names its limits. `scripts/dist/` holds the per-tool renderers and their checks.
 - `dist/` holds the generated install builds, with one folder per tool. The public source root points to them through generated marketplace manifests.
 - `tests/` holds unit tests and synthetic fixtures. `tests/fixtures/hook-input/` holds synthetic hook payloads with the shapes that Claude Code sends.
+- `evals/skills/` holds the tasks, the frozen design and the results of the skill evals. `bun scripts/check-skill-evals.ts` names each skill whose text changed after its last entry.
+- `.astack/laws.json` maps each lawful value to its code. `bun run check:laws` runs its tests with a planted bug.
 - `docs/` holds the design. `docs/review-lessons.md` records each class of review finding with its rule and its guards. Its section `Questions for astack changes` holds the questions of the classes that only an astack change can show. The Standards axis of `astack:code-review` asks each such question whose area the diff changes. `tests/review-lessons.test.ts` compares the doc with the guard files, with that section and with the review checklist of the engine, `references/checklist.md`.
 
 ## Add a hook handler or a CLI command
@@ -89,7 +91,8 @@ pstack's `upstream/pstack/agents/comment-sicko.md` is the ruler for code in this
 
 ## Write plain prose
 
-Skills, rules and docs follow the `astack:write-docs` and `technical-writing` skills. Write short sentences with no filler, no emoji and no bold labels.
+Skills, rules and docs follow `astack:write-docs` and its `references/technical-writing.md`.
+Use mathematics and Haskell notation where one line replaces a paragraph. A `haskell` fence is code for the prose gate. Write short sentences with no filler, no emoji and no bold labels.
 
 astack's own text must also pass the ASD-STE100 deny rules with zero findings. [The STE gate runbook](docs/runbooks/ste-gate.md) gives the files, the commands and the exemption rules of that gate.
 
@@ -101,8 +104,10 @@ Load a plugin with `claude -p --plugin-dir <dir> --no-session-persistence` from 
 
 Run `bun run check:drift` before a rebuild. It compares fresh expected artifacts without changing generated files.
 
-Run `bun run check`. It runs `biome ci .` and `tsc -p .` first. Then it builds, bundles, validates, builds and checks `dist/`, and runs the neutrality lint, the STE gates and the skill word budget of `bun run budget`. It also runs the secrets scan of `bun run secrets`. Then it runs the change proof once and the tests last, in parallel. The secrets scan puts the pinned gitleaks into the astack cache folder, so its first run needs network access. To fix formatting, run `bunx biome check --write .`.
+Run `bun run check` before you commit. `package.json` lists its steps, and `CONTRIBUTING.md` explains them.
+The first secrets scan needs network access, because it downloads the pinned gitleaks.
+To fix formatting, run `bunx biome check --write .`.
 
-Run `bun run check:fast` for a short answer while you work. It runs tsc, biome, build, bundle, dist with `--no-external`, ste and budget. Then it runs the tests that `bun test --changed` selects from the merge base with `origin/HEAD`, and each test file that starts the launcher or the bundle. Its fixed cap is 20 s on the dev machine. It does not fail on time, and it does not replace `bun run check`.
+Run `bun run check:fast` for a short answer while you work. It does not replace `bun run check`.
 
-The owner's clone also runs the scan as its git pre-push hook, with `bun scripts/pre-push.ts --companion <companion> "$@"` in `.git/hooks/pre-push`. The flag names the companion also when git runs the hook without the shell profile. The hook acts only on a push to the `publicRemote` of `machine.json` in the companion. It then scans each file of each new commit. It exits 1 on a finding or on an empty deny list. It also refuses the example companion, because the example holds no owner value.
+The owner's clone also runs the scan as its git pre-push hook, from `.githooks/pre-push`. The hook acts only on a push to the `publicRemote` of `machine.json` in the companion. It then scans each file of each new commit. It exits 1 on a finding or on an empty deny list. It also refuses the example companion, because the example holds no owner value.

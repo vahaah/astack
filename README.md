@@ -253,6 +253,8 @@ astack stands on other people's work. It adapts text from four MIT projects, lis
 
 astack adds the following features.
 
+- `astack check laws` runs the laws behind a name such as `UsageMonoid`, and it kills a planted bug for each one.
+- `astack statechart` turns a TLA+ model into a chart for you and a step table for your tests.
 - Hooks protect work and check public GitHub text against the outbound deny list. Each repo can enable checks for language, types, comments and workflow.
 - Use the native merge tool. A merge needs extra permission only when the task or repo requires it.
 - The companion config lists `ciOnlyGates` and `ciParity`. Apply compares the hardening gates with the repo workflows and writes those gates into the hardening profile.
@@ -280,23 +282,63 @@ The receipt names the manifest base, the diff base, the head commit and a digest
 
 What it does **not** prove:
 
-- **That the code matches the model.** Each `relation` row names a function and a model action. The check requires that symbol to occur in the named file. Admission also requires each `modelAction` to be an action of the model. It does not check that the function implements the action. Tests and review cover that link.
+- **That the code matches the model.** Each `relation` row names a function and a model action, and the check reads only those names. A model with a [step table](#one-state-machine-in-the-code-in-tla-and-on-a-chart) has a test that drives the real function. For each other model, tests and review cover that link.
 - **Anything beyond the model's bounds.** TLC explores a finite state space under the stated assumptions.
 - **That the model is about the change.** A `**` scope with one model admits any path, so the coverage is only as specific as the manifest.
 - **Facts outside the model,** such as the truth of an ADR's `Landed` value. ADR 0008 leaves that to human review.
 
-### Category theory: what is real and what is analogy
+### Name it by its mathematics, prove it by its laws
 
-What the code does:
+astack asks an agent to think in Haskell in each language, and to write the idioms of the repo.
 
-- **One typed composition, with its laws checked on code.** `parseChangeProof` maps text to `Result<ChangeProof, Rejection>`. `admitChangeProof` maps that value to `Result<Admitted, Rejection>`. `astack check proof` parses first. A bad parse stops before the model runs. Admission runs after the three TLC runs. `tests/astack/proof-composition.ts` defines `proofForSnapshot` with `andThen`, so it returns the first rejection and does not admit a bad parse. `src/astack/result.ts` exports `map`, `andThen` and `all`. [ADR 0017](docs/adr/0017-law-claims-run-on-code.md) gives the identity and associativity argument. The property controls in `tests/property/` examine the monad, functor and `all` laws on the real functions. They use generated values and arrows. A run examines 100 cases, so it is evidence and not a proof for each value. A legacy manifest names a `typedWitness` file that mentions each arrow symbol. A manifest with `domain.plan` cites the domain block of a plan. The tsc witness compares each linked step with the code, as [ADR 0018](docs/adr/0018-one-domain-and-effects-record-is-checked-against-code.md) says.
-- **Composition records in each manifest.** The `category` section names objects, arrows, effects and equality. It lists each law that it claims or needs, with a witness or a reason that the law does not apply. A functor or monoid claim needs both of its witnesses. `readLaw` in `src/astack/change-proof/contract.ts` requires a reason when a law is `not_applicable`. A pure carrier cannot witness a monad law. `lawProblem` in that file rejects the claim. ADR 0006 states the same rule.
+```haskell
+parse   :: Unknown -> Either E A       -- once, at the system edge
+step    :: S -> Event -> Either E S    -- pure and total
+run     :: Event -> IO (Either E S)    -- a thin shell
+```
 
-What is only analogy:
+A name such as `UsageMonoid` tells a caller that a fold in chunks is safe. So the name needs its laws, and the laws must run.
 
-- **The workflow.** Plan, build, review and merge are not a category. The skills are not morphisms with checked types. Skills pass work through files and git, not through typed interfaces.
-- **Gates.** A gate is a command in the hardening profile that exits zero or not. It is not a typed arrow.
-- **The hero image.** `f ∘ g` on the return arrow, `⊢` and `∎` are notation for the idea, not claims about the code. The caption is "composition as analogy; only the proof parse→admit composition is checked". [ADR 0012](docs/adr/0012-change-proof-accepts-an-older-base.md) also names `proofBase` and `readIntegrationHistory` as typed arrows. They read Git, and they are not the checked composition.
+| The caller | Structure | Law that a test must hold |
+|---|---|---|
+| folds in chunks on many machines | `Monoid` | `(a <> b) <> c = a <> (b <> c)`, and `mempty` changes nothing |
+| gets a message twice or late | `Semilattice` | also `a <> b = b <> a` and `a <> a = a` |
+| reads text that a person wrote | `Retract` | `parse . print = Right` |
+| drives a state machine | `Coalgebra` | the code takes each step of its TLA+ model, and no other |
+
+`astack check laws --structures` prints all 17 structures.
+`.astack/laws.json` maps each one to the code, one symbol for each operation.
+`astack check laws` runs each law test on the real code, then plants a bug that the test must catch. A test that still passes proves nothing, and the check says so.
+It works with TypeScript, JavaScript, Python, Go, Rust and Swift tests.
+
+The findings are advice. To block on them, set this in `.astack/profile.json`:
+
+```json
+{ "laws": { "enforce": "block" } }
+```
+
+The check reads a tree and needs no pull request.
+
+### One state machine in the code, in TLA+ and on a chart
+
+`astack statechart <Model> --write` runs the pinned TLC once and writes two files.
+One is a Mermaid chart in the words of a user. The other holds each step of the model as JSON.
+A test in any language drives the real function with that table and asks two questions.
+Does the code take each step of the model? Is each step of the code a step of the model?
+[The SessionRepo chart](formal/SessionRepo.mmd) and [its test](tests/astack/session-repo-model.test.ts) show both.
+
+A law can also name a [Lean 4](https://lean-lang.org) theorem as a second witness. Lean is optional, and a run without it says that nothing checked the theorem.
+
+What stays an analogy:
+
+- The workflow. Plan, build, review and merge are not a category, and a skill is no typed arrow.
+- The hero image. `f ∘ g`, `⊢` and `∎` are notation for the idea.
+
+What a pass does not prove:
+
+- A law test covers generated values. It is evidence, not a proof for each value.
+- A step table covers the finite states of one view. It says nothing about timing, I/O or a scheduler.
+- A Lean theorem covers its own text. The test of the same law covers the code.
 
 ## Install by client
 

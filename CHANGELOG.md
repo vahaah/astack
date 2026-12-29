@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- astack now asks agents to think in Haskell in each language. `astack:types` covers TypeScript, Python, Rust, Go and Swift with one core, and one question picks a structure.
+- A value whose laws run carries its structure in its name, such as `UsageMonoid`.
+- The skills are 3,300 words shorter and still 28. "reframe", "correct", "no prose" and "model this state machine" are new routes.
+- Reviews stop after 2 rounds, and a finding blocks only with a live reproduction or a failed check.
+- The rule card stops for you before an account, a secret, a purchase, a production write or a client message.
 - `astack check laws` runs each law test on your code, then plants a bug that the test must catch. It reports a test that passes with the bug, a name that selects no test, and a structure name with no laws.
 - It runs bun, vitest, pytest, cargo, go and swift tests, and it works in a copy, so your files stay as they are.
 - `astack check laws --structures` prints 17 structures, such as Monoid, Semilattice, Retract and Coalgebra, with their equations.
@@ -9,6 +14,12 @@
 - `astack statechart <Model>` draws a TLA+ model as a Mermaid chart in your words. `--write` also stores each step as JSON, so a test in any language can compare the real code with the model.
 - A law can name a Lean 4 theorem as a second witness. The check reads its axioms, because Lean exits 0 for `sorry`. Without Lean, it prints a skip line.
 - The code mutation that a model in `formal/models.json` declares now runs. No command ran it before.
+
+### Upgrade
+
+- No new check blocks a PR. The existing gates stay as they are.
+- `astack:council` and `astack:sol-loop` had a default of 3 rounds. Ask for 3 when you want them.
+- Relink the shared rules, because `rules/coding.md` changed.
 
 ## 0.7.0
 
