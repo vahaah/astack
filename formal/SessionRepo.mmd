@@ -1,0 +1,16 @@
+stateDiagram-v2
+  %% steps that keep their state: 5
+  state "The record is bound to the repo of the session" as s0
+  state "Another process replaced the repo of the session" as s1
+  state "No repo, and no record" as s2
+  state "Only a repo of another process" as s3
+  state "The session made the repo, and the next command binds it" as s4
+  state "The session asked for a repo, and none is there yet" as s5
+  [*] --> s2
+  s0 --> s1: Another process puts a repo at the same path
+  s2 --> s3: Another process puts a repo at the same path
+  s2 --> s4: The session runs git init, clone or worktree add
+  s2 --> s5: The session runs git init, clone or worktree add
+  s4 --> s0: The next command of the session settles the record
+  s5 --> s4: The session runs git init, clone or worktree add
+  s5 --> s2: The next command of the session settles the record

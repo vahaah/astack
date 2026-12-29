@@ -15,6 +15,7 @@ import { command as review } from "./review.ts";
 import { command as session } from "./session.ts";
 import { command as skillPath } from "./skill-path.ts";
 import { command as stack } from "./stack.ts";
+import { command as statechart } from "./statechart.ts";
 import { command as watchPr } from "./watch-pr.ts";
 
 export const COMMANDS: readonly Command<number | Promise<number>>[] = [
@@ -32,6 +33,7 @@ export const COMMANDS: readonly Command<number | Promise<number>>[] = [
 	print,
 	init,
 	proof,
+	statechart,
 	watchPr,
 	review,
 ];

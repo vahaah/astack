@@ -9,7 +9,7 @@ Each card context groups the code owners of one area under this glossary.
 
 ```domain
 context Kernel shared : src/astack/result.ts, src/astack/glob.ts, src/astack/git.ts, src/astack/ports.ts, src/astack/process.ts, src/astack/json-format.ts, src/astack/headings.ts, src/astack/print.ts
-context Proof : src/astack/change-proof/**, src/astack/domain/**, src/astack/laws/**, src/astack/cli/commands/check/laws.ts, src/astack/adr.ts, src/astack/spec-drift.ts, src/astack/cli/commands/check/proof.ts, src/astack/cli/commands/check/spec-drift.ts, src/astack/cli/commands/check/effects.ts, src/astack/cli/commands/check/adr.ts, src/astack/cli/commands/check/adr-base.ts
+context Proof : src/astack/change-proof/**, src/astack/domain/**, src/astack/laws/**, src/astack/statechart/**, src/astack/cli/commands/check/laws.ts, src/astack/adr.ts, src/astack/spec-drift.ts, src/astack/cli/commands/check/proof.ts, src/astack/cli/commands/check/spec-drift.ts, src/astack/cli/commands/check/effects.ts, src/astack/cli/commands/check/adr.ts, src/astack/cli/commands/check/adr-base.ts
 context Guards : src/astack/hook/**, src/astack/pr/**, src/astack/deny-*.ts, src/astack/outbound.ts, src/astack/mcp-input.ts, src/astack/shell.ts, src/astack/git-command.ts, src/astack/gh.ts, src/astack/mcp-tool.ts, src/astack/attended.ts, src/astack/cocode.ts, src/astack/absolute-path.ts, src/astack/state.ts, src/astack/gates.ts, src/astack/paths.ts, src/astack/session-repos.ts, src/astack/cli/commands/check/pr.ts, src/astack/cli/commands/check/pr-head.ts, src/astack/cli/commands/check/body.ts
 context Writing : src/astack/ste/**, src/astack/comments/**, src/astack/types/**, src/astack/cli/commands/check/comments.ts, src/astack/cli/commands/check/ste.ts, src/astack/cli/commands/check/types.ts
 context Plan : src/astack/plan/**, src/astack/cli/commands/check/plan.ts, src/astack/cli/commands/check/ticket.ts
@@ -42,6 +42,10 @@ pure src/astack/laws/registry.ts
 pure src/astack/laws/names.ts
 pure src/astack/laws/check.ts
 pure src/astack/laws/profile.ts
+pure src/astack/laws/lean.ts
+pure src/astack/statechart/graph.ts
+pure src/astack/statechart/render.ts
+pure src/astack/statechart/view.ts
 ```
 
 ## Language
@@ -159,6 +163,19 @@ An exact text change of real code that breaks one law or one model conformance.
 Its test must fail with the change. A test that still passes is vacuous.
 _Avoid_: Generic mutation, chaos test
 _Code_: `Break` in `src/astack/laws/registry.ts`
+
+### Step table
+
+The JSON file `formal/<Model>.steps.json` with each step that a model run takes, seen through its view.
+A conformance test drives the real code with it and asks both questions.
+_Avoid_: Trace, golden file
+_Code_: `stepTable` in `src/astack/statechart/render.ts`
+
+### Statechart view
+
+The file `formal/<Model>.view.json` that names the variables of a chart state and gives user words to states and actions.
+_Avoid_: Chart config, legend
+_Code_: `View` in `src/astack/statechart/view.ts`
 
 ### Conformance test
 

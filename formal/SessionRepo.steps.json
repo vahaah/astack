@@ -1,0 +1,19 @@
+{
+	"model": "SessionRepo",
+	"by": ["record","repo"],
+	"starts": [["none","none"]],
+	"steps": [
+		[["made","made"],"Appear",["made","other"]],
+		[["made","made"],"Shell",["made","made"]],
+		[["made","other"],"Shell",["made","other"]],
+		[["none","none"],"Appear",["none","other"]],
+		[["none","none"],"MakeRepo",["pending","made"]],
+		[["none","none"],"MakeRepo",["pending","none"]],
+		[["none","none"],"Shell",["none","none"]],
+		[["none","other"],"Shell",["none","other"]],
+		[["pending","made"],"Shell",["made","made"]],
+		[["pending","none"],"MakeRepo",["pending","made"]],
+		[["pending","none"],"MakeRepo",["pending","none"]],
+		[["pending","none"],"Shell",["none","none"]]
+	]
+}

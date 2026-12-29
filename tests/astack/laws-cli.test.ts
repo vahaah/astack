@@ -180,6 +180,21 @@ describe("astack check laws", () => {
 		);
 	});
 
+	test("[control:lean-optional] without lean a proof is a skip line and never a pass, and a bad proof is a finding with lean", () => {
+		const lean = { file: "formal/join.lean", theorem: "join_comm" };
+		const files = {
+			".astack/laws.json": registry({ assoc: { ...ASSOC, lean } }),
+			"formal/join.lean": "theorem join_comm : 1 = 2 := by sorry\n",
+		};
+		const { code, out } = run(repo(files));
+		expect(code).toBe(0);
+		expect(out).toContain(
+			Bun.which("lean") === null
+				? "skip: formal/join.lean: lean is not on PATH, so nothing checked join_comm of UsageMonoid assoc"
+				: "lean: UsageMonoid assoc: the proof of join_comm rests on sorryAx",
+		);
+	});
+
 	test("[control:laws-usage] a bad registry, a bad profile value and a bad flag exit 2, and --structures prints each equation", () => {
 		expect(run(repo({ ".astack/laws.json": "{" })).code).toBe(2);
 		const profile = JSON.stringify({ laws: { enforce: "sometimes" } });

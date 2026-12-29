@@ -24,7 +24,8 @@
 		"docs/reference/hook-ports.md",
 		"docs/reference/mode-router.md",
 		"docs/reference/skill-consolidation.md",
-		"docs/reference/antigravity-hooks.md"
+		"docs/reference/antigravity-hooks.md",
+		"docs/reference/model-bridge.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -145,7 +146,10 @@
 		"tests/astack/init.test.ts",
 		"tests/astack/laws.test.ts",
 		"tests/astack/laws-cli.test.ts",
-		"tests/property/heading-idempotent.test.ts"
+		"tests/property/heading-idempotent.test.ts",
+		"tests/astack/statechart.test.ts",
+		"tests/astack/session-repo-model.test.ts",
+		"tests/statechart-fresh.test.ts"
 	],
 	"links": [
 		{
@@ -1404,6 +1408,34 @@
 		{
 			"criterion": "AGY-cocode",
 			"controls": ["agy-cocode", "agy-cocode-copy"]
+		},
+		{
+			"criterion": "MB-GRAPH",
+			"controls": ["sc-graph", "sc-graph-stops"]
+		},
+		{
+			"criterion": "MB-CHART",
+			"controls": ["sc-chart", "sc-stable"]
+		},
+		{
+			"criterion": "MB-STEPS",
+			"controls": ["sc-steps"]
+		},
+		{
+			"criterion": "MB-VIEW",
+			"controls": ["sc-view-stops"]
+		},
+		{
+			"criterion": "MB-FRESH",
+			"controls": ["sc-fresh"]
+		},
+		{
+			"criterion": "MB-CONFORM",
+			"controls": ["sr-abstraction", "sr-forward", "sr-reverse"]
+		},
+		{
+			"criterion": "MB-LEAN",
+			"controls": ["lean-axioms", "lean-optional"]
 		}
 	]
 }

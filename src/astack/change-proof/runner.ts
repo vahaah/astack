@@ -174,6 +174,7 @@ export function deadlineMs(env: Env): Result<number, string> {
 
 export type ModelRun = {
 	readonly end: RunEnd;
+	readonly graph?: string | undefined;
 	readonly cleanup: Result<undefined, string>;
 };
 
@@ -261,6 +262,7 @@ export async function runModel(
 	config: string,
 	timeoutMs: number,
 	cancel: AbortSignal,
+	writeGraph = false,
 ): Promise<ModelRun> {
 	let root: string;
 	try {
@@ -270,6 +272,8 @@ export async function runModel(
 		return { end: { kind: "failed", message }, cleanup: ok(undefined) };
 	}
 	let end: RunEnd;
+	let graph: string | undefined;
+	const graphPath = join(root, "graph.dot");
 	try {
 		const model = join(root, "model");
 		const javaTmp = join(root, "java-tmp");
@@ -301,6 +305,9 @@ export async function runModel(
 				join(root, "meta"),
 				"-config",
 				config,
+				...(writeGraph
+					? ["-fp", "0", "-dump", "dot,actionlabels", graphPath]
+					: []),
 				module,
 			],
 			model,
@@ -308,11 +315,13 @@ export async function runModel(
 			timeoutMs,
 			cancel,
 		);
+		if (writeGraph && existsSync(graphPath))
+			graph = readFileSync(graphPath, "utf8");
 	} catch (error) {
 		end = {
 			kind: "failed",
 			message: error instanceof Error ? error.message : String(error),
 		};
 	}
-	return { end, cleanup: removeRoot(root) };
+	return { end, graph, cleanup: removeRoot(root) };
 }

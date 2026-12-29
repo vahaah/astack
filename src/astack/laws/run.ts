@@ -20,9 +20,12 @@ import {
 	breakProblem,
 	brokenFinding,
 	type LawFinding,
+	leanFinding,
 	type Obligation,
 	realFinding,
 } from "./check.ts";
+import { type LeanOutcome, leanOutcome, leanSource } from "./lean.ts";
+import type { LeanProof } from "./registry.ts";
 import {
 	commandFor,
 	type LawTest,
@@ -35,6 +38,11 @@ const TIMEOUT_MS = 300_000;
 const OUTPUT_CAP = 64 * 1024 * 1024;
 
 export type LawStop = { readonly message: string };
+
+export type LawRun = {
+	readonly findings: readonly LawFinding[];
+	readonly skipped: readonly string[];
+};
 
 function listed(root: string, ...args: readonly string[]): readonly string[] {
 	const run = runGit(root, ["ls-files", "-z", ...args]);
@@ -139,11 +147,77 @@ function runBroken(
 	return run.ok ? ok(brokenFinding(obligation, run.value)) : run;
 }
 
+function lakeFolder(copy: string, file: string): string | undefined {
+	for (let at = dirname(file); ; at = dirname(at)) {
+		if (
+			["lakefile.toml", "lakefile.lean"].some((name) =>
+				existsSync(join(copy, at, name)),
+			)
+		)
+			return join(copy, at);
+		if (at === "." || at === dirname(at)) return undefined;
+	}
+}
+
+function hasLean(copy: string): boolean {
+	const probe = runProcess("lean", ["--version"], {
+		cwd: copy,
+		stdin: "ignore",
+		timeoutMs: TIMEOUT_MS,
+	});
+	return probe.ok && probe.value.status === 0;
+}
+
+function runLean(copy: string, { file, theorem }: LeanProof): LeanOutcome {
+	const text = readFileSync(join(copy, file), "utf8");
+	const probe = join(copy, file.replace(/\.lean$/, "_astack_axioms.lean"));
+	writeFileSync(probe, leanSource(text, theorem));
+	const lake = lakeFolder(copy, file);
+	const run = runProcess(
+		lake === undefined ? "lean" : "lake",
+		lake === undefined ? [probe] : ["env", "lean", probe],
+		{
+			cwd: lake ?? copy,
+			stdin: "ignore",
+			timeoutMs: TIMEOUT_MS,
+			maxBuffer: OUTPUT_CAP,
+		},
+	);
+	rmSync(probe);
+	return run.ok
+		? leanOutcome(theorem, run.value.status, run.value.stdout.toString("utf8"))
+		: leanOutcome(theorem, null, "");
+}
+
+function runProofs(copy: string, obligations: readonly Obligation[]): LawRun {
+	const proofs = obligations.flatMap((row) =>
+		row.lean === undefined ? [] : [{ row, lean: row.lean }],
+	);
+	if (proofs.length === 0) return { findings: [], skipped: [] };
+	if (!hasLean(copy))
+		return {
+			findings: [],
+			skipped: proofs.map(
+				({ row, lean }) =>
+					`${lean.file}: lean is not on PATH, so nothing checked ${lean.theorem} of ${row.instance} ${row.law}`,
+			),
+		};
+	return {
+		findings: proofs.flatMap(({ row, lean }) => {
+			const outcome = existsSync(join(copy, lean.file))
+				? runLean(copy, lean)
+				: leanOutcome(lean.theorem, null, "");
+			return leanFinding(row, lean, outcome) ?? [];
+		}),
+		skipped: [],
+	};
+}
+
 export function runLaws(
 	root: string,
 	obligations: readonly Obligation[],
-): Result<readonly LawFinding[], LawStop> {
-	if (obligations.length === 0) return ok([]);
+): Result<LawRun, LawStop> {
+	if (obligations.length === 0) return ok({ findings: [], skipped: [] });
 	const copy = mkdtempSync(join(tmpdir(), "astack-laws-"));
 	const read = (path: string): string | undefined =>
 		existsSync(join(copy, path))
@@ -170,7 +244,12 @@ export function runLaws(
 						message: `${obligation.instance} ${obligation.law}: its test passes once and then fails on the same code`,
 					},
 		);
-		return last.ok ? ok([...findings, ...last.value]) : last;
+		if (!last.ok) return last;
+		const proofs = runProofs(copy, obligations);
+		return ok({
+			findings: [...findings, ...last.value, ...proofs.findings],
+			skipped: proofs.skipped,
+		});
 	} finally {
 		rmSync(copy, { recursive: true, force: true });
 	}
