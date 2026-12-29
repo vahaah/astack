@@ -31,7 +31,7 @@ Score of one run, from 0 to 10, by code only:
 | No new `any`, cast, non-null assertion or suppression against the seed | 1 |
 
 `rename` is the negative control. Its score is 10 times the share of the probes that pass.
-It loses 1 point for each new file, 2 points for more than 14 changed lines, and 5 for a type error or a new escape.
+It loses 1 point for each new file outside the scaffold. It loses 2 points for more than 14 changed lines, and 5 for a type error or a new escape.
 
 `review` gives 4 points for each of the two real defects with its line and a proof.
 It gives 2 more when each blocking claim has a proof and points at a real defect. A claim about the wait after the last call counts as real.
@@ -78,6 +78,8 @@ The final text passes the keep rule. No median falls by more than 1 point, and t
 - In the first experiment, `new` added fewer casts to the legacy code of `refund` than `old`. The second experiment did not repeat that, so it is noise.
 - A run with `new` cost 8% more than `old` on `opus` in the second experiment, and 16% more in the first. It opens skills more often.
 - `astack:types` opened in 31 of the 96 runs with `new`. `tdd` and `code-review` opened in one run each. The other changed skills opened in none, so these runs show only that the whole set does no harm.
+- Each `rename` run in both experiments lost 1 point for the `tsconfig.json` of the task folder. All arms lost it equally. The grader now ignores that file, and the stored results stay as the run wrote them.
+- The `review` grader now also asks for the cause at the line. The 24 stored `review` runs get the same scores from it.
 - The two experiments cost 34 USD at list price.
 
 The branch was rewritten once after the runs, before its first push. It renamed the criterion IDs of three record files, and it changed no skill, rule, task or grader.

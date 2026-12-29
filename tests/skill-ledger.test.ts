@@ -81,6 +81,14 @@ describe("the skill eval ledger", () => {
 				encoding: "utf8",
 			});
 		expect(run("--nope").status).toBe(2);
+		const typo = run(
+			"--record",
+			"types",
+			"trim",
+			"evals/skills/results/typo.json",
+		);
+		expect(typo.status).toBe(2);
+		expect(typo.stderr).toContain("typo.json is missing");
 		expect(run().status).toBe(0);
 	});
 });

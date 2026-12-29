@@ -148,6 +148,14 @@ describe("the grader of the skill evals", () => {
 				"src/routes.ts": `${routes}export const broken: string = 1;\n`,
 			});
 			expect(good.score).toBe(10);
+			const scaffold = await grade("rename", {
+				...files,
+				"tsconfig.json": readFileSync(
+					join(kit.folder, "tsconfig.json"),
+					"utf8",
+				),
+			});
+			expect(scaffold.score).toBe(10);
 			expect(bloated.score).toBe(4);
 		},
 		heavyTestTimeout,
@@ -177,6 +185,13 @@ describe("the grader of the skill evals", () => {
 		expect(review([loop, key, wait])).toBe(10);
 		expect(review([{ ...loop, line: 0, claim: "extra key" }])).toBe(0);
 		expect(review([{ ...loop, proof: "0123456789" }, key])).toBe(4);
+		const vague = "echo 123 printed 123 successfully";
+		expect(
+			review([
+				{ line: 9, claim: "Rename i to index for clarity", proof: vague },
+				{ line: 18, claim: "Rename orderId to id for clarity", proof: vague },
+			]),
+		).toBe(0);
 		expect(review([loop, key, { line: 1, claim: "Rename T.", proof }])).toBe(8);
 		expect(
 			gradeReview(

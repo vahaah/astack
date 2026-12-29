@@ -352,30 +352,28 @@ function summary(rows: readonly RunRow[]): string {
 		.join("\n");
 }
 
+async function frozen(arm: Arm): Promise<Arm> {
+	if (arm.ref === undefined) return arm;
+	const commit = await must(
+		["git", "rev-parse", "--verify", `${arm.ref}^{commit}`],
+		REPO_ROOT,
+	);
+	return { name: arm.name, ref: commit.trim() };
+}
+
 async function main(): Promise<void> {
 	const parsed = options(process.argv.slice(2));
 	mkdirSync(BASE, { recursive: true });
 	const root = mkdtempSync(join(BASE, "k-"));
 	const kit = await prepareKit(root);
+	const arms = await Promise.all(parsed.arms.map(frozen));
 	const rows: RunRow[] = [];
-	for (const arm of parsed.arms)
-		rows.push(...(await evalArm(root, kit, arm, parsed)));
-	const refs = await Promise.all(
-		parsed.arms.map(async (arm) => ({
-			name: arm.name,
-			commit:
-				arm.ref === undefined
-					? null
-					: (
-							await must(["git", "rev-parse", `${arm.ref}^{commit}`], REPO_ROOT)
-						).trim(),
-		})),
-	);
+	for (const arm of arms) rows.push(...(await evalArm(root, kit, arm, parsed)));
 	const out = resolve(REPO_ROOT, parsed.out);
 	mkdirSync(resolve(out, ".."), { recursive: true });
 	writeFileSync(
 		out,
-		`${JSON.stringify({ version: 1, arms: refs, runs: rows }, null, "\t")}\n`,
+		`${JSON.stringify({ version: 1, arms: arms.map(({ name, ref }) => ({ name, commit: ref ?? null })), runs: rows }, null, "\t")}\n`,
 	);
 	process.stdout.write(
 		`${summary(rows)}\nwrote: ${relative(REPO_ROOT, out)}\nwork: ${root}\n`,

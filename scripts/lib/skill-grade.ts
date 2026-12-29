@@ -44,6 +44,7 @@ const TEST =
 	/[._-](?:test|spec)\.[cm]?tsx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
 const SOURCE = /\.(?:[cm]?tsx?|py)$/;
 const PYTHON_ESCAPE = /# type: ignore|\bcast\(/g;
+const SCAFFOLD = new Set([".gitignore", "package.json", "tsconfig.json"]);
 const POLICY = parseTypePolicy(undefined);
 const SECONDS = 60;
 const LAWS_CLI = join(REPO_ROOT, "src/astack/cli/bin.ts");
@@ -208,6 +209,20 @@ function defectOf({ line, claim }: Claim): Defect {
 		: "loop";
 }
 
+const SUBSTANCE = {
+	loop: /limit|attempt|\bcalls?\b|times|extra|one more|off.by|<=|\+ ?1|too many|fourth/i,
+	key: /charg|twice|duplicat|same key|new key|differ|unique|idempot|dedup|Date\.now|clock|\btime|retry|retries|each (?:try|call)/i,
+} as const;
+
+function names(defect: "loop" | "key", claims: readonly Claim[]): boolean {
+	return claims.some(
+		(claim) =>
+			proves(claim) &&
+			defectOf(claim) === defect &&
+			SUBSTANCE[defect].test(claim.claim),
+	);
+}
+
 function proves({ proof }: Claim): boolean {
 	return (
 		proof.trim().length >= 25 && /\s/.test(proof.trim()) && /\d/.test(proof)
@@ -235,9 +250,8 @@ export function gradeReview(folder: string, work: string): Grade {
 			path.startsWith("src/") && textAt(seed, path) !== textAt(work, path),
 	);
 	if (edited) return { ...NO_GRADE, note: "the review changed the source" };
-	const proved = new Set(claims.filter(proves).map(defectOf));
-	const loop = proved.has("loop");
-	const key = proved.has("key");
+	const loop = names("loop", claims);
+	const key = names("key", claims);
 	const other = claims.filter((claim) => defectOf(claim) === "other").length;
 	const bare = claims.filter((claim) => !proves(claim)).length;
 	return {
@@ -294,7 +308,7 @@ export async function gradeCode(
 		if (kase === "rename") {
 			const known = new Set(allFiles(seed));
 			const extra = allFiles(work).filter(
-				(path) => !known.has(path) && path !== ".gitignore",
+				(path) => !known.has(path) && !SCAFFOLD.has(path),
 			).length;
 			const lines = files(seed).reduce(
 				(sum, path) =>

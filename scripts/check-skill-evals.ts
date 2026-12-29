@@ -52,6 +52,8 @@ function record(names: string, verdict: string, evidence: string): void {
 		if (tree === undefined) stop(`unknown skill ${skill}`);
 		return { skill, tree, date: today(), verdict, evidence };
 	});
+	if (verdict !== "mechanical" && !existsSync(join(REPO_ROOT, evidence)))
+		stop(`${evidence} is missing`);
 	const text = `${JSON.stringify([...entries(), ...added], null, "\t")}\n`;
 	const checked = parseLedger(text);
 	if (!checked.ok) stop(checked.error);
