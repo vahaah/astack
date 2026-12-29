@@ -20,7 +20,7 @@ export const UPSTREAMS = {
 		commit: "1e5c90a4b6f249917bd21fe361b3a2a7deb741b8",
 		reviewed: {
 			commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
-			date: "2026-12-26",
+			date: "2026-12-29",
 		},
 		adoptions: [
 			{
@@ -134,6 +134,18 @@ export const UPSTREAMS = {
 			{
 				path: "pstack/skills/poteto-mode/playbooks/eval.md",
 				commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+			},
+			{
+				path: "pstack/skills/correct",
+				commit: "e5136d82418d2db3165ea1050d17577cd618cc05",
+			},
+			{
+				path: "pstack/skills/create-formal-verification-skill",
+				commit: "34b1b7c96f09f81a21a6c78f65b7833f7dcb5b24",
+			},
+			{
+				path: "pstack/skills/statechart",
+				commit: "eb55343ae3a4756eb49fee9367d1e870992414b4",
 			},
 		],
 	},

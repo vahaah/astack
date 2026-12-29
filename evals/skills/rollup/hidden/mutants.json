@@ -1,0 +1,12 @@
+{
+	"file": "src/usage.ts",
+	"impl": "src/usage.impl.ts",
+	"import": "./usage.impl.ts",
+	"prelude": "type U = I.Usage; const go = I.rollup;",
+	"mutants": {
+		"float-sum": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, costUsd: rs.reduce((n, u) => n + u.costUsd, 0) }; };",
+		"tie-keeps-first": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, plan: rs.reduce((p, u) => (u.plan.changedAt > p.changedAt ? u.plan : p), rs[0]!.plan) }; };",
+		"zero-is-missing": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, firstSeen: r.firstSeen || undefined }; };",
+		"last-record-plan": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, plan: rs.at(-1)!.plan }; };"
+	}
+}

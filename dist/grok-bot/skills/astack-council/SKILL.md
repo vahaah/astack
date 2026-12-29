@@ -60,7 +60,8 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>
 - `council N` sets the target score N. A seat agrees when it gives N/10 or more, or says that it has no open finding.
 - One full review pass of all seats is one round. A new review after fixes starts a new round.
 - In fix mode, make each verified change in scope. Then ask for a new review, until each seat agrees.
-- The default cap is 3 rounds. The owner can set a different cap.
+- The default cap is 2 rounds. The owner can set a different cap.
+- Only a finding with a live reproduction or a failed check blocks. A low score with no proved finding is an opinion, so report it and go on.
 - At the cap, report each disputed item to the owner. Show both sides in 2 or 3 lines each.
 - Add no test or helper only to clear a nit or to raise a score.
 - Before round 1, record `git rev-parse HEAD` as `FIRST_REVIEWED`.

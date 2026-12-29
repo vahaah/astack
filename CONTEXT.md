@@ -390,6 +390,13 @@ The cap on the `*.md` words of each skill tree and on their total, in `scripts/l
 _Avoid_: Size limit, token budget
 _Code_: `budgetReport`
 
+### Skill eval ledger
+
+The list `evals/skills/ledger.json` with the text hash, the verdict and the evidence of each skill edit.
+A judgment edit names a result file, and a mechanical edit names its reason.
+_Avoid_: Test report, benchmark
+_Code_: `LedgerEntry` in `scripts/lib/skill-ledger.ts`
+
 ### Installed copy
 
 A skill folder that an install or a build wrote, such as a plugin cache or `dist/`.

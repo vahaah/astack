@@ -14,7 +14,8 @@
 			"!marketplace/plugins/astack/bin/astack.js",
 			"!!dist",
 			"!!tests/fixtures",
-			"!formal/*.steps.json"
+			"!formal/*.steps.json",
+			"!!evals/skills/*/seed"
 		]
 	}
 }

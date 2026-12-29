@@ -5,7 +5,7 @@ Date: 2026-12-19
 Ticket: none
 Supersedes: none
 Amends: 0009 D1, 0009 D2, 0009 D5, 0013 D1, 0024 D2
-Amended by: 0043 and 0045
+Amended by: 0043, 0045 and 0046
 
 ## Context
 
@@ -64,6 +64,8 @@ Both skills flag a low-value or redundant test, ask for a test only for a named 
 Both run `astack check review-growth` after a round of fixes, and ask the owner when the growth stays.
 council takes a `council N` target score. Both name a seat model only as the harness or the CLI reports it.
 
+> Amended 2026-12-29: Both skills now stop after 2 rounds unless the owner asks for more, and only a proved finding blocks. [ADR 0046](0046-skill-text-is-an-algebra-behind-an-eval.md) D5 holds this decision.
+
 ### D5. The tstack pin stays, and the registry records each adoption commit
 
 `upstream/tstack/` keeps the snapshot of ADR 0009 D1.
@@ -74,6 +76,8 @@ council takes a `council N` target score. Both name a seat model only as the har
 > Note 2026-12-22: These parts of pstack and tstack stay out. As skills, they are statechart, the formal verification skill makers, ketchup-video, no-prose, reframe and teach. As behavior, they are a sharpen that only returns a prompt, a rebase or force-push default and the deletion of repro tests. The registry can still record a rule that astack took from one of these paths. The next review of the upstream repos starts from these refusals.
 
 > Amended 2026-12-29: The note above keeps the pstack statechart skill out, and its compiler still stays out. `astack statechart` draws a chart from the pinned TLC run with code of astack. [ADR 0045](0045-tlc-gives-the-code-its-step-table.md) D4 holds this decision.
+
+> Amended 2026-12-29: The note also keeps the formal verification skill makers, no-prose and reframe out as skills. They stay out as skills. Their rules now live in `mode/references/formal-subsystem.md`, `mode/playbooks/authoring-a-skill.md` and `plan/references/sharpen.md`. [ADR 0046](0046-skill-text-is-an-algebra-behind-an-eval.md) D2 holds this decision.
 
 ### D6. Skill text names a model by its family alias or seat value, and validate fails on a versioned model id
 

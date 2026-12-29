@@ -29,4 +29,5 @@ When available, `astack skill-path astack:<name>` locates a skill.
 - The `hooks` booleans `ste`, `types`, `comments` and `workflow` control individual groups.
 - Run the repo checks that apply. Use ChangeProof or STE only when the user or repo requires it.
 - Keep edits and external actions within the request. Protect private data and unrelated changes.
+- Stop for the user before an account, a secret, a purchase, a production data write or a client message.
 - Fix a skill or rule in astack, never in a project copy or an installed copy.

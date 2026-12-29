@@ -30,9 +30,9 @@ The following selection rules apply only to a requested external cross-family re
 
 ## Budget
 
-- The default is 3 rounds. Round 1 is a full review. Later rounds examine only the changed code and the open findings.
-- Go up to 5 rounds when the owner asks. Also go up to 5 while a `blocker` or `should` stays open with evidence in a high-risk area.
-- The high-risk areas are security, permissions, auth, data loss, state and concurrency.
+- The default is 2 rounds. Round 1 is a full review. Round 2 examines only the changed code and the open findings.
+- Go past 2 rounds only when the owner asks.
+- A `blocker` needs a command and its output. Without them it is a note.
 - Stop early when a round returns only nits.
 - A declined nit needs no new round. Nor does a fix that only changes a comment, a doc or the format, or deletes or trims a low-value test.
 - Keep a ledger with the id, the severity, the outcome and the usage of each finding. Record the usage only when the CLI reports it. Never guess it.

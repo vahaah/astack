@@ -38,38 +38,30 @@ A review needs no tracker setup.
 Use the repo instructions, contribution guide and scoped rules that apply to the changed files.
 Check comment policies in scope. Use `astack-coding-rules` for examples if appropriate.
 
-Use the design smells from chapter 3 of Fowler's *Refactoring* to identify risks.
-Two limits apply:
-
-- A documented repo standard overrides the baseline. Suppress a smell when the repo endorses that pattern.
-- A smell is a labeled judgment, such as "possible Feature Envy". It is never a hard violation. Skip anything that tooling already enforces.
-
-Use these definitions and fixes against the diff:
-
-| Smell | Meaning | Possible fix |
-|---|---|---|
-| Mysterious Name | A name does not show what the function, variable or type does or holds | Rename it. If no accurate name fits, reconsider the design |
-| Duplicated Code | The same logic shape occurs in several changed hunks or files | Extract the shared shape and use it from both |
-| Feature Envy | A method uses another object's data more than its own | Move it to the data it uses |
-| Data Clumps | The same fields or parameters repeatedly travel together | Group them in a type |
-| Primitive Obsession | A primitive or string represents a domain concept that needs a type | Give the concept a small type |
-| Repeated Switches | The same `switch` or `if` sequence repeats for one type | Use polymorphism or one shared map |
-| Shotgun Surgery | One logical change needs scattered edits | Group code that changes together in one module |
-| Divergent Change | One module changes for several unrelated reasons | Split it so each module has one reason to change |
-| Speculative Generality | New abstractions, parameters or hooks serve no current specification need | Delete them and inline until a real need exists |
-| Message Chains | A caller depends on long navigation such as `a.b().c().d()` | Hide that navigation behind a method on the first object |
-| Middle Man | A class or function mainly forwards calls | Remove it and call the target directly |
-| Refused Bequest | An inheritor ignores or overrides most inherited behavior | Replace inheritance with composition |
+Name a design smell only as a note. A documented repo standard overrides it, and tooling owns what it already checks.
 
 ### 4. Check both axes
 
 For Standards, cite the documented rule and affected location. Separate design judgments from violations.
 For Spec, trace each changed path to the requirement. Check error cases, callers and missing behavior.
-Use the same diff and scope for both. Verify each suspected defect with a concrete trigger and consequence.
+Use the same diff and scope for both.
+Look first where laws hide defects:
 
-### 5. Report
+- a merge, a rollup or a retry
+- a parser or a cache
+- a state change
+- a money or time value
 
-Lead with verified findings in severity order. Give the location, trigger, observed consequence and relevant requirement.
+### 5. Prove each finding
+
+A finding blocks only with a live reproduction, or with a failure of a deterministic check.
+Run the smallest command that shows the defect on this diff, and keep the command and its output.
+With no such proof, it is a note. Leave out what you could not run and could not trace.
+Two rounds are the limit: one review, and one check of the fixes. A new idea in round two is a follow-up.
+
+### 6. Report
+
+Lead with proved findings in severity order. Give the location, trigger, observed consequence and relevant requirement.
 Distinguish Standards from Spec. State any missing coverage or evidence.
 If you find no defects, say so and identify remaining risks.
 

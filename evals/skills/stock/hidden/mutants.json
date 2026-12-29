@@ -1,0 +1,11 @@
+{
+	"file": "stock.py",
+	"impl": "stock_impl.py",
+	"import": "stock_impl",
+	"mutants": {
+		"old-message-wins": "def apply(state, count):\n    fresh = I.apply(I.empty(), count)\n    return I.merge(state, fresh) if count.seq % 3 else I.apply(state, Count(count.scanner, count.sku, count.seq + 100, count.count))\n",
+		"merge-keeps-left": "def merge(a, b):\n    return a if a != I.empty() else b\n",
+		"merge-is-not-commutative": "def merge(a, b):\n    m = I.merge(a, b)\n    return m if a == b or a == I.empty() or b == I.empty() or repr(a) < repr(b) else a\n",
+		"first-message-forgets": "def apply(state, count):\n    return I.apply(I.empty() if count.seq == 0 else state, count)\n"
+	}
+}

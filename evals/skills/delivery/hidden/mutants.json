@@ -1,0 +1,13 @@
+{
+	"file": "src/delivery.ts",
+	"impl": "src/delivery.impl.ts",
+	"import": "./delivery.impl.ts",
+	"prelude": "const go = I.step as any; const ok = (d: any, kind: string): boolean => go(d, { kind, at: 1, reason: 'x' }).ok; const words = (d: any): string => JSON.stringify(d); const queued = (d: any) => ok(d, 'sent'); const spent = (d: any) => ok(d, 'cancel') && !ok(d, 'retry') && !queued(d); const done = (d: any) => !ok(d, 'cancel'); const cancelled = (d: any) => done(d) && /cancel/i.test(words(d)) && !/sent/i.test(words(d)); const sent = (d: any) => done(d) && !cancelled(d); const wrap = (accept: (d: any, k: string) => boolean): any => (d: any, e: any): any => { const r = go(d, e); return !r.ok && accept(d, e.kind) ? { ok: true, value: d } : r; };",
+	"mutants": {
+		"fourth-attempt": "export const step: typeof I.step = wrap((d, k) => k === 'retry' && spent(d));",
+		"cancel-after-sent": "export const step: typeof I.step = wrap((d, k) => k === 'cancel' && sent(d));",
+		"sent-twice": "export const step: typeof I.step = wrap((d, k) => k === 'sent' && sent(d));",
+		"retry-when-queued": "export const step: typeof I.step = wrap((d, k) => k === 'retry' && queued(d));",
+		"sent-after-cancel": "export const step: typeof I.step = wrap((d, k) => k === 'sent' && cancelled(d));"
+	}
+}

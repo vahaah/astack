@@ -16,3 +16,5 @@ Keep the script and its output for a reviewer.
 Commit it only when large work needs an audit trail (`references/decision-trail.md` of `astack-mode`).
 
 You skipped this principle when your proof is a report and not an observation.
+
+A result of zero needs a positive control. Show that the same check finds a case that you planted.

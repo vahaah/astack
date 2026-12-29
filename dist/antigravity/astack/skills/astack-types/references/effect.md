@@ -2,7 +2,7 @@
 
 Use this reference when repo instructions or an ADR require Effect, or the changed package already imports `effect`.
 Do not add Effect to another package without an ADR.
-The 25 rules in `SKILL.md` still apply.
+The rules in `SKILL.md` still apply.
 This reference gives their Effect forms.
 
 ## Errors

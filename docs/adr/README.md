@@ -46,3 +46,4 @@
 | [0043](0043-repos-select-checks-and-hosts-enforce-merges.md) | Repos select checks and hosts enforce merges | Accepted |
 | [0044](0044-a-mathematical-name-needs-laws-that-run.md) | A mathematical name needs laws that run, and each law test kills a planted bug | Accepted |
 | [0045](0045-tlc-gives-the-code-its-step-table.md) | TLC gives the code its step table, and a chart shows the same table to a person | Accepted |
+| [0046](0046-skill-text-is-an-algebra-behind-an-eval.md) | Skill text is an algebra behind an eval, and checks replace the rest | Accepted |

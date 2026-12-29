@@ -25,7 +25,8 @@
 		"docs/reference/mode-router.md",
 		"docs/reference/skill-consolidation.md",
 		"docs/reference/antigravity-hooks.md",
-		"docs/reference/model-bridge.md"
+		"docs/reference/model-bridge.md",
+		"docs/reference/skill-evals.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -149,7 +150,9 @@
 		"tests/property/heading-idempotent.test.ts",
 		"tests/astack/statechart.test.ts",
 		"tests/astack/session-repo-model.test.ts",
-		"tests/statechart-fresh.test.ts"
+		"tests/statechart-fresh.test.ts",
+		"tests/skill-ledger.test.ts",
+		"tests/skill-grade.test.ts"
 	],
 	"links": [
 		{
@@ -1460,6 +1463,33 @@
 		{
 			"criterion": "MB-LEAN",
 			"controls": ["lean-axioms", "lean-optional"]
+		},
+		{
+			"criterion": "EVAL-LEDGER",
+			"controls": ["se-changed", "se-tree"]
+		},
+		{
+			"criterion": "EVAL-ENTRY",
+			"controls": ["se-parse"]
+		},
+		{
+			"criterion": "EVAL-AUDIT",
+			"controls": ["se-audit"]
+		},
+		{
+			"criterion": "EVAL-ADVICE",
+			"controls": ["se-cli"]
+		},
+		{
+			"criterion": "EVAL-GRADER",
+			"controls": [
+				"sg-good",
+				"sg-bad",
+				"sg-rename",
+				"sg-review",
+				"sg-review-lines",
+				"sg-no-module"
+			]
 		}
 	]
 }

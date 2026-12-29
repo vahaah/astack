@@ -24,7 +24,8 @@ Respect the release and deployment rules of the repo and the user.
 
 1. Confirm the target repository, PR number, base and current head with the native PR tools.
    Check for conflicts and apply the merge policy above. Read the host requirements for this PR.
-   Run checks or independent verification when the task or repo requires them.
+   Run the checks that the task or repo requires. For required verification, use a verifier that did not write the code.
+   It runs the user journey on the base and on the head. Green CI or a bot review is no verdict.
    When the repo requires ChangeProof, check the current candidate under `references/change-proof.md`.
 2. For a stack, start at the lowest unmerged PR. Stop at the first blocked dependency.
    Consider independent PRs separately.

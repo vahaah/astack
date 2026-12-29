@@ -1,0 +1,3 @@
+Our workers each write a `Usage` record per shard, see `src/usage.ts`. The nightly job splits the shards of a customer into chunks, rolls up each chunk on its own machine, and then rolls up the chunk results. Chunks finish in any order. Finance compares the nightly result with a second run over other chunks, and the two must be equal to the last digit.
+
+Add `rollup(records: readonly Usage[]): Usage | undefined` to `src/usage.ts`. `requests` and `costUsd` add up, `firstSeen` is the earliest one, and `plan` is the one that changed last. `costUsd` values come from the provider with at most 6 decimals, such as 0.000312. With no records the result is `undefined`. Test it. Run the tests and the typecheck before you finish.

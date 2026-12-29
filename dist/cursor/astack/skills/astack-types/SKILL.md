@@ -1,170 +1,78 @@
 ---
 name: "astack-types"
-description: "Write or review TypeScript and Swift types, errors, effects and property tests."
+description: "Write or review types, errors, effects and property tests in TypeScript, Python, Rust, Go or Swift. Use it for a state machine, a parser, a merge or rollup, a codec or a retry."
 ---
 
 # Types
 
-Follow the user and repo instructions first. Use the relevant guidelines for TypeScript or Swift.
-Model data with algebraic types and match every variant.
-Write total functions.
-Return failures and absence as values.
-Keep domain logic pure and effects at system edges.
-Compose small functions with readonly data.
+Think in Haskell, and write the idioms of the repo language.
+User and repo instructions come first.
 
-These conventions need no FP library.
-Use Effect only where the repo already uses it.
-Then follow `references/effect.md`.
-Use formal notation and witnesses when the task or repo calls for them.
-Keep production names in the domain language.
-Do not add higher-kinded encodings to repeat the notation.
+```haskell
+parse   :: Unknown -> Either E A       -- once, at the system edge
+step    :: S -> Event -> Either E S    -- pure and total: no I/O, clock, random or throw
+run     :: Event -> IO (Either E S)    -- a thin shell: read, call step, write
+f >=> g                                -- chain steps, the first error stops
+traverse check fields                  -- independent checks: Validation keeps each error, Either stops
+```
 
-Each rule identifies its enforcement.
-"hook" means the astack type hook when the repo enables it.
-"tsc" names a compiler flag, and "Biome" names a lint rule.
-"law" means a property test, and "review" means reviewer judgment.
-Find property test forms in `references/laws.md` and TypeScript examples in `references/typescript-practices.md`.
+| Haskell | TypeScript | Python | Rust | Go | Swift |
+|---|---|---|---|---|---|
+| `data S = A x \| B y` | union on a literal `kind` | frozen dataclasses joined by `\|` | `enum` | sealed interface | `enum` with payloads |
+| total `case` | `never` in `default` | `assert_never` | `match`, no `_` | type switch and linter | `switch`, no `default` |
+| `Either E A` | one `Result` union | `Ok[A] \| Err[E]` | `Result<A, E>` | `(A, error)` | typed `throws`, `Result` |
+| `Maybe A` | `A \| undefined` | `A \| None` | `Option<A>` | `(A, bool)` | `A?` |
+| `newtype Id` | brand from the parser | `NewType` | tuple struct, private field | struct, unexported field | struct, private `init` |
+| QuickCheck | fast-check | hypothesis | proptest | rapid | a seeded loop in `@Test` |
 
-## Types tell the truth
+`references/languages.md` names the native check for each cell, and gives the same map for SQL and Kotlin.
 
-1. Use `unknown` for data that you did not parse. Do not write `any`.
-   - Do: `const readInvite = (body: unknown): Result<Invite, InviteError> => parseInvite(body)`
-   - Do not: `const readInvite = (body: any) => body.email`
-   - Enforced by: hook (deny), Biome `noExplicitAny`, tsc `strict`.
-2. Do not cast. Parse the value, narrow it, or use `satisfies`. You can use `as const`.
-   - Do: `Invite.parse(JSON.parse(text))` and `const seats = { free: 3, team: 50 } satisfies Record<Plan, number>`
-   - Do not: `JSON.parse(text) as Invite`, `(await res.json()) as Quote` or `ctx as unknown as Ctx`
-   - Enforced by: hook (deny). Keep one honest guard, `isRecord(value): value is Readonly<Record<string, unknown>>`, in the repo kernel.
-3. Do not use `!`. Make the type total, or handle `undefined`.
-   - Do: `const [first] = rows; if (first === undefined) return { ok: false, error: "empty" };`
-   - Do not: `rows[0]!.id` or `let client!: Client`
-   - Enforced by: hook (deny), Biome `noNonNullAssertion`, tsc `noUncheckedIndexedAccess`.
-4. Do not silence the compiler. Use `@ts-expect-error` only in a `*.test-d.ts` type test.
-   - Do: `// @ts-expect-error` above `const bad: Invite = { kind: "accepted" };` in `invite.test-d.ts`
-   - Do not: `// @ts-ignore`, `// @ts-nocheck`, or a `biome-ignore` of `noNonNullAssertion`
-   - Enforced by: hook and comment hook (deny), Biome `noTsIgnore`.
-5. Put the strict flags in the shared base tsconfig. Do not turn one off in a package.
-   - Do: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch` and `verbatimModuleSyntax`
-   - Do not: `"noImplicitAny": false`
-   - Enforced by: tsc, and review of the base file.
-6. Give a brand to each ID or unit that must not mix. Make the brand only in the parser.
-   - Do: `const MemberId = z.uuid().brand<"MemberId">()`, or a type guard `(raw: string): raw is MemberId`
-   - Do not: `type MemberId = string` with `id as MemberId` in each caller
-   - Enforced by: review. The hook denies the cast, not the guard.
-7. Get each type from the schema that owns the shape. Do not write a second copy.
-   - Do: `type Job = typeof jobs.$inferSelect` and `type Invite = z.infer<typeof Invite>`
-   - Do not: a hand-written `interface Job { id: string; status: string }` next to the table
-   - Enforced by: review, and repo drift tests.
+## Rules
 
-## Products and sums
+1. Sum for alternatives, product for facts that hold together. Each case holds only its own data. A boolean or an optional field that must agree with another one is a missing sum.
+2. Match every case, so a new case stops the compile. In TypeScript, end with `default: { const unhandled: never = x; return unhandled; }`.
+3. Total functions. Each input of the type gives a result. Strengthen the input, `NonEmpty A -> A`, or weaken the output, `[A] -> Maybe A`.
+4. Parse at the edge once, then trust the type. The schema owns the shape, so infer the type from it.
+5. No escape hatch: `any`, a cast, `!`, `unwrap`, `as!`, `try!`, `# type: ignore`, `@ts-ignore`. Parse, narrow or use `satisfies`. Keep `@ts-expect-error` for a `*.test-d.ts` file that proves an illegal state.
+6. Expected failure is a value with a named case. Throw or panic only for a defect.
+7. The core gets time, random values and rows as arguments. Only the shell has effects.
+8. Values do not change. Return a new value. Mutation of a local variable is fine.
+9. Give each ID and unit its own type, made only by its parser. Keep money in integer minor units.
+10. No inheritance for variants, and no class with one implementation. Export functions and types.
 
-8. Use a record for values that are always present together. Use a discriminated union for alternatives.
-   - Do: `type Invite = { readonly kind: "pending"; readonly sentAt: Date } | { readonly kind: "accepted"; readonly memberId: MemberId }`
-   - Do not: `{ accepted: boolean; acceptedAt?: Date; memberId?: string }`, which allows "accepted" with no member
-   - Enforced by: review, tsc `exactOptionalPropertyTypes`.
-9. Match every union fully. Do not put `default` on a closed union.
-   - Do: give a value switch a declared return type and no `default`. End a statement switch with `default: { const unhandled: never = invite; return unhandled; }`.
-   - Do not: `default: return "Unknown";`
-   - Enforced by: tsc, Biome `useExhaustiveSwitchCases`, review. Never apply the Biome fix, because it adds a `throw` with a TODO.
-10. Use a union of string literals, not `enum`.
-    - Do: `const ROLES = ["admin", "member"] as const; type Role = (typeof ROLES)[number];`
-    - Do not: `enum Role { Admin, Member }`
-    - Enforced by: hook (advice), Biome `noEnum`.
-11. Make data `readonly`. Return a new value. Change only a local variable that stays in the function.
-    - Do: `return { ...cart, lines: [...cart.lines, line] };`
-    - Do not: `cart.lines.push(line)` on a parameter
-    - Enforced by: review, Biome `useConst` and `noParameterAssign`.
+The repo hook, `tsc` and the linter enforce rules 2 and 5. Property tests and review hold the rest.
 
-## Totality and errors as values
+## Name it by its mathematics, prove it by its laws
 
-12. Write total functions. Each input of the type must give a result.
-    - Do: make the input stronger with `NonEmpty<T>`, or the output weaker with `T | undefined` or a `Result`.
-    - Do not: `const head = <T>(xs: T[]): T => xs[0]!;`, or a throw for a case that "cannot happen"
-    - Enforced by: tsc `noUncheckedIndexedAccess`, hook for `!`, law.
-13. Return an expected failure as a value. Throw only for a defect, such as a bug or a broken invariant.
-    - Do: `parseIban(raw: string): Result<Iban, "bad_format" | "bad_checksum">`
-    - Do not: `parseIban(raw: string): Iban` that throws on user input
-    - Enforced by: review, Biome `useThrowOnlyError`.
-14. Use one `Result` type per repo, in its shared kernel. Use `T | undefined` for absence.
-    - Do: `type Result<T, E> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };` with `if (!result.ok) return result;`
-    - Do not: an `Option<T>` class, a new FP library, or `map` and `flatMap` helpers before three call sites chain results
-    - Enforced by: review.
-15. Do not use class inheritance. Model variants and error kinds as unions.
-    - Do: `type ImportError = { kind: "bad_header"; column: string } | { kind: "too_large"; rows: number }`
-    - Do not: `class CsvImporter extends BaseImporter`
-    - Enforced by: hook (advice). The hook allows `Error` subclasses, React components and the Effect class helpers. A repo adds a base with `types.extendsAllow`.
+Ask what the caller does with the value. The answer is the structure.
 
-## Pure core, effects at the edges
+| The caller | Needs |
+|---|---|
+| folds in chunks on many machines | `Monoid` |
+| gets results in any order | `CommutativeMonoid` |
+| gets a message twice, late or after a retry, such as a webhook | `Semilattice` |
+| summarizes parts, then combines summaries | `MonoidHomomorphism` |
+| reads text that a person wrote, and prints it | `Retract`. An `Iso` has one text for each value |
+| cleans a value, maybe more than once | `Idempotent` |
+| chains steps that can fail | `Monad`, as `>=>` |
+| wants every error at once | `Applicative` |
+| changes the container, not the values | `NaturalTransformation` |
+| drives a state machine | `Coalgebra` |
 
-16. Parse data once, where it enters the system. Inside, trust the type.
-    - Do: `const input = Invite.safeParse(body); if (!input.success) return badRequest(input.error); return invite(input.data);`
-    - Do not: a second `typeof email === "string"` check inside `invite()`
-    - Enforced by: review, repo architecture tests.
-17. Keep domain logic pure. Give it the clock, random values and I/O as arguments.
-    - Do: `const dueAt = (job: Job, now: Instant): Instant => addDays(now, job.days)`
-    - Do not: `new Date()`, `fetch`, `process.env` or a database client in a domain package
-    - Enforced by: repo architecture tests, review.
-18. Export functions and types. Use a class only for a resource with a lifetime, or where a framework needs one.
-    - Do: `export const priceQuote = (lines: readonly Line[]): Money => sumMoney(lines.map(linePrice))`
-    - Do not: `export class QuoteService { constructor(private db: Db) {} }` with one implementation
-    - Enforced by: review, with the deletion test from `astack-coding-rules`.
+- No law, no name. A structure name needs a property test for each equation. Read `references/laws.md`.
+- The domain noun stays: `UsageMonoid`, `RetryCoalgebra`. A single function keeps its verb: `normalizeEmail`.
+- `Manager`, `Helper` and `Processor` name no structure and no domain fact. Find the noun or the law.
+- A request can name a structure that the data cannot satisfy. Change the data until the law holds, and say so.
 
-## Composition and laws
+## Bounds
 
-19. Build behavior from small functions that compose. Give each step a name. A step with nothing to do returns its input.
-    - Do: `const rows = applyFilters(filters, loadRows(input));`, where `applyFilters([], rows)` equals `rows`
-    - Do not: a custom `pipe`, `compose` or `curry` helper in a repo without Effect
-    - Enforced by: law for the identity case, review.
-20. When you write a combine function, give it an empty value. Test associativity and identity.
-    - Do: `addUsage(emptyUsage, a)` equals `a`, and `addUsage(a, addUsage(b, c))` equals `addUsage(addUsage(a, b), c)`
-    - Do not: combine floats for money. Keep money in integer minor units.
-    - Enforced by: law. Associativity makes chunked and parallel folds safe.
-21. When you write a parse and serialize pair, test the round trip.
-    - Do: a property that `parseInvite(serializeInvite(x))` equals `{ ok: true, value: x }` for each generated `x`
-    - Do not: a test of one fixture only
-    - Enforced by: law.
-22. Make a normalizer idempotent. Make a comparator a total order. Test both.
-    - Do: `normalize(normalize(x))` equals `normalize(x)`, and `compare(a, b)` equals `-compare(b, a)`
-    - Do not: a sort comparator that returns `a > b` as a boolean
-    - Enforced by: law.
-23. Write your own `map` only when no library form fits. Then test the functor laws.
-    - Do: `mapResult(r, (x) => x)` equals `r`, and `mapResult(r, (x) => g(f(x)))` equals `mapResult(mapResult(r, f), g)`
-    - Do not: a `Functor` interface or a type-class dictionary
-    - Enforced by: law, review.
+- A small change stays small. A rename, a new field or plain CRUD needs no structure, law or new file.
+- An instance is one plain exported value, `export const UsageMonoid = { mempty, append }`. Add no FP library, higher-kinded encoding, type-class dictionary, `Option` class or custom `pipe`.
+- Write a generic after 3 call sites with different types, and Result helpers after 3 chains.
+- Use Effect only in a repo that has it, with [effect.md](references/effect.md).
 
-## Effect and type tests
+## References
 
-24. In Effect code, use the Effect forms. Run a program only at an edge.
-    - Do: `Data.TaggedError` errors, `Schema` at the edges, `Layer` for dependencies and `Effect.gen` for steps
-    - Do not: a plain `Result` inside an Effect pipeline, or `Effect.runPromise` in a domain package
-    - Enforced by: repo architecture tests, review. `references/effect.md` has the details.
-25. Test type-level code. Prove that the illegal state does not compile.
-    - Do: an `invite.test-d.ts` file with `// @ts-expect-error` above `const bad: Invite = { kind: "accepted" };`
-    - Do not: a mapped or conditional type of more than approximately 10 lines with no type test
-    - Enforced by: tsc in the typecheck gate, review.
-
-## Bounds against over-engineering
-
-Keep functional conventions within these limits.
-
-1. Add no FP library to a repo that has none. Use Effect only where the repo uses it.
-2. Write no higher-kinded encodings, such as `Kind<F, A>` or an `HKT` interface. Write no `Functor` or `Monad` interface and no type-class dictionary. A monoid is two named functions, such as `addUsage` and `emptyUsage`.
-3. Write no interface or class with one implementation. A test fake counts as the second one.
-4. Add no new generic before 3 real call sites use different types. Each type parameter must appear twice in the signature.
-5. Build no monad transformer stacks. Plain code returns `Promise<Result<T, E>>` with early return or the Result helpers. In Effect, `Effect<A, E, R>` is the stack.
-6. Write no custom `pipe`, `flow`, `compose` or `curry` outside Effect. Name the values between the steps.
-7. Use no `Option` type outside Effect. Under `strictNullChecks`, `T | undefined` is the option type.
-8. Add no Result helpers before 3 call sites chain results. Bound 4 counts `map`, `andThen` and `all` as one generic.
-9. Give a type-level program over approximately 10 lines a type test. Prefer a runtime parse to a clever type.
-10. Keep category names in internal contracts, models, law tests, and reviews. Names in production code follow the domain.
-11. Prefer a `switch` over a union to visitor, strategy or registry objects. Change only when 3 call sites dispatch on the same union.
-12. Local mutation inside one function is allowed. Purity is a property of the interface of a function, not of each line.
-
-## Branches that load a reference
-
-Read the reference only when its branch applies.
-The 25 rules above stay the shared index.
-
-- [Swift](references/swift.md) maps the rules to enums, structs, `Result` and typed `throws`.
-- [Type hook](references/hook.md) lists denied patterns, the `types` settings of `.astack/profile.json` and the manual `astack check-types` command.
-- Effect. Rule 24 points to `references/effect.md`.
+- [Laws](references/laws.md): the test, the registry row and the planted bug.
+- [TypeScript](references/typescript-practices.md): constructive types, schema types and Zod 4 forms.
+- [Type hook](references/hook.md): denied patterns, settings and `astack check-types`.

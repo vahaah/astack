@@ -73,7 +73,7 @@ function run(args: readonly string[], io: Io): number {
 export const command: Command = {
 	name: "types",
 	summary:
-		"Compares the count of each unsafe type pattern before and after the change: the working tree, the staged changes, or HEAD against the merge base of <ref>. Exits 1 when the count of any, unsafe casts, non-null assertions or compiler suppressions rises in a file.",
+		"Compares the count of each unsafe type pattern before and after the change: the working tree, the staged changes, or HEAD against the merge base of <ref>. Exits 1 when the count of any, unsafe casts, non-null assertions or compiler suppressions rises in a file. It counts any in a type position, x as T, <T>x, x!, let x!: T, @ts-ignore, @ts-nocheck, and @ts-expect-error outside a *.test-d.ts file. as const, satisfies and a bare as unknown pass. A rise of enum, of the types Function, Object or {}, or of a class base outside the allowed list prints advice and changes no exit code. Error subclasses, React components and the Effect class helpers are allowed bases. It reads no string, comment, template or JSX text, and it skips a file that it cannot read. types.skip, types.allow and types.extendsAllow in .astack/profile.json add exceptions.",
 	usage: "check types [--staged | --base <ref>] [--json]",
 	run,
 };

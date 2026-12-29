@@ -55,16 +55,16 @@ describe("the static checks of the skill load report", () => {
 			before: [],
 			after: [
 				"skills/types/SKILL.md",
-				"skills/types/references/swift.md",
+				"skills/types/references/languages.md",
 				"skills/types/references/gone.md",
 			],
 		};
 		const files: Readonly<Record<string, string>> = {
 			"skills/types/SKILL.md": "Read the Swift notes.",
-			"skills/types/references/swift.md": "# Swift",
+			"skills/types/references/languages.md": "# Native checks",
 		};
 		expect(pointerProblems((path) => files[path], scenario)).toEqual([
-			'skills/types/SKILL.md does not point to skills/types/references/swift.md as "swift.md"',
+			'skills/types/SKILL.md does not point to skills/types/references/languages.md as "languages.md"',
 			"skills/types/references/gone.md is missing",
 		]);
 	});

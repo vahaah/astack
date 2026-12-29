@@ -24,6 +24,11 @@ bun run check:companion
 bun scripts/neutral.ts --companion "$ASTACK_COMPANION_DIR"
 ```
 
+Each command finds the companion through `--companion <dir>`, then `ASTACK_COMPANION_DIR`, then `examples/companion/`.
+`bun run check:companion` examines each config and profile, and fails on 0 configs.
+It also runs each test file that reads `profilePaths` or `scanProjectDirs`, with `ASTACK_PROFILE_SCAN_DIR` set to the companion.
+So those tests read each profile and overlay, with the exception rows of its `profile-scan.json`. It runs each `tests/*.test.ts` of the companion too.
+
 The scanner must read a nonempty deny list.
 Keep a canary that matches one of its denied terms.
 Do not print that canary in public logs.

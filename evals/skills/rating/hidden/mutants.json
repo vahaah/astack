@@ -1,0 +1,11 @@
+{
+	"file": "src/rating.ts",
+	"impl": "src/rating.impl.ts",
+	"import": "./rating.impl.ts",
+	"mutants": {
+		"mean-of-means": "export const averageOf = (vs: readonly number[]): number | undefined => vs.length === 0 ? undefined : vs.slice(1).reduce((a, b) => (a + b) / 2, vs[0]!);",
+		"zero-for-nothing": "export const averageOf = (vs: readonly number[]): number | undefined => I.averageOf(vs) ?? 0;",
+		"keeps-left": "export const RatingMonoid = { ...I.RatingMonoid, combine: (a: any, _b: any): any => a };",
+		"empty-is-a-zero-rating": "export const RatingMonoid = { ...I.RatingMonoid, empty: I.ratingOf(0) };"
+	}
+}

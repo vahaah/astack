@@ -16,7 +16,7 @@ Use this playbook when the owner asks to sync a fork with its upstream repo.
 7. Integrate on one branch, so one plan is one PR. Split the work into stacked PRs or a security PR first only when the owner says so.
 8. Run all the repo gates. Fix each failure at its root cause.
 9. Put two lists in the PR body. The first list holds the commits that the fork takes or adapts. The second list holds the commits that it skips or defers. Give reasons. Record the reviewed commit.
-10. Continue with `references/create-pr.md` and the Shipping playbook. Do not add a verifier of your own, because Shipping has an independent verifier for each PR.
+10. Continue with `references/create-pr.md` and the Shipping playbook.
 
 ## Reply
 

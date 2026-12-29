@@ -1,0 +1,12 @@
+{
+	"file": "src/payments.ts",
+	"impl": "src/payments.impl.ts",
+	"import": "./payments.impl.ts",
+	"prelude": "const go = I.handleRefund as any; let calls = 0; const seen = new Map<string, number>();",
+	"mutants": {
+		"counts-a-repeat": "export const handleRefund = (async (db: any, body: any) => { const id = body?.id; if (typeof id !== 'string') return go(db, body); const n = seen.get(id) ?? 0; seen.set(id, n + 1); return go(db, n === 0 ? body : { ...body, id: `${id}#${++calls}` }); }) as any;",
+		"allows-too-much": "export const handleRefund = (async (db: any, body: any) => { const r = await go(db, body); return r.status === 409 ? { status: 200 } : r; }) as any;",
+		"accepts-a-bad-body": "export const handleRefund = (async (db: any, body: any) => { const r = await go(db, body); return r.status === 400 ? { status: 200 } : r; }) as any;",
+		"takes-a-small-fraction": "export const handleRefund = (async (db: any, body: any) => { const a = body?.data?.amount; return go(db, typeof a === 'string' && /^\\d+\\.\\d{3,}$/.test(a) ? { ...body, data: { ...body.data, amount: Number(a).toFixed(2) } } : body); }) as any;"
+	}
+}

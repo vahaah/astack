@@ -1,32 +1,38 @@
 # Eval
 
-You own the experiment design, blinding, execution, and synthesis.
-Scale the design to the change. A mechanical fix needs no full eval.
+Prove that a text changes what an agent does. You own the design, the blinding and the verdict.
 
-## Blinding rules
+## Design, fixed before the first scored run
 
-- Keep these words out of every directory, file, and prompt that a candidate sees. The words are `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, and `arena`.
-- Make the candidate prompt look like an ordinary user request. State the goal without the experiment context.
-- Use no cues that elicit the instruction chain. Do not prompt the candidate to list the skills, principles, or files it applied. Ask for design notes generally.
-- Sanitize directory and slug names. Use project names that a user might choose.
-- Do not tell a candidate that other candidates exist.
-- The judge may know that it is judging. Show outputs under sanitized labels, never model names.
-- When comparing two variants, use one judge to score both sets in one pass on one scale. Keep the source set hidden from the judge.
-- Judge each pair twice, with the order swapped. Count a verdict that changes with the order as a tie. Check whether the winner is only longer.
+1. Write down the arms, the tasks, the score, the exclusion rule and the keep rule. Commit them. When the rule changes later, say what you knew by then.
+   Arms: the old text, the new text, and no text. For a new check, add an arm with the check and no text, or the text gets the credit of the check.
+2. Pick 2 or more real tasks that the text should change, and one that it must not change.
+3. Score by code: hidden tests, planted bugs that the tests of the agent catch, types, and unwanted files. Test the grader on good work in two styles and on bad work that looks good.
+4. Pilot the old arm once, unscored. Replace a task that is too easy or too hard to show a difference. Then freeze the design.
 
-## Steps
+## Blinding
 
-1. Preregister the design before the first scored run, and keep it fixed. Name the variant, the behavior that counts as success, the tasks, the exclusion rule and the promote threshold. Write a rubric with 3-6 concrete criteria for the judge only.
-2. Add the controls. Run an unchanged control arm on the same task and model cells as the variant. Add a negative-control task that the variant must not change. For an edit with more than one part, add an ablation arm that removes one part at a time.
-3. Create a separate working directory for each candidate with its variant installed. Add context that an ordinary task would have, such as a project skeleton and skills the candidate would naturally read.
-4. Write one prompt that a user would naturally type. Pilot the control arm once, unscored. Replace each task that is too easy or too hard to show a difference, then freeze the design.
-5. Use the requested models and host tools. Give each candidate the same prompt.
-   When variance can change the verdict, run multiple trials and report the spread.
-6. Use deterministic checks first. For a requested judge, supply the rubric and anonymous outputs.
-7. Verify the input and outputs of each run with permitted evidence. Report any gap in isolation or coverage.
-8. Read every candidate output from start to end yourself. Compare it with the judge's verdict.
+- Write the prompt as a user would. Name no skill, and ask for no list of skills or principles.
+- Keep `eval`, `judge`, `score`, `rubric`, `benchmark`, `candidate` and `arena` out of each folder, file and prompt that the agent sees.
+- Give each run a fresh home, a fresh folder and one commit of history.
+- When only a person or a model can judge, use one judge from another model family. Show both outputs under neutral names, twice, in swapped order. A verdict that turns with the order is a tie. Check whether the winner is only longer.
+
+## Run
+
+Use the native tool of the host, such as `claude plugin eval`. Run 3 or more trials for each task, arm and model.
+Fail the run when fewer trials come back than you started.
+
+Read which files each run opened. The new arm must open the new text. No arm can read another arm, its git history or another run.
+Report each run, also a failed one, before you report any slice.
+
+## Verdict
+
+- Compare medians and spreads. A gap inside the spread is inconclusive.
+- `promote` when the new text wins by the fixed margin and no task falls.
+- `trim` when it ties and is shorter.
+- `reject` when it loses.
+- When no text does as well as both, say so. Propose the cut of the whole skill to the owner.
 
 ## Reply
 
-Name the variant, rubric, notes for each candidate, judge verdict, and your synthesis.
-Recommend whether to promote the variant, from its gain over the control arm and the preregistered threshold.
+Give the design, one table of all runs, what opened, the verdict and its limits.

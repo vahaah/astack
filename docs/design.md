@@ -266,7 +266,6 @@ The following rules apply when the repo enables comment checks. `astack:comment-
 - `src/astack/types/scan.ts` is the one lexer of TS and JS for the comment hook and the type hook. The comment hook keeps its lexers of the other languages in `src/astack/comments/lexer.ts`.
 - A plan handle in code or a code comment is a provenance tag, so the hook denies it. A TODO cites an issue key.
 - `@ts-expect-error` is legal only in `*.test-d.ts` type-test files, because type tests need it.
-- The hook also denies a `biome-ignore` of `noNonNullAssertion`, `noEnum`, `noBannedTypes` or `useExhaustiveSwitchCases` [fp-types].
 - With the STE group active, STE runs on a kept comment after Sicko keeps it (section 9.3).
 - The comment hook and its STE check of kept comments skip a write or an edit of a scratch file. A scratch file is outside the project, and no folder at or above it holds `.git` or `.astack/profile.json`. A commit of the file still gets the check. To examine the files of a folder outside a repo, add `.astack/profile.json` to it.
 
@@ -286,15 +285,15 @@ Other guards use the same dispatcher. PR, ticket, plan and hook-skip checks requ
 
 ## 8. FP and types
 
-The stance is plain TypeScript with FP conventions. Use ADTs with exhaustive matching, total functions, and Result and `T | undefined` as values. Keep a pure core with effects at the edges, composition and readonly data. No FP library is required. Effect is the norm in a repo that uses it. Category theory is a vocabulary and a set of laws in property tests, never higher-kinded encodings.
+The stance is plain TypeScript with FP conventions. Use ADTs with exhaustive matching, total functions, and Result and `T | undefined` as values. Keep a pure core with effects at the edges, composition and readonly data. No FP library is required. Effect is the norm in a repo that uses it. Category theory gives the names and the laws, never higher-kinded encodings. A lawful value carries its noun and its structure, as [ADR 0044](adr/0044-a-mathematical-name-needs-laws-that-run.md) says.
 
 | Rule group [fp-types] | Enforced by |
 |---|---|
-| no `any`, no unsafe cast, no `!`, no compiler silencing, strict base tsconfig flags | the type hook (8.1), the comment hook, tsc, `astack doctor types` |
+| no `any`, no unsafe cast, no `!`, no compiler silencing, strict base tsconfig flags | the type hook (8.1), tsc |
 | brands only in the parser, types from the owning schema, parse once at the edge | review, the cast deny |
 | records for products, unions for sums, full matches, literal unions over `enum` | tsc, Biome `useExhaustiveSwitchCases` (never its fix), the hook |
 | readonly data, expected failure as a value, one `Result` type per repo, pure domain | Biome, review, repo architecture tests, `astack check effects` on the `pure` lines of the contexts card |
-| combine and empty, round trips, idempotent normalizers, total-order comparators | fast-check laws, `effect` FastCheck in a repo that uses Effect |
+| a named structure, such as `UsageMonoid`, and each of its equations | property tests that `astack check laws` runs with a planted bug |
 
 ### 8.1 The type hook
 
@@ -315,7 +314,7 @@ These rules apply when the repo enables the type group.
 2. No interface or class with one implementation. A test fake counts as the second one.
 3. No new generic before 3 real call sites. No Result helper set before 3 call sites chain results. A Result helper set, such as `map`, `andThen` and `all`, counts as one generic.
 4. No monad transformer stacks, and no custom `pipe`, `compose` or `curry` outside Effect. Plain code returns `Promise<Result<T, E>>` with early return or with the Result helper set.
-5. A type-level program over about 10 lines needs a type test. Names follow the domain, not the algebra.
+5. A type-level program over about 10 lines needs a type test. Names start with the domain noun. A structure name follows it only with laws that run.
 
 One client repo sets `noImplicitAny: false` and says "interfaces over types". Its base moves to the strict flags, and every repo uses `type` for unions (Q12).
 

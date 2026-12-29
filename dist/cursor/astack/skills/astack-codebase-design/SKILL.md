@@ -50,28 +50,8 @@ One fix then applies wherever the module is used.
 
 ## Deep vs shallow
 
-A deep module has a small interface and substantial implementation:
-
-```
-┌─────────────────────┐
-│   Small Interface   │  ← Few methods, simple params
-├─────────────────────┤
-│                     │
-│  Deep Implementation│  ← Complex logic hidden
-│                     │
-└─────────────────────┘
-```
-
-A shallow module has a large interface and little implementation.
-Avoid that shape:
-
-```
-┌─────────────────────────────────┐
-│       Large Interface           │  ← Many methods, complex params
-├─────────────────────────────────┤
-│  Thin Implementation            │  ← Just passes through
-└─────────────────────────────────┘
-```
+A deep module hides complex logic behind few operations and simple parameters.
+A shallow module passes calls through, and its interface is nearly as large as its code. Avoid that shape.
 
 Ask these questions about an interface:
 
@@ -86,43 +66,20 @@ Ask these questions about an interface:
 - Test through the interface. Callers and tests cross the same seam. A need to test beyond it can reveal the wrong module shape.
 - One adapter gives a hypothetical seam. Two adapters give a real seam. Introduce a seam only when something actually varies across it.
 
-## Designing for testability
+## An interface is an algebra
 
-Choose interfaces that support direct tests:
+Write the types and the laws first. The implementation is the part that can change.
 
-1. Accept dependencies instead of creating them internally.
+```haskell
+reserve :: Stock -> Order -> Either OutOfStock Stock   -- the core: total, pure, returns the new value
+save    :: Stock -> IO (Either Conflict ())            -- the shell: one effect, one named failure
+reserveAll = foldM reserve                             -- composition replaces a coordinator class
+```
 
-   ```typescript
-   // Testable
-   function processOrder(order, paymentGateway) {}
-
-   // Hard to test
-   function processOrder(order) {
-     const gateway = new StripeGateway();
-   }
-   ```
-
-2. Return results instead of producing side effects.
-
-   ```typescript
-   // Testable
-   function calculateDiscount(cart): Discount {}
-
-   // Hard to test
-   function applyDiscount(cart): void {
-     cart.total -= discount;
-   }
-   ```
-
-3. Keep the interface small. Fewer methods need fewer tests. Fewer parameters need simpler setup.
-
-## Relationships
-
-- A Module has exactly one Interface for its callers and tests.
-- A Module's Depth is measured against that Interface.
-- A Seam is the location of the Interface.
-- An Adapter satisfies the Interface at a Seam.
-- Depth produces Leverage for callers and Locality for maintainers.
+- State each operation, its named errors and the equations that relate the operations. A caller can use the module from these alone.
+- The seam is the arrow with `IO`. Pass it in as an argument, and a test gives a fake.
+- When two adapters must agree, run the same laws against both.
+- `Manager` and `Service` say that the module has no algebra yet. Look for the sum, the fold or the state machine inside.
 
 ## Rejected framings
 
