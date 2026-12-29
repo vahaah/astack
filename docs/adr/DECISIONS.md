@@ -394,7 +394,7 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     invocable skill \\ {coding-guide} => row in card
     description skill = "Read before|when|first|for" <> visible work
     changed {card table, description} => rerun evals/discovery; rightSkill < 80% => old text stays
-  why right skill open: 99% right acts, none open: 51%; old text opened 16%
+  why right skill open: 99% right acts, none open: 51%; old text opened 18%
   over descriptions alone | card table alone | hook that forces skill
   by control:mr-card-map, evals/discovery/README.md
 0038.D1 count skills == 28

@@ -61,15 +61,20 @@ No version opened a skill on a plain request.
 
 ## Result on the unseen requests, 2026-12-29
 
-43 requests that need a skill and 10 plain ones, with 3 runs each. [Each run](../skills/results/2026-12-29-discovery.jsonl) is here.
+43 requests that need a skill and 10 plain ones, with 3 runs each. [Each run](../skills/results/2026-12-29-discovery-strict.jsonl) is here.
 
 | | `base` opus | `final` opus | `base` haiku | `final` haiku |
 |---|---|---|---|---|
-| Right skill | 24.8% | 97.7% | 7.8% | 76.7% |
-| Unrelated skill | 0% | 1.9% | 0% | 2.5% |
+| Right skill | 33.3% | 95.3% | 2.3% | 79.1% |
+| Unrelated skill | 0% | 2.5% | 0% | 0.6% |
 | Any skill on a plain request | 0% | 0% | 0% | 0% |
 
-Rules 2 and 3 pass. Two skills stay hard to find: `control-ui` opened in 28% of its runs, and `principles` in 42%.
+Rules 2 and 3 pass. Two skills stay hard to find: `control-ui` opened in 28% of its runs, and `principles` in 50%.
+
+This is the second run of these requests, on the same text. A review found that the first count was too generous.
+It counted a search for the path of a skill, and it did not check that the text loaded. The agents also shared the config folder of the user.
+The [first run](../skills/results/2026-12-29-discovery.jsonl) gave `opus` 24.8% and 97.7%, and `haiku` 7.8% and 76.7%. The mean of `final` is 87.2% in both.
+The tuning table above uses the first count.
 
 ## Result on the situations, 2026-12-29
 

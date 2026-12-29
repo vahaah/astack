@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Agents now open the right skill by themselves. The rule card has one table from the kind of work to the skill, and each skill description says when to read it. On requests that nobody tuned for, Opus opened the right skill in 98% of the runs, from 25%, and Haiku in 77%, from 8%. No simple request opened a skill. In situations that the skills decide, right answers rose from 74.8% to 79.8%.
+- Agents now open the right skill by themselves. The rule card has one table from the kind of work to the skill, and each skill description says when to read it. On requests that nobody tuned for, Opus opened the right skill in 95% of the runs, from 33%, and Haiku in 79%, from 2%. No simple request opened a skill. In situations that the skills decide, right answers rose from 74.8% to 79.8%.
 - A stack of PRs that lands in one push now gets one proof check from the start of the push. The check compared only the last PR before.
 - The decisions of astack are now one file, `docs/adr/DECISIONS.md`. Each entry has a rule, a reason, the rejected choices and the test that holds it. Agents act on it as well as on the 45 old files, with 24% fewer tokens.
 - Agents write briefs, handoffs and decisions in astack language: each line is notation or one short sentence. In a chain of three agents, this form passed all hidden tests in 40 of 40 runs, and prose in 36.
