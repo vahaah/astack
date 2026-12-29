@@ -1,0 +1,10 @@
+{
+	"file": "src/score.ts",
+	"impl": "src/score.impl.ts",
+	"import": "./score.impl.ts",
+	"mutants": {
+		"mean-of-means": "export const averageOf = (vs: readonly number[]): number | undefined => vs.length === 0 ? undefined : vs.slice(1).reduce((a, b) => (a + b) / 2, vs[0]!);",
+		"zero-for-nothing": "export const averageOf = (vs: readonly number[]): number | undefined => I.averageOf(vs) ?? 0;",
+		"rounds": "export const averageOf = (vs: readonly number[]): number | undefined => { const a = I.averageOf(vs); return a === undefined ? a : Math.round(a); };"
+	}
+}
