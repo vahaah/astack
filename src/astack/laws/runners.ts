@@ -116,6 +116,7 @@ const MANIFESTS: Readonly<Partial<Record<Runner, string>>> = {
 	cargo: "Cargo.toml",
 	go: "go.mod",
 	swift: "Package.swift",
+	vitest: "node_modules/.bin/vitest",
 };
 
 export function packageOf(
@@ -269,6 +270,31 @@ function casesOf(test: LawTest, run: RunResult): readonly Case[] {
 				(one) => ({ ...one, failed: status !== 0 }),
 			);
 		}
+		default: {
+			const unreachable: never = test.runner;
+			return unreachable;
+		}
+	}
+}
+
+export function selectedTest(
+	test: LawTest,
+	run: RunResult,
+): string | undefined {
+	switch (test.runner) {
+		case "bun":
+		case "vitest": {
+			const [first] = casesOf(test, run);
+			return first === undefined
+				? undefined
+				: JSON.stringify([first.place, first.name]);
+		}
+		case "swift":
+			return /^.{0,4}Test (?:Case )?(.+?) started/m.exec(run.text)?.[1];
+		case "pytest":
+		case "cargo":
+		case "go":
+			return test.name;
 		default: {
 			const unreachable: never = test.runner;
 			return unreachable;
