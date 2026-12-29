@@ -177,7 +177,7 @@ describe("the outcome of a law run comes from the report and the exit code toget
 		).toContain("t/test_a.py::test_x");
 	});
 
-	test("[control:laws-target] a cargo test runs only in the target of its file, and cargo, go and swift run in the package that holds the file", () => {
+	test("[control:laws-target] a cargo test runs only in the target of its file, and cargo, go, swift and vitest run in the package that holds the file", () => {
 		const cargo = (file: string) =>
 			commandFor({ runner: "cargo", file, name: "idem" }, "/tmp/r")[1];
 		const exact = ["--", "--exact", "idem"];
@@ -219,6 +219,15 @@ describe("the outcome of a law run comes from the report and the exit code toget
 		expect(place("go", "other/law_test.go")).toEqual([
 			".",
 			"other/law_test.go",
+		]);
+		files.add("packages/widget/node_modules/.bin/vitest");
+		expect(place("vitest", "packages/widget/test/a.test.ts")).toEqual([
+			"packages/widget",
+			"test/a.test.ts",
+		]);
+		expect(place("vitest", "packages/other/a.test.ts")).toEqual([
+			".",
+			"packages/other/a.test.ts",
 		]);
 		expect(place("bun", "crates/one/a.test.ts")).toEqual([
 			".",

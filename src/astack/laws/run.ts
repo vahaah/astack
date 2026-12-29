@@ -23,8 +23,10 @@ import {
 	breakProblem,
 	brokenFinding,
 	type LawFinding,
+	type LawRun,
 	type Obligation,
 	realFinding,
+	sharedTestFindings,
 } from "./check.ts";
 import {
 	commandFor,
@@ -32,6 +34,7 @@ import {
 	type Outcome,
 	packageOf,
 	runOutcome,
+	selectedTest,
 } from "./runners.ts";
 
 const DEPENDENCIES = new Set(["node_modules", ".venv", "venv"]);
@@ -121,7 +124,7 @@ function testEnv(copy: string): Env {
 	};
 }
 
-function runTest(copy: string, test: LawTest): Result<Outcome, LawStop> {
+function runTest(copy: string, test: LawTest): Result<LawRun, LawStop> {
 	const reports = mkdtempSync(join(tmpdir(), "astack-law-report-"));
 	const report = join(reports, "report");
 	const home = packageOf(test, (path) => existsSync(join(copy, path)));
@@ -137,14 +140,17 @@ function runTest(copy: string, test: LawTest): Result<Outcome, LawStop> {
 		if (!run.ok)
 			return err({ message: `cannot start ${program}: ${run.error.cause}` });
 		const { status, stdout, stderr, stopped } = run.value;
-		if (stopped !== undefined) return ok("crash");
-		return ok(
-			runOutcome(test, {
-				status,
-				text: `${stdout.toString("utf8")}\n${stderr.toString("utf8")}`,
-				report: readOptional(report),
-			}),
-		);
+		if (stopped !== undefined)
+			return ok({ outcome: "crash", selected: undefined });
+		const result = {
+			status,
+			text: `${stdout.toString("utf8")}\n${stderr.toString("utf8")}`,
+			report: readOptional(report),
+		};
+		return ok({
+			outcome: runOutcome(test, result),
+			selected: selectedTest(test, result),
+		});
 	} finally {
 		rmSync(reports, { recursive: true, force: true });
 	}
@@ -159,12 +165,18 @@ type Judge = (
 	outcome: Outcome,
 ) => LawFinding | undefined;
 
+type RealRun = {
+	readonly findings: readonly LawFinding[];
+	readonly runs: readonly (readonly [Obligation, LawRun])[];
+};
+
 function runReal(
 	copy: string,
 	obligations: readonly Obligation[],
 	judge: Judge,
-): Result<readonly LawFinding[], LawStop> {
-	const seen = new Map<string, Outcome>();
+): Result<RealRun, LawStop> {
+	const seen = new Map<string, LawRun>();
+	const runs: [Obligation, LawRun][] = [];
 	const findings: LawFinding[] = [];
 	for (const obligation of obligations) {
 		const key = testKey(obligation.test);
@@ -173,10 +185,11 @@ function runReal(
 			known === undefined ? runTest(copy, obligation.test) : ok(known);
 		if (!run.ok) return run;
 		seen.set(key, run.value);
-		const finding = judge(obligation, run.value);
+		runs.push([obligation, run.value]);
+		const finding = judge(obligation, run.value.outcome);
 		if (finding !== undefined) findings.push(finding);
 	}
-	return ok(findings);
+	return ok({ findings, runs });
 }
 
 function runBroken(
@@ -192,7 +205,7 @@ function runBroken(
 	);
 	const run = runTest(copy, obligation.test);
 	writeFileSync(path, original);
-	return run.ok ? ok(brokenFinding(obligation, run.value)) : run;
+	return run.ok ? ok(brokenFinding(obligation, run.value.outcome)) : run;
 }
 
 export function runLaws(
@@ -209,7 +222,10 @@ export function runLaws(
 		copyTree(root, copy);
 		const first = runReal(copy, obligations, realFinding);
 		if (!first.ok) return first;
-		const findings: LawFinding[] = [...first.value];
+		const findings: LawFinding[] = [
+			...first.value.findings,
+			...sharedTestFindings(first.value.runs),
+		];
 		for (const obligation of obligations) {
 			const problem = breakProblem(obligation, read);
 			const run =
@@ -217,7 +233,7 @@ export function runLaws(
 			if (!run.ok) return run;
 			if (run.value !== undefined) findings.push(run.value);
 		}
-		const broken = new Set(first.value.map(({ message }) => message));
+		const broken = new Set(first.value.findings.map(({ message }) => message));
 		const last = runReal(copy, obligations, (obligation, outcome) => {
 			const early = realFinding(obligation, outcome);
 			return early === undefined || broken.has(early.message)
@@ -228,7 +244,7 @@ export function runLaws(
 						message: `${obligation.instance} ${obligation.law}: its test passes once and then fails on the same code`,
 					};
 		});
-		return last.ok ? ok([...findings, ...last.value]) : last;
+		return last.ok ? ok([...findings, ...last.value.findings]) : last;
 	} finally {
 		rmSync(copy, { recursive: true, force: true });
 	}

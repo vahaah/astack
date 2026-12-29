@@ -181,6 +181,24 @@ describe("astack check laws", () => {
 		expect(run(root).out).toContain("vacuous: UsageMonoid assoc");
 	});
 
+	test("[control:laws-shared-test] two names that select one test title are a finding, because one test cannot stand for two laws", () => {
+		const title =
+			"usage is associative with a left identity and a right identity";
+		const files = {
+			"tests/usage.test.ts": LAWS_TEST.replace("usage is associative", title),
+			".astack/laws.json": registry({
+				idLeft: { ...ASSOC, name: "a left identity" },
+				idRight: { ...ASSOC, name: "and a right identity" },
+			}),
+		};
+		const { out } = run(repo(files));
+		expect(out).toContain(
+			"tests/usage.test.ts: shared: UsageMonoid idLeft: its name selects the test of assoc, and each law needs its own test",
+		);
+		expect(out).toContain("shared: UsageMonoid idRight: its name selects");
+		expect(out).toEndWith("laws: 1 instance, 3 laws, 2 findings\n");
+	});
+
 	test("[control:laws-other-function] a test file that never names the operation is a finding", () => {
 		const files = {
 			".astack/laws.json": registry().replace('"addUsage"', '"plusUsage"'),
