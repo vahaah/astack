@@ -7,7 +7,9 @@ export type NameFinding = {
 };
 
 const NAMED =
-	"(?:Semigroup|Monoid|Semilattice|Homomorphism|Functor|Applicative|Monad|NaturalTransformation|Catamorphism|Coalgebra|TotalOrder)";
+	"(?:Semigroup|Monoid|Semilattice|Homomorphism|Functor|Applicative|Monad|NaturalTransformation|Catamorphism|Coalgebra|TotalOrder|Retract|Idempotent)";
+const PASCAL_ONLY = /(?:Retract|Idempotent)$/;
+const PREDICATE = /^_*(?:[Ii]s|[Hh]as|[Cc]an|[Ss]hould)[A-Z]/;
 const DECLARATION = new RegExp(
 	`^\\s*(?:(?:export|default|declare|public|private|internal|open|final|abstract|static|async|data|sealed|pub(?:\\([^)]*\\))?)\\s+)*(?:const|let|var|val|type|interface|class|function|fun|def|struct|enum|trait|protocol|func|fn|object)\\s+([A-Za-z_]\\w*${NAMED})\\b`,
 );
@@ -15,6 +17,12 @@ const PYTHON_VALUE = new RegExp(
 	`^([A-Za-z_]\\w*${NAMED})\\s*(?::[^=]+)?=(?!=)`,
 );
 const MENTION = new RegExp(`\\b[A-Za-z_]\\w*${NAMED}\\b`, "g");
+
+function claims(name: string): boolean {
+	return (
+		!PREDICATE.test(name) && (!PASCAL_ONLY.test(name) || /^[A-Z]/.test(name))
+	);
+}
 
 function spaced(text: string): string {
 	return text.replace(/[^\n]/g, " ");
@@ -61,5 +69,5 @@ export function unregisteredNames(
 		.flatMap((file) =>
 			file.path.endsWith(".md") ? mentionedIn(file) : declaredIn(file),
 		)
-		.filter(({ name }) => !registered.has(name));
+		.filter(({ name }) => claims(name) && !registered.has(name));
 }

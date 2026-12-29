@@ -57,6 +57,24 @@ const RUNS: Readonly<Record<Runner, readonly Row[]>> = {
 		["red", 1, "", junit(FAILED, SKIPPED)],
 		["empty", 1, 'error: regex "idem" matched 0 tests. Searched 1 file'],
 		["many", 0, "", junit(PASSED, '<testcase name="idem example" />')],
+		[
+			"many",
+			1,
+			"",
+			junit(
+				'<testcase name="idem" classname="one" line="3" />',
+				'<testcase name="idem" classname="two" line="7"><failure /></testcase>',
+			),
+		],
+		[
+			"many",
+			0,
+			"",
+			junit(
+				'<testcase name="idem" classname="" line="3" />',
+				'<testcase name="idem" classname="" line="7" />',
+			),
+		],
 		["crash", 1, " 0 pass\n 1 fail\n 1 error\n"],
 	],
 	vitest: [
@@ -304,6 +322,10 @@ describe("a structure name in code needs an instance", () => {
 		},
 		{ path: "src/f.kt", text: "data class LedgerMonoid(val sum: Long)\n" },
 		{ path: "src/g.ts", text: "export const JobTotalOrder = 1;\n" },
+		{
+			path: "src/i.ts",
+			text: "export const DateRetract = {};\nexport const EmailIdempotent = {};\nexport const HashMonoid = {};\nexport const issueMonoid = {};\n",
+		},
 	];
 
 	test("[control:laws-names] each unregistered declaration in six languages gets one finding at its line", () => {
@@ -316,6 +338,10 @@ describe("a structure name in code needs an instance", () => {
 			{ path: "src/h.py", line: 3, name: "PeakMonoid" },
 			{ path: "src/f.kt", line: 1, name: "LedgerMonoid" },
 			{ path: "src/g.ts", line: 1, name: "JobTotalOrder" },
+			{ path: "src/i.ts", line: 1, name: "DateRetract" },
+			{ path: "src/i.ts", line: 2, name: "EmailIdempotent" },
+			{ path: "src/i.ts", line: 3, name: "HashMonoid" },
+			{ path: "src/i.ts", line: 4, name: "issueMonoid" },
 		]);
 	});
 
@@ -325,6 +351,10 @@ describe("a structure name in code needs an instance", () => {
 			"use(UsageMonoid);",
 			"export function todayIso(): string { return ''; }",
 			"const cameraLens = 50;",
+			"const isIdempotent = true;",
+			"export function makeIdempotent(): void {}",
+			"function isMonoid(value: unknown): boolean { return false; }",
+			"const canRetract = false;",
 			"const text = 'type UsageMonoid = 1';",
 			"/*",
 			"type CommentMonoid = 1;",
