@@ -9,6 +9,7 @@
 - [criterion:EVAL-AUDIT] A mechanical entry is no eval. The audit lists each skill with no eval or with an eval older than the given days.
 - [criterion:EVAL-ADVICE] The plain check exits 0 with findings, and an unknown argument exits 2.
 - [criterion:EVAL-GRADER] The grader gives 10 to good work in a test file and in a spec file, in TypeScript and in JavaScript. Work with no required module gets a grade and stops no run. A run with no trace gives a row with its error. Text that the work prints changes no count. A test file earns points only when a test in it runs, and a planted bug that cannot load is not caught. Tests with no law, a new escape, an extra file, a vague review claim and a review that edits the source lose points.
+- [criterion:EVAL-DISCOVERY] The runner in `evals/discovery/` counts a skill as opened only after its text loaded, before the first change. A search, a path or a failed load does not count. Each run has its own config folder and its own copy of the repo. A change of the repo or of the skill text starts the agent again.
 
 ## Claim boundary
 

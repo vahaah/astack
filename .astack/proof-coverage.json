@@ -154,6 +154,7 @@
 		"tests/statechart-fresh.test.ts",
 		"tests/skill-ledger.test.ts",
 		"tests/skill-grade.test.ts",
+		"tests/discovery-agent.test.ts",
 		"tests/astack/decision-log.test.ts"
 	],
 	"links": [
@@ -1500,6 +1501,10 @@
 				"sg-load-crash",
 				"sg-no-trace"
 			]
+		},
+		{
+			"criterion": "EVAL-DISCOVERY",
+			"controls": ["de-opened", "de-late", "de-config", "de-cache"]
 		},
 		{
 			"criterion": "DL-ENTRY",

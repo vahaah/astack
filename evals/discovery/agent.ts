@@ -21,6 +21,7 @@ export type Seen = {
 };
 
 type Use = {
+	readonly id: string;
 	readonly name: string;
 	readonly input: Readonly<Record<string, unknown>>;
 };
@@ -37,7 +38,11 @@ type Event =
 			readonly is_error: boolean;
 			readonly result?: string;
 	  }
-	| { readonly type: "system" | "user" };
+	| {
+			readonly type: "user";
+			readonly message?: { readonly content?: unknown };
+	  }
+	| { readonly type: "system" };
 
 export type Version = {
 	readonly arm: string;
@@ -48,6 +53,11 @@ export type Version = {
 
 const PARALLEL = 20;
 const SECONDS = 150;
+const TOKENS = [
+	"ANTHROPIC_API_KEY",
+	"ANTHROPIC_AUTH_TOKEN",
+	"CLAUDE_CODE_OAUTH_TOKEN",
+];
 const CHANGES = new Set(["Edit", "Write", "NotebookEdit"]);
 
 const TOOLS = ["Read", "Glob", "Grep", "Skill"];
@@ -63,16 +73,33 @@ const SETTINGS = JSON.stringify({
 	},
 });
 
-function skillsIn(use: Use): readonly string[] {
-	if (use.name === "Skill")
-		return [String(use.input.skill ?? "")].filter((name) =>
-			name.startsWith("astack:"),
-		);
-	const text = JSON.stringify(use.input);
-	return [
-		...text.matchAll(/skills\/([a-z-]+)\/[\w./-]+\.md/g),
-		...text.matchAll(/skill-path astack:([a-z-]+)/g),
-	].map((match) => `astack:${match[1]}`);
+const FILE = /skills\/([a-z-]+)\/[\w./-]+\.md/g;
+const LOOKUP = /skill-path astack:([a-z-]+)/g;
+const PRINTS = /\b(?:cat|sed|head|tail|less|more|awk)\b/;
+
+function skillsIn({ name, input }: Use): readonly string[] {
+	const found = (text: unknown, shape: RegExp): readonly string[] =>
+		[...String(text ?? "").matchAll(shape)].map((match) => match[1] ?? "");
+	switch (name) {
+		case "Skill":
+			return found(input.skill, /^astack:([a-z-]+)$/g);
+		case "Read":
+			return found(input.file_path, FILE);
+		case "Bash":
+			return PRINTS.test(String(input.command ?? ""))
+				? [...found(input.command, FILE), ...found(input.command, LOOKUP)]
+				: [];
+		default:
+			return [];
+	}
+}
+
+function loadedIn(event: Event): readonly string[] {
+	if (event.type !== "user" || !Array.isArray(event.message?.content))
+		return [];
+	return event.message.content
+		.filter((part) => part.type === "tool_result" && part.is_error !== true)
+		.map((part) => String(part.tool_use_id));
 }
 
 function usesOf(event: Event): readonly Use[] {
@@ -100,6 +127,7 @@ async function watch(
 	{ plugin, rules }: Version,
 	prompt: string,
 	folder: string,
+	config: string,
 	maxTools: number,
 ): Promise<Seen> {
 	const before = stateOf(folder);
@@ -127,13 +155,17 @@ async function watch(
 		],
 		{
 			cwd: folder,
-			env: cleanEnv({ GIT_CONFIG_GLOBAL: "/dev/null" }),
+			env: cleanEnv({
+				GIT_CONFIG_GLOBAL: "/dev/null",
+				CLAUDE_CONFIG_DIR: config,
+			}),
 			stdin: new Blob([prompt]),
 			stdout: "pipe",
 			stderr: "pipe",
 		},
 	);
 	const opened = new Set<string>();
+	const asked = new Map<string, readonly string[]>();
 	let tools = 0;
 	let late = false;
 	const timer = setTimeout(() => {
@@ -141,7 +173,7 @@ async function watch(
 		child.kill();
 	}, SECONDS * 1000);
 	const seen = (end: Seen["end"], text = ""): Seen => ({
-		opened: [...opened].map((name) => name.replace("astack:", "")),
+		opened: [...opened],
 		tools,
 		text,
 		end,
@@ -157,13 +189,15 @@ async function watch(
 			for (const line of lines) {
 				const event = JSON.parse(line) as Event;
 				const uses = usesOf(event);
-				for (const use of uses)
-					for (const name of skillsIn(use)) opened.add(name);
+				for (const use of uses) asked.set(use.id, skillsIn(use));
 				tools += uses.length;
 				if (uses.some((use) => CHANGES.has(use.name))) return seen("change");
-				if (event.type === "user" && stateOf(folder) !== before)
-					return seen("change");
-				if (tools >= maxTools) return seen("limit");
+				for (const id of loadedIn(event))
+					for (const name of asked.get(id) ?? []) opened.add(name);
+				if (event.type === "user") {
+					if (stateOf(folder) !== before) return seen("change");
+					if (tools >= maxTools) return seen("limit");
+				}
 				if (event.type === "result") {
 					if (event.is_error) throw new Error(String(event.result));
 					return seen("answer", event.result);
@@ -182,15 +216,18 @@ async function watch(
 async function inCopy(
 	repo: string,
 	cache: string,
-	run: (folder: string) => Promise<Seen>,
+	run: (folder: string, config: string) => Promise<Seen>,
 ): Promise<Seen> {
 	mkdirSync(join(cache, "work"), { recursive: true });
-	const folder = mkdtempSync(join(realpathSync(join(cache, "work")), "r-"));
+	const work = realpathSync(join(cache, "work"));
+	const folder = mkdtempSync(join(work, "r-"));
+	const config = mkdtempSync(join(work, "c-"));
 	try {
 		cpSync(repo, folder, { recursive: true, verbatimSymlinks: true });
-		return await run(folder);
+		return await run(folder, config);
 	} finally {
 		rmSync(folder, { recursive: true, force: true });
+		rmSync(config, { recursive: true, force: true });
 	}
 }
 
@@ -230,8 +267,19 @@ export async function runAgent(
 	run: number,
 	maxTools: number,
 ): Promise<Seen> {
+	if (!TOKENS.some((name) => process.env[name]))
+		throw new Error(`export one of ${TOKENS.join(", ")} first`);
 	const key = createHash("sha256")
-		.update(JSON.stringify([version.digest, model, prompt, run, maxTools]))
+		.update(
+			JSON.stringify([
+				version.digest,
+				stateOf(repo),
+				model,
+				prompt,
+				run,
+				maxTools,
+			]),
+		)
 		.digest("hex")
 		.slice(0, 24);
 	const file = join(cache, `${key}.json`);
@@ -241,8 +289,8 @@ export async function runAgent(
 		} catch {}
 		for (let attempt = 1; ; attempt++) {
 			try {
-				const seen = await inCopy(repo, cache, (folder) =>
-					watch(model, version, prompt, folder, maxTools),
+				const seen = await inCopy(repo, cache, (folder, config) =>
+					watch(model, version, prompt, folder, config, maxTools),
 				);
 				writeFileSync(file, JSON.stringify(seen));
 				return seen;
