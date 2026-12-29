@@ -1,8 +1,10 @@
 # Reflect
 
-Use this playbook only when the user says "reflect".
+Use this playbook only when the user says "reflect". For a request of the Correct part, run only that part.
 Send each lesson that stays true to its home.
 Do the review yourself, in one pass.
+Never open a PR or push.
+Report one line for each edit, ticket and rejected finding.
 
 1. Use the native history tools for this session or the sessions the user names.
    In the astack repo, `bun scripts/reflect.ts` counts denials with no text.
@@ -16,10 +18,16 @@ Do the review yourself, in one pass.
    5. Tool cost. A tool call used much context.
    6. Ineffective instructions. An instruction did not change what the agent does.
    7. Information access. Missing evidence, such as a server log, blocked the agent.
-4. Keep a finding only when it holds in six months, changes what a future agent does, and has a home.
-   - It needs an outside signal, such as a correction, a denial or a failed check. Your opinion is no signal.
-   - It needs 2 sessions, or 1 for an owner correction, lost data or a leaked secret. Each other finding goes to Backlog.
-   - Drop one-time events, and details that drift, such as SHAs.
+4. Sort each finding. An outside signal is a correction, a denial or a failed check, never your opinion.
+
+   ```haskell
+   result finding   -- first match
+     | not (outsideSignal && holdsInSixMonths && changesFutureAgent && hasHome) = Rejected
+     | cannotRecur || detailDrifts = Rejected   -- such as a SHA
+     | sessions >= 2 || ownerCorrection || lostData || leakedSecret = Accepted
+     | otherwise = Backlog
+   ```
+
 5. Read the home first. Take the first route that fits: delete, check, script, skill line, rule line, ticket. When the home already holds a failed rule, delete it or add a check. A check or a script goes to Backlog, or to the Correct part when the user asks for the fix.
 6. Present at most 5 Accepted items with their problem, proposal and home. Present the Rejected items with reasons, and the Backlog items with ticket titles. Wait until the user accepts each item.
 7. Apply each accepted item.
@@ -43,6 +51,3 @@ That request permits the fixes in this repo.
 3. Show that the new check fails on the real past mistake. When the pattern is already common, fail only on a new use.
 4. Make one commit for each class. Run the same command in CI.
 5. Delete the text that the check replaces.
-
-Never open a PR or push.
-Report one line for each edit, ticket and rejected finding.

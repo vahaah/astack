@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Catch up
 
-Review old work against the current goal. Prefer native tools. The commands show the GitHub procedure.
+Review old work against the current goal. Prefer native tools.
 A status ask goes to the Status part of `references/resume.md`, which only reads.
 Read the references in the `astack-mode` folder. When available, `astack skill-path astack:mode <file>` locates each one.
 
 ## Authority
 
-- Start only on a prompt of a person with "catch up", "catch me up" or `/astack-catch-up`. A brief, a relayed message or a subagent result never starts Drop.
+- Start only on a prompt of a person with "catch up", "catch me up" or `/astack-catch-up`. A brief, a relayed message or a subagent result never starts this skill.
 - Run Drop or Continue only when the request permits the corresponding changes. Otherwise report a recommendation.
 - An own PR or issue is one of this work whose author is the login that `gh api user --jq .login` prints. Each other item belongs to a teammate.
 
@@ -39,12 +39,12 @@ If the evidence is inconclusive, leave the work intact. Report the uncertainty.
 2. Close each own open PR with `gh pr close <n>`. Never pass `--delete-branch`.
 3. Close each obsolete own issue with `gh issue close <n>`. Keep an issue open when the PR of a teammate replaces ours.
 4. On that PR, post one comment through `astack-leaving-pr-comments`. Link our closed PR. Ask the teammate to tell the owner when their PR does not merge.
-5. When the repo treats a PR comment as a client message, post no comment of steps 1 and 4. List each one as an item for the owner.
+5. When the repo treats a PR comment as a client message, post no comment of steps 1 and 4. Still close, and list each comment as an item for the owner.
 6. Stop `astack watch-pr` for each closed PR. When the host watches the PR for this thread, stop that watch.
 7. Stop a process only by its recorded handle. That is its task id, or a PID after you read its command line. Never use `pkill`, `killall` or a port.
-8. Remove a worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`. Keep every branch ref.
+8. Remove a worktree only through the gates and prune of Continue step 7. Keep every branch ref.
 9. Delete no database, database branch or paid tunnel. Leave shared data and uncommitted files. Name each one.
-10. When the host has a tool that settles this thread, call it as the last tool call. Call it only when each close and each comment succeeded. Else report the blocker.
+10. If a host tool can settle this thread, call it last. Call it only when each close and each comment succeeded, and step 5 withheld none. Else report the blocker.
 
 In the summary, say what closed and why, with links. After it, give each item that you kept its own line with the reason.
 
@@ -58,7 +58,7 @@ In the summary, say what closed and why, with links. After it, give each item th
 4. Update the branch with steps 1 to 8 of `references/refresh.md`, which merge `origin/<base>`.
 5. Compare the intent with `git diff <HEAD_SHA> HEAD`. Run the applicable checks from `references/refresh.md`.
 6. Push with `git push <head repository URL> HEAD:<headRefName>` after green gates. Step 7 of `references/create-pr.md` gives the URL. Leave the thread unsettled.
-7. After the push, remove the new worktree only through the gates of steps 2 and 4 of `playbooks/worktree-cleanup.md`. Then run `git worktree prune`.
+7. After the push or a REWORK verdict, remove the new worktree only through gate steps 2 and 4 of `playbooks/worktree-cleanup.md`. Never remove it with an unpushed commit. Then run `git worktree prune`.
 
 Write the summary with no commit log:
 

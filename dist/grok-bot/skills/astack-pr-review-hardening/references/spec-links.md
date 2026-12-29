@@ -39,12 +39,11 @@ Each criterion needs one link row with at least one existing control.
 One control can serve several criteria.
 Each unlinked control needs a `shared` or `regression` exemption with a reason.
 An exempt control cannot also have a link.
-Unknown fields, duplicate IDs, duplicate rows, and stale links fail the check.
 Paths must name regular files inside the repository.
-Traversal paths and symlinks that escape it fail the check.
 
-The command exits 0 for valid links and 1 for source-file or trace failures.
-It exits 2 for invalid arguments and unreadable or invalid matrices.
+The command exits 0 for valid links.
+It exits 2 for invalid arguments and an unreadable or invalid matrix, such as an unknown field or traversal path.
+It exits 1 for each other failure, such as a duplicate ID or row, a stale link or an escaping symlink.
 It supports `astack check-spec-drift` too.
 
 ## Prove the behavior

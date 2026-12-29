@@ -9,10 +9,8 @@ metadata:
 # Why
 
 Answer from the record, not from the code.
-Read the commits and the PR discussions that added the target and each later change.
-When that trail leaves the reason open, read the other sources of step 3.
+Read the commits and PR discussions that added the target and each later change.
 Cite what the authors wrote.
-Mark each inference as an inference.
 Say what the record does not answer.
 
 Prefer native history and PR tools. The GitHub commands below are examples.
@@ -26,11 +24,6 @@ Check the target PR through the host. When the astack CLI is available, use its 
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
 
 A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
-
-Read historical PR metadata only as evidence for its commit anchor.
-If that read fails, report the error.
-Mark that metadata unavailable.
-Continue with other available evidence.
 
 ## 1. Define the target and question
 
@@ -57,15 +50,18 @@ For a substantive commit, read its PR body and discussion:
 
 `gh pr view <number> --json title,body,author,createdAt,mergedAt,labels,closingIssuesReferences,comments,reviews`
 
+Read historical PR metadata only as evidence for its commit anchor.
+If that read fails, report the error.
+Mark that metadata unavailable.
+Continue with other available evidence.
+
 Do not assume that the latest commit explains the whole design.
-Trace earlier decisions too.
 
 ## 3. Read the other sources
 
-Read further when the commits and PRs leave the reason open.
-Read further also when the code looks defensive.
-Examples of defensive code are null checks, retries, timeouts, rate limits, feature flags, egress guards, and OOM handlers.
-Its reason often lives in an incident, an error, or a runtime signal.
+Read further when the commits and PRs leave the reason open, or when the code looks defensive.
+Defensive code includes null checks, retries, timeouts, rate limits, feature flags, egress guards, and OOM handlers.
+Its reason often lives in an incident, error, or runtime signal.
 
 Use available, authorized sources relevant to the question.
 
@@ -79,19 +75,19 @@ Use available, authorized sources relevant to the question.
 | Error tracking | Exceptions behind corrective or defensive code | Sentry, Rollbar, Bugsnag |
 | Analytics | Usage and experiment data behind thresholds and flags | Databricks, BigQuery, PostHog |
 
-Search by the commit dates, ticket IDs, PR numbers and symbols. Name material gaps in the record.
+Search by the commit dates, ticket IDs, PR numbers and symbols.
 
 ## 4. Weigh the evidence
 
 Code shows behavior, but it does not prove why that behavior exists.
-Give each claim one of these five tiers.
+Give each claim one of these tiers.
 Match its words to that tier.
 
-1. Direct. One written source states the reason. Write "This exists because X", with the citation beside it.
+1. Direct. One written source, such as a code comment, states the reason. Write "This exists because X", with the citation beside it.
 2. Supported. Several indirect items point to one conclusion. Name each item and what it adds.
-3. Inferred. Context makes a reading reasonable, but no source supports it. Write "Given A and B, C seems likely because D".
+3. Inferred. Context makes a reading reasonable, but no source supports it. Write "Given A and B, C seems likely".
 4. Speculative. Weak evidence fits, and other hypotheses fit equally well. Write "One possibility is X, but we have no direct evidence". Label it as a hypothesis.
-5. Unknown. You searched and found no reason. Name the sources, the queries, and the coverage.
+5. Unknown. You searched and found no reason. Name the sources, queries, and coverage.
 
 Use a word that asserts intent or success only for a Direct or Supported claim with its citation.
 Such words include `because`, `the reason is`, `was designed to`, `fixes`, and `the team decided`.
@@ -102,15 +98,16 @@ Obey these rules too:
 
 - Never use code as evidence of its own intent.
 - Do not defend a design from its current use. Its first reason can be old or wrong.
-- A repeated pattern can come from copied code, not from a decision.
+- A repeated pattern can come from copied code, not a decision.
 - Test a reason that the user suggests as one candidate. Do not accept it by default.
-- When two sources disagree, show both, with their citations. Let the user judge them.
-- For each gap, name the question, the sources, the queries, and the result. Do not fill a gap with a guess.
+- When two sources disagree, show both, with their citations.
+- For each gap, name the question, sources, queries, and result. Never fill a gap with a guess.
 
 ## 5. Present
 
 Before you reply, give each claim a citation, or mark it as an inference.
 Lead with the best supported explanation and its source.
+When two sources disagree on the reason, lead with both and their citations instead. Let the user judge them.
 Explain remaining uncertainty and the effect on any proposed change.
 
 ## Recall past work
@@ -118,11 +115,12 @@ Explain remaining uncertainty and the effect on any proposed change.
 Use this section for "recall", "what did we do before" and a return to recent work.
 It rebuilds the work context from chat history, the shared record and live state.
 To resume one chat, use the Session pickup playbook of `astack-mode`.
-When the user gives a full state capsule with paths, branch and change, use it and skip the search.
+When the user gives a full state capsule with paths, branch and change, use it and skip the search. Still check it against current PRs, branches and tickets.
 
-1. State the time window, the topic and the workspace before the search. "Recent" means the last 7 days. Never read the transcripts of another project without a request. Never cut "all" to a recent part in silence.
+1. State the time window, topic and workspace before the search. "Recent" means the last 7 days. Never read the transcripts of another project without a request. Never cut "all" to a recent part in silence.
 2. Use native history tools for the requested workspace. Keep other projects and private context out of the search.
 3. Check relevant sources from section 3 against current PRs, branches and tickets.
 4. Summarize decisions, attempted fixes, open work and what changed since the last discussion.
 
-   The tags are `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` and `[planned, not started]`. Link to relevant sources where permitted. Remove private context before public output.
+Give each work item the first tag that fits, in the order `[verified, uncommitted]`, reverted, merged, open PR, in flight, planned.
+The tags are `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` and `[planned, not started]`. Link to relevant sources where permitted. Remove private context before public output.

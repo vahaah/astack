@@ -24,7 +24,7 @@ Read the relevant references.
 
 - Use actual symbols, files and commands with ordinary developer vocabulary.
 - State one thought per sentence. Use active voice, present tense and "you".
-- Remove filler, hedges and adverbs. Exclude long dashes, bold-label lists, emoji and title-case headings.
+- Remove filler, hedges and adverbs. Exclude long dashes, bold labels that repeat their sentence, emoji and title-case headings.
 - Verify each count at the landing commit. Otherwise link its source instead of copying the count.
 
 ## Put each doc where readers look
@@ -38,6 +38,7 @@ Read the relevant references.
 | Decisions | `docs/adr/DECISIONS.md` | One entry per decision, in astack language | Prose, review logs, PR history and status |
 | Runbooks | `docs/runbooks/<task>.md` | Steps to deploy, operate or recover one system | File names based on tickets or dates |
 | Reference | `docs/reference/<system>.md` | Subsystem facts | Instructions and opinion |
+| Tutorial or explanation | `docs/<topic>.md` | One lesson or one why question | Runbook steps and reference facts |
 | Plans | `docs/plans/<slug>.md`, written and checked by `/astack-plan` | Decisions, sessions, premises and open questions for current work | Status, checkboxes, dates and citations from code |
 | Status and progress | The tracker or PR | Work ownership and completion | Copies in repo files |
 
@@ -71,8 +72,8 @@ A code comment can state a constraint only when a keep clause covers it, such as
 
 Keep one source of shared instructions. Preserve the existing host configuration.
 Keep the shared source under about 300 lines or 6,000 tokens, because every session loads it.
-Put status, dates, phases, session IDs and delivery history in the tracker.
-Read `references/instruction-files.md` for the rules, the skeleton and the reduction process.
+Keep status, dates, phases, session IDs and delivery history out of it.
+Read `references/instruction-files.md` for their places, the rules, the skeleton and the reduction process.
 
 ## Write the PR body
 
@@ -126,13 +127,13 @@ Delete empty optional sections instead of writing "n/a".
 - Keep only the attribution line of the harness. Add no second line that names a model or a harness.
 - Keep What changes to one to three behavior bullets, followed by excluded work. Add a small call tree or screenshot only when prose cannot explain the change.
 - Keep Verification to one to three gates or run paths with counts or outcomes. For defects and review findings, show the failing run before the passing run.
-- Keep Risk and rollback to one or two sentences. State reversibility, affected systems and the rollback step.
+- Keep Risk and rollback to one or two sentences. State what can fail, the affected systems, reversibility and the rollback step.
 
 ## Write commit messages
 
 - Use `type(scope): imperative summary` with at most 72 characters and no final period. Types are `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci` and `chore`.
-- For a linked ticket, put the key in a `Refs: ABC-123` trailer. Exclude it from the subject.
-- Explain the reason, behavior change and rejected alternatives in the body. Do not repeat the subject. Put discovery history and earlier attempts here rather than in code comments.
+- Put the keys of all linked tickets in one trailer, as in `Refs: ABC-123, ABC-124`. Exclude them from the subject.
+- Explain the reason, behavior change and rejected alternatives in the body. Do not repeat the subject. Put discovery history, review rounds and earlier attempts in the bodies of the branch commits, not in code comments.
 - Keep agent-added trailers such as `Co-Authored-By` and session links.
 - For a requested commit, use the existing repo workflow.
 - Apply the subject rules to PR titles, because a squash merge uses that title on the main branch.

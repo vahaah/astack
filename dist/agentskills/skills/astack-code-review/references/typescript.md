@@ -20,12 +20,11 @@ See [narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing) and [i
 - Test the behavior at the public seam, using real local dependencies.
 
 React cleans up an effect before its next changed-dependency setup and after unmount.
-See [the React effect reference](https://react.dev/reference/react/useEffect).
+See [`useEffect`](https://react.dev/reference/react/useEffect).
 Use the renderer's own lifecycle rules for another TSX framework.
 
 ## Findings
 
 Report a finding only after tracing its failing path.
-Name the changed line, trigger, wrong result, and supporting evidence.
-State a missing proof step as a coverage limit.
-A successful typecheck proves no runtime-input contract by itself.
+Name the changed line, trigger, wrong result, and evidence.
+A successful typecheck alone proves no runtime-input contract.

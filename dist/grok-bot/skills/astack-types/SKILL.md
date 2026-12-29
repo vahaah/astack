@@ -42,7 +42,7 @@ traverse check fields                  -- independent checks: Validation keeps e
 9. Give each ID and unit its own type, made only by its parser. Keep money in integer minor units.
 10. No inheritance for variants, and no class with one implementation. Export functions and types.
 
-The repo hook, `tsc` and the linter enforce rules 2 and 5. Property tests and review hold the rest.
+The native checks that the repo turns on enforce rules 2 and 5. Property tests and review hold the rest.
 
 ## Name it by its mathematics, prove it by its laws
 
@@ -52,7 +52,8 @@ Ask what the caller does with the value. The answer is the structure.
 |---|---|
 | folds in chunks on many machines | `Monoid` |
 | gets results in any order | `CommutativeMonoid` |
-| gets a message twice, late or after a retry, such as a webhook | `Semilattice` |
+| gets messages in any order and more than once, such as webhook retries | `Semilattice` |
+| gets messages more than once, always in order, such as a log replay | `Monoid` with `a <> a = a` |
 | summarizes parts, then combines summaries | `MonoidHomomorphism` |
 | reads text that a person wrote, and prints it | `Retract`. An `Iso` has one text for each value |
 | cleans a value, maybe more than once | `Idempotent` |
@@ -71,7 +72,7 @@ Ask what the caller does with the value. The answer is the structure.
 - A small change stays small. A rename, a new field or plain CRUD needs no structure, law or new file.
 - An instance is one plain exported value, `export const UsageMonoid = { mempty, append }`. Add no FP library, higher-kinded encoding, type-class dictionary, `Option` class or custom `pipe`.
 - Write a generic after 3 call sites with different types, and Result helpers after 3 chains.
-- Use Effect only in a repo that has it, with [effect.md](references/effect.md).
+- Use Effect only where [effect.md](references/effect.md) permits it.
 
 ## References
 

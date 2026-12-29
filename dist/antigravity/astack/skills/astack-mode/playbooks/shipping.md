@@ -28,7 +28,7 @@ Respect the release and deployment rules of the repo and the user.
    It runs the user journey on the base and on the head. Green CI or a bot review is no verdict.
    When the repo requires ChangeProof, check the current candidate under `references/change-proof.md`.
 2. For a stack, start at the lowest unmerged PR. Stop at the first blocked dependency.
-   Consider independent PRs separately.
+   Consider independent PRs separately. A PR based on the branch of another open PR is not independent.
 3. Read the base and head again before each merge. Apply the policy again if either moved.
    Review changes to shared files, callers, dependencies and checks. Repeat affected checks for the new result.
    A matching `git patch-id` can identify an unchanged patch. It cannot transfer a host approval or CI result.

@@ -20,7 +20,8 @@ Keep the review inside that scope.
 Use the requested reviewers or the configured `interrogate reviewers`.
 With no requested panel, check the failure scenarios directly. Use native tools and report coverage limits.
 Use the active harness's provider, permission, and delegation rules.
-Report an unavailable requested reviewer.
+When the profile requests this review, an unavailable reviewer stops the run, as `references/review.md` says.
+Otherwise report it.
 Never substitute a model without authorization.
 
 Give each reviewer an isolated reproduction workspace through the active harness.
@@ -42,7 +43,7 @@ Keep the finding only when the rerun confirms the failure and that failure break
 Compare with the base before calling a failure introduced.
 Merge findings that share a root cause.
 Agreement between reviewers does not replace a reproduction.
-Recheck a fix with its failing control and the required repo gates.
+Recheck a fix from a later step with its failing control and the required repo gates.
 
 ## Report
 

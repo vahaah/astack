@@ -15,7 +15,7 @@ Put a stable order in the brief template, the repo profile or an ADR.
 1. Read the state with `astack board <index>`.
 2. Check open PRs first. Follow `playbooks/shipping.md` for each merge in scope.
 3. Write each brief that the board names before its session starts. A worker cannot ask you a question, so a brief with a missing field fails in silence.
-4. Start at most 5 sessions with `astack session start <plan> <session>`.
+4. Start one session with `astack session start <plan> <session>`. Unless you work in sequence, start at most 5 sessions.
 5. After each merge, read the board again. Then start the next ready session.
 
 #### Supervise

@@ -3,7 +3,168 @@
 		"skill": "types",
 		"tree": "a848309ae0647228",
 		"date": "2026-12-29",
-		"verdict": "trim",
-		"evidence": "evals/skills/results/2026-12-29-second.json"
+		"evidence": "evals/skills/results/2026-12-29-second.json",
+		"verdict": "trim"
+	},
+	{
+		"skill": "arena",
+		"tree": "acf74b3a2d8ec742",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "catch-up",
+		"tree": "db2cae74e11ece85",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "code-review",
+		"tree": "5f558035dca67eee",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "codebase-design",
+		"tree": "1fb6597dc30aef4e",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "coding-guide",
+		"tree": "08f999e3c77bae90",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "coding-rules",
+		"tree": "1ea53c7df51ff91f",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "control-ui",
+		"tree": "1b883c25678c768c",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "council",
+		"tree": "8ebc6b848cbda9f1",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "deslop",
+		"tree": "ade4847b83c015de",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "diagnosing-bugs",
+		"tree": "80a972b47c0489c7",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "domain-modeling",
+		"tree": "4304c7e21a114c93",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "full-stop",
+		"tree": "280490dcb6a8efa6",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "mode",
+		"tree": "ea2261a11e9c6b4d",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "plan",
+		"tree": "10a669d64baf8769",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "pr-review-hardening",
+		"tree": "0782e502e92134c2",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "principles",
+		"tree": "cc366f9f1ccf10c9",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "setup",
+		"tree": "884422e0a6d8d62a",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "sol-loop",
+		"tree": "154ee341d159c619",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "tdd",
+		"tree": "605e2f926cc01462",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "types",
+		"tree": "ad3a75cd5e64f34a",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "why",
+		"tree": "8f47015a4380609c",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "write-docs",
+		"tree": "941f49bc030ac317",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+	},
+	{
+		"skill": "write-ticket",
+		"tree": "d9d185f8082d1e3a",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
 	}
 ]

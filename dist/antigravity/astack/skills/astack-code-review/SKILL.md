@@ -10,8 +10,9 @@ metadata:
 # Code review
 
 Keep the review read-only unless the user explicitly asks for edits.
+Read-only permits a proof test in a temporary copy of the repo.
 Never merge or publish a review from a review-only request. Prefer native tools and repo conventions.
-Check the code against both the repo standards and the requested behavior.
+Check the code against the repo standards and the requested behavior.
 Work directly unless the user or repo requests separate reviewers and the host permits them.
 
 ## Process
@@ -24,10 +25,10 @@ Otherwise use the PR base or the relevant target branch. Name your choice.
 The diff is `git diff $(git merge-base <fixed-point> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard :/`.
 Also capture `git log <fixed-point>..HEAD --oneline`.
 
-Uncommitted work is part of the review.
+Review uncommitted work too.
 Name uncommitted edits that look unrelated in the final report.
 Before you start reviewers, confirm the ref with `git merge-base <fixed-point> HEAD`.
-Stop here when it fails, or when the diff is empty and no untracked file exists.
+Stop when it fails, or when the diff is empty and no untracked file exists.
 
 ### 2. Identify the spec source
 
@@ -40,7 +41,7 @@ A review needs no tracker setup.
 Use the repo instructions, contribution guide and scoped rules that apply to the changed files.
 Check comment policies in scope. Use `astack-coding-rules` for examples if appropriate.
 
-Name a design smell only as a note. A documented repo standard overrides it, and tooling owns what it already checks.
+Name a design smell only as a note. Skip one that a documented repo standard allows or a passing check covers.
 
 ### 4. Check both axes
 
@@ -56,10 +57,11 @@ Look first where laws hide defects:
 
 ### 5. Prove each finding
 
-A finding blocks only with a live reproduction, or with a failure of a deterministic check.
+A finding blocks only with a live reproduction, or with a failure of a deterministic check, such as lint.
 Run the smallest command that shows the defect on this diff, and keep the command and its output.
-With no such proof, it is a note. Leave out what you could not run and could not trace.
-Two rounds are the limit: one review, and one check of the fixes. A new idea in round two is a follow-up.
+Without such proof, it is a note, even a breach of a repo standard. Leave out what you could not run and could not trace.
+Two rounds are the limit: one review, and one check of the fixes. An unproved new idea in round two is a follow-up.
+After round two, report each remaining proved defect as open and blocking. Stop unless the user asks for more.
 
 ### 6. Report
 
@@ -72,8 +74,8 @@ If you find no defects, say so and identify remaining risks.
 Use [the TypeScript checklist](references/typescript.md) for TypeScript and TSX changes.
 Use [the PostgreSQL checklist](references/postgres.md) for SQL in a PostgreSQL repo.
 
-The optional `typescript-reviewer` and `postgres-reviewer` agents use those same checklists.
-They inherit the selected model and have only Read, Grep, and Glob tools.
+The optional `typescript-reviewer` and `postgres-reviewer` agents use these checklists.
+They have only Read, Grep, and Glob tools.
 Give each a base, head, and scope.
-The parent runs requested executable checks and reports coverage limits.
-Keep the existing reviewer selection unless the owner or repo profile selects an extra reviewer.
+The parent runs requested executable checks.
+Keep the existing reviewer selection unless the owner or repo profile adds a reviewer.

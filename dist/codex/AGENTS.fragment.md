@@ -27,7 +27,7 @@ When available, `astack skill-path astack:<name>` locates a skill.
 
 - Keep work loss and leak protection by default. The host enforces branch protection.
 - In `.astack/profile.json`, `hooks.profile` selects `strict` for all checks or `minimal` for workflow checks only.
-- The `hooks` booleans `ste`, `types`, `comments` and `workflow` control individual groups.
+- Each `hooks` boolean, `ste`, `types`, `comments` or `workflow`, overrides `hooks.profile` for its own group.
 - Run the repo checks that apply. Use ChangeProof or STE only when the user or repo requires it.
 - Keep edits and external actions within the request. Protect private data and unrelated changes.
 - Stop for the user before an account, a secret, a purchase, a production data write or a client message.

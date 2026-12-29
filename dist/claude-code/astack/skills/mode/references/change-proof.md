@@ -1,7 +1,7 @@
 # Change proof
 
 Use this procedure only when the user or repo requires ChangeProof.
-Otherwise follow the existing repo checks. Missing adoption adds no delivery requirement.
+Otherwise follow the existing repo checks.
 For an adopted proof, respect the scope defined by the repo. A hook preset does not cancel a required check.
 
 ## Composition first
@@ -52,7 +52,7 @@ Semantic review checks domain meaning, abstraction suitability, and the model re
 ## Missing evidence
 
 An old CLI, missing model, absent witness, or missing tool blocks delivery.
-Prepare the required artifacts and tooling inside the authorized scope.
+Prepare the required artifacts and tooling inside the authorized scope. Upgrade an installed CLI only when the user permits it.
 Do not report a clean stop while a required obligation is missing.
 Do not reset a ledger or growth baseline to start again.
 For a requested adoption, align CI and the repo checks.

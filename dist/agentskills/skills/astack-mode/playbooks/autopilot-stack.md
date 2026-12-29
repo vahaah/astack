@@ -9,7 +9,7 @@ Use this procedure for dependent PRs. Use `playbooks/autopilot-full.md` for inde
 3. Apply the repo checks from the bottom of the stack to the top.
    Use hardening only when requested or configured.
 4. When the task includes landing the stack, follow `playbooks/shipping.md` for each PR in order.
-   Verify the new base and current head after each merge. Stop at the first blocked dependency.
+   Verify the new base and current head after each merge.
    For a request to prepare the stack only, leave the PRs open.
 
 Link the root and tip. Give the result for each PR and name any remaining work.

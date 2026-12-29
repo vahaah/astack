@@ -12,7 +12,7 @@ The rigor lies in choosing the right design cheaply.
 Propose variations beyond the user's request.
 Discard an approach and try another when useful.
 
-When a person must judge the result, replace steps 3 to 5 with "Person-judged prototype" below.
+Only when a person must open the prototype to decide, replace steps 3 to 5 with "Person-judged prototype" below.
 
 1. Name the decision that the prototype must make. A visual decision can concern layout, interaction, or density. An empirical fork can concern behavior, timing, or approach. If there is no decision, route to Feature instead of building a prototype.
 2. Gather references when the design space is open. Search for prior art. Summarize themes, palettes, and layouts in a moodboard. Let the user choose directions before the build. Skip this when the direction is already set.

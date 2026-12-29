@@ -34,12 +34,11 @@ Give each point one line with evidence or its missing information:
 
 Pass a feature title that names who can do what.
 Pass a bug title that states the wrong behavior and its condition.
-Pass a refactor, subtraction or plan-session title that uses a verb phrase, such as "Remove the in-memory export path".
+Pass a refactor or subtraction title that uses a verb phrase, such as "Remove the in-memory export path".
+Pass a plan-session title that copies its plan heading.
 Pass a decision title that states its question, such as "Which queue backs webhook retries".
 
-Check the 80-character limit.
-Exclude bracket prefixes, ticket keys, session codes and dates.
-Exclude bucket words such as "Updates", "Tidy-up", "Follow-ups from", "Phase" and "Misc".
+Apply the limit and exclusions of "Write the title" in `SKILL.md`.
 For a bug, make sure the title agrees with the reproduction steps.
 
 Failures include "Members page updates", "[bug] Export doesn't work" and "Follow-ups from the export review".
@@ -140,8 +139,6 @@ So does a follow-ups ticket that grows after every review.
 ### 10. The ticket states the outcome, not the solution
 
 Exclude code, `file:line` references and procedural edits outside `## Constraints`.
-A prototype snippet can express a decision such as a state machine or schema.
-Put that snippet under `## Constraints` with a prototype link.
 The implementer must remain free to choose any approach that meets the criteria.
 Record a fixed constraint with its reason under `## Constraints`.
 

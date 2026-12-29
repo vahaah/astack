@@ -17,7 +17,7 @@ After filing issues through `astack-write-ticket`, pipe the unit-to-key map into
 echo '{"data-platform/B01": "ABC-41", "data-platform/B01/S1": "ABC-42"}' | astack plan keys docs/plans/data-platform/index.md
 ```
 
-Commit the updated plan files in one commit.
+For authorized commits, put the updated plan files in one commit.
 
 ## The tracker JSON
 

@@ -11,7 +11,7 @@ Use `references/templates.md` for examples and `references/rubric.md` for an opt
 
 ## Rules for every ticket
 
-- State the outcome. Put code, files and functions only under `## Constraints`, and only for limits the implementer cannot discover alone. Examples include another team's contract or a legal requirement.
+- State the outcome. Put code, files and functions only under `## Constraints`, and only for limits the implementer cannot discover alone. Examples include another team's contract, a legal requirement or a linked prototype snippet that records a decision.
 - Refer to people by role and records by ID. Examples include "a workspace admin", "team 4821" and "invoice 2290". Exclude personal names, email addresses, phone numbers, customer company names and customer quotes. Link to evidence behind access control rather than pasting it.
 - Never invent a reason, acceptance criterion or non-goal. Ask the requester for a missing owner input.
 - Keep the description as the specification. Put progress, status, review rounds and retracted findings in comments or the PR.
@@ -41,11 +41,12 @@ Correct any mismatch in the source plan before rendering again.
 - Use sentence case with at most 80 characters and no final period.
 - For a feature, name who can do what. Example: "Workspace admins can export members as CSV".
 - For a bug, state the wrong behavior and its condition. Example: "CSV export drops rows whose name contains a comma".
-- For a refactor, subtraction or plan session, use a verb phrase. Example: "Remove the in-memory export path".
+- For a refactor or subtraction, use a verb phrase. Example: "Remove the in-memory export path".
+- For a plan session, copy its plan heading. Example: "B01/S1 The ingest service publishes events".
 - For a decision, state the question. Example: "Which queue backs webhook retries".
 - Exclude bracket prefixes such as `[API]` and `[bug]`. Use the project and labels for area and type.
 - Exclude bucket titles such as "Updates", "Tidy-up", "Follow-ups from", "Phase 2" and "Misc fixes". They indicate several outcomes.
-- Exclude ticket keys, session codes and dates.
+- Exclude ticket keys, dates and other session codes.
 
 ## Create a ticket
 

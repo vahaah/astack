@@ -44,7 +44,6 @@ Avoid "boundary" alone.
 Specify a system edge, bounded context or seam.
 
 Adapter means a concrete implementation of an interface at a seam.
-It names the role, not the contents.
 
 Leverage is the capability that depth gives callers per unit of interface they learn.
 One implementation can support N call sites and M tests.
@@ -66,9 +65,9 @@ Ask these questions about an interface:
 ## Principles
 
 - Depth belongs to the interface. A deep module can contain small parts that support mocks or replacement. Those parts stay private. Internal seams serve its own tests. The external seam is its interface.
-- Apply the deletion test. If deleting a module removes complexity, it was a pass-through. If that complexity moves into N callers, the module was useful.
+- Apply the deletion test to a shallow module. In thought, delete it and follow its complexity: `gone = pass-through, delete it | in one other module = merge it there | in N callers = keep it`.
 - Test through the interface. Callers and tests cross the same seam. A need to test beyond it can reveal the wrong module shape.
-- One adapter gives a hypothetical seam. Two adapters give a real seam. Introduce a seam only when something actually varies across it.
+- One adapter gives a hypothetical seam. Two adapters give a real seam. Introduce a seam only when something actually varies across it. [DEEPENING.md](DEEPENING.md) says when a test adapter counts.
 
 ## An interface is an algebra
 
@@ -81,7 +80,7 @@ reserveAll = foldM reserve                             -- composition replaces a
 ```
 
 - State each operation, its named errors and the equations that relate the operations. A caller can use the module from these alone.
-- The seam is the arrow with `IO`. Pass it in as an argument, and a test gives a fake.
+- The seam is the arrow with `IO`. Pass it in as an argument, and a test gives its adapter.
 - When two adapters must agree, run the same laws against both.
 - `Manager` and `Service` say that the module has no algebra yet. Look for the sum, the fold or the state machine inside.
 
@@ -103,7 +102,7 @@ Run a survey only when the owner asks for codebase upkeep.
    - Pure functions that tests call, while the bugs are in their callers.
    - Modules that show their details across a seam.
    - Code that you cannot test through its interface.
-4. Apply the deletion test to each shallow module. A deletion that concentrates complexity marks a candidate.
+4. Apply the deletion test to each shallow module. Each `delete` or `merge` is a candidate.
 5. Rank the candidates in the reply. Give the files, the problem, the change, the gain in locality, leverage and tests, and `Strong`, `Worth exploring` or `Speculative`. Propose no interface yet.
 6. Recommend a candidate and state the tradeoffs. For alternative interfaces, see [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md).
    Stop at the design unless the task includes implementation.

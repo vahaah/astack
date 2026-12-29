@@ -17,7 +17,6 @@ Build the repo slug from the main worktree's absolute path.
 Replace every character other than a letter or digit with `-`.
 An example is `-Users-me-src-app`.
 Every worktree of the repo shares this store.
-It outlives the session.
 Never keep state that a later session needs in the session scratchpad.
 Pass absolute store paths to agents.
 

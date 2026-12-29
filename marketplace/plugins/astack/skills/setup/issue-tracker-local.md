@@ -24,7 +24,7 @@ Also read the `spec.md` of its feature.
 ## Wayfinding operations
 
 - Store the map at `.scratch/<effort>/map.md`. Its body contains Notes, Decisions so far and Not yet specified.
-- Store children at `.scratch/<effort>/issues/NN-<slug>.md`, starting at `01`. Put the question in the body. Record `research`, `prototype`, `grilling` or `task` on a `Type:` line. Record `claimed` or `resolved` on a `Status:` line.
+- Store children at `.scratch/<effort>/issues/NN-<slug>.md`, starting at `01`. Put the question in the body. Record `research`, `prototype`, `grilling` or `task` on a `Type:` line. The `Status:` line holds only `claimed` or `resolved`. An open, unclaimed child has no `Status:` line.
 - Record dependencies near the top as `Blocked by: NN, NN`. A ticket becomes unblocked when every listed file is `resolved`.
 - Find the frontier in `.scratch/<effort>/issues/`. Keep open, unblocked and unclaimed files. Choose the lowest number first.
 - Claim a ticket by setting `Status: claimed`. Save before doing any work.

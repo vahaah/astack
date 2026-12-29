@@ -60,7 +60,7 @@ An output redirect writes its target in the same way, such as `supabase gen type
 | `command` | string | required | The exact command. The run runs it with bash, in its own subshell from the repository root. It must not write tracked files, other than the files in `rewrites`. |
 | `env` | list of `{name, why}` | `[]` | Variables that must be set before the gate runs. The run stops if one is missing. |
 | `ci_env` | list of `{name, value, why}` | `[]` | The `env` values of the CI jobs of the gate, which the run exports. See "CI environment" below. |
-| `requires` | list of prerequisites | `[]` | Services and tools that must be ready before the gate runs, such as a database or a dev server. See below. |
+| `requires` | list of prerequisites | `[]` | Services and tools that must be ready before the gate runs, such as a database or `docker`. See below. |
 | `setup` | list of strings | `[]` | Commands that run in order before each run of the gate, as the CI job's steps do before its check. Each one runs with bash, in its own subshell from the repository root, so a `cd` in one command never moves the next command. A failed setup command stops the run. |
 | `when_changed` | list of globs | `[]` | Run only when a path in `git diff --name-only --no-renames <BASE_SHA>...HEAD` matches a glob of the list and no glob that starts with `!`. Empty means always. A list needs at least one glob without `!`. |
 | `optional` | boolean | `false` | When the command's script does not exist on this branch, report `UNAVAILABLE` instead of stopping. |
@@ -107,7 +107,7 @@ Each entry of a gate's `requires` has this shape.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | required | What must be ready, such as `local Supabase` or `portal on port 3300`. The report uses this name. |
+| `name` | string | required | What must be ready, such as `local Supabase` or `port 3300 is free`. The report uses this name. |
 | `check` | string | required | A read-only command. Exit 0 means the prerequisite is ready. It runs with bash, in its own subshell from the repository root. |
 | `on_missing` | `stop` or `start` | required | What the run does when `check` fails. `stop` stops the run in principled incompletion and names the prerequisite. `start` runs `start`, then runs `check` again, and stops the same way if it still fails. There is no value that skips the gate. |
 | `start` | string | none | The command that makes the prerequisite ready. It returns when it is ready. It runs with bash, in its own subshell from the repository root. Required when `on_missing` is `start`. |
@@ -130,7 +130,7 @@ A prerequisite never checks a file that an earlier gate of the run writes, such 
 
 CI pins the version of bun with `oven-sh/setup-bun` and of the Supabase CLI with `supabase/setup-cli`. Another version can pass where CI fails. So record each pin of the jobs of a gate in its `tools`. A prerequisite or a setup entry can run a tool that the CI job of the gate does not pin. An example is a local Supabase stack in place of a CI database service. Record that tool in the `tools` of the gate too. Use the version that another CI job of the profile pins. The run puts only the tools of the gate on the PATH. Each gate runs bun and the Supabase CLI at the versions in its `tools`, and so does each script that it starts. The run gets each version through bunx, as `references/gate.md` says. When bunx cannot get a pinned version, the gate runs the local version. The final report names each difference as a note, and the run goes on. It is not an unclean stop. CI runs the pinned versions, and CI gates the merge. So a local run with a version note is advisory for that tool.
 
-astack apply reads the pins of each job. It fails on a gate that does not record a pin of its job, or records another version. It also fails on a gate that records a tool that no job of the gate pins. So a new pin in CI stops the next apply until the profile records it.
+astack apply reads the pins of each job. It fails on a gate that does not record a pin of its job, or records another version. It also fails on a recorded tool that no job of the gate pins and no prerequisite or setup runs. So a new pin in CI stops the next apply until the profile records it.
 
 `actions/setup-node` pins node, and bunx does not give node. Give each gate of such a job a prerequisite that checks the version, such as `test "$(node --version)" = v22.11.0`, with `on_missing: stop`.
 
@@ -140,7 +140,7 @@ CI starts a new database, so it applies every migration file of the branch. A lo
 
 A gate that applies migrations to a local stack that lives longer than one run compares the stack with the migration files first. Before `supabase migration up`, its `setup` runs `astack check migrations <folder> --db <url> --reset <command> --allow-pending`. After it, the same command runs without `--allow-pending`.
 
-The check reads the statements that the stack recorded in `supabase_migrations.schema_migrations`, and compares them with each file. It ignores comments and whitespace. It fails on a changed body, on a version with no recorded statements and on a version that the branch has no file for. Without `--allow-pending`, it also fails on a file that the stack did not apply. The failure prints the `--reset` command for the owner. The run never resets the stack, because a reset deletes its data. Give the gate a prerequisite that checks `command -v astack`, with `on_missing: stop`.
+The check reads the statements that the stack recorded in `supabase_migrations.schema_migrations`, and compares them with each file. It ignores comments and whitespace. It fails on a changed body, on a version with no recorded statements and on a version that the branch has no file for. Without `--allow-pending`, it also fails on a file that the stack did not apply. The failure prints the `--reset` command for the owner. Outside a declared gate `setup`, the run never resets a stack, because a reset deletes its data. Give the gate a prerequisite that checks `command -v astack`, with `on_missing: stop`.
 
 Some gates make their database again from the files on each run, such as with `supabase db reset` on a stack that only the run uses. They need no check.
 
@@ -329,7 +329,7 @@ gates:
     env: []
     requires:
       - name: Java 17 or later
-        check: java -version
+        check: java -version 2>&1 | grep -Eq 'version "(1[7-9]|[2-9][0-9])'
         on_missing: stop
     setup: []
     when_changed: []

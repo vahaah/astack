@@ -19,7 +19,7 @@ Prefer native settings and existing repo workflows. Keep user edits, credentials
 
 Inspect the repo's existing configuration:
 
-- Check `.claude/rules/*/agent-skills.md`. A generator can place this file beside `docs/agents/`. If it exists, report its configuration and stop.
+- Check `.claude/rules/*/agent-skills.md`. A generator can place this file beside `docs/agents/`. If it exists, report its configuration and each requested part that it lacks. Then stop.
 - Read `git remote -v` and `.git/config` to identify the repository host and repo.
 - Inspect root `AGENTS.md` and `CLAUDE.md`. Check for an existing `## Agent skills` section.
 - Inspect root `CONTEXT.md` and `CONTEXT-MAP.md`. A repo that already has `GLOSSARY.md` and `GLOSSARY-MAP.md` instead keeps those names.
@@ -52,7 +52,6 @@ Record the choice in `docs/agents/issue-tracker.md`.
 The GitHub and GitLab templates include a "PRs as a request surface" flag.
 Leave its default off.
 Do not raise that choice during setup.
-The user can enable external PR discovery later by editing the file.
 
 #### Section B: Triage label vocabulary
 

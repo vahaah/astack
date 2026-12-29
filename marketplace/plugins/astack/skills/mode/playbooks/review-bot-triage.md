@@ -6,15 +6,21 @@ Examine each comment before deciding whether it needs a code change.
 
 ## Decision rubric
 
-Classify each review-bot thread before acting.
+Classify each review thread before acting.
 
-- `fix`. The comment identifies a plausible defect in correctness, security, privacy, data loss, auth, billing, or migrations. It can also concern idempotency, races, or shipped behavior. Fix it in the lowest PR that owns the code. Reply with the commit SHA and resolve the thread.
-- `dismiss`. A documented noisy pattern applies and the risk is low. Current code or context must prove that no code change is needed. Reply with the short reason and resolve the thread.
-- `ask`. The finding is novel, severe, ambiguous, or related to security, privacy, or data. Ask the user instead of guessing.
+```haskell
+classify thread   -- first match
+  | evidenceLeavesDoubt = Owner   -- ask the user
+  | askByDefault && (noChangeNeeded || outOfScope) = Owner
+  | noChangeNeeded = Answer   -- dismiss with the proof
+  | outOfScope = Draft   -- add to the drafts
+  | fixAddsRisk || fixChanges {scope, productIntent} = Owner
+  | otherwise = Fix
+  where noChangeNeeded = claimFalse || alreadyCorrect || skipPatternApplies
+```
 
-Ask when the evidence leaves doubt.
-Skipping noise in a code-quality comment has a low cost.
-Skipping a real data or security defect does not.
+Current code or context must prove `noChangeNeeded`, also for a skip pattern.
+A skip pattern applies only when the risk is low.
 
 ## Learned pattern format
 
@@ -80,12 +86,11 @@ Use `strong` only for a narrow pattern that was verified repeatedly and has low 
 
 ## Ask by default
 
-Never skip these categories automatically because an earlier PR dismissed a similar finding.
+`askByDefault` holds for these categories, also when an earlier PR dismissed a similar finding.
 
-- Security, privacy, auth, billing, data retention, training-data, and permission boundaries.
+- Security, privacy, auth, billing, permission boundaries, and data, such as loss, retention or training-data.
 - High severity.
 - Migrations, schemas, idempotency, concurrency, and behavior across systems.
-- A small suggested fix that clearly reduces risk without changing product intent.
 
 Historical human dismissals of security or data-flow findings remain owner decisions.
 They do not establish a skip rule for the team.
@@ -114,7 +119,7 @@ Promote it to a recurring candidate above after several PRs confirm the pattern.
 ### Stale security-review finding already fixed later in the same PR
 
 - Confidence: `candidate`.
-- Skip when: A security review claims a missing authorization or validation call. The current tip must contain that exact gate and its tests. Those tests often come from a hardening commit made after the review.
+- Skip when: The owner agrees. A security review claims a missing authorization or validation call. The current tip must contain that exact gate and its tests. Those tests often come from a hardening commit made after the review.
 - Do not skip when: The helper does nothing for the principal in question. Also keep findings when the check follows its guarded side effect. Keep the finding when that principal has no coverage.
 - Example signal: A `HIGH` missing-authorization finding cites code whose current tip calls the exact guard before the side effect.
 - Source: One webhook-endpoint PR added its hardening commit after the review ran.

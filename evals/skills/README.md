@@ -85,6 +85,29 @@ The final text passes the keep rule. No median falls by more than 1 point, and t
 The branch was rewritten once after the runs, before its first push. It renamed the criterion IDs of three record files, and it changed no skill, rule, task or grader.
 The commits in the result files are the rewritten ones.
 
+## Situations, 2026-12-29
+
+The tasks above opened few skills, so they could not judge the text of each one. This part opens the file for the agent and asks what it does.
+
+Nine writers made hard situations for all 28 skills, and a second agent answered each one blind and removed the unclear ones.
+Each situation has 5 or 6 options, and only the exact set of right options counts. The readers are `haiku` and `sonnet` at low effort, with 2 runs.
+
+The writers also listed each rule that two readers can read in two ways. A resolver and an opponent then settled 143 such points. 130 are fixed, and 8 were choices of the owner. The owner has decided one, and 7 wait.
+
+| Situations | `old` | `new` | `none` |
+|---|---|---|---|
+| [307 on settled rules](situations/settled-rules.json) | 99.2 | 99.0 | 50.6 |
+| [137 on the resolved rules](situations/resolved-rules.json) | 79.4 | 98.9 | |
+
+- An agent that opens the right skill acts right in 99% of the cases. So this change does not restyle the skills.
+- The situations on the resolved rules were written from the new text. They show that agents now read each of these rules in one way. They do not show that the new rule is the better choice.
+- On the settled rules, two situations fail with `new` because the new rule differs on purpose. The proof contract now names an exception for a fail-closed path. A refresh with changes in the tree now runs in a separate worktree.
+- The first version of the fixes scored 98.2 on the settled rules. An audit of 328 deleted sentences then restored 19 rules, and this table holds the final text.
+- One situation left the exam because the owner decided against its rule. One key changed because the rule changed back.
+
+These are closed questions with the right file open. They say nothing about whether an agent opens that file.
+[Each run](results/2026-12-29-situations.jsonl) is here. `bun evals/language/exam.ts` runs both exams.
+
 ## Run
 
 ```sh

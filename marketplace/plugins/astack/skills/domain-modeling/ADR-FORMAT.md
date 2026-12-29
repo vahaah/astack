@@ -1,6 +1,6 @@
 # Decision format
 
-A repo keeps its decisions in one log, `docs/adr/DECISIONS.md`.
+A repo keeps the decisions of all contexts in one log, `docs/adr/DECISIONS.md`, unless it has prose ADRs and no log.
 Write each entry in astack language, not in people language: each line is notation or one short STE sentence.
 Read the whole log before a design. Translate an entry for a person.
 
@@ -33,10 +33,10 @@ gone 0007.D2 -> 0012.D1
 
 | Part | Holds | Cap |
 |---|---|---|
-| `NNNN.Dn` | The highest number of the log plus one for each change, then `D1`, `D2` | |
+| `NNNN.Dn` | One number for each PR: the highest of the log, live or gone, plus one. Then `D1`, `D2` | |
 | Claim | What holds from now on. A longer claim goes on in lines with 4 spaces | 160 words |
 | `why` | The force that the code cannot show, with its measure | 20 words |
-| `over` | The rejected choices, with ` \| ` between them. Leave it out when there was none | 14 words each |
+| `over` | The rejected choices, with ` \| ` between them. Leave it out when the entry has none. At least one entry of each new number needs it | 14 words each |
 | `by` | What holds the claim: `control:<id>`, `model:<Name>.<Property>`, `<path>#<symbol>`, `<path>` or `review` | |
 
 The `## <Context>` heading is a context of the contexts card, or `Repo` for a rule with no code owner.
@@ -58,7 +58,7 @@ The `## <Context>` heading is a context of the contexts card, or `Repo` for a ru
 | Situation | Change |
 |---|---|
 | Better words, same meaning | Edit the entry |
-| New meaning | Add a new number. Move the old one to `gone <old> -> <new>` |
+| New meaning | Add a new entry. Move the old one to `gone <old> -> <new>` |
 | No successor | `gone <old> -> none` |
 
 A number never leaves the log and never returns.

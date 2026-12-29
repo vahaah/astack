@@ -8,6 +8,9 @@
 - astack now asks agents to think in Haskell in each language. `astack:types` covers TypeScript, Python, Rust, Go, Swift, Kotlin and Postgres with one core, and one question picks a structure.
 - A value whose laws run carries its structure in its name, such as `UsageMonoid`.
 - The skills are 2,900 words shorter and still 28. In our evals they do no harm, and they show no gain of correctness on small tasks. "reframe", "correct", "no prose" and "model this state machine" are new routes.
+- 130 skill rules that agents could read in two ways now have one reading. On 137 situations about them, agents act right in 98.9% of the cases, from 79.4%.
+- A refresh of a branch with uncommitted changes now runs in a separate worktree and never stashes them.
+- "full send" is no approval for a merge when a repo sets `merge.authority: turn`. The agent asks you first.
 - Reviews stop after 2 rounds, and a finding blocks only with a live reproduction or a failed check.
 - The rule card stops for you before an account, a secret, a purchase, a production write or a client message.
 - `astack check laws` runs each law test on your code, then plants a bug that the test must catch. It reports a test that passes with the bug, a name that selects no test, and a structure name with no laws.

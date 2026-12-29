@@ -17,7 +17,7 @@ Make the smallest change that meets the requested outcome.
 The reviewer must check each extra line.
 The next reader must trace it.
 
-The scope fence lists the files and tests that the change must edit to meet those criteria.
+The scope fence lists the files and tests that the change must edit for the requested outcome.
 Inside the fence, you can delete dead code or inline a wrapper with one caller.
 You can also turn a comment's constraint into a type or a test.
 Report findings outside the fence. Create a ticket only within the request.
@@ -31,8 +31,8 @@ When a keep clause covers it, correct it instead.
 Clean up other old comments only in a PR for that purpose.
 
 A repo can be midway through someone else's migration, such as a schema library major version.
-Migrate only the lines you already change for the task.
-Leave the rest outside the change.
+Once the new version is in the repo, migrate only the lines you change for the task.
+Before that, keep the old version.
 Move callers with an internal API replacement. For a staged migration, expand, migrate and contract.
 Use the repo conventions for commits and PRs.
 
@@ -55,18 +55,17 @@ Ask why until the answer gives a fact about the design rather than another sympt
 Fix the cause there.
 Search for the same pattern.
 Fix every instance inside the fence.
-Leave the rest outside the change.
 
 None of these is a fix. Each one hides the failure and leaves the cause in place.
 
 - An optional chain or null guard at the line that crashed.
 - A `catch` that swallows the error, or logs it and carries on.
 - `as any`, `as unknown as T`, or a non-null `!`.
-- `@ts-ignore`, `@ts-expect-error`, or a lint suppression on a correctness rule.
+- `@ts-ignore`, `@ts-expect-error` outside a `*.test-d.ts` file, or a lint suppression on a correctness rule.
 - A retry, a sleep, or a longer timeout.
 - A skipped or deleted test, or an assertion made weaker until it passes.
 - A snapshot regenerated without reading the diff.
-- A baseline file or an ignore list that a new gate adds to hide current findings. Fix them to zero, or ask once with the count and offer an expand, migrate, contract plan.
+- A baseline file or an ignore list that a new gate adds to hide current findings. The fence includes those findings. Fix them to zero, or ask once with the count and an expand, migrate, contract plan.
 
 A guard is correct only when absence is legal and the type permits it.
 Then the guard parses a valid case.
@@ -104,7 +103,7 @@ Then you can test them without the framework.
 Database rows count as an edge unless the repo generates row types from the schema and checks them in CI.
 
 A loop that calls a system edge on a timer, a poll or a retry needs a limit.
-Cap its attempts.
+Cap its attempts, or the failures in a row when it must run forever.
 Use a capped backoff.
 Read in bounded pages from a cursor, never the full log.
 Measure its calls and bytes per idle hour.
@@ -145,20 +144,17 @@ Call the code as its users do, with one concrete input, and assert the literal r
 | One row for each member of a class, such as each refused character | Each row guards the same branch | One row for each class, plus its boundaries |
 | A type guard over each member of a union, or a check that the compiler makes | The compiler or the framework already fails | Delete it |
 
-Put the intent in the test name or the `test.each` case name.
-Do not put it in a comment above an assertion.
+Put the intent in the test name or the `test.each` case name, not in a comment above an assertion.
 When a test needs a production value as input, import it.
 Examples are a limit and a key.
 Do not assert that a constant equals itself.
 
 Write few tests.
-Make each one guard a defect.
 Write a test only for a behaviour that a plausible defect breaks and that no other test guards.
 Test one case for each equivalence class, plus its boundaries.
 Prefer one table test with a few representative rows to many single tests.
 A small module needs a few tests, not dozens.
 Each extra test adds work to later changes.
-A reader must read it and keep it green.
 
 Mutation testing finds weak assertions.
 It can also cause test bloat.
@@ -190,7 +186,7 @@ Write no comment by default. The comments rule holds the keep list. A comment st
 A surprise in your own code is not a reason to comment.
 Rename, extract, or retype until the behavior is obvious.
 Encode a constraint in a type, test or lint when it can enforce the constraint.
-History, ticket keys, review rounds and dates go in the commit message or the PR.
+History and review rounds go in the commit message. Ticket keys and dates can also go in the PR.
 A lasting reason goes in an ADR, as `/astack:write-docs` describes.
 A SQL `comment on` statement is schema metadata, not a code comment.
 

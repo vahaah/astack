@@ -25,7 +25,7 @@ Read the available models from the host. Check an external CLI only when the use
 
 - Run `command -v codex`.
   Check login with `codex exec -s read-only --skip-git-repo-check "Reply OK"`.
-  Run `codex debug models`. The newest model is the first entry with `visibility` `list` by `priority`.
+  Run `codex debug models`. The newest model is the `visibility` `list` entry with the lowest `priority` number.
   When `~/.codex/config.toml` pins no `model`, write `codex`. Otherwise offer `codex:<slug>` with the slug of that entry.
 - Run `command -v gemini`.
   Check login with `gemini --approval-mode plan --skip-trust -o text -p "Reply OK"`.
@@ -48,7 +48,6 @@ Preserve existing role values, budgets and unrelated settings. A missing role in
 
 Use the requested effort when supported. Leave it unset otherwise and report any unsupported request.
 A panel list defines one seat per entry for an explicitly requested panel.
-`inherit-parent` and `auto` keep the host model.
 
 ## 4. Validate choices
 
@@ -57,7 +56,7 @@ Require each external value to have passed step 1.
 For `sol-loop reviewer`, accept only a list of `codex`, `codex:<model>`, `gemini`, `gemini:<model>`, `claude`, `claude:<model>` or `cursor-agent:<model>`.
 `inherit-parent` and `auto` pass for each other role.
 When the owner chooses no external seat, leave the `sol-loop reviewer` line out of the rule.
-If a choice is unavailable, stop and ask again.
+If any choice is unavailable, write nothing and ask again.
 
 ## 5. Write the rule
 

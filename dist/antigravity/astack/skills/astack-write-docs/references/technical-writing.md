@@ -70,4 +70,4 @@ Use these conventions when the user or repo requests STE.
 - Apply `write-docs` and its `unslop.md` catalog to each document. The catalog owns AI vocabulary, filler, hedging and formatting patterns.
 - Apply every layer except Diátaxis to PR bodies and commit messages. Keep a PR body readable within one minute. Link long logs, SHA lists and metric tables rather than pasting them.
 - Use the product's copy guidelines for UI strings. They are not documentation.
-- Indent code snippets with tabs. Use real paths. Verify every count and tree at the landing commit. Include the command that regenerates it.
+- Indent code snippets as the repo formatter or the language requires, otherwise with tabs. Use real paths. Verify every count and tree at the landing commit. Include the command that regenerates it.

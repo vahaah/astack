@@ -24,17 +24,15 @@ import { chromium } from "playwright";
 
 const browser = await chromium.connectOverCDP("http://127.0.0.1:<debug-port>");
 const pages = browser.contexts().flatMap((context) => context.pages());
-let page;
+const matches = [];
 for (const candidate of pages) {
-	if (await candidate.locator("<app-root-selector>").count()) {
-		page = candidate;
-		break;
-	}
+	if (await candidate.locator("<app-root-selector>").count()) matches.push(candidate);
 }
-if (!page) {
+if (matches.length !== 1) {
 	console.log(await Promise.all(pages.map(async (p) => ({ title: await p.title(), url: p.url() }))));
-	throw new Error("No matching app page found");
+	throw new Error("Expected one matching app page");
 }
+const [page] = matches;
 await page.screenshot({ path: "<tmp-dir>/cdp.png", fullPage: true });
 await browser.close();
 ```

@@ -27,11 +27,16 @@ Report each run, also a failed one, before you report any slice.
 
 ## Verdict
 
-- Compare medians and spreads. A gap inside the spread is inconclusive.
-- `promote` when the new text wins by the fixed margin and no task falls.
-- `trim` when it ties and is shorter.
-- `reject` when it loses.
-- When no text does as well as both, say so. Propose the cut of the whole skill to the owner.
+```haskell
+verdict   -- first match
+  | any (wins old) (overall : tasks) = reject
+  | wins new overall = promote
+  | shorter new = trim
+  | otherwise = inconclusive   -- keep the old text
+  where wins text scope = lead of its median >= fixed margin && outside the spread
+```
+
+When the arm with no text does as well as both, also propose the cut of the whole skill to the owner.
 
 ## Reply
 

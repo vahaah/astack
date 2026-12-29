@@ -17,12 +17,12 @@ Start with the goal and the requested limits. Use `references/routes.md` for spe
 Read a referenced file relative to this skill. Use `astack skill-path astack:<name>` if available.
 With no matching playbook, do the task directly.
 
-- For a status request, read only the Status part of `references/resume.md`. For a pause, use `playbooks/pause-safely.md`.
+- For a status request, follow the Status part of `references/resume.md`. For a pause, use `playbooks/pause-safely.md`.
 - For a bug, reproduce it and trace the cause with `playbooks/bug-fix.md`. For other code, see `playbooks/feature.md` or `playbooks/refactoring.md`.
 - For an explicit planning request, use the host plan or `astack:plan` as requested. A ticket alone starts no planning session.
 - For PR work, see `references/create-pr.md`, `references/refresh.md`, `playbooks/babysit.md` and `playbooks/shipping.md`.
 - For review only, give findings. Make no edits, publish no comments and never merge.
-- For delegates, use `references/subagents.md` and `references/worker.md`. Work directly unless delegation fits the request and the host permits it.
+- For delegates that the user or repo requests, use `references/subagents.md` and `references/worker.md`. Otherwise work directly.
 
 ## Playbooks
 

@@ -55,9 +55,9 @@ One or two sentences: what this repo is.
 
 | Content | Location |
 |---|---|
-| Current phase, wave, sprint or status | Tracker |
+| Current phase, wave, sprint, status or delivery history | Tracker |
 | Dates, session IDs and "as of" notes | Commit or PR |
-| Delivery history and decision logs | ADRs or tracker |
+| Decision logs | ADRs |
 | Long rule explanations | The ADR linked by the rule |
 | A rule already enforced by lint, types or tests | No duplicate rule. Point to the check only if agents need to know it exists. |
 | Coding standards shared between repos | Shared coding rules. Keep only repo-specific additions here. |
@@ -68,7 +68,7 @@ Keep `AGENTS.md` under about 300 lines or 6,000 tokens.
 Keep each line under 400 characters.
 If it exceeds that budget, reduce it in this order:
 
-1. Remove status, dates and history. Move useful information to the tracker.
+1. Remove status, dates and history. Move useful information to its place in the table above.
 2. Delete rules already enforced by checks.
 3. Replace long explanations with one sentence and a link to an ADR or reference.
 4. Keep only the 20 most common traps inline. Move the rest to `docs/reference/traps.md` and link it.

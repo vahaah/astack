@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"change": "decision-log",
+	"change": "skill-rules",
 	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
 	"scope": [
 		{
@@ -12,11 +12,11 @@
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": ".astack/proof/decision-log.json",
+			"path": ".astack/proof/release-0.7.0.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/skill-rules.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -192,6 +192,10 @@
 			"obligation": "SG-preserve"
 		},
 		{
+			"path": "scripts/lib/flow-config.ts",
+			"obligation": "SG-preserve"
+		},
+		{
 			"path": "scripts/lib/skill-grade.ts",
 			"obligation": "EVAL-GRADER"
 		},
@@ -254,6 +258,10 @@
 		{
 			"path": "src/astack/cli/commands/index.ts",
 			"obligation": "MB-CHART"
+		},
+		{
+			"path": "src/astack/cli/commands/plan.ts",
+			"obligation": "SG-preserve"
 		},
 		{
 			"path": "src/astack/cli/commands/statechart.ts",
