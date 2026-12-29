@@ -143,12 +143,19 @@ describe("the dist of this repo", () => {
 			const entry = tree.get(path);
 			return entry === undefined ? "" : textOf(entry);
 		};
-		expect(
-			copiedFrom(runs, text("agentskills/skills/astack-control-ui/SKILL.md")),
-		).toEqual(["cursor-team-kit"]);
-		expect(
-			copiedFrom(runs, text("agentskills/skills/astack-coding-rules/SKILL.md")),
-		).toEqual(["mattpocock-skills", "pstack"]);
+		const found = (skill: string) =>
+			copiedFrom(runs, text(`agentskills/skills/astack-${skill}/SKILL.md`));
+		expect({
+			"control-ui": found("control-ui"),
+			"coding-rules": found("coding-rules"),
+			"codebase-design": found("codebase-design"),
+			council: found("council"),
+		}).toEqual({
+			"control-ui": ["cursor-team-kit"],
+			"coding-rules": ["pstack"],
+			"codebase-design": ["mattpocock-skills"],
+			council: ["tstack"],
+		});
 		expect(text("grok-bot/skills/astack-coding-rules/LICENSE.txt")).toContain(
 			"- pstack, Copyright (c) 2026 Lauren Tan",
 		);
