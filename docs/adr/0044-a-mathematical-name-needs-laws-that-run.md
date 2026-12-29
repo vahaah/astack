@@ -17,7 +17,7 @@ The exit code is no evidence either. With a name that selects no test, `go test`
 
 Two judges from other vendors read the brief and the repo before this design. Each asked for a planted bug for each law.
 Each also advised domain names only in production code. The owner chose the names, so D1 keeps both the domain noun and the structure.
-In a second round, one judge passed eight broken laws through the first version of the check. The tests of D3 hold each of those cases.
+In a second round, the first version of the check misjudged eight cases of one judge. Some broken laws passed, and some lawful code failed. The tests of D3 hold each of those cases.
 
 ## Decisions
 
