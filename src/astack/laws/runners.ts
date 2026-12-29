@@ -108,7 +108,11 @@ export function commandFor(
 	}
 }
 
-type Case = { readonly name: string; readonly failed: boolean };
+type Case = {
+	readonly name: string;
+	readonly failed: boolean;
+	readonly broken?: boolean;
+};
 
 function junitCases(xml: string): readonly Case[] {
 	return [
@@ -120,6 +124,7 @@ function junitCases(xml: string): readonly Case[] {
 					{
 						name: /\bname="([^"]*)"/.exec(attributes)?.[1] ?? "",
 						failed: /<(?:failure|error)\b/.test(body),
+						broken: /<error\b/.test(body),
 					},
 				],
 	);
@@ -198,16 +203,14 @@ function casesOf(test: LawTest, run: RunResult): readonly Case[] {
 		case "cargo": {
 			const shape =
 				/^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed;/gm;
-			return [...text.matchAll(shape)].flatMap(([, passed, failed]) => [
-				...Array.from({ length: Number(passed) }, () => ({
-					name: "passed",
-					failed: false,
-				})),
-				...Array.from({ length: Number(failed) }, () => ({
-					name: "failed",
-					failed: true,
-				})),
-			]);
+			return [...text.matchAll(shape)].flatMap(([, passed, failed], target) =>
+				[Number(passed), Number(failed)].flatMap((count, kind) =>
+					Array.from({ length: count }, (_, at) => ({
+						name: `${target}.${kind}.${at}`,
+						failed: kind === 1,
+					})),
+				),
+			);
 		}
 		case "swift": {
 			const last = [...text.matchAll(/^\s*Executed (\d+) tests?, with/gm)]
@@ -240,6 +243,7 @@ export function runOutcome(test: LawTest, run: RunResult): Outcome {
 			(test.runner === "pytest" && (run.status === 4 || run.status === 5));
 		return built ? "empty" : "crash";
 	}
+	if (cases.some((one) => one.broken)) return "crash";
 	if (test.name !== undefined && names.size > 1) return "many";
 	if (failed !== (run.status !== 0)) return "crash";
 	return failed ? "red" : "green";
