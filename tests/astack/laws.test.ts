@@ -6,6 +6,7 @@ import {
 	isRunner,
 	type LawTest,
 	type Outcome,
+	packageOf,
 	type Runner,
 	runOutcome,
 } from "../../src/astack/laws/runners.ts";
@@ -174,6 +175,55 @@ describe("the outcome of a law run comes from the report and the exit code toget
 		expect(
 			args({ runner: "pytest", file: "t/test_a.py", name: "test_x" }),
 		).toContain("t/test_a.py::test_x");
+	});
+
+	test("[control:laws-target] a cargo test runs only in the target of its file, and cargo, go and swift run in the package that holds the file", () => {
+		const cargo = (file: string) =>
+			commandFor({ runner: "cargo", file, name: "idem" }, "/tmp/r")[1];
+		const exact = ["--", "--exact", "idem"];
+		expect(cargo("tests/a.rs")).toEqual(["test", "--test", "a", ...exact]);
+		expect(cargo("tests/deep/main.rs")).toEqual([
+			"test",
+			"--test",
+			"deep",
+			...exact,
+		]);
+		expect(cargo("src/bin/side.rs")).toEqual([
+			"test",
+			"--bin",
+			"side",
+			...exact,
+		]);
+		expect(cargo("src/usage/tests/laws.rs")).toEqual(["test", ...exact]);
+
+		const files = new Set([
+			"Cargo.toml",
+			"crates/one/Cargo.toml",
+			"svc/go.mod",
+		]);
+		const place = (runner: LawTest["runner"], file: string) => {
+			const at = packageOf({ runner, file, name: "idem" }, (path) =>
+				files.has(path),
+			);
+			return [at.folder, at.test.file];
+		};
+		expect(place("cargo", "tests/a.rs")).toEqual([".", "tests/a.rs"]);
+		expect(place("cargo", "crates/one/tests/a.rs")).toEqual([
+			"crates/one",
+			"tests/a.rs",
+		]);
+		expect(place("go", "svc/usage/law_test.go")).toEqual([
+			"svc",
+			"usage/law_test.go",
+		]);
+		expect(place("go", "other/law_test.go")).toEqual([
+			".",
+			"other/law_test.go",
+		]);
+		expect(place("bun", "crates/one/a.test.ts")).toEqual([
+			".",
+			"crates/one/a.test.ts",
+		]);
 	});
 });
 
@@ -367,6 +417,59 @@ describe("a structure name in code needs an instance", () => {
 		expect(
 			unregisteredNames([{ path: "src/a.ts", text: quiet }], new Set()),
 		).toEqual([]);
+	});
+
+	test.each([
+		[
+			"src/a.py",
+			[
+				'"""An example with a \\""" quote:',
+				"class CartMonoid:",
+				'"""',
+				'# a lone """ in a comment',
+				"URL = 'it\\'s # no comment'",
+				"def checkout():",
+				"    '''",
+				"class DocMonoid:",
+				"    '''",
+				"class RealMonoid:",
+			],
+			10,
+		],
+		[
+			"src/a.go",
+			[
+				"var help = `",
+				"type CartMonoid struct",
+				"`",
+				"type RealMonoid struct{}",
+			],
+			4,
+		],
+		[
+			"src/a.swift",
+			['let help = """', "struct CartMonoid {}", '"""', "struct RealMonoid {}"],
+			4,
+		],
+		[
+			"src/a.kt",
+			['val help = """', "class CartMonoid", '"""', "class RealMonoid"],
+			4,
+		],
+	] as const)(
+		"[control:laws-names-text] an example in a long string of %s gives no finding, and the declaration after it gives one",
+		(path, lines, line) => {
+			expect(
+				unregisteredNames([{ path, text: lines.join("\n") }], new Set()),
+			).toEqual([{ path, line, name: "RealMonoid" }]);
+		},
+	);
+
+	test("[control:laws-names-bounded] a long string with no end and many backslashes takes no exponential time", () => {
+		const text = `x = """${"\\\\".repeat(20_000)}`;
+		const start = performance.now();
+		unregisteredNames([{ path: "src/a.py", text }], new Set());
+		expect(performance.now() - start).toBeLessThan(1000);
 	});
 
 	test("[control:laws-names-domain] a structure name in a domain fence needs an instance too", () => {

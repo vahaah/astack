@@ -94,7 +94,7 @@ rung R3
 - Harder: each instance needs a break for each law, and an edit of that code can make the break stale.
 - Risk: a pass covers the generated cases only.
 - Risk: a bug can break a second law too. The test of the row still examines its own law only.
-- Risk: no Rust toolchain ran here. The cargo reader follows the documented output of `cargo test`.
+- Risk: CI has no Rust toolchain. A run with cargo 1.101 on a workspace of two packages gave the outcomes of the control.
 
 ## Alternatives considered
 
