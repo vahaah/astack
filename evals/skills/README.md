@@ -64,6 +64,25 @@ The text now asks for one exported value, and the example uses it. The arm `new`
 The arms `old` and `none` did not change, so their runs of the first experiment count.
 The text is dropped for the first candidate when it fails the rule.
 
+## Results, 2026-12-29
+
+| Mean of 42 runs with no `register` | `old` | `new` | `none` |
+|---|---|---|---|
+| [First experiment](results/2026-12-29-first.json) | 9.36 | 9.52 | 9.33 |
+| [Second experiment](results/2026-12-29-second.json) | 9.36 | 9.50 | 9.33 |
+
+The final text passes the keep rule. No median falls by more than 1 point, and the text has 80,184 words in place of 82,907.
+
+- No arm shows a real difference in correctness. Each gap is inside the spread of single runs.
+- `register` rose from 1 full pass of 6 to 5 of 6 after the change of the example. `old` and `none` cannot pass it.
+- In the first experiment, `new` added fewer casts to the legacy code of `refund` than `old`. The second experiment did not repeat that, so it is noise.
+- A run with `new` cost 8% more than `old` on `opus` in the second experiment, and 16% more in the first. It opens skills more often.
+- `astack:types` opened in 31 of the 96 runs with `new`. `tdd` and `code-review` opened in one run each. The other changed skills opened in none, so these runs show only that the whole set does no harm.
+- The two experiments cost 34 USD at list price.
+
+The branch was rewritten once after the runs, before its first push. It renamed the criterion IDs of three record files, and it changed no skill, rule, task or grader.
+The commits in the result files are the rewritten ones.
+
 ## Run
 
 ```sh

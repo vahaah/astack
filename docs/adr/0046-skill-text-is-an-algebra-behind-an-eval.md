@@ -27,6 +27,8 @@ Two judges from other vendors read the brief and the repo with no view of each o
 
 `astack:types` holds the core: `parse`, `step`, `run`, `>=>` and `traverse`, with one table for TypeScript, Python, Rust, Go and Swift.
 The other design skills use the same notation and point there.
+A count over the repos of the owner shows TypeScript, SQL and Swift as the main languages.
+So `references/languages.md` maps the same core to Postgres and Kotlin too.
 One question picks a structure: what does the caller do with the value?
 The equations stay in `astack check laws --structures`, so no skill repeats them.
 A bound stays beside the ideology: a small change stays small.
@@ -68,7 +70,7 @@ The rule card stops for the user before an account, a secret, a purchase, a prod
 
 ### D8. A cap rises only for text that moves in, and the total falls
 
-Seven caps rise in this change, and the total falls from 82,378 to RESULT_WORDS words.
+Seven caps rise in this change, and the total falls from 82,378 to 79,462 words.
 
 ## Domain and effects
 
@@ -79,13 +81,17 @@ None. The ledger is a script of this repo with one list, and it adds no aggregat
 ## Experiment
 
 [The design](../../evals/skills/README.md) was final before the first scored run.
-RESULT_TABLE
+The final text passed the keep rule: a mean of 9.50 with the new text, 9.36 with the old text and 9.33 with no text.
+These gaps are inside the spread of single runs, so no text made the agents more correct on these tasks.
+A first experiment found that the example of the laws reference taught agents to register a name that no module exports. The second one ran after the fix, and 5 of 6 agents then passed that task, from 1 of 6.
+The first experiment also showed fewer casts in legacy code. The second did not repeat it, so this record claims no such gain.
 
 ## Consequences
 
 - Easier: a Python or Go agent gets the same rules as a TypeScript agent.
 - Easier: each skill edit shows whether anyone tested it.
-- Harder: a judgment edit costs an eval of about RESULT_COST on two models.
+- Harder: one arm of the eval costs about 9 USD on two models.
+- Open: agents opened only `astack:types` often enough to judge it. The other twelve changed skills have no ledger entry, because these runs show only that the whole set does no harm.
 - Risk: the tasks are small, and both models solve them with no skill. The suite finds harm and cost, and it cannot show a gain of correctness.
 - Risk: an agent often opens no skill, so a rule that must hold belongs in a check.
 

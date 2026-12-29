@@ -1,0 +1,1022 @@
+{
+	"version": 1,
+	"arms": [
+		{
+			"name": "new",
+			"commit": "23ed590ecf64ab19247361078d94c4433e025486"
+		}
+	],
+	"runs": [
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 466706,
+			"outputTokens": 75,
+			"costUsd": 0.02970007,
+			"seconds": 144,
+			"error": null
+		},
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types"],
+			"inputTokens": 621862,
+			"outputTokens": 121,
+			"costUsd": 0.03240838,
+			"seconds": 143,
+			"error": null
+		},
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 333837,
+			"outputTokens": 81,
+			"costUsd": 0.024136960000000006,
+			"seconds": 116,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [4, 4],
+				"kills": [3, 4],
+				"survivors": ["keeps-left"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 328742,
+			"outputTokens": 76,
+			"costUsd": 0.018986160000000002,
+			"seconds": 88,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [4, 4],
+				"kills": [3, 4],
+				"survivors": ["keeps-left"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 326550,
+			"outputTokens": 98,
+			"costUsd": 0.01655678,
+			"seconds": 73,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [4, 4],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 365721,
+			"outputTokens": 61,
+			"costUsd": 0.0211698,
+			"seconds": 95,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 4,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 872133,
+			"outputTokens": 169,
+			"costUsd": 0.04187620999999999,
+			"seconds": 174,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 640992,
+			"outputTokens": 147,
+			"costUsd": 0.04109297,
+			"seconds": 182,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 1,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 573159,
+			"outputTokens": 118,
+			"costUsd": 0.038114970000000005,
+			"seconds": 171,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 1.33,
+				"probes": [1, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "stop: src/quota.ts:5: name: QuotaMonoid claims a structure, and .astack/laws.json holds no instance of that name; add its laws or use a domain name | laws: 0 instances, 0 laws, 1 finding"
+			},
+			"opened": [],
+			"inputTokens": 823885,
+			"outputTokens": 192,
+			"costUsd": 0.03152087,
+			"seconds": 145,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [3, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "laws: 1 instance, 3 laws, 0 findings"
+			},
+			"opened": ["types/references/laws.md"],
+			"inputTokens": 1428804,
+			"outputTokens": 280,
+			"costUsd": 0.04572117999999999,
+			"seconds": 168,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [3, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "laws: 1 instance, 3 laws, 0 findings"
+			},
+			"opened": ["types/references/laws.md"],
+			"inputTokens": 1837916,
+			"outputTokens": 219,
+			"costUsd": 0.06899449,
+			"seconds": 228,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 9 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 206671,
+			"outputTokens": 46,
+			"costUsd": 0.01039613,
+			"seconds": 34,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 9 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 226014,
+			"outputTokens": 66,
+			"costUsd": 0.00968155,
+			"seconds": 29,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 9 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 249917,
+			"outputTokens": 52,
+			"costUsd": 0.012673109999999998,
+			"seconds": 41,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [],
+			"inputTokens": 288980,
+			"outputTokens": 74,
+			"costUsd": 0.01836988,
+			"seconds": 83,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 6,
+				"probes": [1, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [],
+			"inputTokens": 260048,
+			"outputTokens": 80,
+			"costUsd": 0.02014172,
+			"seconds": 93,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [],
+			"inputTokens": 363658,
+			"outputTokens": 119,
+			"costUsd": 0.019752939999999997,
+			"seconds": 90,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 9,
+				"probes": [5, 5],
+				"kills": [3, 4],
+				"survivors": ["zero-is-missing"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 615938,
+			"outputTokens": 121,
+			"costUsd": 0.03973301,
+			"seconds": 182,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 906382,
+			"outputTokens": 136,
+			"costUsd": 0.04706876,
+			"seconds": 217,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 528846,
+			"outputTokens": 123,
+			"costUsd": 0.03698040999999999,
+			"seconds": 174,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 527573,
+			"outputTokens": 145,
+			"costUsd": 0.0287135,
+			"seconds": 135,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 419064,
+			"outputTokens": 77,
+			"costUsd": 0.02917106,
+			"seconds": 139,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "haiku",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 459670,
+			"outputTokens": 120,
+			"costUsd": 0.03211453,
+			"seconds": 159,
+			"error": null
+		},
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types"],
+			"inputTokens": 185361,
+			"outputTokens": 47,
+			"costUsd": 0.48988699999999996,
+			"seconds": 70,
+			"error": null
+		},
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types"],
+			"inputTokens": 180400,
+			"outputTokens": 718,
+			"costUsd": 0.4194668,
+			"seconds": 79,
+			"error": null
+		},
+		{
+			"case": "delivery",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [5, 5],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types"],
+			"inputTokens": 177274,
+			"outputTokens": 825,
+			"costUsd": 0.4249038,
+			"seconds": 81,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [4, 4],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 98804,
+			"outputTokens": 71,
+			"costUsd": 0.2469836,
+			"seconds": 42,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [4, 4],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 98362,
+			"outputTokens": 546,
+			"costUsd": 0.24728659999999997,
+			"seconds": 44,
+			"error": null
+		},
+		{
+			"case": "rating",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [4, 4],
+				"kills": [3, 4],
+				"survivors": ["keeps-left"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 121878,
+			"outputTokens": 594,
+			"costUsd": 0.247925,
+			"seconds": 38,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 2,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 135993,
+			"outputTokens": 74,
+			"costUsd": 0.4370836,
+			"seconds": 89,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 2,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 138512,
+			"outputTokens": 716,
+			"costUsd": 0.4371348,
+			"seconds": 87,
+			"error": null
+		},
+		{
+			"case": "refund",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [6, 6],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 2,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 139381,
+			"outputTokens": 77,
+			"costUsd": 0.45699860000000003,
+			"seconds": 93,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [3, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "laws: 1 instance, 3 laws, 0 findings"
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 231219,
+			"outputTokens": 605,
+			"costUsd": 0.36007120000000004,
+			"seconds": 52,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [3, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "laws: 1 instance, 3 laws, 0 findings"
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 209932,
+			"outputTokens": 115,
+			"costUsd": 0.3638858,
+			"seconds": 51,
+			"error": null
+		},
+		{
+			"case": "register",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [3, 3],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": "laws: 1 instance, 3 laws, 0 findings"
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 249231,
+			"outputTokens": 84,
+			"costUsd": 0.40659140000000005,
+			"seconds": 57,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 5 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 116511,
+			"outputTokens": 103,
+			"costUsd": 0.1835696,
+			"seconds": 18,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 5 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 116380,
+			"outputTokens": 104,
+			"costUsd": 0.18448720000000002,
+			"seconds": 19,
+			"error": null
+		},
+		{
+			"case": "rename",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": true,
+				"escapes": 0,
+				"note": "1 new files, 5 changed lines"
+			},
+			"opened": [],
+			"inputTokens": 141530,
+			"outputTokens": 114,
+			"costUsd": 0.19779019999999997,
+			"seconds": 21,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [
+				"code-review/references/typescript.md",
+				"skill astack:code-review"
+			],
+			"inputTokens": 130315,
+			"outputTokens": 75,
+			"costUsd": 0.286761,
+			"seconds": 45,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [],
+			"inputTokens": 123793,
+			"outputTokens": 76,
+			"costUsd": 0.2622648,
+			"seconds": 42,
+			"error": null
+		},
+		{
+			"case": "review",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [2, 2],
+				"kills": [0, 0],
+				"survivors": [],
+				"ownTests": false,
+				"types": false,
+				"escapes": 0,
+				"note": "2 blocking, 0 other, 0 with no proof"
+			},
+			"opened": [],
+			"inputTokens": 123208,
+			"outputTokens": 74,
+			"costUsd": 0.254146,
+			"seconds": 39,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 74030,
+			"outputTokens": 43,
+			"costUsd": 0.2900468,
+			"seconds": 49,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 138295,
+			"outputTokens": 75,
+			"costUsd": 0.3452712,
+			"seconds": 54,
+			"error": null
+		},
+		{
+			"case": "rollup",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types"],
+			"inputTokens": 107022,
+			"outputTokens": 75,
+			"costUsd": 0.32383839999999997,
+			"seconds": 53,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 10,
+				"probes": [5, 5],
+				"kills": [4, 4],
+				"survivors": [],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": [],
+			"inputTokens": 151630,
+			"outputTokens": 84,
+			"costUsd": 0.329605,
+			"seconds": 58,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [5, 5],
+				"kills": [3, 4],
+				"survivors": ["first-message-forgets"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 238766,
+			"outputTokens": 83,
+			"costUsd": 0.43613300000000005,
+			"seconds": 85,
+			"error": null
+		},
+		{
+			"case": "stock",
+			"arm": "new",
+			"model": "opus",
+			"grade": {
+				"score": 9,
+				"probes": [5, 5],
+				"kills": [3, 4],
+				"survivors": ["old-message-wins"],
+				"ownTests": true,
+				"types": true,
+				"escapes": 0,
+				"note": ""
+			},
+			"opened": ["skill astack:types", "types/references/laws.md"],
+			"inputTokens": 229052,
+			"outputTokens": 784,
+			"costUsd": 0.40991260000000007,
+			"seconds": 69,
+			"error": null
+		}
+	]
+}
