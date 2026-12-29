@@ -127,6 +127,21 @@ describe("the chart and the step table", () => {
 		expect(stepTable("Job", again.value)).toBe(stepTable("Job", first.value));
 	});
 
+	test("[control:sc-own-words] a state or an action named like an object method keeps its own name", () => {
+		const parsed = parseGraph(
+			DOT.replaceAll('"sent\\"', '"constructor\\"').replaceAll(
+				'"Retry"',
+				'"toString"',
+			),
+		);
+		const words = parseView('{ "by": ["job"] }', "Job.view.json");
+		if (!parsed.ok || !words.ok) throw new Error("no graph");
+		const chart = project(parsed.value, words.value);
+		if (!chart.ok) throw new Error(chart.error);
+		expect(mermaid(chart.value)).toContain('state "constructor" as');
+		expect(mermaid(chart.value)).toContain(": toString");
+	});
+
 	test("[control:sc-no-collision] two states that the chart would name alike stop the view, so no step disappears", () => {
 		const dot = (first: string, second: string) =>
 			[

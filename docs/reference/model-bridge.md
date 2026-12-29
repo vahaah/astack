@@ -10,7 +10,7 @@
 - [criterion:MB-VIEW] A view that names an unknown variable, state or action stops. So does a view that gives one name to two states of the model.
 - [criterion:MB-FRESH] The stored chart and table of each model with a view equal a fresh model run. A write replaces a link and never follows it.
 - [criterion:MB-CONFORM] `settleRepos` takes each `Shell` step of the SessionRepo model. Each other step of the code has a row with its reason. Each record state has one concrete form, and the way back is the identity.
-- [criterion:MB-LEAN] A Lean theorem passes only with exit 0 and with no axiom outside `propext`, `Classical.choice` and `Quot.sound`. Without Lean, the check prints a skip line.
+- [criterion:MB-LEAN] A Lean theorem passes only with exit 0 and with no axiom outside `propext`, `Classical.choice` and `Quot.sound`. Without Lean, the check prints a skip line. In a Lake project, the check builds the imports of the file in a copy, so an old build proves nothing.
 
 ## Claim boundary
 

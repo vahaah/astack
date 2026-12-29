@@ -1443,7 +1443,7 @@
 		},
 		{
 			"criterion": "MB-VIEW",
-			"controls": ["sc-view-stops", "sc-no-collision"]
+			"controls": ["sc-view-stops", "sc-no-collision", "sc-own-words"]
 		},
 		{
 			"criterion": "MB-FRESH",

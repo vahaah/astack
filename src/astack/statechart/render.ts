@@ -1,7 +1,12 @@
 import { type Chart, stateKey, type ViewState } from "./graph.ts";
+import type { Words } from "./view.ts";
 
 function plain(text: string): string {
 	return text.replace(/["#;:\n]/g, " ").trim();
+}
+
+function worded(words: Words, name: string): string {
+	return Object.hasOwn(words, name) ? (words[name] ?? name) : name;
 }
 
 export function mermaid(chart: Chart): string {
@@ -20,12 +25,12 @@ export function mermaid(chart: Chart): string {
 		...(still === 0 ? [] : [`  %% steps that keep their state: ${still}`]),
 		...states.map((state) => {
 			const key = stateKey(state);
-			return `  state "${plain(view.states[key] ?? key)}" as ${id(state)}`;
+			return `  state "${plain(worded(view.states, key))}" as ${id(state)}`;
 		}),
 		...starts.map((state) => `  [*] --> ${id(state)}`),
 		...moves.map(
 			([from, action, to]) =>
-				`  ${id(from)} --> ${id(to)}: ${plain(view.actions[action] ?? action)}`,
+				`  ${id(from)} --> ${id(to)}: ${plain(worded(view.actions, action))}`,
 		),
 		"",
 	].join("\n");
