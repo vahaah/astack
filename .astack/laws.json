@@ -1,0 +1,120 @@
+{
+	"version": 1,
+	"instances": [
+		{
+			"name": "VerdictMonoid",
+			"structure": "Monoid",
+			"module": "src/astack/hook/events.ts",
+			"operations": {
+				"<>": "VerdictMonoid.append",
+				"mempty": "VerdictMonoid.mempty"
+			},
+			"laws": {
+				"assoc": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-monoid]",
+					"break": {
+						"from": "${message(a)}${SEPARATOR}${message(b)}",
+						"to": "(${message(a)}${SEPARATOR}${message(b)})"
+					}
+				},
+				"idLeft": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-left-identity]",
+					"break": {
+						"from": "export const VerdictMonoid = { mempty: ALLOW, append: combine };",
+						"to": "export const VerdictMonoid = {\n\tmempty: ALLOW,\n\tappend: (a: Verdict, b: Verdict): Verdict =>\n\t\ta === ALLOW ? ALLOW : combine(a, b),\n};"
+					}
+				},
+				"idRight": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-right-identity]",
+					"break": {
+						"from": "export const VerdictMonoid = { mempty: ALLOW, append: combine };",
+						"to": "export const VerdictMonoid = {\n\tmempty: ALLOW,\n\tappend: (a: Verdict, b: Verdict): Verdict =>\n\t\tb === ALLOW ? ALLOW : combine(a, b),\n};"
+					}
+				}
+			}
+		},
+		{
+			"name": "ResultMonad",
+			"structure": "Monad",
+			"module": "src/astack/result.ts",
+			"operations": {
+				"pure": "ok",
+				">>=": "andThen"
+			},
+			"laws": {
+				"bindLeft": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-left-identity]",
+					"break": {
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\tconst run = result.ok ? next(result.value) : result;\n\treturn run.ok ? run : (err(`${run.error}!`) as never);"
+					}
+				},
+				"bindRight": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-right-identity]",
+					"break": {
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\treturn result.ok ? next(result.value) : (err(`${result.error}!`) as never);"
+					}
+				},
+				"bindAssoc": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-monad-laws]",
+					"break": {
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\tconst run = result.ok ? next(result.value) : result;\n\treturn run.ok && typeof run.value === \"number\" ? (ok(run.value + 1) as never) : run;"
+					}
+				}
+			}
+		},
+		{
+			"name": "ResultFunctor",
+			"structure": "Functor",
+			"module": "src/astack/result.ts",
+			"operations": {
+				"fmap": "map"
+			},
+			"laws": {
+				"mapId": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-map-identity]",
+					"break": {
+						"from": "\treturn result.ok ? ok(transform(result.value)) : result;",
+						"to": "\treturn result.ok ? (ok([transform(result.value)]) as never) : result;"
+					}
+				},
+				"mapCompose": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-functor-laws]",
+					"break": {
+						"from": "\treturn result.ok ? ok(transform(result.value)) : result;",
+						"to": "\tconst value = result.ok ? transform(result.value) : undefined;\n\treturn result.ok\n\t\t? (ok(typeof value === \"number\" ? value * 2 : value) as never)\n\t\t: result;"
+					}
+				}
+			}
+		},
+		{
+			"name": "HeadingIdempotent",
+			"structure": "Idempotent",
+			"module": "src/astack/headings.ts",
+			"operations": {
+				"n": "normalizeHeading"
+			},
+			"laws": {
+				"idem": {
+					"test": "tests/property/heading-idempotent.test.ts",
+					"name": "[control:heading-idempotent]",
+					"break": {
+						"from": ".replace(/[^a-z0-9]+/g, \" \")\n\t\t.trim();",
+						"to": ".replace(/[^a-z0-9]+/g, \" \")\n\t\t.slice(1);"
+					}
+				}
+			}
+		}
+	],
+	"exempt": []
+}

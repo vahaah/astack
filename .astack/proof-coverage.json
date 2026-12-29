@@ -142,7 +142,10 @@
 		"tests/skill-consolidation.test.ts",
 		"tests/astack/antigravity-hook.test.ts",
 		"tests/astack/hook-profile.test.ts",
-		"tests/astack/init.test.ts"
+		"tests/astack/init.test.ts",
+		"tests/astack/laws.test.ts",
+		"tests/astack/laws-cli.test.ts",
+		"tests/property/heading-idempotent.test.ts"
 	],
 	"links": [
 		{
@@ -496,7 +499,9 @@
 				"sg-conformance-scratch",
 				"sg-model-pin",
 				"sg-model-work-loss",
-				"rl-conformance"
+				"rl-conformance",
+				"rl-conformance-language",
+				"rl-conformance-own-test"
 			]
 		},
 		{
@@ -891,11 +896,17 @@
 		},
 		{
 			"criterion": "RL-MONAD",
-			"controls": ["result-monad-laws", "result-effect-order"]
+			"controls": [
+				"result-monad-laws",
+				"result-left-identity",
+				"result-right-identity",
+				"result-error-skip",
+				"result-effect-order"
+			]
 		},
 		{
 			"criterion": "RL-FUNCTOR",
-			"controls": ["result-functor-laws"]
+			"controls": ["result-functor-laws", "result-map-identity"]
 		},
 		{
 			"criterion": "RL-ALL",
@@ -903,7 +914,61 @@
 		},
 		{
 			"criterion": "VM-MONOID",
-			"controls": ["verdict-monoid"]
+			"controls": [
+				"verdict-monoid",
+				"verdict-left-identity",
+				"verdict-right-identity",
+				"verdict-fold"
+			]
+		},
+		{
+			"criterion": "LR-OUTCOME",
+			"controls": ["laws-outcome", "laws-command", "laws-target"]
+		},
+		{
+			"criterion": "LR-REGISTRY",
+			"controls": [
+				"laws-registry",
+				"laws-registry-stops",
+				"laws-registry-shape",
+				"laws-operation",
+				"laws-other-function"
+			]
+		},
+		{
+			"criterion": "LR-STRUCTURES",
+			"controls": ["laws-structures"]
+		},
+		{
+			"criterion": "LR-RUN",
+			"controls": [
+				"laws-hold",
+				"laws-vacuous",
+				"laws-broken-code",
+				"laws-links",
+				"laws-forged-log",
+				"laws-workspace",
+				"laws-shared-test"
+			]
+		},
+		{
+			"criterion": "LR-NAMES",
+			"controls": [
+				"laws-names",
+				"laws-names-quiet",
+				"laws-names-domain",
+				"laws-undeclared",
+				"laws-names-text",
+				"laws-names-bounded"
+			]
+		},
+		{
+			"criterion": "LR-ENFORCE",
+			"controls": ["laws-usage"]
+		},
+		{
+			"criterion": "LR-HEADING",
+			"controls": ["heading-idempotent"]
 		},
 		{
 			"criterion": "LAW-CLAIMED",

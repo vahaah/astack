@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-03
 Ticket: none
 Supersedes: none
+Amended by: 0044
 
 ## Context
 
@@ -97,6 +98,8 @@ Category notation belongs in the internal contract, tests, models, and review ev
 Production names follow the affected bounded context.
 This policy does not require a new FP library, higher-kinded encoding, generic monad wrapper, or transformer stack.
 Keep the existing abstraction and reader-load limits.
+
+> Amended 2026-12-29: D3 said "Production names follow the affected bounded context." A lawful value now carries its domain noun and its structure, such as `VerdictMonoid`, and its laws must run. The rest of D3 stays. [ADR 0044](0044-a-mathematical-name-needs-laws-that-run.md) D1 and D2 hold this decision.
 
 ## Consequences
 

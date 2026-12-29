@@ -7,6 +7,8 @@ Supersedes: none
 Amends: 0011 D1
 Amended by: 0043
 
+> Amended 2026-12-29: [ADR 0043](0043-repos-select-checks-and-hosts-enforce-merges.md) D1 retired the merge guard. So the merge denial of D3 and the words "and each merge" of the title no longer apply. Antigravity permits a merge, and the host enforces branch protection.
+
 ## Context
 
 `agy plugin install` can convert the Claude plugin, and it lists the astack hooks after that.

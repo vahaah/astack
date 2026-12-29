@@ -2,15 +2,15 @@ import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
 import {
 	ALLOW,
-	combine,
 	combineAll,
 	continueWith,
 	deny,
 	note,
 	type Verdict,
+	VerdictMonoid,
 } from "../../src/astack/hook/events.ts";
 
-const RUNS = { numRuns: 100 };
+const { append, mempty } = VerdictMonoid;
 const verdict: fc.Arbitrary<Verdict> = fc.oneof(
 	fc.constant(ALLOW),
 	fc.string().map(note),
@@ -18,21 +18,43 @@ const verdict: fc.Arbitrary<Verdict> = fc.oneof(
 	fc.string().map(continueWith),
 );
 
-describe("combine is a monoid with ALLOW as its identity", () => {
-	test("[control:verdict-monoid] ALLOW is a left and right identity, combine is associative, and combineAll of nothing is ALLOW", () => {
-		expect(combineAll([])).toEqual(ALLOW);
+describe("VerdictMonoid", () => {
+	test("[control:verdict-left-identity] mempty is a left identity", () => {
 		fc.assert(
 			fc.property(verdict, (item) => {
-				expect(combine(ALLOW, item)).toEqual(item);
-				expect(combine(item, ALLOW)).toEqual(item);
+				expect(append(mempty, item)).toEqual(item);
 			}),
-			RUNS,
+			{ examples: [[ALLOW], [note("")], [deny("a")]] },
 		);
+	});
+
+	test("[control:verdict-right-identity] mempty is a right identity", () => {
+		fc.assert(
+			fc.property(verdict, (item) => {
+				expect(append(item, mempty)).toEqual(item);
+			}),
+			{ examples: [[ALLOW], [note("")], [deny("a")]] },
+		);
+	});
+
+	test("[control:verdict-monoid] append is associative", () => {
 		fc.assert(
 			fc.property(verdict, verdict, verdict, (a, b, c) => {
-				expect(combine(combine(a, b), c)).toEqual(combine(a, combine(b, c)));
+				expect(append(append(a, b), c)).toEqual(append(a, append(b, c)));
 			}),
-			RUNS,
+			{
+				examples: [
+					[note("a"), note("b"), note("c")],
+					[deny("a"), note("b"), deny("c")],
+				],
+			},
 		);
+	});
+
+	test("[control:verdict-fold] a fold keeps the strongest verdict with each reason in order, and no verdict allows", () => {
+		expect(combineAll([])).toEqual(ALLOW);
+		expect(
+			combineAll([note("n"), deny("first"), continueWith("c"), deny("second")]),
+		).toEqual(deny("first\n\nsecond"));
 	});
 });

@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-11-22
 Ticket: none
 Supersedes: none
+Amended by: 0044
 
 ## Context
 
@@ -25,6 +26,8 @@ The error type stays fixed, as ADR 0006 D2 says.
 `all` returns the values in input order, or the first error in input order. `all([])` is `ok([])`.
 Each law family has one control in `tests/property/`.
 Each control uses fast-check with generated values and arrows, 100 runs, and the seed of a failure.
+
+> Amended 2026-12-29: `astack check laws` now also runs each declared control with a planted bug, and the control must fail. [ADR 0044](0044-a-mathematical-name-needs-laws-that-run.md) D3 holds this decision.
 
 #### Formal claim
 
