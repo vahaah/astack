@@ -3,7 +3,7 @@ name: "astack-leaving-pr-comments"
 description: "Read before you write text for a PR thread: a comment, an inline note, a reply or a dismissal."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 

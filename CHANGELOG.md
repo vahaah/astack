@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - Agents now open the right skill by themselves. The rule card has one table from the kind of work to the skill, and each skill description says when to read it. On requests that nobody tuned for, Opus opened the right skill in 95% of the runs, from 33%, and Haiku in 79%, from 2%. No simple request opened a skill. In situations that the skills decide, right answers rose from 74.8% to 79.8%.
 - A stack of PRs that lands in one push now gets one proof check from the start of the push. The check compared only the last PR before.
@@ -29,6 +29,8 @@
 - No new check blocks a PR. The existing gates stay as they are.
 - `astack:council` and `astack:sol-loop` had a default of 3 rounds. Ask for 3 when you want them.
 - Relink the shared rules, because `rules/astack.md` and `rules/coding.md` changed.
+- Agents open skills more often, and each session reads about 220 more words of rules. Expect more tokens for each task.
+- In CoCode, update the [Antigravity plugin copy](dist/antigravity/astack/README.md#cocode) too. Run `astack doctor` to check both copies.
 
 ## 0.7.0
 

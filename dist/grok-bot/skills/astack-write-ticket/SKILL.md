@@ -2,7 +2,7 @@
 name: "astack-write-ticket"
 description: "Read before you write, refine or split an issue or a ticket."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Write a ticket

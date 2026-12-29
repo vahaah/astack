@@ -3,7 +3,7 @@ name: "astack-council"
 description: "Collect requested review perspectives, verify findings and resolve issues within scope."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Council

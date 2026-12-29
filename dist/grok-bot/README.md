@@ -19,9 +19,9 @@ Use `skills/astack-rules/SKILL.md` when you want the full workflow. You can also
 The skills run the `astack` CLI. The bot can run it from the published package:
 
 ```sh
-bunx github:vahaah/astack#v0.7.0 --help
+bunx github:vahaah/astack#v0.8.0 --help
 ```
 
-Version: 0.7.0.
+Version: 0.8.0.
 
 Source: https://docs.x.ai/grok-bot/skills-routines-and-automations

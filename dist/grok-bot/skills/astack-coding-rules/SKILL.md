@@ -2,7 +2,7 @@
 name: "astack-coding-rules"
 description: "Read before you write a worker, a loop, a timeout or an outside call, or change several functions. Gives the limits for scope, errors, comments and tests."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Coding rules

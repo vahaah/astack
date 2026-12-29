@@ -2,7 +2,7 @@
 name: "astack-rules"
 description: "Use for the astack workflow when the user or repo selects it. Follow the repo rules for plans, code, tickets, PRs and replies."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   astack-skills: "astack-arena,astack-catch-up,astack-code-review,astack-codebase-design,astack-coding-guide,astack-coding-rules,astack-control-ui,astack-council,astack-deslop,astack-diagnosing-bugs,astack-domain-modeling,astack-full-send,astack-full-stop,astack-grilling,astack-how,astack-leaving-pr-comments,astack-mode,astack-no-comments,astack-plan,astack-pr-review-hardening,astack-principles,astack-rules,astack-setup,astack-sol-loop,astack-sync,astack-tdd,astack-types,astack-why,astack-write-docs,astack-write-ticket"
 ---
 

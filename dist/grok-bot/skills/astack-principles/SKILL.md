@@ -2,7 +2,7 @@
 name: "astack-principles"
 description: "Read when you must choose between two designs and the repo rules do not settle it."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Principles
