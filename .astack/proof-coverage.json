@@ -504,7 +504,8 @@
 				"sg-model-pin",
 				"sg-model-work-loss",
 				"rl-conformance",
-				"rl-conformance-language"
+				"rl-conformance-language",
+				"rl-conformance-own-test"
 			]
 		},
 		{

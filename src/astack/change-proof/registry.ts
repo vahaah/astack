@@ -65,14 +65,15 @@ function readMutation(mutation: Fields): CodeMutation {
 }
 
 function readConformance(conformance: Fields): Conformance {
-	return {
-		test: codePath(conformance, "test"),
-		mutation: conformance.object(
-			"mutation",
-			["file", "symbol", "original", "replacement", "defect"],
-			readMutation,
-		),
-	};
+	const test = codePath(conformance, "test");
+	const mutation = conformance.object(
+		"mutation",
+		["file", "symbol", "original", "replacement", "defect"],
+		readMutation,
+	);
+	if (test !== "" && mutation.file === test)
+		conformance.fail("mutation", "must change the code and not its own test");
+	return { test, mutation };
 }
 
 function readEntry(entry: Fields): RegistryModel {
