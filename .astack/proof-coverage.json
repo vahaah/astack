@@ -1489,7 +1489,8 @@
 				"sg-bad",
 				"sg-rename",
 				"sg-review",
-				"sg-review-lines"
+				"sg-review-lines",
+				"sg-no-module"
 			]
 		},
 		{
