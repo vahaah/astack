@@ -1,6 +1,6 @@
 ---
 name: pr-review-hardening
-description: Run a requested review and fix loop, using the repo hardening profile when configured.
+description: Read when a branch or PR must be reviewed and fixed until nothing new turns up.
 argument-hint: "[base-branch] [--pr <number>]"
 ---
 

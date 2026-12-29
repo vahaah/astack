@@ -39,7 +39,9 @@ function ownerWords(row: string): readonly string[] {
 }
 
 function heldByCard(cardText: string, routesText: string): readonly string[] {
-	const cardItems = tableRows(cardText, "Routes").map(ownerWords);
+	const cardItems = tableRows(cardText, "Open the skill before the work").map(
+		ownerWords,
+	);
 	return tableRows(routesText, "Route table")
 		.filter((row) => {
 			const items = ownerWords(row);
@@ -644,7 +646,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/codebase-design/references/design-red-flags.md",
 	},
 	{
-		phrase: 'Use it for \\"architect this\\" or \\"design this\\" before code.',
+		phrase: 'Also for "architect this" and "design this".',
 		home: "marketplace/plugins/astack/skills/codebase-design/SKILL.md",
 	},
 	{
@@ -800,8 +802,8 @@ describe("mode router routes and rule homes", () => {
 		expect(fallbackModePlaybooks(routes)).toEqual([]);
 		expect(rowFor(routes, "what waits on me")).toContain("where are we");
 		const withPlan = routes.replace(
-			"| Owner words | Route | How it runs |\n|---|---|---|\n",
-			"| Owner words | Route | How it runs |\n|---|---|---|\n| `/plan` | Plan mode | Repeat of the card |\n",
+			"| Owner words | Route |\n|---|---|\n",
+			"| Owner words | Route |\n|---|---|\n| `/plan` | Plan mode |\n",
 		);
 		expect(heldByCard(card, withPlan)).toEqual(["`/plan`"]);
 	});

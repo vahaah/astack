@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: "Use when you design a module interface, place a seam, or deepen a module for testability. Use it for \"architect this\" or \"design this\" before code. It gives a shared vocabulary for deep modules, deepening candidates and code that agents must navigate."
+description: 'Read before you design an interface, split, join or move modules, or make code easier to test. Also for "architect this" and "design this".'
 ---
 
 # Codebase Design

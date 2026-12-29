@@ -1,6 +1,6 @@
 ---
 name: "astack-leaving-pr-comments"
-description: "Draft a PR comment, inline review, reply or dismissal reason in the repo style."
+description: "Read before you write text for a PR thread: a comment, an inline note, a reply or a dismissal."
 ---
 
 # Leaving PR comments

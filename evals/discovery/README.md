@@ -18,7 +18,7 @@ A request stays when both call it clear and share a `must` skill, or when both s
 `must` holds the skills that both named. Each other named skill is in `may`.
 
 The requests split in two by the hash of their text. The author of the skill texts tunes on `dev.json` and does not read `test.json`.
-The author saw 14 of the first requests by accident, in a message of the tool. Those are all in `dev.json`, and 16 new ones took their place in `test.json`.
+The author saw 15 of the first requests by accident, in a message of the tool. Those are all in `dev.json`, and 16 new ones took their place in `test.json`.
 The author wrote the first text of each version before that message.
 
 A run starts one agent with the plugin and the rules of one version, and with no setting of the user.
@@ -42,3 +42,19 @@ Rules, in this order:
 4. Then 206 of [the situations](../skills/situations) run with the skills closed, and the agent can open what it wants. They are all 186 of the other 17 skills, and 20 of `pr-review-hardening` by hash. The new version must give more right answers than `base`, as the mean of both models.
 
 A version that fails 2, 3 or 4 does not ship.
+
+## Tuning, 2026-12-29
+
+Right skill on `dev.json`, one run for each request, as the mean of both models:
+
+| Version | Right skill | Always-on words above `base` |
+|---|---|---|
+| `base` | 25.6% | |
+| `desc` | 64.1% | 134 |
+| `card` | 80.8% | 208 |
+| `both` | 85.9% | 342 |
+| `lean`, one merged table and shorter descriptions | 92.3% | 245 |
+| `final`, the committed text, inside the limits of the repo | 93.6% | see the result |
+
+Rule 1 picked `both`. `lean` is a tuned form of it, and `final` is `lean` after the word cap, the line cap and the STE gate.
+No version opened a skill on a plain request.

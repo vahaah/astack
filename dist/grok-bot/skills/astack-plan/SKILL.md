@@ -1,6 +1,6 @@
 ---
 name: "astack-plan"
-description: "Plan requested work, resume an existing astack plan or organize a programme."
+description: "Read when the user wants a plan or an approach before the code, or goes on with a plan."
 metadata:
   astack-version: "0.7.0"
 ---

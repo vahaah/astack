@@ -1,6 +1,6 @@
 ---
 name: no-comments
-description: Audit comments against repo rules or remove comments within an agreed scope.
+description: Read before you remove or judge code comments. Gives the list of comments that stay.
 ---
 
 # No comments
