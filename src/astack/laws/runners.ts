@@ -77,7 +77,11 @@ export function commandFor(
 		case "cargo":
 			return [
 				"cargo",
-				["test", ...(name === undefined ? [] : ["--", "--exact", name])],
+				[
+					"test",
+					...cargoTarget(file),
+					...(name === undefined ? [] : ["--", "--exact", name]),
+				],
 			];
 		case "go":
 			return [
@@ -105,6 +109,40 @@ export function commandFor(
 			const unreachable: never = runner;
 			return unreachable;
 		}
+	}
+}
+
+const MANIFESTS: Readonly<Partial<Record<Runner, string>>> = {
+	cargo: "Cargo.toml",
+	go: "go.mod",
+	swift: "Package.swift",
+};
+
+export function packageOf(
+	test: LawTest,
+	exists: (path: string) => boolean,
+): { readonly folder: string; readonly test: LawTest } {
+	const manifest = MANIFESTS[test.runner];
+	if (manifest === undefined) return { folder: ".", test };
+	let folder = posix.dirname(test.file);
+	while (folder !== "." && !exists(posix.join(folder, manifest)))
+		folder = posix.dirname(folder);
+	return {
+		folder,
+		test: { ...test, file: posix.relative(folder, test.file) },
+	};
+}
+
+function cargoTarget(file: string): readonly string[] {
+	const [, kind, name = ""] =
+		/^(tests|src\/bin)\/([^/]+?)(?:\.rs|\/.*)$/.exec(file) ?? [];
+	switch (kind) {
+		case "tests":
+			return ["--test", name];
+		case "src/bin":
+			return ["--bin", name];
+		default:
+			return [];
 	}
 }
 

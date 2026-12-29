@@ -930,7 +930,7 @@
 		},
 		{
 			"criterion": "LR-OUTCOME",
-			"controls": ["laws-outcome", "laws-command"]
+			"controls": ["laws-outcome", "laws-command", "laws-target"]
 		},
 		{
 			"criterion": "LR-REGISTRY",
@@ -963,7 +963,9 @@
 				"laws-names",
 				"laws-names-quiet",
 				"laws-names-domain",
-				"laws-undeclared"
+				"laws-undeclared",
+				"laws-names-text",
+				"laws-names-bounded"
 			]
 		},
 		{

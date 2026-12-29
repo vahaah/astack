@@ -18,6 +18,28 @@ const PYTHON_VALUE = new RegExp(
 );
 const MENTION = new RegExp(`\\b[A-Za-z_]\\w*${NAMED}\\b`, "g");
 
+const LINE_STRING = String.raw`"(?:\\.|[^"\\\n])*"`;
+const C_COMMENT = String.raw`\/\/[^\n]*|\/\*[\s\S]*?\*\/`;
+const LONG_STRING = String.raw`("""|''')(?:\\[\s\S]|(?!\1)[^\\])*\1`;
+const CHARACTER = String.raw`'(?:\\.|[^'\\\n])'`;
+const STRINGS: readonly (readonly [RegExp, RegExp])[] = [
+	[
+		/\.py$/,
+		new RegExp(
+			String.raw`#[^\n]*|${LONG_STRING}|${LINE_STRING}|'(?:\\.|[^'\\\n])*'`,
+			"g",
+		),
+	],
+	[
+		/\.(?:swift|kts?)$/,
+		new RegExp(`${C_COMMENT}|${LONG_STRING}|${LINE_STRING}|${CHARACTER}`, "g"),
+	],
+	[
+		/\.go$/,
+		new RegExp(`${C_COMMENT}|\`[^\`]*\`|${LINE_STRING}|${CHARACTER}`, "g"),
+	],
+];
+
 function claims(name: string): boolean {
 	return (
 		!PREDICATE.test(name) && (!PASCAL_ONLY.test(name) || /^[A-Z]/.test(name))
@@ -29,6 +51,8 @@ function spaced(text: string): string {
 }
 
 function codeOf({ path, text }: SourceFile): string {
+	const strings = STRINGS.find(([shape]) => shape.test(path))?.[1];
+	if (strings !== undefined) return text.replace(strings, spaced);
 	const code = text.replace(/\/\*[\s\S]*?\*\//g, spaced);
 	return /\.[cm]?[jt]sx?$/.test(path) ? code.replace(/`[^`]*`/g, spaced) : code;
 }

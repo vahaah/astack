@@ -33,6 +33,7 @@ import {
 	commandFor,
 	type LawTest,
 	type Outcome,
+	packageOf,
 	runOutcome,
 } from "./runners.ts";
 
@@ -144,10 +145,11 @@ function testEnv(copy: string): Env {
 function runTest(copy: string, test: LawTest): Result<Outcome, LawStop> {
 	const reports = mkdtempSync(join(tmpdir(), "astack-law-report-"));
 	const report = join(reports, "report");
-	const [program, args] = commandFor(test, report);
+	const home = packageOf(test, (path) => existsSync(join(copy, path)));
+	const [program, args] = commandFor(home.test, report);
 	try {
 		const run = runProcess(programIn(copy, program), args, {
-			cwd: copy,
+			cwd: join(copy, home.folder),
 			env: testEnv(copy),
 			stdin: "ignore",
 			timeoutMs: TIMEOUT_MS,
