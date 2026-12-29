@@ -37,8 +37,8 @@ When a `start` row of another run follows your last row, give your next row the 
 Use the phase `start` for nothing else.
 Before later writes, read the last rows to find the work of another run.
 
-Keep `decisions.tsv` in the work folder, or `.audit/<task-slug>.tsv` for parallel work, out of git.
-Commit it only when a reviewer needs the trail to judge large work.
+Outside a plan run, keep the trail as `<task-slug>.tsv` in the store of `references/paths-and-wakeups.md`.
+Commit a copy only when a reviewer needs the trail to judge large work.
 Correct a row with a new row that supersedes it.
 Never edit or remove a row.
 

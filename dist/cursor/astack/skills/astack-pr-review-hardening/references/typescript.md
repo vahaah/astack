@@ -8,7 +8,7 @@ These rules apply to fixes when the profile sets `typescript.rules: true`.
 2. Use discriminated unions. End exhaustive switches with `never`.
 3. Narrow with local guards. Assertion functions must check values at runtime.
 4. Use `satisfies` for structure and `as const` for literals.
-5. Cast only at an edge where validation and narrowing are impossible.
+5. An existing cast that a fix touches stays only at an edge where validation and narrowing are impossible.
 
 Check APIs, RPC, database rows, parsed JSON, external responses, tool calls, environment values, browser storage, URLs, queues and webhooks.
 
@@ -25,7 +25,7 @@ Check APIs, RPC, database rows, parsed JSON, external responses, tool calls, env
 
 ## A cast that must stay
 
-If validation and narrowing are both impossible, the cast stays and still counts against the metrics budget. Put the reason in the commit body and in the final report.
+A cast that rule 5 keeps still counts against the metrics budget. Put the reason in the commit body and in the final report.
 
 If the profile sets `typescript.boundary_cast_marker`, the cast also carries a comment that starts with that marker and states why. `commentKeep` in `.astack/profile.json` then holds a pattern that matches the marker, so the comment gate keeps it. Without a marker, write no comment on the cast.
 

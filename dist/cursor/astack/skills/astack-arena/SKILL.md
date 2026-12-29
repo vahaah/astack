@@ -49,13 +49,12 @@ For a tie, prefer the cleaner seam or smaller API, per Laziness Protocol.
 ## Phase E: Graft
 
 Read each losing candidate again for useful parts.
-Usually take one or two parts rather than most of the candidate.
+Usually take one or two parts, not most of the candidate.
 Integrate each part by hand under one coherent design, per **redesign-from-first-principles**.
-Do not paste the parts mechanically.
 
 If candidates converge on one shape, report the agreement and use that shape.
-No addition from another candidate is necessary.
-If the shapes differ too widely, treat Phase A as underspecified.
+No graft is necessary.
+If candidates solve different readings of the task, treat Phase A as underspecified.
 Reframe the task and rerun it instead of averaging incompatible designs.
 
 ## Phase F: Verify
@@ -79,12 +78,12 @@ Record rejected parts and their reasons, convergence, dropouts and the verificat
 Use this mode for "swarm this", parallel coverage, a race, a gauntlet or an exploration.
 It uses Phase A steps 3 and 4 and Phase B, with `swarm workers` in place of `arena runners`.
 It skips the same-prompt contract, the rubric, Phases C to F and Outputs.
-Use the following steps.
+Use these steps.
 
 1. Split the work into slices, race N identical briefs, or mix both. Before a race, declare `first pass`, `rank all` or `best-of`.
 2. For a model race, identify the requested runners before launch. Report any missing runner.
 3. Give each worker the same revision and relevant local changes. Do not commit solely to share the input.
 4. Give each brief its goal, scope, slice or arm, verification and report. A measurement brief names the exact SHAs, the sample count, the sample and the order.
 5. Each worker returns `PASS`, `BLOCKED`, or `ISSUES` with each proven issue, and gives its evidence.
-6. Reject a result without its required SHAs or method, and request the missing evidence once. After a second miss, record a gap. Coverage needs a result for each slice.
+6. Reject a result without its required SHAs or method, and request the missing evidence once. After a second miss, record a gap and start no replacement worker. A gap, or a slice with no result, leaves coverage incomplete.
 7. Return one table, one line for each issue, and each gap or dropout. Name the race rule. Give the worktree path and branch of each worker that left changes. Do not paste raw output.

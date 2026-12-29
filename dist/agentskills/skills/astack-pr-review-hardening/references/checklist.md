@@ -4,10 +4,10 @@ Each item is a class of finding that earlier hardening runs found and fixed. The
 
 ## Use it
 
-- Ask the question of each item whose area the diff changes. The areas are the headings below.
+- Ask the question of each item whose area the diff changes. The areas are the two `##` headings below.
 - The items are about the gates of the hardening profile and the CI of the repo. A PR that changes a script that a gate runs gets the items under "Gates of a profile" too.
 - A concrete failure that the diff shows is a candidate with source `checklist`. Reproduce it before it counts, as for a violation of a file in `reviewers.checklists`.
-- Before you fix a finding, read the item of its class. The guard of the item is in the astack repo. When the guard missed the finding, its fix goes to the astack repo, as "Files that astack writes" in `references/fix.md` says.
+- Before you fix a finding, read the item of its class. "Lessons of earlier runs" in `references/fix.md` says where the fix and the guard go.
 - A finding that fits no item is a candidate for a new class and a new guard. Its ledger entry gets the class `none`, and the final report lists it.
 
 ## Gates of a profile

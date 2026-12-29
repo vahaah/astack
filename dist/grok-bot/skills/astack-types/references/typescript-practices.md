@@ -29,6 +29,7 @@ function pickWinner(entries: NonEmpty<string>): string {
 }
 ```
 
+`pickWinner` is shell code. Core code gets the random value as an argument.
 When a plain `T[]` arrives, narrow it once.
 The stronger type preserves the fact for later calls:
 
@@ -64,10 +65,7 @@ const TimeRange = z.object({
 type TimeRange = z.infer<typeof TimeRange>;
 ```
 
-Parse `durationMs` through a nonnegative branded schema.
 The brand prevents unchecked numbers from entering the range.
-Keep `start` as `Date`.
-Choose a representation that enforces the required invariant.
 Derive other views with `pairs.flat()` or a `rangeEnd()` helper.
 
 ## Simplest total type
@@ -113,7 +111,7 @@ When a cast looks necessary, find why inference fails:
 - The claim needs a check of the value but no wider type. Use `satisfies`.
 
 Narrow in this order: the discriminant, `in`, `typeof` or `instanceof`, then a guard that checks each fact it claims.
-Parse wire formats with `ignoreUnknownFields`, so an older reader accepts a newer message.
+Parse wire formats with `z.object`, not `z.strictObject`, so an older reader accepts a newer message. In protobuf JSON, set `ignoreUnknownFields`.
 Give persisted JSON a version, and handle its parse error.
 Derive a type with `Pick`, `Omit`, `Awaited` or `typeof` before you write an interface.
 
@@ -122,12 +120,11 @@ Derive a type with `Pick`, `Omit`, `Awaited` or `typeof` before you write an int
 | Write | Not |
 |---|---|
 | `z.email()`, `z.url()`, `z.uuid()` | `z.string().email()`, `z.string().url()`, `z.string().uuid()` |
-| `z.guid()` for any 8-4-4-4-12 hex ID | `z.uuid()` for IDs that are not RFC 9562 UUIDs, such as all-zero test fixtures |
+| `z.guid()` for any 8-4-4-4-12 hex ID | `z.uuid()` for IDs that are not RFC 9562 UUIDs, such as `00000000-0000-0000-0000-000000000001` |
 | `{ error: "..." }` | `{ message: "..." }`, `required_error`, `invalid_type_error` |
 
-The method forms still run in Zod 4 but are deprecated.
+The deprecated method forms still run in Zod 4.
 `z.uuid()` checks the version and variant bits.
-A fixture such as `00000000-0000-0000-0000-000000000001` fails that check and passes `z.guid()`.
 
 ## Compiler and linter
 

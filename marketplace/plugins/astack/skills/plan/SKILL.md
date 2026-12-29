@@ -12,12 +12,12 @@ For a native plan, use the host format. Identify the outcome, affected paths, or
 Use the existing workflow. Do not create files, tickets or commits for a chat-only plan.
 
 Ask only about decisions the available evidence cannot settle. Use native question tools when helpful.
-Work directly unless the user or repo requests delegation and the host permits it.
+Work directly unless the user or repo requests subagents and the host permits them.
 A planning request alone authorizes no implementation, publication or merge.
 
 ## Plans in astack
 
-Use the following procedure for an explicit astack plan or a repo that uses this format.
+Use this procedure for an explicit astack plan or a repo that uses this format.
 When `astack` is off PATH, use `"${CLAUDE_SKILL_DIR}/../../bin/astack"`.
 If the CLI is unavailable, use `references/fallbacks.md`. Disclose any required check you could not run.
 For a named plan, inspect the plan directory and `astack check-plan --brief`.
@@ -52,12 +52,12 @@ Write the file only when the task permits it.
 
 For a formal proof that the repo or user requires, see `astack:mode references/change-proof.md`.
 Keep execution and delegation decisions separate. Record explicit delegation with `astack plan delegate <plan> on` and revoke it with `off`.
+With `on`, settle each choice with a clear best option as `delegated`, but stop at `owner-gates`.
 Respect current user limits on each resume. For session execution, see `references/sessions.md`.
 
 ## Recover after a compaction
 
-A host can keep only part of this file after a compaction.
-During planning, after a compaction, read this file again.
+During planning, after a compaction, read this file again, because a host can keep only part of it.
 Run `astack check-plan --brief`.
 Read the plan file and the last trail rows.
 

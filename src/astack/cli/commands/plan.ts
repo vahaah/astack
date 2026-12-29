@@ -262,7 +262,7 @@ function keys(args: readonly string[], io: Io): number {
 	}
 	const skipped = [...parsed.keys()].filter((unit) => !applied.has(unit));
 	io.out(
-		`${applied.size} keys written${skipped.length > 0 ? `; ${skipped.length} kept only in the tracker back-links (${skipped.join(", ")})` : ""}. Commit the plan files in one commit.\n`,
+		`${applied.size} keys written${skipped.length > 0 ? `; ${skipped.length} kept only in the tracker back-links (${skipped.join(", ")})` : ""}. When the task includes commits, commit the plan files in one commit.\n`,
 	);
 	return 0;
 }

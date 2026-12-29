@@ -201,7 +201,7 @@ The following units apply to a requested astack plan. A native plan uses the hos
 An astack session groups work for one PR. Work in sequence by default.
 Use the host model and tools. Parallel work requires a request from the user or repo and support from the host.
 Keep each writer in its own worktree. The main thread integrates changes in plan order and checks the result.
-- One editor works on each hot-file region per wave. The checker fails a plan when two steps in one wave list the same hot-file region.
+- Two steps of one wave share a hot-file region only when both run in the `integrator` lane. The checker fails each other overlap.
 - With `checkpoints: report`, the session reports its progress and continues. An approval checkpoint waits for the owner.
 - `astack session checkpoint` formats the summary, steps, checks and evidence. Post it only when the task permits a PR comment.
 - Record explicit delegation with `astack plan delegate <plan> on`. Use `off` to revoke it.

@@ -56,8 +56,7 @@ Cut vertical slices, put subtraction and shared types first, and use expand, mig
 2. Give each step `Exit`, `Files`, `Covers` and `Checkpoint` (`approve ui`, `approve one-way`, or `report`).
 3. For a code plan, link each `step` in the `domain` block to one `Files` cell `<module>#<name>`.
 4. Group parallel steps into waves with lanes. Put migrations, database tests and shared hot files in `integrator`.
-5. Keep one editor per hot-file region in each wave.
-6. Set states (`now`, `next`, `later`) and record `Baseline.` from running `Proof.` on trunk.
+5. Set states (`now`, `next`, `later`) and record `Baseline.` from running `Proof.` on trunk.
 
 Exit. `astack check-plan` passes, every block step links one `Files` cell, and the first session can start now.
 
@@ -96,4 +95,4 @@ Exit. Tracker holds only what the tier allows.
 1. Record remaining decisions and report the next action.
 2. Keep `execute: none` until the user authorizes the session.
 3. Run `astack check-plan --strict <file>` before activation. Resolve failures.
-4. Commit the plan and related documents only when the task includes commits.
+4. Commit the plan and related documents only when the task includes commits, on the first session branch.

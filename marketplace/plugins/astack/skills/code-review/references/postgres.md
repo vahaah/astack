@@ -15,12 +15,12 @@ Keep all database checks on the task's isolated test database.
 
 Table owners normally bypass row security.
 A superuser or `BYPASSRLS` role also bypasses it.
-Use an application role when testing access restrictions.
-See [the row security reference](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
+Use an application role for access-restriction tests.
+See [row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
 
 A `SECURITY DEFINER` function runs with its owner's privileges.
 Its search path must exclude schemas writable by untrusted callers.
-See [the function reference](https://www.postgresql.org/docs/current/sql-createfunction.html).
+See [`CREATE FUNCTION`](https://www.postgresql.org/docs/current/sql-createfunction.html).
 
 ## Transactions and migrations
 
@@ -29,21 +29,21 @@ See [the function reference](https://www.postgresql.org/docs/current/sql-createf
 - Check lock order, statement time limits, and failure rollback.
 - Check upgrade order against old and new callers.
 - Measure backfills and index work with representative local data.
-- Do not reset a retained database to make a migration pass.
+- Never reset a retained database to make a migration pass.
 
 Read Committed can observe different committed data in successive statements.
-Use the actual isolation level when testing a concurrent scenario.
-See [the transaction isolation reference](https://www.postgresql.org/docs/current/transaction-iso.html).
+Use the actual isolation level for concurrency tests.
+See [transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html).
 
 `CREATE INDEX CONCURRENTLY` has extra work and transaction restrictions.
 Check whether the repo's migration runner can execute it.
-See [the index reference](https://www.postgresql.org/docs/current/sql-createindex.html).
+See [`CREATE INDEX`](https://www.postgresql.org/docs/current/sql-createindex.html).
 
 ## Query evidence
 
 Inspect a representative query plan before claiming an index fixes performance.
 `EXPLAIN ANALYZE` executes its statement, so keep it on the isolated test database.
-See [the query-plan reference](https://www.postgresql.org/docs/current/using-explain.html).
+See [query plans](https://www.postgresql.org/docs/current/using-explain.html).
 
 Report the failing operation, changed line, wrong result, role, and evidence.
 Name any role, migration path, or concurrent schedule that you did not test.

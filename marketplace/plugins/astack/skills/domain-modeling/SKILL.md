@@ -16,7 +16,7 @@ A repo that uses ChangeProof can cite that block with `domain.plan`.
 Use the repo layout or `docs/agents/domain.md`.
 For one context, use a root `CONTEXT.md`.
 For several contexts, link their glossaries from `CONTEXT-MAP.md`.
-Put decisions in the log `docs/adr/DECISIONS.md` at the root or in the relevant context.
+Put decisions where [ADR-FORMAT.md](./ADR-FORMAT.md) says.
 Create files only when needed.
 If the repo already has a `GLOSSARY.md` and no `CONTEXT.md`, keep `GLOSSARY.md`. In that case, use `GLOSSARY-MAP.md` wherever this skill names `CONTEXT-MAP.md`.
 
@@ -69,5 +69,4 @@ Exclude specifications, scratch notes and implementation decisions.
 
 ### Record a decision only when needed
 
-See [ADR-FORMAT.md](./ADR-FORMAT.md) for the three tests, the entry and its changes.
-Write each entry in astack language, not in people language.
+See [ADR-FORMAT.md](./ADR-FORMAT.md) for the three tests, the entry, its changes and a repo with prose ADRs.

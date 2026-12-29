@@ -41,7 +41,7 @@ The historical gate ID stays `interrogate` so existing plans and trails remain r
 
 ## Check the links after implementation
 
-For an adopted links matrix, apply the following checks.
+For an adopted links matrix, apply these checks.
 Put `[control:retry-limit]` in the name of the test that checks `RETRY-1`.
 Use the matrix format in [spec-links.md](../../pr-review-hardening/references/spec-links.md).
 Run `astack check spec-drift <matrix.json>` before the existing test gates.

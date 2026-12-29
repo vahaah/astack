@@ -14,7 +14,7 @@ The manifest base must be an ancestor of that merge base. Otherwise the gate sto
 The checker binds current candidate files and model inputs before and after execution.
 The scope check and both input snapshots read from the diff base, so a file that only the base branch changed stays out of scope.
 The receipt prints the manifest base and the diff base.
-Do not change the manifest base after a merge or a rebase of the base branch.
+Keep the manifest base after a merge or rebase of the base branch, except for the [authority repair](#integrated-proposals).
 A change with a manifest under `.astack/proof/` deletes each manifest of its manifest base and `.astack/proof.json`, or the gate stops.
 
 A CI run passes `--base`. A pull request run uses the base branch of the PR.
@@ -28,10 +28,10 @@ Each base read and each diff read ignores replacement refs and graft ancestry, w
 ## Required records
 
 Each change adds the manifest `.astack/proof/<change>.json`.
-With no path, `astack check proof` reads the one manifest there.
+With no path, `astack check proof` reads the one manifest there that counts.
+When that folder holds none, it reads `.astack/proof.json`, also with `--base`.
 With `--base`, only a manifest that the diff from the merge base adds counts.
-More than one manifest stops, and with `--base` none stops.
-With none there, it reads `.astack/proof.json`.
+More than one manifest stops, and so does a nonempty folder where none counts.
 
 | Record | Keys of [proof-example.json](proof-example.json) |
 |---|---|
@@ -50,8 +50,6 @@ A proof reference is a regular file with no symlink in its path.
 The manifest never stores its own digest or commit hash.
 
 The matrix uses [spec-links.md](spec-links.md).
-Criterion and control markers come from their source files independently of the links.
-Link validation is not semantic coverage.
 
 ## Domain and decisions
 
@@ -135,10 +133,13 @@ Review examines these declarations, because names cannot prove them.
 
 ## Rungs and models
 
-Covered paths, model files and `formal/models.json` give R4. With no registry, each path gives R4. An uncovered fail-closed path or a deleted registry stops.
+The rung is the highest of all path rungs, law rungs and `proof.minRung`.
+With no registry, the check prints no rung and runs only the manifest model. A deleted registry stops.
 
+Covered paths, model files and `formal/models.json` give R4.
+An uncovered fail-closed path gives R1 with an `unmodelled` entry, and stops without one.
 Contract-only paths give R0, and other paths give R1. A law gives R0 for tsc, R2 for a prop law on a read-only cap, R3 for another prop law and R4 for tla. A tla law selects its model.
-`proof.minRung` only raises the rung. Only R4 runs TLC, one triple for each selected model.
+Only R4 runs TLC, one triple for each selected model.
 
 ## TLC execution
 
@@ -158,7 +159,7 @@ It needs positive distinct-state counts and zero queued states.
 Warnings and errors fail.
 
 The negative control changes one action per copy. Give one `negative` object or a nonempty array.
-Start the first with the positives. Start the next after each match.
+The checker starts control 1 with the positive runs, and control n+1 after control n matches.
 Keep Init, the specification, invariants and properties intact.
 The original text must match exactly once in that action.
 Deleting a guard is permitted.

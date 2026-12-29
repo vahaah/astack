@@ -30,6 +30,5 @@ For each, show a caller, types, invariants, ordering, errors, hidden details and
 
 Present the designs one at a time.
 Then compare depth, locality and seam placement in prose.
-Give your recommendation and its reason.
+Give your recommendation and its reason rather than only list options.
 Propose a combined design when parts from different candidates fit well together.
-Make a judgment rather than only list options.

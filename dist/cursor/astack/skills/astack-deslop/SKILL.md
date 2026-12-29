@@ -6,21 +6,21 @@ description: "Clean up a branch diff while preserving the requested behavior and
 # Deslop
 
 Follow the repo conventions. For review only, report cleanup candidates without edits.
-Read its diff against the base branch.
 Change only lines that the branch added or changed.
 
 ## Find the base branch
 
+With a remote, run `git fetch origin` first.
+A local base branch can be stale.
+
 1. Use the branch named in the user's request when present.
 2. Otherwise use the remote default. Run `git symbolic-ref --quiet --short refs/remotes/origin/HEAD`. It prints `origin/<name>`. Remove the `origin/` prefix.
-3. Otherwise use `main` when `git rev-parse --verify --quiet origin/main` succeeds, then `master`.
+3. Otherwise use the first of `main` and `master` for which `git rev-parse --verify --quiet origin/<name>` succeeds.
 4. If no candidate exists, stop and ask which branch to use.
 
 For local work without a remote, compare against the requested local revision.
-With a remote, run `git fetch origin <base>`.
-A local base branch can be stale.
 Read the diff with `git diff origin/<base>...HEAD`.
-For uncommitted changes, also read `git diff HEAD`.
+For uncommitted changes, also read `git diff HEAD` and the files of this change that `git ls-files --others --exclude-standard` lists.
 
 ## Remove these
 
@@ -38,6 +38,5 @@ Respect existing keep patterns and preserve external constraints.
 
 - Preserve behavior except for a clear bug fix. Name each bug fix separately in the summary.
 - Prefer small, focused edits to broad rewrites.
-- Leave lines outside the branch's additions and changes untouched.
 - After edits, run the documented typecheck and lint for the touched files.
 - Summarize the changes and verification.

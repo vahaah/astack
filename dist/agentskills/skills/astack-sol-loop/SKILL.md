@@ -10,9 +10,8 @@ metadata:
 
 # Sol loop
 
-Use this loop to make a change more correct before you file a PR, or after.
+Use this loop to make a change more correct before or after you file a PR.
 Keep fixes within scope. For review only, report findings without editing, pushing, commenting or merging.
-Watch for scope growth, and push back with evidence.
 
 ## The reviewer
 
@@ -27,10 +26,10 @@ The following selection rules apply only to a requested external cross-family re
 - For an approved external CLI, use the read-only form of `../astack-arena/references/external-seats.md`.
 - With no listed value of another family, report the blocker and stop.
 - When the CLI is missing or signed out, report the blocker and stop. Never put another model in its place.
-- Use one reviewer only. The reviewer never starts subagents or other reviewers.
+- Use one reviewer only. The reviewer never starts other reviewers.
 - Make no edit to the scoped files while a round runs. Do not poll. Use native completion events.
 - A timeout, an error or no reply is not an approval.
-- On a failure, stop the process and make sure that it stopped. Then start the round again with the ledger.
+- On a failure, stop the process and make sure that it stopped. Then start the round again with the ledger. A failed round uses no budget.
 
 ## Budget
 
@@ -38,19 +37,19 @@ The following selection rules apply only to a requested external cross-family re
 - Go past 2 rounds only when the owner asks.
 - A `blocker` needs a command and its output. Without them it is a note.
 - Stop early when a round returns only nits.
-- A declined nit needs no new round. Nor does a fix that only changes a comment, a doc or the format, or deletes or trims a low-value test.
-- Keep a ledger with the id, the severity, the outcome and the usage of each finding. Record the usage only when the CLI reports it. Never guess it.
+- A declined nit needs no new round. Nor does a fix that only changes comments, docs or formatting, or deletes or trims a low-value test.
+- Keep a ledger with the id, severity, outcome and usage of each finding. Record the usage only when the CLI reports it. Never guess it.
 
 ## 1. Set the scope
 
 1. Run `git status --short`. Do not stash, discard or include unrelated changes.
 2. Limit the review to the paths of the change when they separate cleanly. Else stop and ask the owner.
-3. For a remote base, run `git fetch origin`. Prefer native PR tools. GitHub commands below are examples.
+3. For a remote base, run `git fetch origin`. Prefer native PR tools.
 4. For a PR, read `gh pr view <n> --json baseRefName,headRefOid`. Work in the checkout of the PR, as `playbooks/babysit.md` of `astack-mode` says.
-5. `HEAD` must be the head of the PR, or ahead of it only by this change. Then the base is `git merge-base HEAD origin/<baseRefName>`.
+5. `HEAD` must be the head of the PR, or ahead of it only by this change. When it lacks that head, pull the PR branch once. For commits of other work, stop and ask the owner. Then the base is `git merge-base HEAD origin/<baseRefName>`.
 6. Without a PR, the base is `git merge-base HEAD origin/<default branch>`.
 7. Without a remote, use a base that the owner names, or `HEAD` for uncommitted changes only.
-8. Record `git rev-parse <base commit>` as `BASE_SHA`, so that it holds a full SHA.
+8. Record the full SHA from `git rev-parse <base commit>` as `BASE_SHA`.
 
 With the astack CLI, use this check.
 Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
@@ -118,7 +117,7 @@ Write `<out>/diff.txt` and `<out>/status.txt` again with the commands of step 1.
 Send the round 1 brief and the ledger.
 Mark each ledger item `fixed:`, `disagree:` or `declined:` with its evidence.
 Add the change since the last round.
-Tell the reviewer to examine only the open ids and the changed code.
+Tell the reviewer to examine only the open ids and changed code.
 Tell it to mark each old id `resolved` or `still open: <reason>`.
 
 ## 5. Stop

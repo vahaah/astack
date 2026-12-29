@@ -1,7 +1,7 @@
 # The CI pin check
 
 Read this reference when `astack check ci-pins` exits with a code other than 0, or when the diff changes a CI file.
-It explains what each exit code of the check means.
+For exit 3, the `ci_mixed:` case below overrides the `ci_proof:` case.
 The decision in preflight step 8 stays in `SKILL.md`.
 
 ## What each exit code means

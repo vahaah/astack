@@ -31,7 +31,7 @@ Before you fix a finding, read the item of its `class`. The item is in `referenc
 
 ## Fix fence
 
-Edit only the files that the finding names. That is the reviewer's file, the failing file in the gate output or the file that the comment gate flagged.
+Edit only the files that the finding names. That is the reviewer's file or the file that the comment gate flagged. For a gate finding, it is the failing file and each changed file of the PR that causes the failure.
 
 A file that you name in the finding under "Fix for real" is inside the fence too. Such a file holds another instance of the same defect, or a sentence that the fix makes false. It must be outside `forbidden.paths`, and `astack managed <path>` must return `repo` for it.
 
@@ -82,7 +82,7 @@ git diff --check
 
 Stage only that finding's files. Write each subject from `conventions.commit.subject` with the finding id filled in. The default is `fix(review): <finding-id> <short factual summary>`. Keep the trailers named in `conventions.commit.trailers`. Put the reason, and any cast or behaviour justification, in the commit body.
 
-Never commit baseline output, temporary scripts, logs or reports unless the repo already tracks them. Put each temporary script, log and report outside `WORKTREE`, because a gate run stops on an untracked file.
+Never commit baseline output, temporary scripts, logs or reports unless the repo already tracks them. Put each temporary script, log and report outside `WORKTREE`, because a gate run stops on an untracked file. Before a gate run, move each such file that this run made out of `WORKTREE`.
 
 If `git commit` fails because the git identity is missing, stop with principled incompletion. Never invent an identity.
 
@@ -100,11 +100,9 @@ A push sends the branch of the fix commits, which the preflight names. A run wit
 
 When `isCrossRepository` is true, the run pushes with `git push <head repository URL> HEAD:<headRefName>`, and never pushes a branch to `origin`. `origin` is the base repository, not the head repository of the PR. To make the head repository URL, start from the URL of `origin`. Replace its owner with the `login` of `headRepositoryOwner`, and its repository name with the `name` of `headRepository`. The preflight reads these fields, and stops on a fork that does not allow edits from maintainers.
 
-Never force-push. Never push to the base branch.
-
 ## Take base changes
 
-CI tests the merge of the branch into the base. So the preflight and each gate run check that `origin/<base>` is an ancestor of `HEAD`. `base.sync` sets what the run does when it is not:
+The preflight and each gate run check that `origin/<base>` is an ancestor of `HEAD`. `base.sync` sets what the run does when it is not:
 
 - `none`: never merge the base. A branch that lacks base commits stops the run in principled incompletion, and the report names the missing commits.
-- `merge`: run `git merge origin/<base>`. Never rebase. A rebase rewrites the reviewed commits out of the branch's history, so no earlier iteration covers the new head. A merge that needs a conflict resolution or a hand edit needs a new iteration.
+- `merge`: run `git merge origin/<base>`. Never rebase. A rebase rewrites the reviewed commits out of the branch's history, so no earlier iteration covers the new head. Each merge after the review needs a new iteration, with or without a conflict.

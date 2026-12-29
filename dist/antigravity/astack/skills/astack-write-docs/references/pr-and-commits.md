@@ -30,7 +30,7 @@ One to three bullets, each a gate or run path with its counts or outcome. For a 
 
 ## Risk and rollback
 
-One or two sentences. Say whether it is a one-way or two-way door. Name the blast radius, what could break and how someone would notice. Say how to undo it: a revert, a flag, or a reversible migration.
+One or two sentences. State what can fail, how someone would notice, the affected systems, reversibility and the rollback step. Rollback is a revert, a flag or a reversible migration.
 
 ## Deploy notes
 
@@ -74,7 +74,7 @@ Member exports dropped every member whose name contains a comma, so admins sent 
 
 ## Risk and rollback
 
-Spreadsheet imports that split on bare commas would now see quoted fields. No internal consumer does that. Revert the PR to roll back. The PR changes no stored data.
+Spreadsheet imports that split on bare commas would now see quoted fields, but no internal consumer does that. The PR changes no stored data, so a revert undoes it.
 ```
 
 ### Pick the smallest view
@@ -95,7 +95,7 @@ A change that needs two views may need two PRs, subject to the owner's PR-split 
 - Write for a reviewer with the diff open and one minute available. Keep the body under about 40 lines, because squash merge makes it the commit body.
 - Describe the final state. Exclude review rounds, commit SHAs, owner rulings and addressed-feedback lists. Link logs, tables and long evidence.
 - Explain internal code and abbreviations in plain words on first use, or omit them.
-- Always include `Risk and rollback`. State what can fail and how to undo the change. "Low risk" alone is insufficient.
+- Always include `Risk and rollback`. "Low risk" alone is insufficient.
 - Follow the repo conventions for PR scope and ticket links.
 - Apply the commit-subject rules below to the PR title.
 
@@ -115,8 +115,6 @@ Co-Authored-By: <added by your agent tool>
 
 - Use `type(scope): imperative summary` with at most 72 characters and no final period. Types are `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci` and `chore`. The scope names the affected area.
 - Explain the reason, behavior change and rejected alternatives in the body. Wrap at about 72 characters. Do not repeat the subject.
-- Put discovery history, review context and earlier attempts in the body rather than code comments.
-- For a linked ticket, use one `Refs: ABC-123` trailer. Exclude ticket keys from the subject.
 - Keep agent-added trailers, such as `Co-Authored-By` and session links.
 - Small, numerous branch commits are valid. With squash merge, only the PR title and body reach the main branch.
 

@@ -28,7 +28,7 @@ Read the reference for the tool that you chose, and no other tool reference:
 
 - Playwright MCP: `references/playwright.md`.
 - claude-in-chrome: `references/claude-in-chrome.md`.
-- argent: `references/argent.md`. Never derive tap coordinates from a screenshot.
+- argent: `references/argent.md`.
 - A local Playwright or CDP script, when no listed tool is available: `references/fallback-script.md`.
 - Raw CDP, when the other tools cannot answer the question: `references/raw-cdp.md`.
 
@@ -46,14 +46,14 @@ Prefer roles, labels, and stable `data-*` selectors over coordinates.
 ## Identify the page
 
 When several pages share a debug port, match a positive marker for the target.
-Add a negative marker when needed to exclude another page.
-If nothing matches, report page titles and URLs.
+When several pages match, add a negative marker.
+If none or several still match, report page titles and URLs.
 Do not guess.
 
 ## Keep the run isolated
 
 Do not reuse element refs after navigation or a structural change.
-Use coordinates only after a fresh screenshot, and never on argent targets.
+Use screenshot coordinates only after a fresh screenshot, and never on argent targets.
 Keep test data local and disposable.
 Do not save private screenshots or heap snapshots without the user's agreement.
 Find selectors, ports, and script paths in the current repo.

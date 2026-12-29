@@ -10,7 +10,7 @@ For "no prose", run the steps on the whole repo. For one skill, run them on that
 3. Delete each restatement, and each line that a strong model follows with no text.
 4. Compress what stays. Use the notation that the model already knows, such as `parse :: Unknown -> Either E A`. One signature or one equation replaces a paragraph. Keep one home for each rule and point to it.
 5. Prove it. Run [the eval](eval.md) on each skill whose judgment text changed. A stale fact, a broken link or a cut duplicate needs no eval. Record that reason.
-6. Ship or drop. Keep the smaller text when the scores tie. Drop a text that lifts nothing.
+6. Ship or drop. After an eval, follow its verdict.
 7. Validate names, links and frontmatter. For a plugin, run `claude plugin validate <plugin dir> --strict`.
 
 Turn a failure that returns in several runs into a check, never into more text.

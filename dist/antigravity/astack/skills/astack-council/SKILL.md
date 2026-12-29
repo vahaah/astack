@@ -49,9 +49,8 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>
 
 ## 4. Act on each result
 
-- Use the host tools to collect each available review.
 - When a result arrives, examine its findings against the code while the other seats run.
-- Make no edit while a seat still reads the same checkout.
+- Make no edit while a seat reads the same checkout, unless it is non-blocking.
 - Each finding is a candidate. Reproduce it before you fix it, as the Authority rule of `astack-pr-review-hardening` says.
 - When the task includes commits, commit each fix with its regression check.
 - The owner can mark a seat as non-blocking. Do not wait for that seat.
@@ -61,8 +60,8 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>
 
 - `council N` sets the target score N. A seat agrees when it gives N/10 or more, or says that it has no open finding.
 - One full review pass of all seats is one round. A new review after fixes starts a new round.
-- In fix mode, make each verified change in scope. Then ask for a new review, until each seat agrees.
-- The default cap is 2 rounds. The owner can set a different cap.
+- In fix mode, make each verified change in scope. Then ask for a new review, until each seat agrees or its last review has no proved finding.
+- The default cap is 2 rounds. The owner can set another cap.
 - Only a finding with a live reproduction or a failed check blocks. A low score with no proved finding is an opinion, so report it and go on.
 - At the cap, report each disputed item to the owner. Show both sides in 2 or 3 lines each.
 - Add no test or helper only to clear a nit or to raise a score.

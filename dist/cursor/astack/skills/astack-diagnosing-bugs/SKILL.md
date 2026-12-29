@@ -5,7 +5,8 @@ description: "Reproduce and diagnose bugs, flaky tests and performance regressio
 
 # Diagnosing Bugs
 
-Use the existing repo workflow and native debugging tools. Stop after diagnosis for a read-only request.
+Use the existing repo workflow and native debugging tools.
+For a read-only request, stop after Phase 4, and edit only a temporary copy of the repo.
 Read the relevant terms and decisions in the repo glossary and ADRs when present.
 
 ## Redact
@@ -37,8 +38,6 @@ Try different approaches until a usable loop exists.
 8. For a regression between commits, datasets or versions, automate startup and checks for `git bisect run`.
 9. Compare the same input across old and new versions, or across two configurations.
 10. For manual steps, adapt [the shell template](scripts/hitl-loop.template.sh). Replace its `step` and `capture` lines with this bug's procedure. The script returns observations as `KEY=VALUE`. Use `capture` only for observations because it echoes input. Keep sign-in in a `step`.
-
-A correct feedback loop resolves most of the diagnosis work.
 
 ### Tighten the loop
 
@@ -75,7 +74,7 @@ Make sure it meets every criterion:
 
 - [ ] It drives the real bug path and asserts the user's exact symptom. It can fail for this bug and pass after its fix. Success without errors alone is insufficient.
 - [ ] It gives the same verdict each run. For flaky bugs, use the pinned high reproduction rate described above.
-- [ ] It takes seconds rather than minutes.
+- [ ] One run takes seconds. The repetitions for a flaky bug can take minutes.
 - [ ] The loop runs unattended or identifies the required manual steps.
 
 If you start forming a theory before this command exists, stop.
@@ -120,10 +119,9 @@ Prefer tools in this order:
 
 1. Use a debugger or REPL when available. Inspect the relevant value at a breakpoint.
 2. Add targeted logs at the points that distinguish hypotheses.
-3. Never log everything and then search the output.
 
+Never log everything and then search the output.
 Give every debug log a unique prefix, such as `[DEBUG-a4f2]`.
-Use that prefix to find all instrumentation during cleanup.
 
 For a performance regression, prefer measurement to logs.
 Establish a baseline with a timing program, `performance.now()`, profiler or query plan.
@@ -156,4 +154,4 @@ Complete every item before you report done:
 - [ ] Confirm the regression test passes, or document the missing seam.
 - [ ] Remove all `[DEBUG-...]` instrumentation and search for its prefix with `grep`.
 - [ ] Delete temporary prototypes or move them to a clearly named debug location.
-- [ ] State the confirmed hypothesis in the commit body. Follow `astack-write-docs` when available so the next debugger has that explanation.
+- [ ] State the confirmed hypothesis in the commit body, or in the report when the task has no commit. Follow `astack-write-docs` when available.

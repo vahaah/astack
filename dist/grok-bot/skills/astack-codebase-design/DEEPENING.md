@@ -5,7 +5,7 @@ Use Module, Interface, Seam and Adapter as defined in [SKILL.md](SKILL.md).
 
 ## Dependency categories
 
-Classify the candidate's dependencies first.
+Classify each dependency by the first category that matches.
 The category sets the test strategy across its seam.
 
 ### 1. In-process
@@ -19,7 +19,7 @@ No adapter is needed.
 
 Run database checks against a real isolated test database.
 Use temporary directories and real file operations for filesystem checks.
-Deepen the module when its real dependency can run in the local test setup.
+This category holds each dependency that a test can run and control locally, itself or as an equivalent server.
 Run that dependency in its test suite.
 Keep the seam internal rather than expose a port in the external interface.
 
@@ -31,8 +31,6 @@ The deep module owns the logic.
 Inject transport as an adapter.
 Tests use an in-memory adapter.
 Production uses an HTTP, gRPC or queue adapter.
-
-Recommend a port with production and test adapters.
 This keeps logic in one deep module even when deployment spans a network.
 
 ### 4. True external (Mock)
@@ -43,7 +41,7 @@ Use a mock adapter in tests.
 
 ## Seam discipline
 
-- Require at least two justified adapters before you add a port. Usually they are production and test adapters. One adapter gives a hypothetical seam and adds indirection.
+- Require two adapters before you add a port. A test adapter counts, except in categories 1 and 2.
 - Keep internal seams private even when tests use them. A module can have internal seams and a separate external seam at its interface.
 
 ## Testing strategy: replace, don't layer

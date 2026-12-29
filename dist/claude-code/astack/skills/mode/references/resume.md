@@ -1,10 +1,10 @@
 # Resume
 
-Use this playbook for "resume" and for a new session on old work. A status ask uses only its Status part. The plan, the tracker and git hold the state. A transcript never does.
+Use this playbook for "resume" and for a new session on old work. A status ask follows the Status part. The plan, the tracker and git hold the state. A transcript never does.
 
 ## Read the state
 
-Use native tools to inspect the work. Run the relevant commands below when available.
+Run the relevant commands below when available.
 
 ```sh
 astack check-plan --brief

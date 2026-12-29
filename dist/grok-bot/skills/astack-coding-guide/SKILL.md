@@ -24,13 +24,14 @@ A clear change needs no separate plan, ticket, reviewer or worker.
 
 ## Deliver within scope
 
-Follow the repo commit rules. For requested astack hardening, keep each regression check with its fix.
+Follow the repo commit rules. For requested astack hardening:
 
 Run the failing check before the fix. Record its output. Then commit the test or script together with the fix, so every commit is green. The PR's Verification shows the failing run first, then the passing run. Each finding owns its commits. No commit holds two findings.
 
 Follow the host workflow for publication. For PR creation, see `astack-mode references/create-pr.md`.
-Use review, cleanup and hardening only when the user or repo requests them.
-For a configured hardening profile, resolve blocking findings. Check for `stop_clean` on the current change.
+Use review, cleanup and hardening only on a user or repo request.
+A profile requests hardening only with `after_create_pr: harden`.
+In a configured hardening run, resolve blocking findings. Check for `stop_clean` on the current change.
 For a merge in scope, apply `astack-mode playbooks/shipping.md` to the current PR base and head.
 
 ## Optional workflows

@@ -41,8 +41,8 @@ astack session checkpoint <plan> [<session>] --summary <file|-> [--steps 3,4 | -
   Run `astack check pr-head` before you act on a PR, with `--pr <n>` for a named PR. Go on only after exit 0 with an `ok:` last line or exit 3 with a `no_pr:` last line.
   A failure of `gh pr view` is an error, not a missing PR. Print it, and stop.
   Post only on a PR whose `headRefName` in `gh pr view <n> --json headRefName` is the session branch.
-- `report` continues at once. `approve ui`, `approve one-way`, or `checkpoints: approve` waits for the owner.
 - Compare work against covered D rows and stop if a step breaks a row.
+- `report` continues at once, unless a stop above applies. `approve ui`, `approve one-way`, or `checkpoints: approve` waits for the owner.
 
 ## Hand-off and resume
 
@@ -51,14 +51,14 @@ astack session handoff <plan> [<session>]
 astack session resume <plan> [<session>] [--tracker <file|->]
 ```
 
-- The hand-off comment has 4 lines. They give the branch and the PR, the steps done, the next step and the resume command, with no question count.
+- The hand-off comment has 4 lines: the branch and PR, the steps done, the next step and the resume command, with no question count.
 - Post only on the PR or ticket that the user or repo specifies.
 - On another clone, check out the branch and pass `gh pr view <branch> --json number,body,comments` via `--tracker` so resume reads commits and checkpoints.
 - For "pause", follow Pause and close in `upkeep.md`.
 
 ## Finish
 
-1. Run the whole-work proof from `## Proof` on the session branch.
+1. Run the whole-work proof from `## Proof` on the session branch. It can fail before the last session, but the session `Proof.` must pass.
 2. Move durable facts to ADRs or tests.
 3. For a requested PR, use native tools. Respect a request to keep the PR in draft.
    When the task includes a ready PR, use these steps.

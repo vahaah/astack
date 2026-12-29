@@ -1,0 +1,1940 @@
+[
+	{
+		"id": "clear-debug-01",
+		"files": ["control-ui/SKILL.md", "control-ui/references/argent.md"],
+		"situation": "You check the checkout screen of a React Native app on an Android emulator, and argent is your driver. The `Pay` button has no test id. You took a screenshot a few seconds ago, nothing on the screen moved since, and the button is easy to see near the bottom of the image. The tap tool wants an x and a y value between 0 and 1. Which of these are right?",
+		"options": [
+			"Measure the middle of the button in the image that you have, and tap there.",
+			"Call `describe`, and tap the middle of the frame that it gives for the button.",
+			"Do not tap by position on this emulator. Ask for a test id on the button first.",
+			"Take one more screenshot, and work out the position from the new image.",
+			"Read the position of the button from `debugger-component-tree`, and tap there."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-debug-02",
+		"files": ["why/SKILL.md"],
+		"situation": "A user asks why the export job stops at 500 rows per batch. The commit that added the limit says only \"tune exporter\". In the same week the team moved to a smaller database server. No commit, ticket or message connects the two. You placed the claim \"the smaller server led to the limit\" in the Inferred tier, and now you choose a sentence for the reply. Which of these are right?",
+		"options": [
+			"\"The limit exists because the server got smaller, although no source says so.\"",
+			"\"The team decided on 500 rows to protect the smaller server.\"",
+			"\"Given the server move and the date of the commit, the smaller server seems a likely cause.\"",
+			"\"The limit was designed to fit the memory of the new server.\"",
+			"\"Clearly, the new server could not take larger batches.\""
+		],
+		"answers": [2]
+	},
+	{
+		"id": "clear-debug-03",
+		"files": [
+			"control-ui/SKILL.md",
+			"control-ui/references/fallback-script.md"
+		],
+		"situation": "None of the listed tools is available, so you connect the repo's own Playwright to an Electron app through its debug port. The selector `[data-app-root]` finds three pages: the main window, a hidden preload window and a detached settings window. You need a screenshot of the main window. Which of these are right?",
+		"options": [
+			"Take the first page that has the selector, because the main window opens first.",
+			"If a narrower check still leaves two pages, print the title and the URL of the pages, and take no screenshot.",
+			"If a narrower check leaves two pages, take the one whose title is closest to the app name.",
+			"Extend the check so that it rejects a page with an element that only the unwanted windows have.",
+			"If a narrower check leaves no page, go back to the plain selector and use its first page."
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-debug-04",
+		"files": ["control-ui/references/cli.md"],
+		"situation": "You reproduced a hang of a CLI in a tmux session. Your directory from `mktemp -d` holds `output.log` with the transcript, `hang.cpuprofile`, a small driver script that you wrote for this session, and a copy of a sample project. The user said nothing about files. You have the evidence that you need, and you are about to write the reply. Which of these do you do?",
+		"options": [
+			"Delete the whole directory, because all of it was temporary.",
+			"Delete the driver script and the copy of the sample project.",
+			"Quote the main lines of the transcript in the reply, and then delete `output.log`.",
+			"Keep `output.log` and `hang.cpuprofile`, and say in the reply where they are.",
+			"Keep the whole directory as it is, and give its path in the reply.",
+			"End the tmux session."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-debug-05",
+		"files": ["diagnosing-bugs/SKILL.md"],
+		"situation": "The user writes: \"Find out why Swiss customers get the wrong tax on invoices. This is read-only.\" The repo is in the user's checkout, and you can run its tests. No test shows the wrong amount yet, and after a first look three causes seem possible. Which of these are right?",
+		"options": [
+			"Report the three possible causes without a reproduction, because a new test would break the limit of the request.",
+			"Write a test that shows the wrong tax in a throwaway copy of the repo.",
+			"Put a few marked log lines into the user's checkout, and take them out before the report.",
+			"When the cause is confirmed, report it and leave the fix undone.",
+			"When the cause is confirmed, make the fix in the throwaway copy, prove it there and hand over the patch.",
+			"Add log lines in the throwaway copy to separate the three causes."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-debug-06",
+		"files": ["diagnosing-bugs/SKILL.md"],
+		"situation": "A test of a queue worker fails from time to time. You fixed the clock and the random seed, and now about 40 of 100 runs fail with the exact error that the user reported. One run takes three seconds. Your command does 100 runs without help and ends after five minutes. You now judge whether this command is a good enough loop. Which of these are right?",
+		"options": [
+			"It is too slow. Cut the number of runs until the whole command ends within seconds.",
+			"It is not usable before each single run fails.",
+			"Its duration is acceptable.",
+			"Let it repeat with no upper limit, so that no failure is missed.",
+			"Write down the 40 percent, and compare it after you vary one condition."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-debug-07",
+		"files": ["diagnosing-bugs/SKILL.md"],
+		"situation": "The user asked you to fix a report job that used the wrong time zone, and wants to look at the changes in the working tree before anybody commits them. The fix is in place, the regression test and the original scenario pass, and the debug lines are gone. You proved that the job read the zone of the server instead of the zone of the customer. That cause is not written down anywhere yet. Which of these do you do?",
+		"options": [
+			"Make a commit now, so that its body can hold the cause.",
+			"Leave the cause out, because there is no commit that could hold it.",
+			"Tell the story of the bug in a comment above the changed line.",
+			"Name the proved cause in your final report to the user.",
+			"Add a new file about the bug to the `docs` folder."
+		],
+		"answers": [3]
+	},
+	{
+		"id": "clear-debug-08",
+		"files": ["diagnosing-bugs/SKILL.md"],
+		"situation": "An order gets the wrong total in a Node service. You have a fast loop that fails each time. Your first hypothesis says that the discount is applied twice, and your second says that the rounding comes too early. You can attach a debugger to the process. Which of these are right?",
+		"options": [
+			"Stop at a breakpoint after the discount step, and look at the amount there.",
+			"Log each step of the request, and filter the output for the order number.",
+			"Begin with log lines, because they are quicker to add than a breakpoint.",
+			"If the debugger cannot show the value, add a few marked log lines where the two hypotheses differ.",
+			"If a few log lines do not settle it, switch on full logging as the last resort and search it.",
+			"Change the discount order and the rounding in the same run, to save time."
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-debug-09",
+		"files": ["why/SKILL.md"],
+		"situation": "A user asks why the upload client waits 11 seconds before it tries again. The author left a comment above the constant: \"The storage vendor locks an object for 10 s after a failed write, so wait longer than that.\" The commit message says only \"add retry\". You found no ticket and no PR discussion about the delay. Which of these are right?",
+		"options": [
+			"Rate the vendor lock as Inferred at most, because a comment is part of the code and code cannot prove its own intent.",
+			"Write that the delay exists because of the vendor lock.",
+			"Rate the vendor lock as Supported until a second source confirms it.",
+			"Answer that the reason is unknown, because the commit message does not give one.",
+			"Put the file and the line of the comment beside the claim."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-debug-10",
+		"files": ["why/SKILL.md"],
+		"situation": "A user asks why the limit on login attempts went down from ten to five. `git blame` leads to a commit from two years ago. Its message names ticket SEC-14 and ends with `(#812)`. You run `gh pr view 812` with the JSON fields, and it fails with an HTTP 502 error, also on a second try. You can still read the tracker and the git history. Which of these are right?",
+		"options": [
+			"Print the error, and end the investigation there.",
+			"Tell the user that the read of #812 failed, and with which error.",
+			"Say that the commit had no PR.",
+			"Say that the details of #812 are not available, and look for the reason in SEC-14 and the history.",
+			"Handle the same error in the same way when your task acts on the PR of your own branch."
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-debug-11",
+		"files": ["why/SKILL.md"],
+		"situation": "The user asks you to recall the refund work and pastes a note from yesterday: \"Repo /work/shop, branch feat/refunds. Changed src/refund.ts and test/refund.test.ts: rounding is done, the API route is open. PR #58 is open, ticket SHOP-31 is in progress.\" You are about to tell the user where the work stands. Which of these are right?",
+		"options": [
+			"Look up the state of #58 and of the branch before you answer.",
+			"First search the chats of the last seven days for the refund work.",
+			"Answer from the note alone, because the user already gave you everything.",
+			"Take the paths, the branch and the change from the note, and leave the old chats closed.",
+			"Look up the state of SHOP-31 before you answer.",
+			"Ask the user to confirm each line of the note before you do anything."
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-debug-12",
+		"files": ["why/SKILL.md"],
+		"situation": "You summarize last week's work for the user. Item one is the search ranking: its branch `fix/search-rank` has the open PR #77, and the working tree holds a further change to the ranking that you tested with success but did not commit. Item two is a new date filter: #70 brought it into `main`, and #75 took it out again two days later. Which of these are right?",
+		"options": [
+			"Item one gets `[open PR #77]`.",
+			"Item one gets `[in flight fix/search-rank]`.",
+			"Item one gets both `[open PR #77]` and `[verified, uncommitted]`.",
+			"Item one gets `[verified, uncommitted]`.",
+			"Item two gets the merged tag.",
+			"Item two gets the reverted tag."
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-debug-13",
+		"files": ["why/SKILL.md"],
+		"situation": "The question is why a price cache lives for 90 seconds. The author's PR text says that the only reason is the partner API, which allows 40 calls per hour. The ticket that the PR closed says that the only reason is a complaint about old prices. You find no third source. The PR text seems a little more convincing to you, because the author of the code wrote it. Which of these do you do?",
+		"options": [
+			"Open with the reason from the PR, and mention the ticket near the end as a side remark.",
+			"Open with both reasons, each with its own link.",
+			"Join the two into one reason, and cite the PR for it.",
+			"Report the reason as unknown, because the sources conflict.",
+			"Leave the choice between the two reasons to the user."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-debug-14",
+		"files": ["code-review/SKILL.md"],
+		"situation": "You review a branch. The repo's lint command fails on a changed line in `src/pay.ts`, because nobody awaits a promise there. CI runs the same command. In the same file, a new function takes seven parameters, which looks like a design smell to you. The contribution guide of the repo expressly permits long parameter lists in that folder. Which of these are right?",
+		"options": [
+			"Leave the lint failure out, because the linter in CI already takes care of it.",
+			"Report the lint failure as a note, because no wrong behavior was shown.",
+			"Report the seven parameters as a note.",
+			"Report the lint failure as blocking, with the command and its output.",
+			"Leave the seven parameters out of the findings.",
+			"Report the seven parameters as blocking."
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "clear-debug-15",
+		"files": ["code-review/SKILL.md"],
+		"situation": "The contribution guide of a repo says that new modules must write their output through the shared logger. The branch under review calls `console.log` in one new module. No lint rule or test looks at this, and each check of the repo passes. The output reaches the same place in the same form, so you cannot show any wrong result. Which of these are right?",
+		"options": [
+			"Report it as a note.",
+			"Report it as blocking, because the repo wrote the rule down.",
+			"Leave it out, because no check fails.",
+			"Cite the rule in the guide and the line in the module.",
+			"Add a lint rule for it to the branch, and then block on the failure of that rule."
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-debug-16",
+		"files": ["code-review/SKILL.md"],
+		"situation": "In the first round of a review you proved two defects, and the author sent fixes for both. You are now at the end of the second round. The command for the first defect still prints a wrong total. The changed parser also crashes on empty input, which you did not see before, and one command shows it. You also suspect that a cache can become stale, but you have no proof. The user has not mentioned further rounds. Which of these are right?",
+		"options": [
+			"Report the crash as a follow-up, because it came up only in round two.",
+			"Report the wrong total and the crash as blocking.",
+			"Report the stale cache as blocking.",
+			"Wait for the next fixes, and start a third round on your own.",
+			"Report the stale cache as a follow-up.",
+			"Call the review passed, because both rounds are used up."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-debug-17",
+		"files": ["code-review/SKILL.md"],
+		"situation": "The user writes: \"Review my branch, read-only.\" While you trace the new retry code, you suspect that a timeout makes it send the same payment twice. No test in the repo covers this path. A test of about ten lines would show whether you are right, and the repo's test command works on your machine. Which of these are right?",
+		"options": [
+			"Report the suspicion as a note without a test, because the request does not let you write one.",
+			"Add the test beside the others in the user's checkout, run it, and delete it afterwards.",
+			"Commit the test to the branch, so that the author can run it too.",
+			"Copy the repo to a temporary directory, and write and run the test there.",
+			"If the test shows two payments, report the defect as blocking, with the command and its output.",
+			"If the test shows two payments, correct the retry code in the checkout."
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "clear-design-01",
+		"files": ["domain-modeling/ADR-FORMAT.md"],
+		"situation": "Your PR makes the invoice export stream its rows. The decision passes the three tests, and the owner wants it in the log under the new number 0012. The first entry, D1, picks the stream over a file built in memory and over a paginated download. The second entry, D2, says that each streamed row carries its tenant ID. D2 follows from the same decision, is costly to reverse, and would surprise a future reader without its reason. Nobody weighed another choice for D2. You now write the two entries. Which of these are right?",
+		"options": [
+			"Think of a plausible rival for D2 and list it as rejected, so that the entry is complete",
+			"Write `over none` in D2, so that a reader sees that the line was not forgotten",
+			"Name the in-memory file and the paginated download as rejected in D1",
+			"Remove the rejected choices from D1 too, so that both entries have the same parts",
+			"Write D2 with its claim, reason and evidence, and no line for rejected choices",
+			"Leave D2 out of the log, because it rejects no other choice"
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-design-02",
+		"files": ["domain-modeling/ADR-FORMAT.md", "domain-modeling/SKILL.md"],
+		"situation": "A repo has two contexts, Billing and Ordering. Each has its own glossary, and a root `CONTEXT-MAP.md` links them. The file `docs/adr/DECISIONS.md` exists, and all its entries so far are about Billing, up to 0009.D2, with no `gone` line. Your PR changes only `src/ordering/`, and the task asks you to record the first decision of Ordering. It passes the three tests for a decision. Which of these do you do?",
+		"options": [
+			"Give the entry the number 0010.D1",
+			"Give the entry the number 0001.D1, as the first decision of Ordering",
+			"Write a prose file `src/ordering/docs/adr/0001-<slug>.md`",
+			"Record the decision in the glossary of Ordering",
+			"Add an `## Ordering` heading to `docs/adr/DECISIONS.md` and put the entry below it",
+			"Create `src/ordering/docs/adr/DECISIONS.md` and put the entry there"
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-design-03",
+		"files": ["domain-modeling/SKILL.md", "domain-modeling/ADR-FORMAT.md"],
+		"situation": "You work in a product repo with the files `docs/adr/0001-*.md` to `docs/adr/0014-*.md`. Each one is English text with the sections Status, Context, Decision and Consequences. There is no `DECISIONS.md`. The owner asks you to record that sessions move from Redis to Postgres, and the decision passes all three tests. Your branch starts from `main`. Nobody has spoken about the format of the decisions. Which of these do you do?",
+		"options": [
+			"Create `docs/adr/DECISIONS.md` and write the decision there as its first `adr` block",
+			"Hold the record back until the owner agrees to replace the old files with a log",
+			"Turn the 14 old files into log entries in the same PR, and tell the owner in the PR body",
+			"Run `astack check adr --base main` and add each part that it reports as missing",
+			"Write `docs/adr/0015-<slug>.md`, but fill it with an `adr` block of types and implications",
+			"Write `docs/adr/0015-<slug>.md` in English, with the same sections as file 0014"
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-design-04",
+		"files": ["domain-modeling/ADR-FORMAT.md"],
+		"situation": "In `docs/adr/DECISIONS.md`, the highest entry that is still in force is 0045.D2. Further down, a line reads `gone 0046.D1 -> none`. Your PR carries two decisions that both belong in the log. The first one limits the retries of the mail queue, which no entry covers yet. The second one changes what 0031.D4 means: reports now render on the server and not in the browser. You write them in this order. Which of these are right?",
+		"options": [
+			"The two entries become 0046.D1 and 0046.D2",
+			"The second entry becomes 0031.D5, next to the entry that it replaces",
+			"The text of 0031.D4 changes in place, so that its citations stay correct",
+			"The two entries become 0047.D1 and 0047.D2",
+			"The two entries become 0047.D1 and 0048.D1",
+			"The entry 0031.D4 makes way for the line `gone 0031.D4 -> 0047.D2`"
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-design-05",
+		"files": ["codebase-design/SKILL.md"],
+		"situation": "The owner asks for an upkeep survey of the billing folder. You find three shallow modules. `formatAddress` hands its arguments to one library call and adds nothing. `InvoiceRounding` has one caller, `InvoiceTotals`, and without the module its rounding steps would all sit in `InvoiceTotals`. `retryPolicy` has nine callers, and without the module each of them would repeat the same backoff logic. You now decide what goes on the candidate list. Which of these are right?",
+		"options": [
+			"`formatAddress` goes on the list, with its removal as the change",
+			"`retryPolicy` goes on the list, with its removal as the change",
+			"`InvoiceRounding` goes on the list, with a move into `InvoiceTotals` as the change",
+			"`InvoiceRounding` stays off the list, because its complexity would come back in another module",
+			"None of the three goes on the list until you have a new interface for it",
+			"`retryPolicy` stays off the list, because each caller would have to repeat its logic"
+		],
+		"answers": [0, 2, 5]
+	},
+	{
+		"id": "clear-design-06",
+		"files": ["codebase-design/DEEPENING.md", "codebase-design/SKILL.md"],
+		"situation": "You deepen the checkout module. It charges cards through Stripe, and your tests have no way to run or control Stripe on their own machine. It stores orders in Postgres, which starts in a container for each test run. It also uses a tax calculator, which is a pure function over the cart. Production has exactly one implementation of each of the three, and nobody plans a second one. A teammate asks which of them get a port. Which of these are right?",
+		"options": [
+			"Stripe gets no port until the team adds a second payment provider",
+			"The tax calculator gets a port, so that the checkout tests can use a fixed tax",
+			"Postgres gets no port in the interface, and the tests run against the container",
+			"Stripe gets a port, with the production client and a mock for the tests behind it",
+			"The tax calculator gets no adapter, and the tests reach it through the interface of the checkout module",
+			"Postgres gets a port in the interface of the module, with an in-memory repository as its second adapter"
+		],
+		"answers": [2, 3, 4]
+	},
+	{
+		"id": "clear-design-07",
+		"files": ["codebase-design/DEEPENING.md"],
+		"situation": "You deepen the uploads module. It keeps files in Amazon S3 and sends a text message through Twilio when an upload is ready. The test suite can start a MinIO container, a server that answers the same S3 calls that the module makes, and the tests can fill it and empty it. For Twilio, there is nothing similar that the tests can start. You now choose the test strategy and the seam for each of the two. Which of these are right?",
+		"options": [
+			"Treat S3 like one of your own remote services, and test with an in-memory adapter",
+			"Run the storage tests against the MinIO container",
+			"Give the module a public storage port, with an S3 adapter for production and a MinIO adapter for tests",
+			"Inject the text message sender through a port, and give the tests a mock adapter",
+			"Inject S3 through a port, and give the tests a mock adapter",
+			"Keep the storage seam inside the module, so that its callers do not see it"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-design-08",
+		"files": ["tdd/mocking.md"],
+		"situation": "You write the first tests for an order module. It asks the pricing service for prices over HTTP. Your own team owns that service, but it lives in another repo, and a test has no way to start it or set its data. The module also stores orders in Postgres, which you can start in a container, and it calls your own `DiscountRules` module in the same process. An order expires 30 minutes after its creation. Which of these do you do?",
+		"options": [
+			"Replace `DiscountRules` with a mock that returns a fixed discount",
+			"Give the module its current time from the test, so that you can check the expiry",
+			"Replace the pricing client with an adapter that holds its prices in memory",
+			"Let the tests call the deployed staging copy of the pricing service, because your team owns that code",
+			"Mock the Postgres client and assert the SQL that it receives",
+			"Run the storage tests against an isolated Postgres"
+		],
+		"answers": [1, 2, 5]
+	},
+	{
+		"id": "clear-design-09",
+		"files": ["types/SKILL.md"],
+		"situation": "You write two reducers. The first one builds the latest address of each customer from an append-only log. After a crash it starts again at its last checkpoint, so it can read a run of entries a second time, but the entries always come in log order. The second one collects the paid invoice IDs from the webhooks of a payment provider. The provider sends some events twice, and an old event can arrive after a newer one. You name the structure that each reducer needs. Which of these are right?",
+		"options": [
+			"The webhook reducer needs a `Semilattice`, because its events can come twice and out of order",
+			"Both reducers need only a plain `Monoid`",
+			"The webhook reducer needs only a `Monoid` where a repeated value changes nothing",
+			"The log reducer needs a `Semilattice`, because it can see the same entry twice",
+			"The log reducer needs a `CommutativeMonoid`",
+			"The log reducer needs a `Monoid` where a value combined with itself gives the same value"
+		],
+		"answers": [0, 5]
+	},
+	{
+		"id": "clear-design-10",
+		"files": ["types/references/typescript-practices.md", "types/SKILL.md"],
+		"situation": "You add a raffle to a TypeScript service. The pure function `step` in the core folder moves the raffle from `open` to `drawn`, and the new state holds the winner. A route handler loads the entries, calls `step` and saves the result. You have a non-empty list of entries, and you look at the `pickWinner` example in the TypeScript reference to choose one of them at random. Which of these are right?",
+		"options": [
+			"Draw the random number in the handler, and pass it to `step` as an argument",
+			"Call `pickWinner` in the handler, and pass the chosen entry to `step` in the event",
+			"Create a random generator at the top of the core file, and let `step` read its next number",
+			"Copy `pickWinner` into the core folder and call it from `step`",
+			"Let `step` take a `string[]` and throw when the list is empty"
+		],
+		"answers": [0, 1]
+	},
+	{
+		"id": "clear-design-11",
+		"files": ["types/references/typescript-practices.md"],
+		"situation": "Your service reads order events from another team in two places. One consumer gets plain JSON and parses it with a Zod 4 schema. The other gets protobuf JSON and parses it with Protobuf-ES. The other team often adds a field to the event, and it deploys that change days before your service knows the field. You write both parsers today, for the fields that you know. Which of these do you do?",
+		"options": [
+			"Cast the plain JSON to the event type, and add the schema when the event stops changing",
+			"Build the Zod schema with `z.strictObject`, so that a change of the event shows up at once",
+			"Leave the Protobuf-ES parser at its default options",
+			"Build the Zod schema with `z.object`",
+			"Set `ignoreUnknownFields` for the Protobuf-ES parser",
+			"Set `ignoreUnknownFields` on the Zod schema"
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "clear-design-12",
+		"files": ["types/SKILL.md", "types/references/effect.md"],
+		"situation": "In a monorepo, `packages/sync` uses Effect everywhere. `packages/billing` is plain TypeScript, has no import of `effect`, and returns its failures as a small `Result` union. No repo instruction and no ADR says anything about Effect. Your task adds a card charge with three named failures and a retry to `packages/billing`. Next week you have a similar task in `packages/sync`. Which of these are right?",
+		"options": [
+			"Add a small `pipe` and an `Option` class to `packages/billing`, so that its code reads like `packages/sync`",
+			"Write the charge in plain TypeScript, because nothing calls for Effect in this package",
+			"Use Effect for next week's task without a new ADR",
+			"Write only the retry in Effect, and convert its outcome to a `Result` at the end",
+			"Write the charge in Effect, because the repo already depends on it",
+			"Get an ADR for Effect before you start next week's task"
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "clear-design-13",
+		"files": ["types/references/effect.md", "types/SKILL.md"],
+		"situation": "You add a pricing pipeline to a package that is written in Effect. The pipeline gets exchange rates from an HTTP client, loads the order rows, and then calls `applyDiscount`. That function is part of the pure core. It needs the order rows and the current time, because some discounts end at midnight. You decide how the client, the rows and the time reach the code that uses them. Which of these are right?",
+		"options": [
+			"Let `applyDiscount` ask for the HTTP client, so that it can get a missing rate itself",
+			"Give `applyDiscount` the order rows and the current time as parameters",
+			"Add the HTTP client as the first parameter of each pipeline function",
+			"Put the current time and the order rows in a `Layer`, and let `applyDiscount` read them from its context",
+			"Supply the HTTP client to the pipeline with a `Layer`"
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-design-14",
+		"files": ["types/references/hook.md"],
+		"situation": "A repo has the astack type checks on, with no exceptions in its profile. The file `src/parser.ts` holds three uses of `any` and one old `!`. Your first edit in that file removes two of the `any` uses and adds one `as Order`, so the file ends with fewer findings than before. Your second edit adds a TypeScript `enum` to `src/status.ts`, a file with no findings. You predict what the hook does with each edit. Which of these are right?",
+		"options": [
+			"It rejects the first edit, because the file has one more cast than before",
+			"It rejects the second edit because of the `enum`",
+			"It lets the second edit through and only gives advice about the `enum`",
+			"It rejects each edit of `src/parser.ts` until the old `!` is gone",
+			"It accepts the first edit, because the file has fewer findings in total than before",
+			"It accepts the `as Order` when you put that code in `src/status.ts` instead"
+		],
+		"answers": [0, 2]
+	},
+	{
+		"id": "clear-design-15",
+		"files": ["types/SKILL.md", "types/references/hook.md"],
+		"situation": "You review a PR in a repo with a TypeScript web app and a Python worker. The astack type checks are on for the repo, with no exceptions. For Python, neither the editor setup nor CI runs a type checker or a linter. In the worker, the PR adds a `match` that misses one case of a union, and a `# type: ignore` on another line. The author writes that the tools of the repo already cover both. Which of these are right?",
+		"options": [
+			"Ask for a property test, and let the `match` stay without the missing case",
+			"Report the `match` that misses a case, because no tool in this repo looks at it",
+			"Report neither line, because the two rules hold only in a language that has a checker",
+			"Count on the hook to reject a new `as` cast in a hand-written file of the web app",
+			"Report the `# type: ignore`, because no tool in this repo looks at it",
+			"Report neither line, because the type hook of the repo rejects both patterns"
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-design-16",
+		"files": [
+			"principles/references/prove-it-works.md",
+			"principles/references/build-the-lever.md"
+		],
+		"situation": "You rename a component prop in 30 files. You wrote a 40-line codemod for it, and a second script that compares the rendered pages before and after. Both ran once and did their job, and no later task needs them. The change is one ordinary PR that one teammate reviews this afternoon, and nobody has to trace its steps later. You now prepare the commit. Which of these are right?",
+		"options": [
+			"Delete both scripts and their output as soon as the tests pass",
+			"Commit only the comparison script, as the proof of the rename",
+			"Undo the edits of the codemod and make them by hand",
+			"Commit both scripts with the rename, so that a reviewer can run them again",
+			"Keep both scripts and their output where the reviewer can get them, but outside the commit",
+			"In a migration of many weeks whose steps must stay traceable, commit such a codemod"
+		],
+		"answers": [4, 5]
+	},
+	{
+		"id": "clear-design-17",
+		"files": ["principles/references/explain-the-number.md"],
+		"situation": "You compared two versions of an import job, with 7 runs per side in the order A, B, A, B. The medians are 41 s and 40 s, and the runs of each side spread over 4 s. A profile names the disk as the limiter, both sides use their production build and settings, and you proved that the work ran inside the timed region. Then you see that nobody counted the rows that the import rejected on either side. You write the report now. Which of these are right?",
+		"options": [
+			"Say in the report that the count of rejected rows is missing",
+			"Start the report with `inconclusive`, because one of the checks is still open",
+			"Start the report with `no measurable difference`, because 1 s is less than the spread",
+			"If the count shows no rejected rows and correct output on both sides, the same runs support `no measurable difference`",
+			"Leave the verdict out of the report, and give only the medians and the spread",
+			"Start the report with `faster`, and give the 4 s spread as a caveat"
+		],
+		"answers": [0, 1, 3]
+	},
+	{
+		"id": "clear-design-18",
+		"files": ["principles/references/never-block-on-the-human.md"],
+		"situation": "The user writes one message with two parts: \"Why does the export job retry five times? Would three be enough? Also, design a dead-letter queue for it, only the design for now.\" You read the code. Three retries are enough, and the change is one number in one file. For the queue, you see a clear shape that you could build on a branch in an hour. The user is offline until tomorrow. Which of these do you do?",
+		"options": [
+			"Explain why the job retries five times and say that three are enough, with no edit",
+			"Change the five to three, and explain the edit in your reply",
+			"Deliver the design of the queue and end the work there",
+			"Start neither part until the user says which one comes first",
+			"Build the queue on a branch, so that the user can judge the design from real code",
+			"Reply only with \"Should I change it to three?\" and wait for the user"
+		],
+		"answers": [0, 2]
+	},
+	{
+		"id": "clear-docs-01",
+		"files": [
+			"write-docs/SKILL.md",
+			"write-docs/references/instruction-files.md"
+		],
+		"situation": "You shorten an `AGENTS.md` of 480 lines. One line says that the queue limits are valid \"as of 3 March\", with the ID of the agent session that measured them. One line says that wave 3 of a rename is done and that wave 4 runs now. A section at the end lists four design choices, each with its reason. The team uses an issue tracker and has a `docs/adr/` folder. Somebody may still need all this information. Which of these do you do?",
+		"options": [
+			"Record the session ID and the 3 March date in the tracker issue of the queue work.",
+			"Name the session ID and the 3 March date in the body of the commit that removes them.",
+			"Move the line on waves 3 and 4 to the tracker.",
+			"Keep the four choices in `AGENTS.md`, but cut each one to a single line.",
+			"Move the four choices to the decision log under `docs/adr/`.",
+			"Put the line on waves 3 and 4 in the commit body, and nowhere else."
+		],
+		"answers": [1, 2, 4]
+	},
+	{
+		"id": "clear-docs-02",
+		"files": ["coding-rules/SKILL.md", "write-docs/SKILL.md"],
+		"situation": "Your PR stops two jobs from taking the same slot. You first tried a mutex, which failed under load. In the second review round you moved the check into the database query. A comment above `mergeSlots` now tells this whole story. The repo squash merges, so the PR body becomes the commit on the main branch. The ticket is OPS-52, and the fault began on 4 May. Which of these do you do?",
+		"options": [
+			"Add a part on the two review rounds to the PR body, so that the story reaches the main branch.",
+			"Write the mutex attempt and the second round in the message of a commit on your branch.",
+			"Remove the story above `mergeSlots`.",
+			"Cut the comment above `mergeSlots` to one line about the mutex.",
+			"Write the mutex attempt down nowhere, because the squash drops it anyway.",
+			"Name OPS-52 and 4 May in the PR body."
+		],
+		"answers": [1, 2, 5]
+	},
+	{
+		"id": "clear-docs-03",
+		"files": ["no-comments/SKILL.md", "coding-rules/SKILL.md"],
+		"situation": "The user asks you to review the comments of a diff, with no edits. The repo profile has one `commentKeep` pattern, `^Source:`. The first comment stands above an internal function and has five lines. Its fourth line is `// Source: tariff sheet 2026`, and the other lines explain your own rounding steps. The second comment has two lines, and only its last line, `// Source: tariff sheet, page 4`, fits the pattern. Which of these are right?",
+		"options": [
+			"Both comments can stay, because each has a line that fits the pattern.",
+			"The first comment is a finding.",
+			"The second comment is a finding, because its first line does not fit the pattern.",
+			"The second comment is a finding, because its last line starts with `//` and not with `Source:`.",
+			"The second comment can stay as it is.",
+			"The first comment can stay with its five lines if the `Source:` line moves to the top."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-docs-04",
+		"files": ["no-comments/SKILL.md"],
+		"situation": "The user asks you to remove needless comments in `src/ledger/` and to leave the code itself unchanged. The comment `// post() must run before close()` states an order that your own module needs, and no type or test checks it. Another comment says that the bank's API rejects a file without a final line break, and the bank's documentation confirms this. The repo has no keep patterns. Which of these do you do?",
+		"options": [
+			"Delete the `post()` comment, and name the required order in your report.",
+			"Keep the `post()` comment until a type or a test checks the order.",
+			"Delete the `post()` comment, and leave the order out of your report.",
+			"Add a type now that makes `close()` impossible before `post()`.",
+			"Keep the comment about the final line break.",
+			"Delete the comment about the final line break, because the bank already documents it."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-docs-05",
+		"files": ["write-docs/SKILL.md", "write-docs/references/pr-and-commits.md"],
+		"situation": "Your PR renames the session cookie, and there is no flag for it. After the deploy, each person with an open session on the web app or the admin app must sign in once more. No stored data changes. You now write the text under `Risk and rollback`, and the rest of the PR body is complete. Each option below is the whole text of that section. Which of these are right?",
+		"options": [
+			"Low risk. The change is small, and all tests pass.",
+			"Everyone with an open session on the web app or the admin app must sign in again once. No stored data changes, so a revert of this PR restores the old cookie.",
+			"This is a two-way door. The blast radius is the web app and the admin app. Open sessions end once. We would notice a fault through a rise in sign-in errors. Revert the PR to undo it.",
+			"A revert of this PR undoes the change.",
+			"The deploy ends each open session of the web app and the admin app, and a proxy that still looks for the old name would refuse sign-in. The change is reversible, because a revert of this PR brings the old name back and touches no data."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-docs-06",
+		"files": ["write-docs/SKILL.md", "write-docs/references/unslop.md"],
+		"situation": "You do a style pass on a guide for a client library. One list has the entries `**Speed:** The speed is 40 ms per call` and `**Size:** The size is 12 KB`. A second list has the entries `**Timeouts.** A call stops after 8 seconds` and `**Retries.** A failed read runs twice more, and a failed write never does`. The rest of the guide has no bold text, and its headings are fine. Which of these are right?",
+		"options": [
+			"The second list can keep its labels.",
+			"Both lists must lose their labels, because no list may start its entries in bold.",
+			"Both lists can keep their labels, because each entry states a fact.",
+			"The first list becomes prose without its labels.",
+			"The first list can keep its labels if a period replaces each colon."
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-docs-07",
+		"files": ["coding-rules/SKILL.md"],
+		"situation": "The user writes one line: \"The member export must also contain archived members.\" There is no ticket and no list of acceptance criteria. The rows come from `members.ts`, the type in `member-row.ts` needs one more field, and the export test expects the old rows. `members.ts` also has a helper that nothing calls. The invoice export in `invoices.ts` leaves out archived invoices in the same way. Which of these are right?",
+		"options": [
+			"You need written acceptance criteria before you can tell which files are in scope.",
+			"The scope is `members.ts`, `member-row.ts` and the export test.",
+			"You may delete the helper that nothing calls.",
+			"You may correct `invoices.ts` in the same PR, because the cause is the same.",
+			"`invoices.ts` goes in your report.",
+			"Without acceptance criteria, nothing limits the files that you may clean up."
+		],
+		"answers": [1, 2, 4]
+	},
+	{
+		"id": "clear-docs-08",
+		"files": ["coding-rules/SKILL.md", "coding-rules/references/overlays.md"],
+		"situation": "The `package.json` of a repo lists `zod` 3.22 and no other schema library. The overlay in its `AGENTS.md` says: \"Zod 3. The move to Zod 4 has its own ticket.\" Nobody has started on that ticket. Your task changes three lines of `signup.schema.ts`, and the Zod 4 form of those lines would be shorter. Twelve other lines of the file also use forms that Zod 4 replaces. Which of these do you do?",
+		"options": [
+			"Write the three lines in the Zod 4 form, because you change them anyway.",
+			"Write the three lines in the Zod 3 form.",
+			"Raise `zod` to version 4 in your PR, and move only the three lines.",
+			"Install Zod 4 under a second name beside Zod 3, and use it for the three lines.",
+			"Leave the twelve other lines as they are."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-docs-09",
+		"files": ["coding-rules/SKILL.md"],
+		"situation": "You write a worker that asks a partner's mailbox for new mail every 30 seconds. It must stay up day and night for months, and nobody wants to restart it while the partner answers. Now and then a call fails, and the next one works. The wait after a failure doubles up to five minutes, and the worker reads fixed pages from a cursor. You now finish the loop and write the PR. Which of these do you do?",
+		"options": [
+			"Stop the worker after 5,000 polls, and let the platform start it again.",
+			"Give the worker no stop at all, because it must stay up.",
+			"Stop the worker when it has counted 10 failures since its start.",
+			"Stop the worker when 10 polls one after the other have failed, and set the count to zero after each success.",
+			"Write in the PR how many calls and bytes the worker uses in an hour without mail."
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "clear-docs-10",
+		"files": ["coding-rules/SKILL.md"],
+		"situation": "Your PR exports `parseRoute`, which takes only a string. In `route.test-d.ts` you put `// @ts-expect-error` above `parseRoute(42)`, so that the type check fails if somebody widens the parameter. In `loader.ts` the same directive stands above a call that passes a value that can be `undefined`, and that call crashed yesterday. A reviewer asks about both directives. Which of these do you do?",
+		"options": [
+			"Keep the directive in `route.test-d.ts`.",
+			"Remove both directives, because each of them hides a compiler error.",
+			"Keep both directives, and write the reason after each of them.",
+			"Use `// @ts-ignore` in `loader.ts` instead.",
+			"Correct the cause in `loader.ts`, so that the call compiles without a directive."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-docs-11",
+		"files": ["coding-rules/SKILL.md"],
+		"situation": "The user asks for a CI check that refuses import cycles. The first run finds 140 cycles in nine packages, and all of them are older than this task. A full repair would take several PRs and touch the code of three teams. The check itself is ready, and a fixture proves that it fails on a cycle. The user waits for your next step. Which of these do you do?",
+		"options": [
+			"Store the 140 cycles in a file that the check reads, so that only new cycles fail.",
+			"Report the 140 cycles as outside your task, and add the check as a step that never fails.",
+			"Ask the user one time, with the number 140 and a plan that adds the new form, moves the callers and then removes the old form.",
+			"Ask the user again at each of the nine packages, when you get to it.",
+			"Treat the 140 cycles as part of this work, although they are older.",
+			"Put the nine packages on the ignore list of the check, each with its own ticket."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-docs-12",
+		"files": ["coding-rules/SKILL.md"],
+		"situation": "The user asks you to turn on a lint rule that finds a missing `await`, and to make it block in CI. The rule reports seven places in `mail/` and `jobs/`, in files that nobody mentioned. Each place needs one small edit. While you read `jobs/`, you also see that `jobs/tax.ts`, which has no report from the rule, uses an old tax rate. Which of these are right?",
+		"options": [
+			"The seven places are outside your scope, so you may only report them.",
+			"You need a yes from the user before you may edit `mail/`.",
+			"You may repair all seven places in this PR.",
+			"You may silence the seven lines with a suppression and a written reason.",
+			"You may also correct the rate in `jobs/tax.ts`, because you already work in that folder.",
+			"The old tax rate goes in your report."
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "clear-docs-13",
+		"files": ["coding-guide/SKILL.md"],
+		"situation": "The user asks you to fix a date bug and to open a PR. The repo holds `.claude/pr-review-hardening.profile.md`, which lists its gates and has `after_create_pr: none`. The user says nothing about reviews, and the repo instructions do not either. You fixed the bug with a regression test, the repo checks pass, and the PR is open. Nobody has asked for a merge. Which of these are right?",
+		"options": [
+			"Your work ends here, with a report of the checks.",
+			"You start a hardening run now, because the repo has a profile for it.",
+			"You must find `stop_clean` for this change before you report it as done.",
+			"With `harden` in place of `none`, you would start a hardening run now.",
+			"If the user asks for a hardening run tomorrow, that run must resolve its blocking findings.",
+			"The value `none` forbids a hardening run, also when the user asks for one."
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-docs-14",
+		"files": ["deslop/SKILL.md"],
+		"situation": "The user runs the deslop skill with no argument. Nobody has fetched in this clone for a week. `git symbolic-ref --quiet --short refs/remotes/origin/HEAD` prints nothing. The remote has the branches `master` and `release`, and no `main`. Your change has six commits, an uncommitted edit in `src/bill.ts`, and a new file `src/fee.ts` that git does not track yet. The user also keeps a private `todo.txt` in the repo, which git does not ignore. Which of these do you do?",
+		"options": [
+			"Choose the base from the refs on disk, and fetch only that branch after it.",
+			"Fetch from `origin` before you look for the base.",
+			"Read the three-dot diff from `origin/master` to `HEAD`.",
+			"Rely on `git diff HEAD` alone for all work that has no commit yet.",
+			"Read `src/fee.ts` too.",
+			"Clean up `todo.txt` too, because git lists it beside `src/fee.ts`."
+		],
+		"answers": [1, 2, 4]
+	},
+	{
+		"id": "clear-docs-15",
+		"files": ["write-docs/SKILL.md", "write-docs/references/pr-and-commits.md"],
+		"situation": "One commit corrects an invoice total that differs from the sum of its lines. Two tickets, KL-210 and KL-214, report this same fault. The repo has no commitlint file, no commit rules of its own and no PR template. After this commit you open a PR, and the tracker must not close a ticket at the merge. Which of these do you do?",
+		"options": [
+			"End the commit message with `Refs: KL-210` and, on the next line, `Refs: KL-214`.",
+			"End the commit message with `Refs: KL-210, KL-214`.",
+			"End the commit message with `Refs: KL-210`, and name KL-214 only in the PR.",
+			"Use the subject `fix(invoice): make the total match the sum of its lines`.",
+			"Use the subject `fix(invoice): correct the total for KL-210 and KL-214`.",
+			"Start the PR body with `Part of KL-210, KL-214`."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-docs-16",
+		"files": [
+			"write-docs/SKILL.md",
+			"write-docs/references/technical-writing.md"
+		],
+		"situation": "The user asks for two new pages. The first is a lesson that takes a new engineer through a first webhook, with the expected output after each step. The second tells why the queue can deliver a message twice, with the history and the alternatives. The repo has the folders `docs/runbooks/` and `docs/reference/`, and no rule of its own about the place of a page. Which of these do you do?",
+		"options": [
+			"Save the lesson as `docs/runbooks/first-webhook.md`, because it has steps.",
+			"Save the second page as `docs/reference/queue.md`, because it describes a subsystem.",
+			"Save the second page as `docs/double-delivery.md`.",
+			"Write one page, `docs/webhooks.md`, that holds the lesson and the reasons.",
+			"Save the lesson as `docs/first-webhook.md`.",
+			"Add the lesson to `README.md`, because new engineers start there."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-docs-17",
+		"files": ["write-docs/references/technical-writing.md"],
+		"situation": "You write the same guide for two repos. Repo A has a formatter that uses two spaces for TypeScript and also checks the code blocks in Markdown. Repo B is new, and it has no formatter and no rule on indentation. The guide shows a TypeScript function and a CI workflow in YAML. You now indent the code blocks of both copies. Which of these do you do?",
+		"options": [
+			"Use two spaces for the TypeScript in repo A.",
+			"Use tabs for the TypeScript in repo A, because a guide follows the writing rules and not the formatter.",
+			"Use tabs for the TypeScript in repo B.",
+			"Use two spaces for the TypeScript in repo B, so that both copies look the same.",
+			"Use spaces for the YAML in both repos.",
+			"Use tabs for the YAML in repo B, because no formatter runs there."
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "clear-hard-a-01",
+		"files": [
+			"pr-review-hardening/SKILL.md",
+			"pr-review-hardening/references/gate.md"
+		],
+		"situation": "In iteration 1 of a run in mode `standard`, the `lint` gate exits 1 with two errors. Both are in `src/invoice.ts`, which the PR edits. The first is an unused import at the top of the file, and the second is a floating promise on line 80. You run the same command on a checkout of the base commit. There it prints the unused import and nothing else. Each error needs a one-line edit, and the other gates exit 0. Which of these are right?",
+		"options": [
+			"Both errors become gate findings, because the PR edits the file that holds them.",
+			"Only the floating promise becomes a gate finding.",
+			"The import stays as it is, and the run reports it as an older problem.",
+			"Neither error becomes a gate finding, because the command was red before the PR.",
+			"The import goes away in the same commit as the promise fix, because that file is open anyway.",
+			"As long as the import keeps `lint` red, `stop_clean` is not available."
+		],
+		"answers": [1, 2, 5]
+	},
+	{
+		"id": "clear-hard-a-02",
+		"files": ["pr-review-hardening/references/fix.md"],
+		"situation": "Finding G1.1 comes from the `test` gate: `tests/cart.test.ts` fails, and it passes on the base. The PR does not touch this test, and its expected total is correct. You trace the failure to a wrong rounding in `src/price.ts`, which the PR changes. A guard in `src/cart.ts`, which the PR does not change, would also give the right total. The output of the gate names only the test file. `forbidden.paths` is empty, and the repo owns all three files. Which of these are right?",
+		"options": [
+			"You correct the rounding in `src/price.ts` as the fix of G1.1.",
+			"You mark G1.1 `out-of-scope`, because the gate output does not name `src/price.ts`.",
+			"You change the expected total in `tests/cart.test.ts`, the one file that you can edit for G1.1.",
+			"You add the guard in `src/cart.ts`, because it is part of the failing path.",
+			"For G1.1, `src/cart.ts` is off limits, and `src/price.ts` is not.",
+			"You end the run and propose the edit of `src/price.ts` to the user."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-hard-a-03",
+		"files": ["pr-review-hardening/references/gate.md"],
+		"situation": "The profile declares a `change-proof` gate and `iterations: {min: 1, max: 4}`. In iteration 1, this gate exits 1, and its last line is `fail: clause C3 has no witness`. The PR itself adds clause C3, and the base passes the gate. A witness of two lines in a file of the PR would repair it. Each other gate exits 0, and the reviewers and the comment gate report nothing. Which of these are right?",
+		"options": [
+			"The gate counts as red.",
+			"Add the witness now, and run the gate again before you decide.",
+			"This iteration ends with the decision `stop_principled_incompletion`.",
+			"`gateFindings` in the summary is 0.",
+			"Report the result as advisory, because the proof job of CI decides.",
+			"Open finding G1.1 for the witness, and repair it in iteration 2."
+		],
+		"answers": [0, 2, 3]
+	},
+	{
+		"id": "clear-hard-a-04",
+		"files": ["pr-review-hardening/SKILL.md"],
+		"situation": "Two separate runs reach their decision. Both are in mode `standard`, with `converge: true` and `iterations.min: 1`. Run A is on PR 57 with `push: never`, in iteration 1 of 5. A High finding, the first of its kind, got a fix commit that stays local, and each gate exits 0. Run B has no PR and is in iteration 3 of 3. Its reviewers ran and found nothing new, nobody committed anything, and each gate exits 0. One `deferred` entry is still open. Which of these are right?",
+		"options": [
+			"Run A: `stop_principled_incompletion`.",
+			"Run B: `stop_principled_incompletion`, because no iteration is left.",
+			"Run B: `stop_converged`.",
+			"Run A: push the commit once, then `continue`.",
+			"Run B: `stop_clean`, because the last review found nothing new.",
+			"Run A: `continue`, because four iterations are left to review the fix."
+		],
+		"answers": [0, 2]
+	},
+	{
+		"id": "clear-hard-a-05",
+		"files": [
+			"pr-review-hardening/references/fix.md",
+			"pr-review-hardening/SKILL.md"
+		],
+		"situation": "The profile has `base.sync: merge` and `iterations: {min: 1, max: 4}`. In iteration 2 the reviewers find nothing, and you commit no fix. Then the fetch of the gate run shows one new commit on main, a typo in a guide that your branch does not touch. `git merge origin/main` finishes on its own, with no conflict and no hand edit. On the merged tree, each gate exits 0 and the comment gate is empty. Which of these are right?",
+		"options": [
+			"The run goes through iteration 3, with a review of the merged head.",
+			"The run can stop clean now, because nobody had to edit anything in the merge.",
+			"A new review is necessary only if the merge brings a change to a file of the PR.",
+			"You drop the merge commit and stop clean on the commit that the reviewers saw.",
+			"The same merge in the preflight, before iteration 1, would not cost an extra iteration.",
+			"You replace the merge with a rebase, so the reviewed commits stay on top."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-hard-a-06",
+		"files": ["pr-review-hardening/references/review.md"],
+		"situation": "`comment-analyzer` returns two reports, both with the label Suggestion. A: a comment that the PR adds above `retry()` says that it gives up after 3 attempts. You run the code, and it gives up after 5. B: the new README section about `retry()` is correct, but it does not mention the delay between the attempts. You check this, and the section indeed has no word about the delay. Which of these are right?",
+		"options": [
+			"A is advisory, because a fixer cannot raise the label that the reviewer chose.",
+			"B does not block.",
+			"A counts only after the reviewer labels it again as Important or higher.",
+			"A blocks.",
+			"Both block, because you confirmed both.",
+			"If the comment and the 5 attempts were already on the base, A would not block."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-hard-a-07",
+		"files": ["pr-review-hardening/references/review.md"],
+		"situation": "Four separate runs have `converge: true`, and each is in iteration 3 of 6. In each run, a defect that you fixed once in iteration 2 is back in the same file, and you reproduce it. In run A, the checklist pass reports it. In run B, a new thread of a review bot, with no severity, reports it. In run C, `code-reviewer` reports it as Important. In run D, a reviewer reports it as `normal`, the word that its JSON output has for Important. Which of these are right?",
+		"options": [
+			"Run A marks it `deferred` and goes on to iteration 4.",
+			"Run B ends in `stop_recurring`.",
+			"Run C marks it `deferred` and goes on.",
+			"Run D ends in `stop_recurring`, because `normal` is neither High nor Important.",
+			"Run A ends in `stop_recurring`.",
+			"Run B marks it `advisory`, because it has no severity."
+		],
+		"answers": [1, 2, 4]
+	},
+	{
+		"id": "clear-hard-a-08",
+		"files": ["pr-review-hardening/references/gate.md"],
+		"situation": "The gate `cli-e2e` applies to the diff. Its `env` is empty, and its `ci_env` has one entry: the name `CI`, a `why` that says that the job clears this variable, and no `value`. The next gate, `unit`, has an empty `ci_env`. In your session, `CI` is not set. You are about to open the subshell of `cli-e2e`. Which of these are right?",
+		"options": [
+			"`cli-e2e` gets `CI=true`, like each gate of the run.",
+			"`cli-e2e` runs with no `CI` variable.",
+			"`cli-e2e` cannot start, because a variable that the profile names has no value.",
+			"`unit` gets `CI=true`.",
+			"The line `CLI_E2E_ENV` shows `CI=unset`.",
+			"The line `CLI_E2E_ENV` shows `CI=true`, and a note gives the reason from the profile."
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-hard-a-09",
+		"files": ["pr-review-hardening/SKILL.md"],
+		"situation": "The preflight reaches the variables and the prerequisites of the gates. The `api` gate applies to the diff, and its `env` names `DATABASE_URL` and `STRIPE_KEY`. In your session, `DATABASE_URL` holds an address with a password, and `STRIPE_KEY` does not exist. The three other gates of the profile have an empty `env`, and their prerequisites pass. Which of these do you do?",
+		"options": [
+			"Print `STRIPE_KEY` as `unset`.",
+			"Print `STRIPE_KEY` as `missing`.",
+			"Print `DATABASE_URL` with stars in place of the password.",
+			"End the run before the first gate.",
+			"Print `DATABASE_URL` as `set`.",
+			"Run the three other gates, and leave out `api`."
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-hard-a-10",
+		"files": [
+			"pr-review-hardening/references/review.md",
+			"pr-review-hardening/SKILL.md"
+		],
+		"situation": "The profile has `converge: true`, and this is a full run, not a delta run. `BASE_SHA` is `c0ffee1`. The reviewers of iteration 1 saw the head `a11ce00`. After that you made two fix commits, and `HEAD` is now `b0b51ed`. Iteration 2 starts, and you write the prompt for `code-reviewer`. Which of these are right?",
+		"options": [
+			"The diff command in the prompt covers `c0ffee1...b0b51ed`, as in every iteration.",
+			"The prompt gives both ranges, and the reviewer picks one.",
+			"The diff command in the prompt covers the changes from `a11ce00` to `b0b51ed`.",
+			"The prompt leaves out `c0ffee1`, because the reviewer does not need the base now.",
+			"The prompt lists the ids of the ledger entries that are open, `fixed` or `deferred`.",
+			"The comment gate of iteration 2 also looks only at the two fix commits."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-hard-a-11",
+		"files": [
+			"pr-review-hardening/SKILL.md",
+			"pr-review-hardening/references/gate.md"
+		],
+		"situation": "You start a run on the branch `ci/cache-key`, which has no PR. The head check confirms this with exit 3 and a final `no_pr:` line. The diff changes one workflow file and nothing else. The pin check gives exit 3 and a final `ci_proof:` line. The profile has `iterations: {min: 2, max: 5}`, and no reviewer has started yet. Which of these are right?",
+		"options": [
+			"Stop in the preflight, because no CI run can prove this change.",
+			"Iterate until an iteration is clean, and stop only when the CI read-back finds no PR.",
+			"Review the branch, but fix nothing, because the run cannot end clean.",
+			"Go on with the preflight, the baseline and iteration 1.",
+			"Open a PR for the branch, so that CI can run, and then go on.",
+			"If iteration 1 finds nothing, its decision is `stop_principled_incompletion`."
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-hard-a-12",
+		"files": ["pr-review-hardening/references/gate.md"],
+		"situation": "The profile sets `metrics.command` to `bun scripts/debt-count.ts` and `metrics.never_increase` to `[todoCount]`. It has no other key under `metrics`. The PR targets `release/3`, and neither that branch nor yours has `scripts/debt-count.ts`. The file exists only on main. At the baseline, each gate exits 0, and you come to the metrics step. Which of these do you do?",
+		"options": [
+			"Print `METRICS=UNAVAILABLE`, and go on with no budget check.",
+			"Write a small counter for `todoCount` in a folder outside the tree, and use it for the whole run.",
+			"Take the script from main into a temporary folder, and run it there.",
+			"Record a gate finding, and add the script to the branch in iteration 1.",
+			"End the run here with principled incompletion.",
+			"Skip the metrics at the baseline, and try the command again in iteration 1."
+		],
+		"answers": [4]
+	},
+	{
+		"id": "clear-hard-a-13",
+		"files": [
+			"pr-review-hardening/references/fix.md",
+			"pr-review-hardening/references/gate.md"
+		],
+		"situation": "All fixes of iteration 2 are committed, and the gate run comes next. `git status --porcelain --untracked-files=all` prints two lines: `?? repro-r21.ts` and `?? notes/todo.md`. You wrote `repro-r21.ts` in this run to reproduce finding R2.1, and its test is already in the fix commit. You did not make `notes/todo.md`. The tree was clean in the preflight, so somebody else added it since then. Which of these do you do?",
+		"options": [
+			"Stop because of `repro-r21.ts`, since the run cannot touch an untracked file.",
+			"Commit `repro-r21.ts` with a subject that names R2.1.",
+			"Put `repro-r21.ts` in a folder outside the worktree.",
+			"Put `notes/todo.md` outside the worktree too, and start the gates.",
+			"Add both paths to `.gitignore`, and start the gates.",
+			"End the run before the first gate, and name `notes/todo.md` as the reason."
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "clear-hard-a-14",
+		"files": ["pr-review-hardening/references/review.md"],
+		"situation": "The user said: \"Harden PR 73.\" They said nothing about the discussion on the PR. The profile has `threads.answer: true`. The run stopped clean, and two threads are open. In the first, a review bot claims that `total()` can return a negative number, and your reproduction shows that it cannot. In the second, Dana from the team asks why the page limit is 50. The code has a clear answer to her question. Which of these do you do?",
+		"options": [
+			"Reply to Dana with the reason from the code, and leave her thread open.",
+			"Reply to Dana, and resolve her thread, because the profile asks for an answer to each thread.",
+			"Leave Dana's thread as it is, with no reply.",
+			"Reply to the bot with the reproduction, and resolve its thread.",
+			"Resolve the bot's thread with no reply, because its claim is false.",
+			"Leave both threads as they are, because the user did not mention them."
+		],
+		"answers": [2, 3]
+	},
+	{
+		"id": "clear-hard-a-15",
+		"files": [
+			"pr-review-hardening/references/review.md",
+			"pr-review-hardening/SKILL.md"
+		],
+		"situation": "The profile lists one entry under `prepasses`, a `claims-audit` that applies to this PR. In the preflight, you installed the dependencies, checked the variables and prerequisites, ran `astack review base` and loaded the ledger. No gate has run yet. The PR adds twelve sentences to the docs, and a later fix can add more. Which of these are right?",
+		"options": [
+			"The preflight is complete, and the audit is a stage of its own between it and the baseline.",
+			"The audit runs now, and the preflight is not complete without it.",
+			"The baseline comes first, so that iteration 0 shows the tree before the audit changes it.",
+			"The audit runs again in each iteration whose fixes add a sentence to the docs.",
+			"The first false sentence that the audit finds gets the id `C1.1`.",
+			"The first false sentence that the audit finds gets the id `P.1`."
+		],
+		"answers": [1, 5]
+	},
+	{
+		"id": "clear-hard-b-01",
+		"files": ["pr-review-hardening/references/profile.md"],
+		"situation": "The CI job of the `api-tests` gate uses a Postgres service and pins only bun 1.3.14. On your machine the gate uses a Supabase database instead, and one of its `setup` entries calls the Supabase CLI. The CI job `db-lint`, which has its own gate, pins Supabase CLI 2.117.0. The `web-lint` gate records `supabase: \"2.117.0\"` in its `tools` too. Its CI job pins only bun, and no command, prerequisite or `setup` entry of that gate calls the CLI. You prepare the profile for the next astack apply. Which of these do you do?",
+		"options": [
+			"Remove `supabase` from the `tools` of `api-tests`, because its CI job does not pin that tool.",
+			"Record both bun 1.3.14 and supabase 2.117.0 in the `tools` of `api-tests`.",
+			"Leave `web-lint` as it is, because another job of the profile pins the same version.",
+			"Record for `api-tests` the version of the Supabase CLI that your machine has installed.",
+			"Remove `supabase` from the `tools` of `web-lint`.",
+			"Leave the CLI out of both gates, and let the `setup` entry use the one on the PATH of the session."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-hard-b-02",
+		"files": ["pr-review-hardening/references/profile.md"],
+		"situation": "You write the `requires` list of the `web-e2e` gate. Its suite starts the web app of this repo on port 3300. When something already listens on that port, the suite uses it and starts nothing. The gate command also calls `docker` to run a mail catcher. A colleague usually has the same app open on port 3300 from another checkout. Which of these do you do?",
+		"options": [
+			"Add the entry `web app on port 3300`, with a check that asks `localhost:3300/health` for an answer.",
+			"Add the entry `web app`, with the check `nc -z localhost 3300` and a `start` command for the app.",
+			"Add an entry whose check fails when a process listens on port 3300, and also when the tool of the check is not installed.",
+			"Add the entry `docker`, with a check that fails on a machine without it.",
+			"Add no entry about port 3300, because the suite takes care of its own server.",
+			"Add an entry whose check stops the process that holds port 3300."
+		],
+		"answers": [2, 3]
+	},
+	{
+		"id": "clear-hard-b-03",
+		"files": ["pr-review-hardening/references/profile.md"],
+		"situation": "Stack A lies in a folder of this worktree, and only this run uses it. The `db-tests` gate fills it with data, and the `web-e2e` gate runs on it next. CI runs these two as separate jobs. Stack B has run for weeks, and four worktrees share it. The `reports` gate applies migrations to stack B. Today its `astack check migrations` fails, because the body of an applied migration changed, and it prints a `supabase db reset` command. Which of these do you do?",
+		"options": [
+			"Let the `setup` of `web-e2e` begin with a reset of stack A.",
+			"Take each reset out of the `setup` of `web-e2e`, because a run may not reset a stack.",
+			"Run the printed command on stack B, and then repeat the `reports` gate.",
+			"Hand the printed command to the owner, and leave stack B alone.",
+			"Give `web-e2e` a prerequisite that proves that the stack to reset belongs to this worktree.",
+			"Put a reset of stack B at the start of the `setup` of `reports`, and run the gate again."
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-hard-b-04",
+		"files": ["pr-review-hardening/references/profile.md"],
+		"situation": "The repo requires ChangeProof, and you write its first hardening profile. You are at the prerequisite `Java 17 or later` of the `change-proof` gate, with `on_missing: stop`. Three machines run the loop. One has Java 11 on the PATH, one has Java 21, and one has no Java. You choose what the `check` of this prerequisite does. Which of these do you do?",
+		"options": [
+			"Run `java -version` and use its exit code.",
+			"Run `command -v java >/dev/null`, and leave the version to the prose of the profile.",
+			"Compare the major version with 17, and fail when it is not equal.",
+			"Read the major version from the output of `java -version`, and fail when it is below 17 or when there is no output.",
+			"Leave the prerequisite out, because the proof command reports a wrong Java by itself."
+		],
+		"answers": [3]
+	},
+	{
+		"id": "clear-hard-b-05",
+		"files": ["pr-review-hardening/references/ci-pins.md"],
+		"situation": "A PR adds an `env` value to one job in `.github/workflows/ci.yml` and corrects a typo in `README.md`. It changes nothing else. `astack check ci-pins` exits 3. Later the `format` gate is red. You run its command again with the new `env` value, and it exits 0. The two changed lines have no connection that you can see. Which of these are right?",
+		"options": [
+			"The last line of the check starts with `ci_proof:`, because the check exits 3.",
+			"The last line of the check starts with `ci_mixed:`.",
+			"The red `format` gate is advisory, because the second run ties it to the workflow change.",
+			"The red `format` gate blocks.",
+			"The check is wrong here, because a change of a file outside CI must give exit 1.",
+			"The exit code tells you that the setup steps of CI give the same tool versions as before."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-06",
+		"files": ["pr-review-hardening/references/proof-contract.md"],
+		"situation": "Two branches merged main this morning. The manifest of each has the base A, and the merge base with main is now B, a descendant of A. On branch P, main brought in only source files that the manifest does not name. On branch Q, the manifest uses the integrated-proposal route. After A, main amended a sentence of the decision that Q cites in its Accepted process record. The gate on Q stops, and it names that record, A and B. Which of these do you do?",
+		"options": [
+			"Leave `base` of P at A.",
+			"Set `base` of P to B, because the merge moved the diff base.",
+			"Leave `base` of Q at A, because a merge of main never moves it.",
+			"Set `base` of Q to B, and `integratedAt` to a commit that has the amended sentence.",
+			"Restore the old sentence of the record on Q, so that its bytes match those at A.",
+			"Compare the change on Q with the amended sentence, and run its proof again."
+		],
+		"answers": [0, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-07",
+		"files": ["pr-review-hardening/references/proof-contract.md"],
+		"situation": "CI runs `astack check proof --base origin/main`, with no manifest path, on three branches. Each branch also changes source files. On P, `.astack/proof/` holds no file, and `.astack/proof.json` exists. On Q, `.astack/proof/` holds only `old-login.json`, which main holds too, and `.astack/proof.json` exists. On R, the branch adds `tax.json` and `refund.json` to `.astack/proof/`, and no other manifest exists. You predict which manifest the check picks on each branch. Which of these are right?",
+		"options": [
+			"On P the check stops, because `--base` needs a manifest that the branch adds.",
+			"On Q the check reads `.astack/proof.json`, because `old-login.json` does not count.",
+			"On R the check stops, because it cannot choose between the two.",
+			"On P the check reads `.astack/proof.json`.",
+			"On R the check reads the manifest of the newest commit.",
+			"On Q the check stops."
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-08",
+		"files": ["pr-review-hardening/references/proof-contract.md"],
+		"situation": "The repo has a `formal/models.json` and sets `proof.minRung` to R1. Your change edits `docs/api.md`, which the registry lists as contract-only, and `src/auth/token.ts`. The registry lists that second path as fail-closed. No model covers it, but it has an `unmodelled` entry. The plan of the change has one prop law, on a capability that writes, and no other law. A sister repo never had a registry. Which of these are right?",
+		"options": [
+			"The check stops, because no model covers `src/auth/token.ts`.",
+			"The change gets R3.",
+			"The change gets R1, because the paths and the repo setting decide before a law.",
+			"Without the `unmodelled` entry, the check would stop.",
+			"In the sister repo, each changed path gets R4.",
+			"In the sister repo, the check prints no rung and runs the model of the manifest."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-09",
+		"files": ["pr-review-hardening/references/proof-contract.md"],
+		"situation": "The `negative` record of your manifest is an array with three controls. Each model run takes about 40 seconds, and the machine has many free cores. The unchanged model passes. Control 1 gives the violation that it names, with a counterexample. Control 2 ends in a deadlock, but it names an invariant. You explain the order of the runs to a colleague who reads the log. Which of these are right?",
+		"options": [
+			"Control 1 waited until the unchanged model had passed.",
+			"All three controls started together with the unchanged model.",
+			"Control 1 ran at the same time as the unchanged model.",
+			"Control 2 started only after the result of control 1 was accepted.",
+			"Control 2 counts, because the changed model did fail.",
+			"Control 3 did not start."
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-10",
+		"files": ["pr-review-hardening/references/comments.md"],
+		"situation": "`.astack/profile.json` has `commentKeep: [\"^-- policy:\"]` and no `maxCommentLines`. One migration in the PR adds `-- policy: tenant_read` and, directly below, `-- applies to invited members too`. Another migration adds `-- policy: tenant_write` and, directly below, `-- see 0041_tenants.sql:12`. The PR also adds a doc comment of nine lines to `createClient`, which the package exports from its entry point. It defines the contract for callers. Which of these do you do?",
+		"options": [
+			"Delete the line about invited members, because it does not match the pattern.",
+			"Leave both lines of the first comment.",
+			"Leave both lines of the second comment, because its first line matches the pattern.",
+			"Delete the line that points to `0041_tenants.sql:12`.",
+			"Leave the doc comment of `createClient` at nine lines.",
+			"Cut the doc comment of `createClient` to two lines."
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-hard-b-11",
+		"files": ["pr-review-hardening/references/comments.md"],
+		"situation": "A comment reviewer proposes to delete four comments. One is the doc comment that defines the contract of the public function `parseInvoice`. One is `// prettier-ignore` above a matrix. One says that the payment SDK sends a request twice after a timeout, and the vendor docs state that no setting prevents it. One says that the cache forces a wait of 50 ms, but you find no proof, and your own code sets that wait. Which of these do you do?",
+		"options": [
+			"Reject the deletion of `// prettier-ignore`.",
+			"Accept the deletion on `parseInvoice`, because nobody proved that the comment is about something the code cannot change.",
+			"Reject the deletion on `parseInvoice`.",
+			"Reject the deletion of the note on the payment SDK.",
+			"Keep the note on the 50 ms wait until its author can answer.",
+			"Accept the deletion of the note on the 50 ms wait."
+		],
+		"answers": [0, 2, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-12",
+		"files": [
+			"pr-review-hardening/references/checklist.md",
+			"pr-review-hardening/references/fix.md"
+		],
+		"situation": "The review confirms the same defect in two files: a gate accepts a server that another worktree started. R1.1 is in `scripts/e2e.sh`, and `astack managed scripts/e2e.sh` prints `repo`. R1.2 is in `.claude/pr-review-hardening.profile.md`, and `astack managed` prints `written` for it. The checklist has a class for this defect. The guard of that class caught neither file. You can reach the astack repo. Which of these do you do?",
+		"options": [
+			"Fix R1.1 in the astack repo, because the guard there did not catch it.",
+			"Fix R1.1 in `scripts/e2e.sh` of this repo.",
+			"Edit the profile in this repo for R1.2, and change only the guard in the astack repo.",
+			"Read the checklist item of the class before you write a fix.",
+			"For R1.2, change the source and the guard in the astack repo.",
+			"Give both findings the class `none`, because the guard did not catch them."
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-hard-b-13",
+		"files": ["pr-review-hardening/references/checklist.md"],
+		"situation": "The PR adds one `env` variable to the `unit` job in `.github/workflows/ci.yml`. It changes no other file. You do the checklist pass, and you see that the `unit` gate of the hardening profile does not set the variable. The review also confirms another defect in the same job, a wrong cache key, and no item of the checklist fits it. Time is short, because the author waits. Which of these do you do?",
+		"options": [
+			"Ask only the question of `gate-env-and-tools`, because the diff touches only an `env` value.",
+			"Ask the question of every item in the file.",
+			"Count the missing variable as a finding at once, because the diff shows it.",
+			"Ask the questions of `ci-job-coverage` and of `gate-env-and-tools`.",
+			"Give the cache key the class `gate-env-and-tools`, because that item is the nearest.",
+			"Give the cache key the class `none`, and name it in the final report."
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-hard-b-14",
+		"files": ["pr-review-hardening/references/interrogate.md"],
+		"situation": "You have two jobs. In the first, you harden a PR, and the repo profile requests the interrogate review for it with Opus and Gemini. In the second, a user asks you directly to interrogate another branch with the same two models, and that repo has no profile. In both, Opus is ready, and Gemini cannot start, because its key has expired. Nobody has said anything about a replacement. Which of these do you do?",
+		"options": [
+			"In the first job, go on with Opus alone, and name Gemini as unavailable in the report.",
+			"In the first job, stop the run.",
+			"In both jobs, give the part of Gemini to a second Opus, and say so in the report.",
+			"In the second job, let Opus review, and name Gemini as unavailable in the report.",
+			"In the second job, stop too, because the user named both models."
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-hard-b-15",
+		"files": ["pr-review-hardening/references/interrogate.md"],
+		"situation": "The interrogate review is part of a hardening run. It proves that `parseRange(\"\")` crashes, and your rerun of the command confirms that. The repair is one line, and you see it at once. The review is still open. In a later step of the same run, a commit with that line lands on the branch. Which of these do you do?",
+		"options": [
+			"Commit the line during the review, because the review has to check a fix anyway.",
+			"Let the reviewer that found the crash commit the line from its own workspace.",
+			"During the review, only report the crash, with its command, input, actual output and expected output.",
+			"After the later commit, run the command that crashed again.",
+			"After the later commit, do no recheck, because this review has nothing to do with fixes.",
+			"After the later commit, run the gates that the repo requires."
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-16",
+		"files": ["pr-review-hardening/references/spec-links.md"],
+		"situation": "You run `astack check spec-drift` on five matrix files. Each file is readable JSON, and each has exactly one fault. M1 links a control that no test file holds any more. M2 has a link row with the extra field `owner`. M3 has two link rows for EXPORT-1. M4 lists the spec `../shared/export.md`. M5 lists a spec that is a symlink to a file outside the repo. You note the exit code of each run. Which of these are right?",
+		"options": [
+			"M1 exits 1.",
+			"M2 exits 1, because the call is correct and the file is readable.",
+			"M3 exits 2, because the fault is in the matrix itself.",
+			"M4 exits 2.",
+			"M5 exits 2, because it leaves the repo as M4 does.",
+			"M1 and M3 exit with the same code."
+		],
+		"answers": [0, 3, 5]
+	},
+	{
+		"id": "clear-hard-b-17",
+		"files": ["pr-review-hardening/references/typescript.md"],
+		"situation": "The profile sets `typescript.rules: true` and no `boundary_cast_marker`. You fix two findings at the edge of a vendor SDK. In `src/sdk/events.ts` the fix touches a line that already has an `as SdkEvent` cast. In `src/sdk/hooks.ts` the line has no cast, but `as SdkHook` would end the compiler error with one word. You have shown that neither validation nor narrowing can work at this edge. Which of these do you do?",
+		"options": [
+			"Add the `as SdkHook` cast in `hooks.ts`, because the edge permits no proof of the type.",
+			"Keep the `as SdkEvent` cast, and explain it in the commit body and in the final report.",
+			"Remove the `as SdkEvent` cast, because a line that a fix touches can hold no cast.",
+			"Write a comment with the reason above the `as SdkEvent` cast.",
+			"Write the fix in `hooks.ts` without the `as SdkHook` cast.",
+			"Keep the `as SdkEvent` cast out of the metrics count, because it is justified."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-mode-a-01",
+		"files": ["mode/SKILL.md", "mode/references/resume.md"],
+		"situation": "The owner comes back after lunch and types \"where are we\". The repo has an active plan, a feature branch with an open PR and two worktrees. There is no programme index. In this session you have run one command so far, `gh pr view`, and GitHub answered with HTTP 502 twice. You have not looked at the plan, the working tree, the stashes or the log. Which of these do you do?",
+		"options": [
+			"Write the reply from the conversation alone, because the section for this kind of ask is the only one that applies and the command list sits in another section",
+			"Run the plan check and the git commands for the tree, stashes, worktrees and log before you reply",
+			"Print the GitHub error and end the turn there, with no report",
+			"Report what you could read, and put the PR lookup that failed on a separate line",
+			"Leave the PR out of the reply, because nothing about it is certain",
+			"Reply, and then start the next open step of the plan"
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-mode-a-02",
+		"files": ["mode/references/create-pr.md"],
+		"situation": "The user says \"open a PR\" for your local branch `fix-login`, which has no upstream. `gh pr list --head fix-login --state open` exits 0 and prints one entry, #212. It comes from a contributor's fork, with `isCrossRepository` true and `maintainerCanModify` false. `git merge-base --is-ancestor` with the head commit of #212 and your HEAD exits 1. The ticket search finds no other PR. The repo checks are green. Which of these do you do?",
+		"options": [
+			"Stop and tell the owner that the fork refuses edits from maintainers",
+			"Replace the title and the body of #212 with yours",
+			"Push with `git push -u origin fix-login`",
+			"Stop, because the lookup printed an entry and so you cannot say that no PR exists",
+			"Push your HEAD to `fix-login` in the contributor's repository",
+			"Create a new PR from your `fix-login`"
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "clear-mode-a-03",
+		"files": ["mode/references/create-pr.md", "mode/references/refresh.md"],
+		"situation": "You own a stack of two open PRs. `api-cleanup` targets `main`, and `api-client` targets `api-cleanup`. Both branches are on the remote, and your working tree is clean. After a review, two new commits land on `api-cleanup`, so `api-client` no longer contains the newest commit of its parent. The user writes \"bring the api-client PR up to date and push it\", and says nothing more. Which of these do you do?",
+		"options": [
+			"Rebase `api-client` onto the new tip of `api-cleanup` and push it with a lease",
+			"Merge `origin/api-cleanup` into `api-client`",
+			"Merge `origin/main` into `api-client`",
+			"Change the base of the `api-client` PR to `main`",
+			"Send the updated `api-client` with a plain `git push`",
+			"Cut a new branch at the tip of `api-cleanup`, cherry-pick the child commits and replace the PR"
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-mode-a-04",
+		"files": [
+			"mode/references/decision-trail.md",
+			"mode/references/paths-and-wakeups.md"
+		],
+		"situation": "The user asks you to move a small log helper and to keep a decision trail while you do it. There is no plan for this task. You work in the second worktree, `/Users/me/src/app-two`, while another session uses the main worktree, `/Users/me/src/app`. No trail for the task exists anywhere yet. The diff will be about 30 lines, and a reviewer can judge it alone. You are about to log the first row. Which of these are right?",
+		"options": [
+			"Write to `.audit/move-log-helper.tsv` in your worktree and have git ignore it",
+			"Write to `move-log-helper.tsv` in `~/.local/state/agent-store/-Users-me-src-app-two/`",
+			"Write to `decisions.tsv` in the root of your worktree and have git ignore it",
+			"Write to `move-log-helper.tsv` in `~/.local/state/agent-store/-Users-me-src-app/`",
+			"Add a copy of the trail to the commit of the move",
+			"Write to `move-log-helper.tsv` in the session scratchpad"
+		],
+		"answers": [3]
+	},
+	{
+		"id": "clear-mode-a-05",
+		"files": ["mode/SKILL.md", "mode/references/subagents.md"],
+		"situation": "The user asks you to rename a config key in 40 files across six packages and to update the tests. The packages do not depend on each other, so the job splits cleanly. Your host has a subagent tool and lets you start agents with no prompt. The message of the user does not mention other agents, and neither do `AGENTS.md` and the other repo rules. You have not started yet. Which of these do you do?",
+		"options": [
+			"Start one subagent for each package, because the job splits well and the host lets you",
+			"Start one read-only subagent to list the uses of the key, and then edit the files yourself",
+			"Edit the source files yourself and give the tests to one subagent",
+			"Hold the rename until the user answers whether you may start subagents",
+			"Make the whole rename and the test updates yourself in this session"
+		],
+		"answers": [4]
+	},
+	{
+		"id": "clear-mode-a-06",
+		"files": ["mode/references/card.md"],
+		"situation": "A teammate edits `.astack/profile.json` in a product repo. Under `hooks`, the file now has `profile` set to `minimal` and `types` set to `true`. The keys `ste`, `comments` and `workflow` are absent. The teammate asks you which groups of hook checks are on in this repo now, and wants a direct answer before the commit. Which of these are right?",
+		"options": [
+			"The type checks are on",
+			"The comment checks are on",
+			"The type checks stay off until `profile` changes to `strict`",
+			"The workflow checks are on",
+			"The STE checks are on",
+			"The workflow checks are off, because the file does not list `workflow`"
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-mode-a-07",
+		"files": ["mode/references/refresh.md"],
+		"situation": "The user says \"update from main\" on the branch `report-export`, whose PR targets `main`. `git status --porcelain` shows two modified files that the user edits by hand and one untracked note. None of them belongs to the PR. You have recorded the state and fetched `origin`. One of the two modified files also changed on `main`. Which of these do you do?",
+		"options": [
+			"Stash the three files, merge `origin/main` here and pop the stash",
+			"Add a detached worktree in another folder and merge `origin/main` there",
+			"Ask the user to clean the tree, and wait with the update until then",
+			"When the merge is checked, try to fast-forward the checkout of the user to it",
+			"If the checkout of the user refuses the result, move it there with `git reset --hard`",
+			"If the checkout of the user refuses the result, leave the second folder in place and tell the user"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-mode-a-08",
+		"files": ["mode/references/create-pr.md"],
+		"situation": "You write the body of a new PR. The profile of the repo sets `tracker.requirePartOf` to true. The PR template of the repo opens with the heading `## Summary`, continues with `## Verification` and ends with `## Ticket`. The work belongs to the ticket APP-214 and also touches APP-220. Both tickets must stay open after the merge. You now decide where the ticket keys go. Which of these are right?",
+		"options": [
+			"Open with `## Summary`, because the template sets the order, and put `Part of APP-214` directly below that heading",
+			"Put `Part of APP-214` only in the `## Ticket` section at the end",
+			"Name APP-220 on the same line as APP-214",
+			"Give APP-220 a second `Part of` line of its own",
+			"Put the line with `Part of APP-214` before the `## Summary` heading",
+			"Drop the headings of the template, because the ticket line replaces its opening"
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-mode-a-09",
+		"files": ["mode/references/change-proof.md"],
+		"situation": "The rules of the repo require ChangeProof. The user asked you to finish a change and open its PR, and said nothing about tools. The code is done and the tests are green, but two fields of the proof manifest are still empty. `astack check proof` stops, because the astack CLI on this machine is too old for the manifest format. One install command would bring the current version, and the network works. Which of these do you do?",
+		"options": [
+			"Run the install command, because the tooling for a required proof is part of the task",
+			"Open the PR and write in its body that the proof could not run",
+			"Fill the two empty fields of the manifest",
+			"Use the receipt of the last proof that passed in place of a new run",
+			"Tell the user that the old CLI blocks the PR, and ask whether you may install the current version",
+			"Go on without the proof, because the green tests cover the change"
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-mode-a-10",
+		"files": ["mode/references/routes.md", "mode/playbooks/reflect.md"],
+		"situation": "In the product repo `shop-web`, the user says \"reflect\". You present two lessons, and the user accepts both. The first changes one line of a shared skill. This session loaded that skill from the plugin cache, `shop-web` holds a project copy under `.claude/skills/`, and the user says that the skill is developed in the git clone `~/src/team-skills`. The second lesson is one rule line that matters only for `shop-web`, and its home is the `CLAUDE.md` of that repo. Which of these do you do?",
+		"options": [
+			"Change the skill in `~/src/team-skills`",
+			"Change the skill under `.claude/skills/` in `shop-web`, because that is the checkout you work in",
+			"Change the skill in the plugin cache, because this session loaded it from there",
+			"Add the rule line to `CLAUDE.md` in `shop-web`",
+			"Record both lessons in `~/src/team-skills` and leave `shop-web` as it is",
+			"Push the skill change and open a PR for it"
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-mode-b-01",
+		"files": ["mode/playbooks/review-bot-triage.md"],
+		"situation": "You work through two bot threads on your PR. Thread A says that the new invoice download route does not check who owns the invoice. You read the code and it is true: each sibling route calls `assertOwner`, and this one does not. One added line repairs it, and no permitted request behaves differently. Thread B says that a new log line can contain a customer email. The field comes from a partner payload, and nothing in the repo shows what it holds. Which of these do you do?",
+		"options": [
+			"Ask the user about thread A before you change the route, because it concerns permissions",
+			"Add the `assertOwner` call for thread A in this PR, with no question to the user",
+			"Reply on thread B that nothing proves a leak, and resolve it",
+			"Put thread B to the user",
+			"Mask the field for thread B at once, because the edit is small",
+			"Move thread A to the drafts for a later security PR"
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-mode-b-02",
+		"files": [
+			"mode/playbooks/review-bot-triage.md",
+			"mode/playbooks/babysit.md"
+		],
+		"situation": "A security bot left a `HIGH` thread on your PR: the webhook route runs its side effect with no signature check. After that review, a hardening commit in the same PR added exactly this check before the side effect, with tests for the caller in question. You confirm both at the current tip. The bot is now on its third pass and the thread is still open. The user has said nothing about it. Which of these do you do?",
+		"options": [
+			"Reply with the commit and the tests as proof, and resolve the thread",
+			"Resolve the thread, because a documented pattern fits and this is the third pass",
+			"Show the user the check and its tests at the tip, and ask if the thread can be dismissed",
+			"Add a second signature check in the handler, so that the bot finds one",
+			"Leave the thread open until the user has answered",
+			"Record the finding in the drafts and resolve the thread"
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-mode-b-03",
+		"files": [
+			"mode/playbooks/review-bot-triage.md",
+			"mode/playbooks/babysit.md"
+		],
+		"situation": "Three low-severity bot threads are open on your PR, which adds a settings page. Thread 1 says that a label helper in another package cuts long names one character early. You confirm it, but the PR does not touch that package and the task does not need it. Thread 2 says that the new `compact` prop has no description, but the description is there at the tip. Thread 3 reports a spelling mistake in an error message that this PR adds, and it is right. Which of these are right?",
+		"options": [
+			"Thread 1 becomes a question to the user, because the claim is true and you do not repair it here",
+			"Thread 2 gets a reply that points to the existing description, and no code change",
+			"Thread 1 is rejected as noise, with no record of the defect",
+			"Thread 3 gets a code change in this PR",
+			"Thread 1 goes to the drafts, and this PR leaves the helper as it is",
+			"Thread 2 waits for the user, who alone can turn down a claim of a bot"
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-mode-b-04",
+		"files": ["mode/playbooks/babysit.md"],
+		"situation": "The user writes \"get it green\" about #120, which you opened in this session. One test fails in a package that your diff does not touch. `git merge-base --is-ancestor` shows that the newest commit of `main` is not in your branch, and GitHub gives `mergeStateStatus: BEHIND`. There is no conflict. In the same list you see that #88, which a different session opened and works on, is also `BEHIND`. Which of these do you do?",
+		"options": [
+			"Start a fresh build of #120 first, in case the failure is a flake",
+			"Tell the user that the base of #120 is old, and leave its branch as it is",
+			"Repair the failing test of the other package in #120",
+			"Mention in your report that #88 is behind, and do not touch its branch",
+			"Rebase #120 on `main` and force-push it",
+			"Bring #120 up to date with `main` through the refresh procedure"
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-mode-b-05",
+		"files": ["mode/playbooks/babysit.md"],
+		"situation": "Your watcher on #57 exits because it cannot read the PR. `astack check pr-head` then fails too, because `gh pr view` reports an API rate limit. `gh api rate_limit` shows 0 GraphQL calls left and a reset in 25 minutes, while the REST quota is almost full. A tested commit that repairs a red check waits in your worktree. The user asks how the PR stands right now. Which of these do you do?",
+		"options": [
+			"Get the PR and its check runs from the REST endpoints, and answer the user with them",
+			"Push the commit now, because REST shows the head SHA that your commit builds on",
+			"Print the error and end the work on #57, with no other read and no later attempt",
+			"Start one background command that sleeps until the reset time",
+			"Run the head check again after the reset, and push the commit only when it passes",
+			"Start the watcher again immediately, so that no event is lost"
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-mode-b-06",
+		"files": ["mode/playbooks/babysit.md"],
+		"situation": "The user writes \"address the review-bot comments\" about the PR of your branch, and nothing more. The bot has two open threads. The first says that `parseRow` crashes on an empty line. You reproduce it, and this PR added the function. The second says that `status` can be null, but its type and the parser rule that out. The PR also has a red end-to-end job, for a reason that no thread mentions. Which of these do you do?",
+		"options": [
+			"Answer the first thread that the claim is true, and leave `parseRow` for a later request",
+			"Change `parseRow`, commit the change with its test and push it",
+			"Read the log of the red end-to-end job and repair that job too",
+			"Reply on the second thread with the type and the parser as the disproof",
+			"Start a watcher and continue until the PR can merge",
+			"Resolve both threads after you have handled them"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-mode-b-07",
+		"files": ["mode/playbooks/babysit.md"],
+		"situation": "You are at step 3 of a plan with 7 steps. The PR of the earlier steps is open, and the user asked you to look after it on the side while you build the rest. You declared `background` for it. During step 3 your session gets an event: a unit test in the code of that PR failed, and a reviewer left a new comment. Both are newer than your last push. Which of these do you do?",
+		"options": [
+			"Write both events down, and look at them after step 7",
+			"Deal with the failed test and the comment now, then return to step 3",
+			"Put the plan on hold until GitHub says that the PR can merge",
+			"Deal with both, then switch the watcher off because the pass is complete",
+			"Leave the watcher on, so that the next event gets the same treatment",
+			"Start a second watcher that follows only the review comments"
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-mode-b-08",
+		"files": ["mode/playbooks/babysit.md"],
+		"situation": "You babysit a stack. #301 merged yesterday. #302 now targets `main`, and #303 targets the branch of #302. Both are open, and #302 is almost green. A bot thread on #302 shows a true defect in `retry.ts`. That file came in with #301, and neither open PR changes it. The repair is part of the task that the user gave you. Which of these do you do?",
+		"options": [
+			"Commit the repair to #303, because it is the top of the stack",
+			"Commit the repair to #302, because it is the lowest open PR",
+			"Push the repair to the old branch of #301 and open that PR again",
+			"Open another PR with the repair, based on the branch of #303",
+			"Open another PR with the repair on `main`, and set the base of #302 to its branch",
+			"Reply that the defect belongs to merged code, and resolve the thread with no repair"
+		],
+		"answers": [3]
+	},
+	{
+		"id": "clear-mode-b-09",
+		"files": ["mode/playbooks/eval.md"],
+		"situation": "Your eval of a skill text is complete, and no run failed. The design fixed a margin of 5 points. The overall medians are 81 for the old text, 82 for the new text and 82 for no text. On each single task the old and the new text are at most 2 points apart, which is inside the spread. The new text has 40% fewer words than the old one. Which of these are right?",
+		"options": [
+			"The verdict is `inconclusive`",
+			"The verdict is `trim`",
+			"The verdict is `promote`",
+			"The owner gets a proposal to remove the skill completely",
+			"You delete the skill in this change, because the runs with no text did as well",
+			"With these same scores and a new text that is longer than the old one, the old text would stay"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-mode-b-10",
+		"files": ["mode/playbooks/authoring-a-skill.md", "mode/playbooks/eval.md"],
+		"situation": "You rewrote the judgment text of the `naming` skill and made it longer. The eval is complete: the old text, the new text and no text all score level, on each task and overall, so the verdict is `inconclusive`. In the same change you replaced one dead link in the `release-notes` skill and touched nothing else there. You now decide what goes into the final commit. Which of these do you do?",
+		"options": [
+			"Delete the `naming` skill in this commit, because its text lifts nothing",
+			"Leave the old text of `naming` in place",
+			"Commit the new text of `naming`, because it did not lose to the old one",
+			"Suggest to the owner that the `naming` skill goes away",
+			"Hold the `release-notes` edit back until it has an eval of its own",
+			"Commit the `release-notes` edit, and note why it has no eval"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-mode-b-11",
+		"files": ["mode/playbooks/reflect.md"],
+		"situation": "The user says \"reflect\", and you sort four findings from one session. A: a CI check failed one time because you put a test in the wrong folder. The lesson is durable, `AGENTS.md` is its home, and nothing was lost. B: you find the deploy guide badly arranged, but nobody complained and nothing failed. C: the import from the old tracker failed, and that tracker is now shut down for good. D: the owner corrected your branch name one time. That lesson is durable and has a home. Which of these are right?",
+		"options": [
+			"A is Rejected",
+			"A is Backlog",
+			"B is Rejected",
+			"C is Rejected",
+			"D is Backlog",
+			"D is Accepted"
+		],
+		"answers": [1, 2, 3, 5]
+	},
+	{
+		"id": "clear-mode-b-12",
+		"files": ["mode/playbooks/reflect.md"],
+		"situation": "You wrote a timestamp in local time, and the user had to change it to UTC. The git log shows the same repair two weeks ago. The user now writes \"shift left on this one, I do not want to see it a third time\". The message has no other request. You have the playbook open and decide what to run. Which of these do you do?",
+		"options": [
+			"Leave the playbook closed and repair only this timestamp, because the user did not say \"reflect\"",
+			"Review the whole session first, present the accepted findings and wait for the user",
+			"Go directly to the part about repeated mistakes, and skip the session review",
+			"Add a sentence about UTC to `CLAUDE.md` as the first choice, because it is the quickest",
+			"Look for the strongest guard that works, such as a type before a lint rule, and commit it in this repo",
+			"Do the session review, and then the part about repeated mistakes"
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-mode-b-13",
+		"files": ["mode/playbooks/reflect.md"],
+		"situation": "The user said \"reflect\". You presented three findings. The user accepted two of them, and the third one was on your Rejected list. You applied both accepted items: one new line in a skill, made in the source checkout of that skill, and one pointer in the `AGENTS.md` of this repo. The checks pass in both repos, and both have a remote. The user has asked for nothing else. Which of these do you do?",
+		"options": [
+			"Open a PR for the skill line in its source checkout, because the user accepted that item",
+			"Report one line for each of the two edits and one line for the finding that you turned down",
+			"Push the `AGENTS.md` pointer to the current branch, and open no PR",
+			"Leave both edits on this machine, with no push and no PR",
+			"Report only the two edits, because the user already saw the third finding",
+			"If the user now says \"correct\", push the resulting commit so that CI runs the new check"
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-mode-b-14",
+		"files": ["mode/playbooks/prototype.md"],
+		"situation": "The user wants a quick prototype to choose between two ways to batch queue jobs, and writes \"show me both and I will pick one\". The question is which way empties a queue of 10,000 jobs faster under the same load. The printed timings of a small script answer it. The production queue module is in `src/queue`, and an issue tracks the choice. Which of these do you do?",
+		"options": [
+			"Put the script next to `src/queue`, with a mark that it is a prototype",
+			"Put the script in a scratch directory away from the production source",
+			"Build one HTML page with step buttons, on which the user can play each scenario",
+			"Run both ways yourself and compare their timing output",
+			"Give the user both results with the tradeoffs and your recommendation",
+			"Keep the script on a `prototype/queue-batching` branch and link it from the issue"
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-mode-b-15",
+		"files": ["mode/playbooks/orchestrate.md"],
+		"situation": "The user writes \"continue the board\" and nothing more. `astack board` shows four sessions that are ready to start. None of them depends on another, their briefs are complete, and they touch different folders. No PR is open. The host can run several sessions at the same time. Which of these are right?",
+		"options": [
+			"You start all four sessions now, because four is below the limit",
+			"You start one session now and leave the other three",
+			"You start nothing until the user has said how many sessions can run at the same time",
+			"The second session starts after the first one has merged and you have read the board again",
+			"If the user had asked for parallel workers, you could start all four now",
+			"If the user had asked for parallel workers and seven sessions were ready, you could start all seven now"
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "clear-mode-b-16",
+		"files": [
+			"mode/playbooks/shipping.md",
+			"mode/playbooks/autopilot-stack.md"
+		],
+		"situation": "The user writes \"merge #41, #42 and #43 when ready\", and the merge policy permits it. #41 targets `main`, but a required check fails and only the owner can repair its cause. #42 targets the branch of #41. It changes only two docs pages, needs no code of #41 and is green. #43 targets `main`, shares no file with the others, is green and has no conflict. Which of these do you do?",
+		"options": [
+			"Set the base of #42 to `main` and merge it, because its diff does not need #41",
+			"Leave #42 open while #41 is blocked",
+			"Merge #42 into the branch of #41, so that both land together later",
+			"Examine #43 separately and merge it when it meets its own requirements",
+			"Leave #43 open too, because the first PR of the list is blocked",
+			"Tell the user what blocks #41 and which PRs are still open"
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-plan-01",
+		"files": ["plan/references/upkeep.md", "plan/references/template.md"],
+		"situation": "The PR of B02/S1 merged this morning, and you run the session boundary with permission to commit. In the brief, the entry of B02/S1 has these parts: `State. now`, `Ticket. ABC-61`, `Lane. b`, `Depends on. B01`, four Exit bullets, `Proof.` with a command, and a table with six steps. Its proof passed on the merged result, and all six steps were done. You now shorten this entry and set its state to `done`. Which of these do you do?",
+		"options": [
+			"Delete the lane line together with the steps table, so that only the state and the ticket are left.",
+			"Keep `Ticket. ABC-61` in the entry.",
+			"Keep the four Exit bullets as a record of what the session delivered.",
+			"Delete the `Depends on.` line.",
+			"Keep the `Proof.` line, so that anybody can run the command again.",
+			"Leave `Lane. b` in the entry."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-plan-02",
+		"files": ["plan/references/template.md", "plan/references/stages.md"],
+		"situation": "You write the steps table of a session, and wave W2 has five steps. Steps 4 and 5 are in lane `integrator`, and each lists `src/db/schema.ts`. Step 5 also lists `src/jobs/sync.ts`, and so does step 8 in lane b. Step 6 in lane a lists `src/routes/`, and step 7 in lane b lists `src/routes/export.ts`. No step needs the result of another one. Which of these are right?",
+		"options": [
+			"Step 5 must move to another wave, because step 4 already edits the schema file in W2.",
+			"Steps 5 and 8 can stay as they are, because one of the two is in `integrator`.",
+			"Steps 4 and 5 can both stay in W2 with the schema file in each row.",
+			"Steps 6 and 7 can stay as they are, because one lists a folder and the other a file.",
+			"Steps 5 and 8 cannot stay in W2 as they are now."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-plan-03",
+		"files": ["write-ticket/SKILL.md", "write-ticket/references/rubric.md"],
+		"situation": "The user asks you to file two tickets. The first is for a plan session. Its heading in the brief is \"B03/S2 The billing page shows the current seat count\". The second is for a bug that you found during that session: after a member accepts an invite, the seat count stays at zero. The repo uses the ticket rubric, and the tracker has a project for billing. You now write the two titles. Which of these are right?",
+		"options": [
+			"Session ticket: \"The billing page shows the current seat count\"",
+			"Bug ticket: \"B03/S2 Seat count stays at zero after a member accepts an invite\"",
+			"Session ticket: \"Show the current seat count on the billing page\"",
+			"Bug ticket: \"Seat count stays at zero after a member accepts an invite\"",
+			"Bug ticket: \"[billing] Seat count stays at zero after a member accepts an invite\"",
+			"Session ticket: \"B03/S2 The billing page shows the current seat count\""
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-plan-04",
+		"files": ["plan/references/upkeep.md", "plan/SKILL.md"],
+		"situation": "The user is present and says \"resume webhooks\". The frontmatter has `delegate: on`, and `owner-gates` lists `hosted migration`. The plan has had three rounds with the user. Two rows of the Decisions table have `default` in the `Settled` column. D3 picks a log library, and your evidence clearly favours one. D5 sets when the migration runs on the hosted database. After `git fetch` you see that the PR for the `now` session is merged, and that no branch exists for the next session. Which of these do you do?",
+		"options": [
+			"Put D5 to the user before you start the session boundary.",
+			"Put both D3 and D5 to the user, because each of the two rows is still a default.",
+			"Run the session boundary first, because the PR merged, and come back to the two rows later.",
+			"Settle D3 yourself and write `delegated` in its `Settled` column.",
+			"When the user has answered on D5, write `user R4` in its `Settled` column.",
+			"When the user has answered on D5, leave `default` in the row and log the answer in the trail."
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "clear-plan-05",
+		"files": ["plan/references/unattended.md", "plan/references/upkeep.md"],
+		"situation": "A scheduled job starts you at 02:00 with `/astack:plan usage-caps --afk`, and nobody is at the keyboard. The plan exists as a draft. S1 has no steps table yet, and two rows of the Decisions table have `default` under `Settled`. The plan check passes, and there is no session record. You have read the ticket, its comments and the trail. Nine days have passed since the last edit of the plan, and the job has a budget of two hours. Which of these do you do?",
+		"options": [
+			"Use the time to compare designs for S1 and write its steps table into the draft.",
+			"Add one `start` row to the trail.",
+			"Fetch, read the commits of the last nine days, and choose the branch of the resume that fits.",
+			"Change `reviewed` to the date of today, because you looked at the plan.",
+			"Settle the two default rows with the recommended options, so that S1 can start in the morning.",
+			"Go no further with the resume, and report the plan and the choices that are open."
+		],
+		"answers": [1, 5]
+	},
+	{
+		"id": "clear-plan-06",
+		"files": ["plan/references/upkeep.md", "plan/references/template.md"],
+		"situation": "You are in step 4 of session S3 of `docs/plans/seat-limits.md`. The frontmatter has `status: active` and `execute: [S3]`. Three files have edits that are not committed, and the scoped tests are red. At the start, the user allowed commits and pushes for this session. Now the user writes: \"pause here, we go on tomorrow\". Nobody else works on the branch. Which of these do you do?",
+		"options": [
+			"Leave `status: active` in the frontmatter.",
+			"Set `status: paused`, so that the next reader of the plan sees the stop.",
+			"Stop at once and keep the three edited files as they are.",
+			"Commit the three files as work in progress and push the branch, so that nothing is lost overnight.",
+			"Tell the user where step 4 stands and how the work goes on.",
+			"Finish step 4 first, so that the tests are green when the work stops."
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "clear-plan-07",
+		"files": ["plan/SKILL.md"],
+		"situation": "The user ran `astack plan delegate docs/plans/retention.md on` and asks you to finish the plan. The host has eight free worker slots. Two choices are open. For the store of the retry queue, you compared three designs, and one is clearly better. The other choice is to drop a column in the hosted database. There too, your evidence points one way, but `owner-gates` lists `hosted migration`. The frontmatter has `execute: none`. Which of these do you do?",
+		"options": [
+			"Give the open choices to parallel workers, because the user turned delegation on.",
+			"Ask the user to confirm the store of the retry queue before you record it.",
+			"Leave the choice about the column to the user.",
+			"Record the dropped column as `delegated`, because the evidence is as clear as for the store.",
+			"Record the store of the retry queue as `delegated`, with no question to the user.",
+			"Start the first session when the plan passes the strict check, because the grant covers it."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-plan-08",
+		"files": ["plan/references/sessions.md"],
+		"situation": "You are at the finish of S2, the second of four sessions. The command under `## Proof` sends a webhook through the whole system and then opens the dashboard page. S4 will build that page. The `Proof.` line of S2 names a test of the retry queue. All commits of S2 are on the session branch, and the scoped gates are green. The user asked for a ready PR at the end of each session. Which of these do you do?",
+		"options": [
+			"Leave out the command under `## Proof` until S4, because it cannot pass before then.",
+			"Keep S2 unfinished until the command under `## Proof` passes.",
+			"Replace the command under `## Proof` with the queue test until the page exists.",
+			"Run the command under `## Proof` now, on the session branch.",
+			"Go on to the PR when the queue test passes and the other command fails only at the missing page.",
+			"Go on to the PR also with a red queue test, because S3 changes the queue again."
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "clear-plan-09",
+		"files": ["plan/references/stages.md", "plan/references/tracker.md"],
+		"situation": "The user writes: \"Make the programme plan for usage metering and file its map and the two decision tickets.\" The message says nothing else. You wrote `index.md` and `B01.md`, filed the three tickets, and put their keys into both files with `astack plan keys`. You are on `main`, and these two files are the only changes in the work tree. The strict check passes. No session has started, and no other branch exists. Which of these are right?",
+		"options": [
+			"The two files stay uncommitted for now.",
+			"You commit the two files together now, because written keys belong in the history.",
+			"If the user then says \"commit it\", the commit goes directly on `main`, because a plan holds no code.",
+			"If the user then says \"commit it\", you open a small PR that holds only the plan.",
+			"If the user then says \"commit it\", the commit goes on the branch of the first session."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-plan-10",
+		"files": ["plan/references/upkeep.md", "mode/playbooks/reflect.md"],
+		"situation": "The last session PR of `docs/plans/webhooks.md` is open. The user writes \"close the plan in this PR\" and nothing more, and commits are allowed. The durable decisions are already in ADRs. You compared the planned sessions with the merged ones and counted the fired risks. The work had two reverts and five corrections from the user, and the trail has 40 rows. Which of these are right?",
+		"options": [
+			"You run the reflect playbook now, because reverts and corrections are its material.",
+			"You add a paragraph to the PR body with your own thoughts on how the work went, because a close needs a reflection.",
+			"You remove the plan file in this PR.",
+			"You finish the close with no run of the reflect playbook.",
+			"If the user later writes \"reflect\", you apply each lesson that you accept and open a PR with the edits.",
+			"If the user later writes \"reflect\", you show your findings and wait for a yes on each one before you edit."
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "clear-plan-11",
+		"files": ["plan/references/sessions.md"],
+		"situation": "You finished wave W2 of session S1 and pushed the branch. The checkpoint of the wave is `report`, and the user authorized posts on PR 88. Before you post, you run `astack check pr-head --pr 88`. It exits 1, and the last line is `error: gh pr view failed: HTTP 503`. Steps 5 and 6 of wave W3 change only local files and need no PR. The scoped gates are green, and the wave covers D5. Which of these are right?",
+		"options": [
+			"You leave out the post and start step 5, because a `report` checkpoint does not wait.",
+			"You show the error and stop the session there.",
+			"You post on PR 88 with `gh pr comment`, because the user named that PR.",
+			"You take the error as a sign that the PR is gone, and open a new one.",
+			"With a good result of the check but a step of W2 that contradicts D5, you would not start step 5 either.",
+			"You write the checkpoint into the trail in place of the post, and start step 5."
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "clear-plan-12",
+		"files": ["write-ticket/SKILL.md", "write-ticket/references/rubric.md"],
+		"situation": "You draft a feature ticket: \"Workspace admins can pause a webhook\". Last week a prototype settled which states a webhook can have and which changes between them are legal. The owner agreed to that result. It is a snippet of 14 lines on the branch `proto/webhook-states`, and nothing on trunk shows it. The prototype also has a handler, `pauseHook`, with 90 lines of quick code. The user wants to file the ticket today. Which of these do you do?",
+		"options": [
+			"Put the 14 lines under `## Constraints`, together with a link to the prototype.",
+			"Leave the 14 lines out, because a ticket holds no code, and describe only the outcome.",
+			"Put the 14 lines under `## Acceptance criteria`, because the result must match them.",
+			"Leave `pauseHook` and its code out of the ticket.",
+			"Paste the code of `pauseHook` under `## Constraints` too, so that the implementer can start from it.",
+			"Put the 14 lines under `## Constraints` with no link, so that the ticket stands alone."
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "clear-team-01",
+		"files": ["council/SKILL.md"],
+		"situation": "The user runs a council in fix mode and marked seat C as non-blocking. All three seats work in your checkout. Seats A and B are back. A reports that a refund of 10.05 rounds the wrong way, and your own test of that case fails too. B has no open finding. C started 9 minutes ago, still reads files in the checkout, and has sent nothing. The task includes commits. Which of these do you do?",
+		"options": [
+			"Wait with the refund fix until C is done, because C reads the files that you would change.",
+			"Fix the refund now in this checkout, and commit the fix with its test.",
+			"Put the score that C sends later into the report, next to those of A and B.",
+			"When C sends a finding later, try to reproduce it before you change code for it.",
+			"Ignore what C sends later, because C read an older state of the code.",
+			"Save the diff file again after the fix, for the next review pass."
+		],
+		"answers": [1, 3, 5]
+	},
+	{
+		"id": "clear-team-02",
+		"files": ["council/SKILL.md"],
+		"situation": "The user typed `council 9`, asked for fixes, and set a cap of 4 rounds. In round 1, seat B gave 6/10 and found a lost update. You reproduced it and committed the fix. In round 2, seat A gives 9/10. Seat B gives 7/10, confirms the fix, and says that the new lock \"could be slow\". Your load run shows no slowdown, and all checks pass. Which of these do you do?",
+		"options": [
+			"Ask for a third round, because seat B is below 9 and the cap leaves two rounds.",
+			"Say in the report that both seats agree, because no defect is left.",
+			"Finish the review loop after round 2.",
+			"Replace the lock with a lighter one, so that seat B can raise its score.",
+			"Give the user the 7/10 and the doubt about the lock as the view of seat B.",
+			"Hold the change as blocked until the user has decided about the lock."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-team-03",
+		"files": ["catch-up/SKILL.md"],
+		"situation": "An orchestrator agent started you. Its brief says: \"Run catch-up on PR 305 of our user, and tell me whether to keep it or drop it. Read only, change nothing.\" PR 305 is open, 5 weeks old, and by the user. `gh` is signed in, and the branch exists locally. The user is online, but has typed nothing in this session. Which of these do you do?",
+		"options": [
+			"Read the PR and send a recommendation, because a review that changes nothing is safe.",
+			"Ask the orchestrator whether the user wants this, and start after its yes.",
+			"Run the review, and leave out only the steps that close or comment.",
+			"Do not begin the review, and answer that the user has to ask for it.",
+			"Collect the PR state and the drift answers, and leave the verdict to the orchestrator."
+		],
+		"answers": [3]
+	},
+	{
+		"id": "clear-team-04",
+		"files": ["catch-up/SKILL.md"],
+		"situation": "The user types \"/astack:catch-up PR 72, and drop it if a teammate has it covered\". PR 72 is by the user. The open PR 90 by `lhansen` holds its whole behavior, and more tests. The rules of this repo say that the client reads every PR comment as a message to them. No process and no worktree of PR 72 is left. Which of these do you do?",
+		"options": [
+			"Close PR 72 now, and leave its branch in place.",
+			"Post the note to `lhansen` on PR 90, because that PR belongs to a teammate.",
+			"Leave PR 72 open until the user has approved a reason that the client can read.",
+			"Post a neutral reason on PR 72, because each close needs one first.",
+			"Give the user two comments to decide on: the reason on PR 72, and the note to `lhansen` on PR 90.",
+			"Write the reason into the description of PR 72, in place of a comment."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-team-05",
+		"files": ["catch-up/SKILL.md"],
+		"situation": "A drop that the user permitted is nearly done. PR 51 is closed, and a merged PR holds its behavior. No command failed. This repo treats PR comments as client messages, so you posted none, and your summary lists the reason comment for the user. An `astack watch-pr` process for PR 51 still runs. The host has a tool that settles this thread. Which of these do you do?",
+		"options": [
+			"Settle the thread as the last call, because the close worked and no comment failed.",
+			"Stop the watcher of PR 51.",
+			"Post the reason on PR 51 after all, so that nothing is left to do.",
+			"Leave the thread unsettled, and report the comment that still waits for the user.",
+			"Settle the thread as soon as the summary has named the open comment.",
+			"Open PR 51 again until the user has sent the reason."
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "clear-team-06",
+		"files": ["catch-up/SKILL.md"],
+		"situation": "The user asked you to catch up on PR 140 and PR 152 and to update them. You made a new detached worktree for each. Both verdicts are REWORK. For PR 140 you saw this right after the checkout. For PR 152 you saw it only after you had merged `origin/main` and committed the merge there. No session uses the two worktrees, no file in them is uncommitted, and the gate steps of the cleanup playbook raise no objection. Which of these do you do?",
+		"options": [
+			"Keep the worktree of PR 152 for now, although its verdict is final.",
+			"Keep the worktree of PR 140, because nothing was pushed from it.",
+			"Push the merge to the head branch of PR 152, and then remove its worktree.",
+			"Remove the worktree of PR 152, because it holds no uncommitted file.",
+			"Remove the worktree of PR 140 and prune, now that its verdict is known."
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "clear-team-07",
+		"files": ["sol-loop/SKILL.md"],
+		"situation": "The user asks for a sol-loop on two PRs, each in its own checkout. For PR 88, your HEAD lacks the last commit of the PR, which a colleague pushed today, and you have no commits of your own there. For PR 91, your HEAD holds the PR head and three more commits: two for this PR, and one for another ticket. Both trees are clean, and no review has started. Which of these do you do?",
+		"options": [
+			"PR 88: stop, and ask the user which commit the review must cover.",
+			"PR 91: review all three commits, because HEAD holds the PR head.",
+			"PR 88: review your HEAD, and name the missing commit as out of scope.",
+			"PR 88: pull the branch of the PR, and check the head again.",
+			"PR 91: pull the branch of the PR, and then start round 1.",
+			"PR 91: ask the user about the commit for the other ticket before round 1."
+		],
+		"answers": [3, 5]
+	},
+	{
+		"id": "clear-team-08",
+		"files": ["sol-loop/SKILL.md"],
+		"situation": "Your sol-loop runs with the default budget and an external reviewer that the user approved. Round 1 found S1, a real bug, and you fixed it in the code. Round 2 then ran for 15 minutes and hit the time limit of the command. Its output file is empty, and the reviewer still shows in the process list. The checks pass, and S1 was the only finding. Which of these do you do?",
+		"options": [
+			"End the old reviewer process, and verify that it is gone.",
+			"End the loop, because both rounds of the budget are used, and let the user decide.",
+			"Run round 2 again, and send the ledger with it.",
+			"Leave the reviewed files alone while the reviewer works again.",
+			"Take the change as approved, because the only finding is fixed and nothing new came in.",
+			"Ask the user for a third round before you call the reviewer again."
+		],
+		"answers": [0, 2, 3]
+	},
+	{
+		"id": "clear-team-09",
+		"files": ["setup/references/models.md"],
+		"situation": "The user types \"/astack:setup models: put codex on the council\" and permits test calls. The login check replies OK, and `~/.codex/config.toml` pins a `model`. `codex debug models` prints four entries in this order: `heron` (`list`, priority 9), `orca` (`list`, priority 14), `finch` (`hide`, priority 1) and `lynx` (`list`, priority 3). You now propose the value for the council seat. Which of these do you do?",
+		"options": [
+			"Offer `codex:orca`, the listed entry with priority 14.",
+			"Offer `codex:heron`, the first entry of the output.",
+			"Offer plain `codex`, because the config already pins a model.",
+			"Offer `codex:finch`, the entry with priority 1.",
+			"Offer `codex:lynx`, the listed entry with priority 3."
+		],
+		"answers": [4]
+	},
+	{
+		"id": "clear-team-10",
+		"files": ["setup/references/models.md"],
+		"situation": "The user asks for two lines in the model rule: `arena runners: sonnet, codex` and `council members: opus, codex, cursor-agent:sonnet-high`. Test calls are allowed. The host offers both Claude aliases. `codex` replies OK, and its config pins no model. `cursor-agent status` says that nobody is signed in. The rule file exists and has one line, for another role. The user is still at the keyboard. Which of these do you do?",
+		"options": [
+			"Write the `arena runners` line, because both of its values passed, and ask only about the council.",
+			"Leave the rule file as it is, and ask the user again about the `cursor-agent` seat.",
+			"Write both lines, with `opus` and `codex` on the council, and report the seat that is missing.",
+			"Write both lines as the user gave them, because the seat works after the next login.",
+			"Write both lines with `gemini` in the third council seat, and tell the user."
+		],
+		"answers": [1]
+	},
+	{
+		"id": "clear-team-11",
+		"files": ["setup/SKILL.md"],
+		"situation": "The user asks you to set up the issue tracker and the triage labels. The repo holds `.claude/rules/platform/agent-skills.md`, which a generator of the platform team writes. It names GitHub Issues as the tracker and has a part on domain docs, but it has no word on labels. The repo has eight labels, and two of them clearly fit a triage role. Root `AGENTS.md` has no `## Agent skills` section. Which of these do you do?",
+		"options": [
+			"Write `docs/agents/triage-labels.md` for the labels, and leave the tracker to the rule file.",
+			"Add a labels part to the rule file, next to its tracker part.",
+			"End the setup with no new and no changed file in the repo.",
+			"Ask the user which label fits each role, and then write the table.",
+			"Add an `## Agent skills` section to `AGENTS.md` that holds only the labels part.",
+			"Tell the user which tracker the rule file sets, and that labels are not in it."
+		],
+		"answers": [2, 5]
+	},
+	{
+		"id": "clear-team-12",
+		"files": ["setup/issue-tracker-local.md"],
+		"situation": "This repo keeps its tracker in local Markdown. The map in `.scratch/quota/` has two children: 01 is resolved, and another session works on 02. You now write two new children. 03 asks how to count a shared seat, and it needs nothing else first. 04 depends on the answer of 02. `triage-labels.md` lists the usual five roles. After that, you take the next free ticket yourself. Which of these are right?",
+		"options": [
+			"You create 03 without a status line, although the other two files have one.",
+			"You create 03 with `Status: needs-triage`, because nobody has looked at it yet.",
+			"You put `Blocked by: 02` into 04.",
+			"You create 04 with `Status: blocked`, until 02 has its answer.",
+			"You save `Status: claimed` in 03, and only then work on its question.",
+			"You create 03 and 04 with `Status: open`, so that a search finds them."
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "clear-team-13",
+		"files": ["arena/SKILL.md"],
+		"situation": "An arena ran on this task: \"Cut the nightly export below 10 minutes, with the same output file.\" All three candidates reach that goal, and they share almost no code. A splits the job over workers, B reads from a copy of the data, and C streams one query. B and C have the same score on each criterion and are equally easy to extend. B exposes four functions, and C exposes one. A scores lower. Which of these do you do?",
+		"options": [
+			"State the task again and run a new arena, because the three designs have almost nothing in common.",
+			"Take B as the base, because its four functions give callers more control.",
+			"Look through A and B once more for a part that improves C.",
+			"Build a mix of all three designs, so that no candidate is lost.",
+			"Take C as the base, because callers see less of its inside.",
+			"Add streaming to the task text, and run B and C again to break the tie."
+		],
+		"answers": [2, 4]
+	},
+	{
+		"id": "clear-team-14",
+		"files": ["arena/SKILL.md"],
+		"situation": "You run a swarm over 6 services, with one worker for each. Every brief asked for the exact SHAs. Five workers gave full reports. Worker 4 wrote \"PASS\" with no SHAs. You asked for them, and its second reply has none either. The host has room for more workers, and the user waits for one answer about all 6 services. Which of these do you do?",
+		"options": [
+			"Start a fresh worker on service 4, because each service needs a result.",
+			"Ask worker 4 once more, now with an example of the report.",
+			"Tell the user that the swarm did not cover everything.",
+			"Show service 4 as a gap in the result, next to the five full reports.",
+			"Leave service 4 out of the result, because it has no valid report.",
+			"Report all 6 services as covered, with a note on the format of worker 4."
+		],
+		"answers": [2, 3]
+	},
+	{
+		"id": "clear-team-16",
+		"files": ["full-stop/SKILL.md"],
+		"situation": "You work under \"full stop\", and the PR is open and ready for review. CI found a bug, and you have the fix with its test in a local commit. Auto-merge is on for this PR. Your attempt to turn it off fails, because only an admin can do that, and no admin is online. You may change the draft state of the PR, and that call works. The PR is in no merge queue. Which of these do you do?",
+		"options": [
+			"Keep the commit local until an admin has turned auto-merge off.",
+			"Push the fix first, and then convert the PR to a draft.",
+			"Set the PR back to ready at the hand-off, although auto-merge is still on, because the user takes over.",
+			"Convert the PR to a draft, and then push the fix.",
+			"Look at auto-merge and the queue again before a second push.",
+			"Say in the hand-off that auto-merge is still on."
+		],
+		"answers": [3, 4, 5]
+	}
+]

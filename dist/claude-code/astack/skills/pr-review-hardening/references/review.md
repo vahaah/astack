@@ -11,6 +11,7 @@ For the configured workflow, use the host reviewer tools and configured roles.
 Run independent reviews in sequence when parallel calls are unavailable.
 Use `pr-review-toolkit` only where the repo selects it. Do not require a particular provider.
 Give each reviewer `git -C <WORKTREE> diff <BASE_SHA>...<HEAD>`, with the path and both SHAs written out.
+A delta run or a converge iteration gives its own range instead.
 Keep reviewers read-only. Never count an unavailable reviewer as a completed launch.
 
 `reviewers.select` picks the set:
@@ -40,7 +41,7 @@ Add an extra reviewer only through the profile, never on the fly.
 
 Every reviewer prompt carries:
 
-- `WORKTREE` as an absolute path, `BASE_SHA`, the head SHA and the exact diff command, `git -C <WORKTREE> diff <BASE_SHA>...<HEAD>`;
+- `WORKTREE` as an absolute path, `BASE_SHA`, the head SHA and the exact diff command of the iteration;
 - the paths in `reviewers.checklists`, with their `use`, to apply as checklists;
 - the absolute path of the review checklist `references/checklist.md`, with the rule that a question applies only when the diff changes its area;
 - the blocking rules below;
@@ -65,7 +66,7 @@ A request to add, expand or document a comment is advisory. A report that a comm
 
 ## Which findings block
 
-A finding is a blocking candidate when its reviewer label is Critical, Blocker, High or Important. A `normal` label is the same when the reviewer's machine output uses it to mean Important. A finding with an unclear label is a candidate until you triage it. Nit, Style, Suggestion, Pre-existing, Advisory and Informational do not block, unless the finding shows a gate failure.
+A finding is a blocking candidate when its reviewer label is Critical, Blocker, High or Important. A `normal` label is the same when the reviewer's machine output uses it to mean Important. A finding with an unclear label is a candidate until you triage it. Nit, Style, Suggestion, Pre-existing, Advisory and Informational do not block, unless the finding shows a gate failure or a false doc or comment sentence.
 
 A checklist violation and a confirmed review-bot thread are candidates too, whatever their label.
 
@@ -158,16 +159,17 @@ The run keeps the ledger, the comment gate and each gate.
 With `converge: true`, an iteration after a fix commit reviews `<prior REVIEWED_HEAD>..<HEAD>`, with the ids of the open, `fixed` and `deferred` entries.
 A High or Important reviewer finding that recurs after one fix attempt becomes `deferred`, and the run goes on. A recurring Critical or Blocker finding still ends in `stop_recurring`.
 A gate or comment finding has no severity, so it never becomes `deferred`.
+Each other recurring finding ends in `stop_recurring`.
 A `deferred` entry carries into each later run, whatever `ledger.carry_over` says. Each iteration reproduces it again. It becomes `fixed` when the failure does not occur at `REVIEWED_HEAD`.
 When a plan covers the branch, send each `deferred` finding to `astack plan draft <slug> <title> <why>`. Otherwise, the final report and the PR comment name it.
 
 ## Review-bot threads
 
-With `threads.answer: true`, every review-bot thread on the PR gets an answer before merge. Fix it and resolve it, or refute it with the reproduction and resolve it. A thread whose claim reproduces is a finding like any other. A thread on a file that astack writes is fixed in the astack repo, as "Files that astack writes" in `references/fix.md` says. A thread that only re-raises a ledger entry does not make the iteration unclean. Never resolve a thread without a fix or a reply.
+With `threads.answer: true`, every review-bot thread on the PR gets an answer before merge. Fix it and resolve it, or refute it with the reproduction and resolve it. A thread whose claim reproduces is a finding like any other. A thread on a file that astack writes is fixed in the astack repo, as "Files that astack writes" in `references/fix.md` says. A thread that only re-raises a ledger entry does not make the iteration unclean. Never resolve a thread without a fix or a reply. Answer or resolve a thread from a person only when the user asks for it.
 
 ## Prepasses
 
-Prepasses run once, after preflight and before the baseline. Their commits are findings `P.<k>`.
+Prepasses run once, in preflight step 13. Their commits are findings `P.<k>`.
 
 - `contract-coverage`: build a clause-to-control matrix over the specs in `sources`. Plant a control for every uncovered clause. Check each control by removing the line that implements its clause, seeing the control fail, and restoring the line. Commit the controls and the matrix. Hardening starts from that matrix.
 - `claims-audit`: split the factual sentences that the diff adds to docs and comments by area. Give each area to one read-only auditor, which compares every sentence with the code or a run. Each false sentence is a finding. Fix it by cutting it back to what the code or a test proves.

@@ -13,8 +13,8 @@ Create a temporary driver only when the repo has none.
 4. Capture the screen before the first action.
 5. Send one action, such as text, Enter, an arrow, Escape, Ctrl-C, or a resize.
 6. Wait for a specific screen pattern before the next action.
-7. Save the transcript and profile output.
-8. Stop the session and remove the temporary files you created.
+7. Save the transcript and profile output, and report their path.
+8. Stop every session you started. Remove your other temporary files, inspector processes, and demo files unless the user wants to keep them.
 
 ## Choose the session type
 
@@ -102,5 +102,3 @@ If the driver lacks a terminal control, write a short `pty.fork()` script in the
 Wait for a pattern instead of a fixed delay.
 If a delay is necessary, explain why.
 Never type credentials or destructive commands into the session.
-Stop every session you started.
-Remove temporary directories, inspector processes, and demo files unless the user wants to keep them.

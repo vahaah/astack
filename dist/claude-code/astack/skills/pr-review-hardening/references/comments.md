@@ -17,7 +17,7 @@ When it is unclear whether a clause applies, the comment goes. A surprise in our
 
 ## Repo keep patterns
 
-A repo keeps its own comment forms with keep patterns: regular expressions in `commentKeep` in `.astack/profile.json` at the repo root. A comment survives when one of its lines matches a pattern, with or without its comment marker. A pattern that starts with a comment marker, such as `^-- `, matches only a line with that marker. A pattern keeps only the lines that it matches. The hook still denies a line beside them that it denies alone. Such a line holds provenance, narration, a `file:line` reference, the file's own path, a banner or commented-out code. A pattern can capture a group named `rest`, such as `(?<rest>.*)`. The hook checks that text as it checks a line beside the kept line. A pattern does not lift the line limit. A kept comment fits in 2 lines, or in the repo's `maxCommentLines`. A legal or license header keeps its full text and has no length limit. The comment hook reads `commentKeep` when the repo enables it.
+A repo keeps its own comment forms with keep patterns: regular expressions in `commentKeep` in `.astack/profile.json` at the repo root. A comment survives when one of its lines matches a pattern, with or without its comment marker. A pattern that starts with a comment marker, such as `^-- `, matches only a line with that marker. The hook denies another line of such a comment only for one of {provenance, narration, `file:line` reference, own file path, banner, commented-out code}. A pattern can capture a group named `rest`, such as `(?<rest>.*)`. The hook checks that text as it checks a line beside the kept line. A pattern does not lift the line limit. A kept comment fits in 2 lines, or in the repo's `maxCommentLines`. A doc comment on a public API fits in 12 lines, or in a higher `maxCommentLines`. A legal or license header keeps its full text and has no length limit. The comment hook reads `commentKeep` when the repo enables it.
 
 Pass the repo patterns to any comment reviewer.
 
@@ -30,9 +30,8 @@ Pass the repo patterns to any comment reviewer.
 ## Acceptance rules
 
 - Reject edits to application code and edits outside the scope. Reject deletions of comments that a keep clause or keep pattern protects. Reject `MUST KILL` reasons that misstate the code, and flags on code that is correct as intended.
-- Keep a comment only with proof that it is about something the code cannot change. If that proof is missing or doubtful, delete it.
-- For a thin `IMPORTANT` or `do not remove` claim, read the code it guards before you accept the kill or the keep.
-- Audit lint and type-checker suppressions in scope that the report missed. A suppression of a correctness or safety rule is a `MUST KILL`.
+- Keep a note on forced behaviour only with proof that the code cannot change that behaviour.
+- Audit lint and type-checker suppressions in scope that the report missed.
 - If a report is wrong, revert it and rerun once with the failure named. If the second report is also wrong, record the comment gate as failed. The iteration is then not clean.
 
 ## Findings

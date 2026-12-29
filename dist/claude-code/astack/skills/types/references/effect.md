@@ -1,9 +1,7 @@
 # Effect notes
 
-Use this reference when repo instructions or an ADR require Effect, or the changed package already imports `effect`.
-Do not add Effect to another package without an ADR.
-The rules in `SKILL.md` still apply.
-This reference gives their Effect forms.
+Use Effect only when repo instructions or an ADR require it, or the changed package already imports `effect`.
+The rules in `SKILL.md` still apply, in these Effect forms.
 
 ## Errors
 
@@ -35,7 +33,7 @@ const loadInvite = (inviteId: InviteId) =>
 
 ## Dependencies and steps
 
-- Name each dependency with `Context.Tag` or `Effect.Service`. In Effect 4, use `Context.Service`. Provide it through a `Layer` rather than pass a client as a pipeline argument.
+- Name each dependency with `Context.Tag` or `Effect.Service`. In Effect 4, use `Context.Service`. Provide a client through a `Layer`, not as a pipeline argument. The core gets values as arguments, by rule 7.
 - Write sequential steps with `Effect.gen` and `yield*`. Use `pipe` normally within Effect code.
 - Match tagged unions with `Match.value(x).pipe(Match.tag("a", onA), Match.exhaustive)` or a `switch` ending in a `never` check.
 
@@ -72,5 +70,3 @@ The hook permits these class bases:
 - `Context.Tag`, `Context.Reference`, `Effect.Tag` and `Effect.Service`.
 - `Context.Service` in Effect 4.
 - The Effect 4 `.Service` helpers of `HttpApiMiddleware`, `RpcMiddleware`, `GraphQLMiddleware`, `LayerMap`, `LayerRef`, `AtomRpc` and `AtomHttpApi`.
-
-Effect code still cannot add `any`, unsafe casts or `!`.

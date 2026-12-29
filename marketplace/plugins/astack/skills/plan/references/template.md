@@ -1,6 +1,5 @@
 # The plan file
 
-Start from `astack check-plan --template`, `--template=programme`, `--template=brief` or `--template=domain`.
 `astack check-plan` enforces every structural, ledger and prose rule and prints the fix for each finding.
 
 ## Where it lives
@@ -9,7 +8,6 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 - Plan directory comes from `plan.dir` in `.astack/profile.json`, else `docs/plans`.
 - Glossary is `CONTEXT.md`, `GLOSSARY.md` or `plan.glossary`. Decisions live in `DECISIONS.md` under `plan.adr`, else under `docs/adr`.
 - Commit plans so every tool can read them. When a repo forbids committed plans, keep them outside the worktree and run `astack check-plan` and `astack plan trail` from the repo.
-- Frontmatter `home` takes `repo` (default), `linear` or `github`. A non-repo `home` means the tracker copy is the plan, and no command reads that copy.
 
 ## Frontmatter
 
@@ -18,7 +16,7 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 | `plan` | Slug equal to file name, directory name (`index.md`), or block handle (`B<nn>`) |
 | `tier` | `standard`, `programme` or `brief` |
 | `status` | `draft`, `active` or `paused` |
-| `home` | `repo` (default), `linear` or `github` |
+| `home` | `repo` (default), `linear` or `github`. See `tracker.md` |
 | `tracker` | Ticket keys such as `[ABC-327]` or `none` |
 | `delegate` | `on` or `off`, set by `astack plan delegate` |
 | `checkpoints` | `report` (default) or `approve` |
@@ -59,14 +57,14 @@ Start from `astack check-plan --template`, `--template=programme`, `--template=b
 
 - Each `now` or `next` session needs `Depends on.`, `Exit.` (1 to 7 observable bullets) and `Proof.`. A `now` session needs a steps table (`#`, `Step`, `Wave`, `Lane`, `Files`, `Covers`, `Exit`, `Proof`, `Checkpoint`).
 - A `done` session keeps only `State.`, `Ticket.` and `Lane.`.
-- `Files` lists paths, directories ending in `/`, or regions `<file>#<region>`. Keep one editor per region per wave outside `integrator`.
+- `Files` lists paths, directories ending in `/`, or regions `<file>#<region>`. The `Files` of two steps in one wave overlap only when both run in `integrator`.
 
 ## Caps, no ledger, prose and the checker
 
 - Caps never rise. A standard plan or brief warns at 24 KB or 400 lines and denies at 32 KB. A programme index warns at 250 lines or 15 live D rows and denies at 16 KB. Hand-off comments keep 4 lines.
-- No ledger: run `astack check-plan` and check the plan rules. When enabled, the plan hook denies over-cap files, checkboxes, `Status:` lines and register tables and prints each fix.
+- No ledger: when enabled, the plan hook denies over-cap files, checkboxes, `Status:` lines and register tables and prints each fix.
 - Prose: run `astack check-plan` for long dashes, curly quotes, emoji, STE warnings and avoided glossary words.
-- Checker: run `astack check-plan <file...> [--base <ref>] [--all] [--brief] [--json] [--strict] [--no-trail]`. Each message prints the rule and fix.
+- Checker: run `astack check-plan <file...> [--base <ref>] [--all] [--brief] [--json] [--strict] [--no-trail]`.
 
 ## Trail and drafts
 
@@ -83,4 +81,3 @@ astack plan draft <plan> "<title>" "<why>"
 - One writer edits the plan (planner during planning, integrator during build).
 - Plan edits ride in a session PR, never in a standalone PR.
 - The last session PR deletes the plan after durable decisions move to ADRs and terms move to the glossary.
-- A replacement plan sets `supersedes:` and deletes the old plan in the same PR.

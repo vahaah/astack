@@ -204,7 +204,7 @@ function localTracker(
 		"## Wayfinding operations",
 		"",
 		`- Map: \`${dir}/<effort>/map.md\`, in the wayfinder map template.`,
-		`- Child ticket: \`${dir}/<effort>/issues/<NN>-<slug>.md\`, with a \`Type:\` line (\`research\`, \`prototype\`, \`grilling\` or \`task\`) and a \`Status:\` line (\`claimed\` or \`resolved\`).`,
+		`- Child ticket: \`${dir}/<effort>/issues/<NN>-<slug>.md\`, with a \`Type:\` line (\`research\`, \`prototype\`, \`grilling\` or \`task\`) and a \`Status:\` line (only \`claimed\` or \`resolved\`). An open, unclaimed child has no \`Status:\` line.`,
 		"- Blocking: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file it lists is `resolved`.",
 		"- Frontier query: the open, unblocked, unclaimed files in `issues/`. The lowest number wins.",
 		"- Claim: set `Status: claimed` and save before any other work.",

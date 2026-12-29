@@ -1,6 +1,6 @@
 # Routes
 
-Use the user request and repo workflow. These examples help locate specialist procedures.
+These examples help locate specialist procedures.
 A request to stop, limit writes or avoid a merge applies to every route.
 
 ## Route table
@@ -19,7 +19,7 @@ A request to stop, limit writes or avoid a merge applies to every route.
 | "catch up", "catch me up" | `astack-catch-up` | Inspect the work. Change items only within scope |
 | "sync upstream" | `playbooks/fork-sync.md` | Compare upstream commits with local behavior |
 | "continue the board" | `playbooks/orchestrate.md` | Read the programme with `astack board` |
-| "reflect", "correct", "shift left" | `playbooks/reflect.md` | Record lessons in the source checkout only. "correct" also fixes the cause with a check |
+| "reflect", "correct", "shift left" | `playbooks/reflect.md` | Record lessons. Edit a skill only in its source checkout. "correct" also fixes the cause with a check |
 | "no prose", "audit the skills" | `playbooks/authoring-a-skill.md` | Turn text into checks, then prove what stays with `playbooks/eval.md` |
 | "model this state machine", "statechart", "prove this" | `references/formal-subsystem.md` | One promise for each subsystem, and a chart for the owner |
 | "recall", "what did we do before" | `astack-why` | Check the history and the state of each finding |

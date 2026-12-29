@@ -2,7 +2,7 @@
 
 Use this playbook for "update from main". The goal is a branch that has every change from the base and still does what the task asks. Prefer native tools for PR and worktree operations. The commands illustrate the GitHub workflow.
 
-1. Record the state with `git status --porcelain`, `git stash list` and `git rev-parse HEAD`. Use a clean tree. Preserve unrelated changes and never commit them for a refresh.
+1. Record the state with `git status --porcelain`, `git stash list` and `git rev-parse HEAD`. When the tree has changes, run `git worktree add --detach <dir>` outside this checkout, and refresh there. Never stash or commit those changes for a refresh.
 2. Run `git fetch origin`. Use the PR base or the repo default branch.
 3. Read what the base brought before you merge. Run `git log --oneline HEAD..origin/<base>` and `git diff --stat HEAD...origin/<base>`. Open each new ADR, each new migration, and each change to the glossary, `AGENTS.md`, `CLAUDE.md` and the repo rules. Open each changed file that a step of the plan lists in `Files.`.
 4. Merge with `git merge origin/<base>`. Never rebase a branch that you pushed, and never force-push it. "Modernize a named PR" below is the one exception.
@@ -11,13 +11,12 @@ Use this playbook for "update from main". The goal is a branch that has every ch
 7. Run the relevant repo checks. For a required proof, run `astack check proof <manifest> --base origin/<base>`. Fix failures that the merge caused.
 8. Compare the result with the user goal and any existing plan or ticket.
    Report conflicts with recorded decisions. Update the plan only within scope.
-9. Push only within the request.
+9. After a refresh in that worktree, run `git merge --ff-only <merge commit>` in the original tree. When it fails, keep the worktree and report it. Push only within the request.
 10. Give the merge commit, the number of resolved conflicts and the gate counts. Then give the changed decision rows and the next step.
 
 ## Modernize a named PR
 
 Use this part when the owner asks to modernize or rebase a PR.
-Git can rebase a PR with no conflict when the product no longer needs it.
 The request in this turn must name the PR. Rebase and push with a lease only when the task permits both.
 It allows no merge, close, new base, PR comment or more scope. A request to take over a PR is not such a request.
 
