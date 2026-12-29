@@ -17,6 +17,7 @@ The exit code is no evidence either. With a name that selects no test, `go test`
 
 Two judges from other vendors read the brief and the repo before this design. Each asked for a planted bug for each law.
 Each also advised domain names only in production code. The owner chose the names, so D1 keeps both the domain noun and the structure.
+In a second round, one judge passed eight broken laws through the first version of the check. The tests of D3 hold each of those cases.
 
 ## Decisions
 
@@ -30,14 +31,16 @@ This rule needs no library, no higher-kinded encoding and no type-class dictiona
 
 `.astack/laws.json` holds one row for each instance: its structure, its module and the code symbol of each operation.
 A declared name that ends in a structure word needs an instance, or an exemption with a reason.
-The rule reads TypeScript, JavaScript, Python, Rust, Go and Swift declarations and each domain fence of Markdown.
+The rule reads TypeScript, JavaScript, Python, Rust, Go, Swift and Kotlin declarations and each domain fence of Markdown.
 It skips `Iso`, `Lens` and `Prism` in names, because dates, cameras and vendors use those words. An instance can still declare them.
 
 ### D3. A law holds when its test passes, fails with a planted bug, and passes again
 
 Each law names one test and one break of the code.
 `astack check laws` runs the three steps in a temporary copy, as ADR 0005 D3 does for a model.
-It counts the tests that ran. A test that passes with the bug, selects nothing, or stops at load gives a finding.
+It reads the report of the runner, and the report must agree with the exit code.
+A test that passes with the bug, selects nothing, selects two tests, or stops at load gives a finding.
+Each law has its own test, so a combined test cannot hide the law that broke. A bug never changes the test itself.
 The break must violate that law. A wrong operation can still be a lawful monoid, so content rules keep their own example tests.
 
 ### D4. The structures and their equations live in code
@@ -88,7 +91,8 @@ rung R3
 - Easier: a caller reads `VerdictMonoid` and knows that a chunked fold is safe.
 - Easier: one command shows each law test that proves nothing.
 - Harder: each instance needs a break for each law, and an edit of that code can make the break stale.
-- Risk: a pass covers the generated cases only, and a combined test can hide which law broke.
+- Risk: a pass covers the generated cases only.
+- Risk: a bug can break a second law too. The test of the row still examines its own law only.
 - Risk: no Rust toolchain ran here. The cargo reader follows the documented output of `cargo test`.
 
 ## Alternatives considered

@@ -88,6 +88,10 @@
 			"obligation": "SG-generated"
 		},
 		{
+			"path": "src/astack/change-proof/registry.ts",
+			"obligation": "SG-conformance"
+		},
+		{
 			"path": "src/astack/cli/commands/check/index.ts",
 			"obligation": "LR-ENFORCE"
 		},
@@ -140,12 +144,24 @@
 			"obligation": "LR-RUN"
 		},
 		{
+			"path": "tests/astack/model-registry.test.ts",
+			"obligation": "SG-conformance"
+		},
+		{
 			"path": "tests/astack/registry.test.ts",
 			"obligation": "LR-ENFORCE"
 		},
 		{
 			"path": "tests/property/heading-idempotent.test.ts",
 			"obligation": "LR-HEADING"
+		},
+		{
+			"path": "tests/property/result-laws.test.ts",
+			"obligation": "VM-MONOID"
+		},
+		{
+			"path": "tests/property/verdict-monoid.test.ts",
+			"obligation": "VM-MONOID"
 		},
 		{
 			"path": "tests/upstreams.test.ts",
@@ -211,6 +227,7 @@
 				"LR-REGISTRY",
 				"LR-RUN",
 				"LR-STRUCTURES",
+				"RL-MONAD",
 				"SG-conformance",
 				"SG-generated",
 				"SG-preserve",

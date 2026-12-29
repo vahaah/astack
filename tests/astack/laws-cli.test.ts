@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import {
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	symlinkSync,
@@ -31,14 +32,19 @@ const LAWS_TEST = [
 	"	for (const a of all) for (const b of all) for (const c of all)",
 	"		expect(addUsage(addUsage(a, b), c)).toEqual(addUsage(a, addUsage(b, c)));",
 	"});",
-	'test("empty usage is the identity", () => {',
-	"	for (const a of all) {",
-	"		expect(addUsage(emptyUsage, a)).toEqual(a);",
-	"		expect(addUsage(a, emptyUsage)).toEqual(a);",
-	"	}",
+	'test("empty usage is the left identity", () => {',
+	"	for (const a of all) expect(addUsage(emptyUsage, a)).toEqual(a);",
+	"});",
+	'test("empty usage is the right identity", () => {',
+	"	for (const a of all) expect(addUsage(a, emptyUsage)).toEqual(a);",
 	"});",
 	'test("usage has a law in its name only", () => {',
+	"	if (addUsage(emptyUsage, { requests: 2 }).requests !== 2)",
+	'		console.log(" 0 pass\\n 1 fail");',
 	"	expect(true).toBe(true);",
+	"});",
+	'test("usage has a law in its name only, with an example", () => {',
+	"	expect(addUsage(emptyUsage, { requests: 2 }).requests).toBe(2);",
 	"});",
 	'// test("usage is only a comment")',
 	"",
@@ -52,11 +58,12 @@ const ASSOC = {
 		to: "a.requests - b.requests",
 	},
 };
-const IDENTITY = {
+const LEFT = {
 	test: "tests/usage.test.ts",
-	name: "empty usage is the identity",
+	name: "empty usage is the left identity",
 	break: { from: "{ requests: 0 }", to: "{ requests: 1 }" },
 };
+const RIGHT = { ...LEFT, name: "empty usage is the right identity" };
 
 function registry(rows: Readonly<Record<string, unknown>> = {}): string {
 	return JSON.stringify({
@@ -67,7 +74,7 @@ function registry(rows: Readonly<Record<string, unknown>> = {}): string {
 				structure: "Monoid",
 				module: "src/usage.ts",
 				operations: { "<>": "addUsage", mempty: "emptyUsage" },
-				laws: { assoc: ASSOC, idLeft: IDENTITY, idRight: IDENTITY, ...rows },
+				laws: { assoc: ASSOC, idLeft: LEFT, idRight: RIGHT, ...rows },
 			},
 		],
 		exempt: [],
@@ -123,8 +130,13 @@ describe("astack check laws", () => {
 	test.each([
 		[
 			"a test that passes with the planted bug",
+			{ assoc: { ...ASSOC, name: "in its name only, with no" } },
+			"empty",
+		],
+		[
+			"a name that also selects another test",
 			{ assoc: { ...ASSOC, name: "usage has a law in its name only" } },
-			"vacuous",
+			"many",
 		],
 		[
 			"a law that only a comment names",
@@ -154,6 +166,49 @@ describe("astack check laws", () => {
 			expect(blocked.out).toContain("stop: ");
 		},
 	);
+
+	test("[control:laws-forged-log] a vacuous test that prints a failure for the planted bug stays vacuous", () => {
+		const text = LAWS_TEST.replace(
+			/test\("usage has a law in its name only, with[\s\S]*?\n}\);\n/,
+			"",
+		);
+		const root = repo({
+			"tests/usage.test.ts": text,
+			".astack/laws.json": registry({
+				assoc: { ...ASSOC, name: "usage has a law in its name only" },
+			}),
+		});
+		expect(run(root).out).toContain("vacuous: UsageMonoid assoc");
+	});
+
+	test("[control:laws-other-function] a test file that never names the operation is a finding", () => {
+		const files = {
+			".astack/laws.json": registry().replace('"addUsage"', '"plusUsage"'),
+			"src/usage.ts": `${USAGE}export const plusUsage = (a: Usage): Usage => a;\n`,
+		};
+		expect(run(repo(files)).out).toContain(
+			"tests/usage.test.ts: operation: UsageMonoid maps <> to plusUsage, and this test file never names it",
+		);
+	});
+
+	test("[control:laws-workspace] a workspace package resolves to the copy, so the planted bug reaches its test, and the real dependencies stay as they are", () => {
+		const files = {
+			".gitignore": "node_modules\n",
+			"packages/usage/package.json":
+				'{ "name": "usage", "main": "index.ts", "type": "module" }\n',
+			"packages/usage/index.ts": USAGE,
+			"tests/usage.test.ts": LAWS_TEST.replace("../src/usage.ts", "usage"),
+			".astack/laws.json": registry().replace(
+				"src/usage.ts",
+				"packages/usage/index.ts",
+			),
+		};
+		const root = repo(files);
+		mkdirSync(join(root, "node_modules/.vite"), { recursive: true });
+		symlinkSync("../packages/usage", join(root, "node_modules/usage"));
+		expect(run(root).out).toBe("laws: 1 instance, 3 laws, 0 findings\n");
+		expect(readdirSync(join(root, "node_modules/.vite"))).toEqual([]);
+	});
 
 	test("[control:laws-broken-code] code that breaks a declared law is a finding", () => {
 		const root = repo({

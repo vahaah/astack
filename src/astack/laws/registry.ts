@@ -69,6 +69,11 @@ function readRow(row: Fields, law: string, module: string): LawRow {
 	}));
 	if (broken.from === broken.to)
 		row.fail("break", "must change the text that it names");
+	if (broken.file === file && file !== "")
+		row.fail(
+			"break",
+			"must change the code, so its file must not be the test file",
+		);
 	return {
 		law,
 		test: { runner: readRunner(row, file), file, name: row.text("name") },
@@ -97,8 +102,8 @@ function readRows(
 	module: string,
 ): readonly LawRow[] {
 	const laws = lawsOf(structure);
-	return instance.object("laws", laws, (fields) =>
-		laws.map((law) =>
+	return instance.object("laws", laws, (fields) => {
+		const rows = laws.map((law) =>
 			readRow(
 				fields.child(fields.value(law), fields.at(law), [
 					"test",
@@ -109,8 +114,21 @@ function readRows(
 				law,
 				module,
 			),
-		),
-	);
+		);
+		for (const [at, { law, test }] of rows.entries()) {
+			const other = rows
+				.slice(0, at)
+				.find(
+					(row) => row.test.file === test.file && row.test.name === test.name,
+				);
+			if (other !== undefined && test.name !== "")
+				fields.fail(
+					law,
+					`needs its own test, and ${other.law} has the same one`,
+				);
+		}
+		return rows;
+	});
 }
 
 function readInstance(instance: Fields): Instance {

@@ -20,18 +20,18 @@
 				},
 				"idLeft": {
 					"test": "tests/property/verdict-monoid.test.ts",
-					"name": "[control:verdict-monoid]",
+					"name": "[control:verdict-left-identity]",
 					"break": {
-						"from": "\tallow: 0,",
-						"to": "\tallow: 1.5,"
+						"from": "export const VerdictMonoid = { mempty: ALLOW, append: combine };",
+						"to": "export const VerdictMonoid = {\n\tmempty: ALLOW,\n\tappend: (a: Verdict, b: Verdict): Verdict =>\n\t\ta === ALLOW ? ALLOW : combine(a, b),\n};"
 					}
 				},
 				"idRight": {
 					"test": "tests/property/verdict-monoid.test.ts",
-					"name": "[control:verdict-monoid]",
+					"name": "[control:verdict-right-identity]",
 					"break": {
-						"from": "mempty: ALLOW,",
-						"to": "mempty: note(\"\"),"
+						"from": "export const VerdictMonoid = { mempty: ALLOW, append: combine };",
+						"to": "export const VerdictMonoid = {\n\tmempty: ALLOW,\n\tappend: (a: Verdict, b: Verdict): Verdict =>\n\t\tb === ALLOW ? ALLOW : combine(a, b),\n};"
 					}
 				}
 			}
@@ -47,26 +47,26 @@
 			"laws": {
 				"bindLeft": {
 					"test": "tests/property/result-laws.test.ts",
-					"name": "[control:result-monad-laws]",
+					"name": "[control:result-left-identity]",
 					"break": {
-						"from": "return result.ok ? next(result.value) : result;",
-						"to": "return result.ok ? next(result.value) && result : result;"
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\tconst run = result.ok ? next(result.value) : result;\n\treturn run.ok ? run : (err(`${run.error}!`) as never);"
 					}
 				},
 				"bindRight": {
 					"test": "tests/property/result-laws.test.ts",
-					"name": "[control:result-monad-laws]",
+					"name": "[control:result-right-identity]",
 					"break": {
-						"from": "return { ok: true, value };",
-						"to": "return { ok: true, value: [value] };"
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\treturn result.ok ? next(result.value) : (err(`${result.error}!`) as never);"
 					}
 				},
 				"bindAssoc": {
 					"test": "tests/property/result-laws.test.ts",
 					"name": "[control:result-monad-laws]",
 					"break": {
-						"from": "next: (value: T) => Result<U, E>,\n): Result<U, E> {",
-						"to": "next: (value: T) => Result<U, E>,\n): Result<U, E> {\n\tnext = ((run) => (value: T) => run(value).ok ? run(value) : err(\"lost\"))(next);"
+						"from": "\treturn result.ok ? next(result.value) : result;",
+						"to": "\tconst run = result.ok ? next(result.value) : result;\n\treturn run.ok && typeof run.value === \"number\" ? (ok(run.value + 1) as never) : run;"
 					}
 				}
 			}
@@ -81,18 +81,18 @@
 			"laws": {
 				"mapId": {
 					"test": "tests/property/result-laws.test.ts",
-					"name": "[control:result-functor-laws]",
+					"name": "[control:result-map-identity]",
 					"break": {
-						"from": "ok(transform(result.value)) : result;",
-						"to": "ok([transform(result.value)]) : result;"
+						"from": "\treturn result.ok ? ok(transform(result.value)) : result;",
+						"to": "\treturn result.ok ? (ok([transform(result.value)]) as never) : result;"
 					}
 				},
 				"mapCompose": {
 					"test": "tests/property/result-laws.test.ts",
 					"name": "[control:result-functor-laws]",
 					"break": {
-						"from": "ok(transform(result.value)) : result;",
-						"to": "ok(transform(transform(result.value))) : result;"
+						"from": "\treturn result.ok ? ok(transform(result.value)) : result;",
+						"to": "\tconst value = result.ok ? transform(result.value) : undefined;\n\treturn result.ok\n\t\t? (ok(typeof value === \"number\" ? value * 2 : value) as never)\n\t\t: result;"
 					}
 				}
 			}

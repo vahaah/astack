@@ -499,7 +499,8 @@
 				"sg-conformance-scratch",
 				"sg-model-pin",
 				"sg-model-work-loss",
-				"rl-conformance"
+				"rl-conformance",
+				"rl-conformance-language"
 			]
 		},
 		{
@@ -894,11 +895,17 @@
 		},
 		{
 			"criterion": "RL-MONAD",
-			"controls": ["result-monad-laws", "result-effect-order"]
+			"controls": [
+				"result-monad-laws",
+				"result-left-identity",
+				"result-right-identity",
+				"result-error-skip",
+				"result-effect-order"
+			]
 		},
 		{
 			"criterion": "RL-FUNCTOR",
-			"controls": ["result-functor-laws"]
+			"controls": ["result-functor-laws", "result-map-identity"]
 		},
 		{
 			"criterion": "RL-ALL",
@@ -906,7 +913,12 @@
 		},
 		{
 			"criterion": "VM-MONOID",
-			"controls": ["verdict-monoid"]
+			"controls": [
+				"verdict-monoid",
+				"verdict-left-identity",
+				"verdict-right-identity",
+				"verdict-fold"
+			]
 		},
 		{
 			"criterion": "LR-OUTCOME",
@@ -918,7 +930,8 @@
 				"laws-registry",
 				"laws-registry-stops",
 				"laws-registry-shape",
-				"laws-operation"
+				"laws-operation",
+				"laws-other-function"
 			]
 		},
 		{
@@ -931,7 +944,9 @@
 				"laws-hold",
 				"laws-vacuous",
 				"laws-broken-code",
-				"laws-links"
+				"laws-links",
+				"laws-forged-log",
+				"laws-workspace"
 			]
 		},
 		{

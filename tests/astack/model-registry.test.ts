@@ -179,6 +179,27 @@ describe("parseRegistry", () => {
 		expect(result.value.models[1]?.conformance).toBeUndefined();
 	});
 
+	test("[control:rl-conformance-language] a conformance test can be Python, and a text file stops", () => {
+		const conformance = (test: string) => ({
+			test,
+			mutation: {
+				file: "src/gate.py",
+				symbol: "allowed",
+				original: "return covers(grant)",
+				replacement: "return True",
+				defect: "The gate allows each call.",
+			},
+		});
+		const read = (test: string) =>
+			parsed((value) => {
+				Object.assign(value.models[0] ?? {}, {
+					conformance: conformance(test),
+				});
+			}).ok;
+		expect(read("tests/test_gate.py")).toBe(true);
+		expect(read("tests/gate.txt")).toBe(false);
+	});
+
 	test("[control:rl-conformance] the SessionGuards entry names its conformance test and a code mutation that its function holds once", () => {
 		const registry = parseRegistry(
 			readFileSync(join(ROOT, REGISTRY_PATH), "utf8"),
