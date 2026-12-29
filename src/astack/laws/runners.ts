@@ -110,9 +110,14 @@ export function commandFor(
 
 type Case = {
 	readonly name: string;
+	readonly place?: string;
 	readonly failed: boolean;
 	readonly broken?: boolean;
 };
+
+function attribute(text: string, key: string): string {
+	return new RegExp(`(?<![\\w-])${key}="([^"]*)"`).exec(text)?.[1] ?? "";
+}
 
 function junitCases(xml: string): readonly Case[] {
 	return [
@@ -122,7 +127,8 @@ function junitCases(xml: string): readonly Case[] {
 			? []
 			: [
 					{
-						name: /\bname="([^"]*)"/.exec(attributes)?.[1] ?? "",
+						name: attribute(attributes, "name"),
+						place: `${attribute(attributes, "classname")}:${attribute(attributes, "line")}`,
 						failed: /<(?:failure|error)\b/.test(body),
 						broken: /<error\b/.test(body),
 					},
@@ -234,7 +240,9 @@ function casesOf(test: LawTest, run: RunResult): readonly Case[] {
 
 export function runOutcome(test: LawTest, run: RunResult): Outcome {
 	const cases = casesOf(test, run);
-	const names = new Set(cases.map(({ name }) => name));
+	const names = new Set(
+		cases.map(({ name, place = "" }) => JSON.stringify([place, name])),
+	);
 	const failed = cases.some((one) => one.failed);
 	if (cases.length === 0) {
 		const built =

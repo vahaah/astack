@@ -33,6 +33,7 @@ This rule needs no library, no higher-kinded encoding and no type-class dictiona
 A declared name that ends in a structure word needs an instance, or an exemption with a reason.
 The rule reads TypeScript, JavaScript, Python, Rust, Go, Swift and Kotlin declarations and each domain fence of Markdown.
 It skips `Iso`, `Lens` and `Prism` in names, because dates, cameras and vendors use those words. An instance can still declare them.
+A predicate such as `isIdempotent` and a function such as `makeIdempotent` claim no structure.
 
 ### D3. A law holds when its test passes, fails with a planted bug, and passes again
 

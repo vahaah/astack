@@ -200,6 +200,26 @@ describe("parseRegistry", () => {
 		expect(read("tests/gate.txt")).toBe(false);
 	});
 
+	test("[control:rl-conformance-own-test] a code mutation of the conformance test itself stops", () => {
+		const read = (file: string) =>
+			parsed((value) => {
+				Object.assign(value.models[0] ?? {}, {
+					conformance: {
+						test: "tests/gate.test.ts",
+						mutation: {
+							file,
+							symbol: "allowed",
+							original: "toBe(true)",
+							replacement: "toBe(false)",
+							defect: "The gate allows each call.",
+						},
+					},
+				});
+			}).ok;
+		expect(read("src/gate.ts")).toBe(true);
+		expect(read("tests/gate.test.ts")).toBe(false);
+	});
+
 	test("[control:rl-conformance] the SessionGuards entry names its conformance test and a code mutation that its function holds once", () => {
 		const registry = parseRegistry(
 			readFileSync(join(ROOT, REGISTRY_PATH), "utf8"),
