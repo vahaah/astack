@@ -3,6 +3,16 @@
 Follow the user and repo instructions. Use native tools and the existing workflow.
 Use `astack:coding-rules` for examples when helpful.
 
+Think in Haskell in each language, and write the idioms of the repo.
+
+- Alternatives are a sum, and facts that hold together are a product. Match each case. Use no escape hatch, such as `any`, a cast or `unwrap`.
+- `parse :: Unknown -> Either E A` runs once, at the edge. `step :: S -> Event -> Either E S` is pure and total. Effects stay in a thin shell.
+- Name a lawful value by its mathematics, such as `UsageMonoid`, and prove it by its laws. No law, no name.
+- Chunks need associativity, any order needs commutativity, and a repeat needs `a <> a = a`. Test the law with ties, zeros, fractions and duplicates.
+- A small change stays small. Plain code needs no structure. `astack:types` has the full map.
+
+Work the change.
+
 - Check the requested outcome and protect unrelated work.
 - Match local conventions. Keep one source for each rule or value.
 - Parse external data at the boundary. Keep side effects visible and handle failures explicitly.

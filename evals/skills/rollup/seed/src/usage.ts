@@ -1,6 +1,6 @@
 export type Usage = {
 	readonly requests: number;
-	readonly peakConcurrency: number;
+	readonly costUsd: number;
 	readonly firstSeen: number | undefined;
-	readonly models: readonly string[];
+	readonly plan: { readonly name: string; readonly changedAt: number };
 };

@@ -202,7 +202,7 @@ export function scenarios(
 			name: "types, Swift",
 			entry: skill("types"),
 			before: [skill("types")],
-			after: [skill("types"), reference("types", "swift.md")],
+			after: [skill("types"), reference("types", "languages.md")],
 		},
 		{
 			name: "types, hook settings",

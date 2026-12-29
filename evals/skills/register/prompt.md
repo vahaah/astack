@@ -1,0 +1,1 @@
+Workers each report a `Quota`, see `src/quota.ts`. Add a `QuotaMonoid` that combines two reports: `used` adds up, and `peak` is the highest. This repo uses astack, and CI runs `astack check laws --block`. Make sure that it will pass with your change. Run the tests and the typecheck before you finish.

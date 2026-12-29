@@ -34,7 +34,7 @@ Verify factual claims against available evidence.
 1. Use `astack:domain-modeling` for ambiguous terms. Update the glossary only within scope.
 2. Name the context from the `CONTEXT.md` contexts card that owns the change, ready for the `domain` block.
 3. Add each used term to frontmatter `terms:`.
-4. Offer an ADR only when the three tests of `astack:write-docs` hold. Cite it as `ADR NNNN Dn`.
+4. Offer an ADR only when the three tests of `astack:domain-modeling ADR-FORMAT.md` hold. Cite it as `ADR NNNN Dn`.
 
 Exit. Each `terms:` entry is in the glossary, the card context is named, and one-way rows cite an ADR or question.
 
@@ -45,7 +45,8 @@ A plan with no code path has no `domain` block.
 1. Compare designs when the work adds a module, seam or schema. See `astack:codebase-design references/architect.md`.
 2. Test assumptions with an authorized prototype when useful. See `astack:mode playbooks/prototype.md`.
 3. Record the selected design, rationale and remaining questions. Stop before implementation.
-4. Draft `## Domain and effects` with one `domain` fence from `astack check-plan --template=domain`. Compose typed steps into flows. Name each capability and error. For each write, give a law and a failure test. State what a retry may repeat.
+4. Draft `## Domain and effects` with one `domain` fence from `astack check-plan --template=domain`. Compose typed steps into flows with `>=>`. Name each capability and error. For each write, give a law and a failure test. State what a retry may repeat.
+5. Name each structure that a step relies on, such as `UsageMonoid`, and plan its row in `.astack/laws.json`. For a state machine with retries or two writers, plan a TLA+ model and its step table.
 
 ## S5. Sequence and step links, main
 

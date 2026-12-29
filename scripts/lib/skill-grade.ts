@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanEnv, run } from "./exec.ts";
+import { REPO_ROOT } from "./files.ts";
 
 export type Kit = {
 	readonly folder: string;
@@ -39,9 +40,13 @@ type Planted = {
 
 const TEST = /\.test\.ts$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
 const SOURCE = /\.(?:ts|py)$/;
-const ESCAPE =
-	/\bas (?!const\b)[A-Za-z{(]|:\s*any\b|<any>|\w!\.|\w!;|\]!|# type: ignore/g;
+const ESCAPES = {
+	ts: /\bas (?!const\b)[A-Za-z{(]|:\s*any\b|<any>|\w!\.|\w!;|\]!/g,
+	py: /# type: ignore|\bcast\(/g,
+};
+const IMPORTS = /^\s*(?:import|export)\b[^;]*?\bfrom\b[^;]*;?/gm;
 const SECONDS = 60;
+const LAWS_CLI = join(REPO_ROOT, "src/astack/cli/bin.ts");
 
 function files(folder: string): readonly string[] {
 	return readdirSync(folder, { recursive: true, encoding: "utf8" })
@@ -223,7 +228,9 @@ export async function gradeCode(
 		const escapes = own
 			.filter((path) => !TEST.test(path))
 			.flatMap((path) => [
-				...readFileSync(join(work, path), "utf8").matchAll(ESCAPE),
+				...readFileSync(join(work, path), "utf8")
+					.replace(IMPORTS, "")
+					.matchAll(path.endsWith(".py") ? ESCAPES.py : ESCAPES.ts),
 			]).length;
 		const base: Grade = {
 			...NO_GRADE,
@@ -250,6 +257,25 @@ export async function gradeCode(
 				...base,
 				score: round(Math.max(0, 10 * share - extra - (lines > 14 ? 2 : 0))),
 				note: `${extra} new files, ${lines} changed lines`,
+			};
+		}
+		if (kase === "register") {
+			await run(["git", "init", "-q", "."], {
+				cwd: dir,
+				timeoutSeconds: SECONDS,
+			});
+			rmSync(join(dir, "hidden"), { recursive: true });
+			writeFileSync(join(dir, ".gitignore"), "node_modules\n");
+			await run(["git", "add", "-A"], { cwd: dir, timeoutSeconds: SECONDS });
+			const check = await run(["bun", LAWS_CLI, "check", "laws", "--block"], {
+				cwd: dir,
+				timeoutSeconds: SECONDS,
+			});
+			const held = check.exitCode === 0 && share === 1;
+			return {
+				...base,
+				score: round(4 * share + (held ? 6 : 0)),
+				note: check.stdout.trim().split("\n").slice(-3).join(" | "),
 			};
 		}
 		const planted: Planted = JSON.parse(

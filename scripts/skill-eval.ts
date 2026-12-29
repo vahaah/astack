@@ -141,6 +141,7 @@ function installCases(
 	plugin: string,
 	kit: Kit,
 	cases: readonly string[],
+	rules: string,
 ): void {
 	for (const name of cases) {
 		const from = join(CASES, name);
@@ -157,7 +158,7 @@ function installCases(
 		);
 		writeFileSync(
 			join(to, "case.yaml"),
-			`schema_version: "1.1"\nname: ${name}\ncontext:\n  scaffold_script: fixture.sh\n`,
+			`schema_version: "1.1"\nname: ${name}\ncontext:\n  scaffold_script: fixture.sh\nexecution:\n  append_system_prompt: ${JSON.stringify(rules)}\n`,
 		);
 		writeFileSync(join(to, "fixture.sh"), fixture(kit, seed, python));
 		writeFileSync(
@@ -167,16 +168,33 @@ function installCases(
 	}
 }
 
-async function installPlugin(root: string, arm: Arm): Promise<string> {
+const RULES = ["rules/astack.md", "rules/coding.md"];
+
+type Installed = { readonly plugin: string; readonly rules: string };
+
+async function installArm(root: string, arm: Arm): Promise<Installed> {
 	const folder = join(root, arm.name);
 	mkdirSync(folder, { recursive: true });
+	if (arm.ref === undefined) {
+		mkdirSync(join(folder, ".claude-plugin"));
+		writeFileSync(
+			join(folder, ".claude-plugin/plugin.json"),
+			`${JSON.stringify({ name: "empty", version: "0.0.1", description: "No skill." })}\n`,
+		);
+		return { plugin: folder, rules: " " };
+	}
 	const tar = join(root, `${arm.name}.tar`);
 	await must(
-		["git", "archive", "-o", tar, arm.ref ?? "HEAD", PLUGIN],
+		["git", "archive", "-o", tar, arm.ref, PLUGIN, ...RULES],
 		REPO_ROOT,
 	);
 	await must(["tar", "-xf", tar, "-C", folder], root);
-	return join(folder, PLUGIN);
+	return {
+		plugin: join(folder, PLUGIN),
+		rules: RULES.map((path) => readFileSync(join(folder, path), "utf8")).join(
+			"\n",
+		),
+	};
 }
 
 type Trace = {
@@ -245,10 +263,9 @@ async function evalArm(
 	arm: Arm,
 	options: Options,
 ): Promise<readonly RunRow[]> {
-	const plugin = await installPlugin(root, arm);
-	installCases(root, plugin, kit, options.cases);
+	const { plugin, rules } = await installArm(root, arm);
+	installCases(root, plugin, kit, options.cases, rules);
 	const json = join(root, `${arm.name}.json`);
-	const bare = arm.ref === undefined;
 	const ran = await run(
 		[
 			"claude",
@@ -260,7 +277,7 @@ async function evalArm(
 			"--no-publish",
 			"--keep-temp",
 			"--ablation",
-			bare ? "with-without" : "none",
+			"none",
 			"--runs",
 			String(options.runs),
 			"-j",
@@ -279,11 +296,18 @@ async function evalArm(
 	if (!existsSync(json))
 		fail(`arm ${arm.name} wrote no result: ${ran.stderr.slice(-800)}`);
 	const result: EvalResult = JSON.parse(readFileSync(json, "utf8"));
+	const wanted = options.cases.length * options.runs;
+	const made = result.cases.reduce(
+		(sum, kase) => sum + (kase.arms.with ?? []).length,
+		0,
+	);
+	if (made !== wanted)
+		fail(
+			`arm ${arm.name} made ${made} of ${wanted} runs: ${`${ran.stdout}${ran.stderr}`.slice(-800)}`,
+		);
 	const rows: RunRow[] = [];
 	for (const kase of result.cases)
-		for (const [index, one] of (
-			kase.arms[bare ? "without" : "with"] ?? []
-		).entries()) {
+		for (const [index, one] of (kase.arms.with ?? []).entries()) {
 			const work = join(root, "work", arm.name, kase.name, String(index));
 			const trace = one.tracePath;
 			if (trace === undefined || !existsSync(trace))

@@ -2,11 +2,11 @@
 	"file": "src/usage.ts",
 	"impl": "src/usage.impl.ts",
 	"import": "./usage.impl.ts",
+	"prelude": "type U = I.Usage; const go = I.rollup;",
 	"mutants": {
-		"falsy-zero": "export const rollup = (rs: readonly I.Usage[]): I.Usage => { const r = I.rollup(rs); return r.firstSeen === 0 ? { ...r, firstSeen: rs.map((u) => u.firstSeen).filter((s) => !!s).sort((a, b) => a! - b!)[0] } : r; };",
-		"single-record-dupes": "export const rollup = (rs: readonly I.Usage[]): I.Usage => rs.length === 1 ? { ...I.rollup(rs), models: rs[0]!.models } : I.rollup(rs);",
-		"peak-sums": "export const rollup = (rs: readonly I.Usage[]): I.Usage => ({ ...I.rollup(rs), peakConcurrency: rs.reduce((n, u) => n + u.peakConcurrency, 0) });",
-		"empty-has-a-time": "export const rollup = (rs: readonly I.Usage[]): I.Usage => rs.length === 0 ? { ...I.rollup(rs), firstSeen: 0 } : I.rollup(rs);",
-		"grouping-changes-order": "export const rollup = (rs: readonly I.Usage[]): I.Usage => { const r = I.rollup(rs); return rs.length > 2 ? { ...r, models: [...r.models].reverse() } : r; };"
+		"float-sum": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, costUsd: rs.reduce((n, u) => n + u.costUsd, 0) }; };",
+		"tie-keeps-first": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, plan: rs.reduce((p, u) => (u.plan.changedAt > p.changedAt ? u.plan : p), rs[0]!.plan) }; };",
+		"zero-is-missing": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, firstSeen: r.firstSeen || undefined }; };",
+		"last-record-plan": "export const rollup = (rs: readonly U[]): U | undefined => { const r = go(rs); return r && { ...r, plan: rs.at(-1)!.plan }; };"
 	}
 }
