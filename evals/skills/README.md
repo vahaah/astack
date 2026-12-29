@@ -92,7 +92,7 @@ The tasks above opened few skills, so they could not judge the text of each one.
 Nine writers made hard situations for all 28 skills, and a second agent answered each one blind and removed the unclear ones.
 Each situation has 5 or 6 options, and only the exact set of right options counts. The readers are `haiku` and `sonnet` at low effort, with 2 runs.
 
-The writers also listed each rule that two readers can read in two ways. A resolver and an opponent then settled 143 such points. 130 are fixed, and 8 were choices of the owner. The owner has decided one, and 7 wait.
+The writers also listed each rule that two readers can read in two ways. A resolver and an opponent then settled 143 such points. 130 are fixed, and 8 were choices of the owner. The owner decided one and confirmed the defaults of the other 7.
 
 | Situations | `old` | `new` | `none` |
 |---|---|---|---|
