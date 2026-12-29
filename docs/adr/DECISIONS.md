@@ -387,6 +387,16 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why triage reference and babysit overlapped heavily
   over fold babysit into triage, breaks babysit.md anchor and drive mode
   by control:mr-no-lost-rule, scripts/dist/targets/codex.ts#FRAGMENT_LIMIT
+0049.D1 openSkill :: Work -> [Skill]   -- card table, references/card.md
+    open before (first edit <|> answer)
+    openSkill {plainQuestion, command, rename, oneLineEdit} = []
+    An open skill gives rules and adds no workflow, as 0043.D3 says.
+    invocable skill \\ {coding-guide} => row in card
+    description skill = "Read before|when|first|for" <> visible work
+    changed {card table, description} => rerun evals/discovery; rightSkill < 80% => old text stays
+  why right skill open: 99% right acts, none open: 51%; old text opened 16%
+  over descriptions alone | card table alone | hook that forces skill
+  by control:mr-card-map, evals/discovery/README.md
 0038.D1 count skills == 28
     fold nonWrapper => uses <= 2 in 30 days outside astack repo && home already routes work   -- wrapper: 0013.D1
     Home gains missing rules and keeps route words.

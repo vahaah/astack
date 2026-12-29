@@ -54,7 +54,25 @@ Right skill on `dev.json`, one run for each request, as the mean of both models:
 | `card` | 80.8% | 208 |
 | `both` | 85.9% | 342 |
 | `lean`, one merged table and shorter descriptions | 92.3% | 245 |
-| `final`, the committed text, inside the limits of the repo | 93.6% | see the result |
+| `final`, the committed text, inside the limits of the repo | 93.6% | 217 |
 
 Rule 1 picked `both`. `lean` is a tuned form of it, and `final` is `lean` after the word cap, the line cap and the STE gate.
 No version opened a skill on a plain request.
+
+## Result on the unseen requests, 2026-12-29
+
+43 requests that need a skill and 10 plain ones, with 3 runs each. [Each run](results/2026-12-29-requests.jsonl) is here.
+
+| | `base` opus | `final` opus | `base` haiku | `final` haiku |
+|---|---|---|---|---|
+| Right skill | 24.8% | 97.7% | 7.8% | 76.7% |
+| Unrelated skill | 0% | 1.9% | 0% | 2.5% |
+| Any skill on a plain request | 0% | 0% | 0% | 0% |
+
+Rules 2 and 3 pass. Two skills stay hard to find: `control-ui` opened in 28% of its runs, and `principles` in 42%.
+
+## Result on the situations, 2026-12-29
+
+One run of each situation gave 76.2% right answers with `base` and 79.4% with `final`, as the mean of both models. Rule 4 passes.
+The gap is small. `opus` won 6 situations and lost none. `haiku` won 21 and lost 14, and that is inside the noise of single runs.
+So two more runs of each situation follow, and this line was committed before them. If `final` is not higher over the 3 runs, it does not ship.
