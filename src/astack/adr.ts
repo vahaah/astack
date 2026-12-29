@@ -456,23 +456,24 @@ function h1Title(text: string, number: string): string | undefined {
 	return undefined;
 }
 
+function numberProblems(folder: AdrFolder): AdrProblem[] {
+	return [...byNumber(folder)].flatMap(([number, [first, ...others]]) =>
+		others.map((file) => ({
+			file: file.path,
+			line: 1,
+			message: `ADR ${number} has two files, ${first?.path} and ${file.path}`,
+		})),
+	);
+}
+
 function indexProblems(
 	folder: AdrFolder,
 	records: ReadonlyMap<string, AdrRecord>,
 ): AdrProblem[] {
-	const problems: AdrProblem[] = [];
-	const seen = new Map<string, AdrFile>();
+	const problems: AdrProblem[] = [...numberProblems(folder)];
 	for (const file of folder.files) {
 		const number = adrNumber(file.path);
 		if (number === undefined) continue;
-		const first = seen.get(number);
-		if (first === undefined) seen.set(number, file);
-		else
-			problems.push({
-				file: file.path,
-				line: 1,
-				message: `ADR ${number} has two files, ${first.path} and ${file.path}`,
-			});
 		if (h1Title(file.text, number) === undefined)
 			problems.push({
 				file: file.path,
@@ -735,6 +736,7 @@ function records(folder: AdrFolder): Map<string, AdrRecord> {
 }
 
 export function treeProblems(folder: AdrFolder): readonly AdrProblem[] {
+	if (folder.log !== undefined) return numberProblems(folder);
 	const found = records(folder);
 	return sortProblems([
 		...statusProblems(found),

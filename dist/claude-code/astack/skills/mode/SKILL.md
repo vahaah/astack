@@ -32,7 +32,7 @@ Choose a file under `playbooks/` only when it helps.
 |---|---|
 | Build | `feature.md`, `bug-fix.md`, `refactoring.md`, `prototype.md`, `visual-parity.md`, `authoring-a-skill.md` |
 | Investigate | `investigation.md`, `runtime-forensics.md`, `trace-forensics.md`, `perf-issue.md`, `hillclimb.md`, `eval.md` |
-| Deliver | `review-bot-triage.md`, `babysit.md`, `shipping.md`, `fork-sync.md`, `autopilot-full.md`, `autopilot-stack.md` |
+| Deliver | `review-bot-triage.md`, `babysit.md`, `shipping.md`, `fork-sync.md`, `migrate-repo.md`, `autopilot-full.md`, `autopilot-stack.md` |
 | Coordinate | `session-pickup.md`, `pause-safely.md`, `worktree-cleanup.md`, `reflect.md`, `orchestrate.md`, `autonomous-run.md` |
 
 ## Continue current work

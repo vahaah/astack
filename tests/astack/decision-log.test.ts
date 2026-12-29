@@ -249,6 +249,43 @@ describe("the decision log", () => {
 		]);
 	});
 
+	test("[control:dl-no-heading] an old ADR with no decision heading needs one entry or gone line, and takes each number of its file", () => {
+		const plain = {
+			path: OLD,
+			text: "# 0001. Alpha holds\n\nStatus: Accepted\n\n## Decision\n\nBody.\n",
+		};
+		const second = ENTRY.map((line) => line.replace("0001.D1", "0001.D2"));
+		expect(messages(log(ENTRY), plain)).toEqual([]);
+		expect(messages(log([...ENTRY, ...second]), plain)).toEqual([]);
+		expect(messages(log(["gone 0001.D1 -> none"]), plain)).toEqual([]);
+		expect(
+			messages(log(ENTRY.map((line) => line.replace("0001", "0009"))), plain),
+		).toEqual([
+			"docs/adr/0001-alpha-holds.md has no decision in docs/adr/DECISIONS.md. Add 0001.D1, or a gone line",
+		]);
+		const superseded = {
+			path: OLD,
+			text: plain.text.replace("Accepted", "Superseded by 0002"),
+		};
+		expect(messages(log(ENTRY), superseded)).toEqual([
+			"0001.D1 is live, and docs/adr/0001-alpha-holds.md has the status Superseded by 0002",
+		]);
+	});
+
+	test("[control:dl-split] a later number of an old ADR splits its last heading, and a number inside its headings needs that heading", () => {
+		const entry = (id: string) =>
+			ENTRY.map((line) => line.replace("0001.D1", id));
+		expect(messages(log([...ENTRY, ...entry("0001.D2")]))).toEqual([]);
+		expect(
+			messages(
+				log([...ENTRY, ...entry("0001.D2"), ...entry("0001.D3")]),
+				alpha("D1", "D3"),
+			),
+		).toEqual([
+			"0001.D2 is in the log, and docs/adr/0001-alpha-holds.md has no ### D2. heading",
+		]);
+	});
+
 	test("[control:dl-change] a number stays, a gone number never returns, and a new prose ADR is refused", () => {
 		const base = log([...ENTRY, "gone 0001.D2 -> none"]);
 		const files = [alpha("D1", "D2")];

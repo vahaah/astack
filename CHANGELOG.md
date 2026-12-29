@@ -23,7 +23,7 @@
 
 ### Upgrade
 
-- A repo with prose ADRs and no `DECISIONS.md` keeps its rules. To move, ask astack to convert the ADRs to a decision log.
+- A repo with prose ADRs and no `DECISIONS.md` keeps its rules. To move a repo, say "migrate this repo". The agent looks first, asks which steps to do, and skips the log when it does not pay.
 - No new check blocks a PR. The existing gates stay as they are.
 - `astack:council` and `astack:sol-loop` had a default of 3 rounds. Ask for 3 when you want them.
 - Relink the shared rules, because `rules/coding.md` changed.

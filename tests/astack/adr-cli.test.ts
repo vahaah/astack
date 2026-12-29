@@ -271,6 +271,22 @@ describe("astack check adr", () => {
 		);
 	});
 
+	test("[control:dl-ignored] a log that git ignores is a problem until git tracks it", () => {
+		const { root } = repo("ignored");
+		const log = "docs/adr/DECISIONS.md";
+		writeFiles(root, {
+			".gitignore": "docs/*\n",
+			[log]:
+				"# Decisions\n\n## Repo\n\n```adr\n0001.D4 adopt change => review change\n  why review finds defects\n  by review\n```\n",
+		});
+		expect(adr([], root).code).toBe(1);
+		expect(adr([], root).out).toContain(
+			`${log}:1: git ignores this decision log, so no PR can hold it. Add it with git add -f`,
+		);
+		git(root, "add", "-f", log);
+		expect(adr([], root).code).toBe(0);
+	});
+
 	test.each([
 		[["--bogus"], "astack check adr: unknown argument --bogus\n"],
 		[["--base"], "astack check adr: --base needs a value\n"],

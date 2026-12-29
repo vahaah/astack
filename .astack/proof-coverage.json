@@ -1507,7 +1507,13 @@
 		},
 		{
 			"criterion": "DL-TOTAL",
-			"controls": ["dl-total"]
+			"controls": [
+				"dl-total",
+				"dl-no-heading",
+				"adr-history",
+				"dl-split",
+				"dl-ignored"
+			]
 		},
 		{
 			"criterion": "DL-CHANGE",

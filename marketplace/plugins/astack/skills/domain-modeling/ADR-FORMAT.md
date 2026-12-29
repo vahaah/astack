@@ -67,9 +67,8 @@ Name a test after the rule that it guards, and cite no entry in a code comment.
 
 ## A repo with prose ADRs
 
-With no log, the repo keeps its form. Copy the shape of the newest ADR, and `astack check adr --base <ref>` names each missing part.
-To move to a log, ask the owner first. Then give each old `### Dn.` heading an entry or a `gone` line.
-The old files stay as frozen history.
+With no log, copy the shape of the newest ADR. `astack check adr --base <ref>` names each missing part.
+To move to a log, ask the owner first, and follow the mode playbook `migrate-repo.md`.
 
 ## Write a proof record
 

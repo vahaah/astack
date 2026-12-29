@@ -6,7 +6,7 @@ import { adrFolder, adrNumber, treeProblems } from "../src/astack/adr.ts";
 const ROOT = resolve(import.meta.dir, "..");
 const DIR = "docs/adr";
 
-test("[control:adr-tree] each ADR in docs/adr takes a number that no other ADR holds, and each index row and relation holds", () => {
+test("[control:adr-tree] each ADR in docs/adr takes a number that no other ADR holds", () => {
 	const folder = adrFolder(
 		DIR,
 		readdirSync(resolve(ROOT, DIR))
