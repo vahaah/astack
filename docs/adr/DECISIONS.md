@@ -952,7 +952,8 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   by control:proof-base-replace, control:ci-proof-record-replace, src/astack/change-proof/candidate.ts#historyGit
 0012.D3 ciRun => passes base   -- scripts/check-proof.ts
     base | pullRequest = origin/<GITHUB_BASE_REF>
-      | push (tag || defaultBranch || branch held by origin/<default>) = HEAD^
+      | push defaultBranch = 0049.D2
+      | push (tag || branch held by origin/<default>) = HEAD^
       | push otherBranch = origin/<default>
       | local && origin/HEAD holds clean HEAD = HEAD^
       | local = origin/HEAD
@@ -967,6 +968,12 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why run with no base and older manifest base puts paths of other merged PRs in scope
   over no base on push runs
   by control:proof-push-base, control:proof-push-payload, control:proof-local-base, control:proof-local-untracked, control:proof-local-fallback
+0049.D2 base (push defaultBranch) = payload.before <|> HEAD^   -- scripts/lib/check-base.ts
+    payload.before counts <=> 40 hex digits && `ancestorOrEqual` HEAD^
+    A stack that lands in one push is one diff, so its top manifest covers the whole stack.
+  why six PRs landed in one push, check read only last commit, and main went red
+  over 1 manifest per layer, each merge then waits for new CI
+  by control:proof-push-before, scripts/lib/check-base.ts#baseRef
 0012.D4 authority mergeBase /= authority manifestBase => stop domain
     authority = whole text {governingAdr, processAdr}, ratified reference only
     A move of an ordinary ADR reference gives no such stop.

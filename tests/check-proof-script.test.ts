@@ -102,6 +102,12 @@ function pushRun(repo: Pushed, ref: string) {
 	return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
+const at = (repo: Pushed, ref: string): string =>
+	git(repo.root, "rev-parse", ref);
+
+const outside = (repo: Pushed): string =>
+	git(repo.root, "commit-tree", "HEAD^{tree}", "-m", "another root");
+
 const PAYLOAD = JSON.stringify({ repository: { default_branch: "main" } });
 
 test.each<[string, string, OriginMain, boolean]>([
@@ -120,6 +126,36 @@ test.each<[string, string, OriginMain, boolean]>([
 			`ok: proof gate-admission admitted at ${git(repo.root, "rev-parse", "HEAD")}`,
 		);
 		expect(run.code).toBe(0);
+	},
+	heavyTestTimeout,
+);
+
+test.each<[string, (repo: Pushed) => string | undefined, number]>([
+	["the commit before the push", (repo) => at(repo, "HEAD~2"), 0],
+	["no commit", () => undefined, 1],
+	["the zero commit of a new branch", () => "0".repeat(40), 1],
+	["a commit that the clone lacks", () => "1".repeat(40), 1],
+	["the pushed commit", (repo) => at(repo, "HEAD"), 1],
+	["a commit outside the history", (repo) => outside(repo), 1],
+	["an option in place of a commit", () => "--all", 1],
+])(
+	"[control:proof-push-before] a stack in one push reads its base from the event, and %s gives the right base",
+	(_name, before, code) => {
+		const repo = mergedQAfterR("head", true, PAYLOAD);
+		writeFileSync(
+			repo.event,
+			JSON.stringify({
+				before: before(repo),
+				repository: { default_branch: "main" },
+			}),
+		);
+		const run = pushRun(repo, "refs/heads/main");
+		expect(run.code).toBe(code);
+		expect(run.out).toContain(
+			code === 0
+				? "ok: proof gate-admission admitted"
+				: "covers no changed path",
+		);
 	},
 	heavyTestTimeout,
 );
