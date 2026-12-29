@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"change": "skills-by-laws",
+	"change": "decision-log",
 	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
 	"scope": [
 		{
@@ -12,11 +12,11 @@
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/decision-log.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": ".astack/proof/skills-by-laws.json",
+			"path": ".astack/proof/release-0.7.0.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -84,12 +84,20 @@
 			"obligation": "SG-preserve"
 		},
 		{
+			"path": "docs/adr/DECISIONS.md",
+			"obligation": "DL-TOTAL"
+		},
+		{
 			"path": "docs/adr/README.md",
-			"obligation": "SG-preserve"
+			"obligation": "DL-CHANGE"
 		},
 		{
 			"path": "docs/design.md",
 			"obligation": "SG-preserve"
+		},
+		{
+			"path": "docs/reference/decision-log.md",
+			"obligation": "DL-LANGUAGE"
 		},
 		{
 			"path": "docs/reference/law-controls.md",
@@ -98,6 +106,10 @@
 		{
 			"path": "docs/reference/model-bridge.md",
 			"obligation": "MB-CONFORM"
+		},
+		{
+			"path": "docs/reference/plan-boundary.md",
+			"obligation": "DL-CITE"
 		},
 		{
 			"path": "docs/reference/skill-evals.md",
@@ -204,12 +216,28 @@
 			"obligation": "SG-preserve"
 		},
 		{
+			"path": "src/astack/adr.ts",
+			"obligation": "DL-CHANGE"
+		},
+		{
+			"path": "src/astack/change-proof/admission.ts",
+			"obligation": "DL-CITE"
+		},
+		{
+			"path": "src/astack/change-proof/contract.ts",
+			"obligation": "DL-CITE"
+		},
+		{
 			"path": "src/astack/change-proof/registry.ts",
 			"obligation": "SG-conformance"
 		},
 		{
 			"path": "src/astack/change-proof/runner.ts",
 			"obligation": "MB-GRAPH"
+		},
+		{
+			"path": "src/astack/cli/commands/check/adr.ts",
+			"obligation": "DL-CHANGE"
 		},
 		{
 			"path": "src/astack/cli/commands/check/index.ts",
@@ -230,6 +258,10 @@
 		{
 			"path": "src/astack/cli/commands/statechart.ts",
 			"obligation": "MB-CHART"
+		},
+		{
+			"path": "src/astack/decision-log.ts",
+			"obligation": "DL-ENTRY"
 		},
 		{
 			"path": "src/astack/hook/events.ts",
@@ -272,6 +304,14 @@
 			"obligation": "LR-STRUCTURES"
 		},
 		{
+			"path": "src/astack/plan/check.ts",
+			"obligation": "DL-CITE"
+		},
+		{
+			"path": "src/astack/plan/parse.ts",
+			"obligation": "DL-CITE"
+		},
+		{
 			"path": "src/astack/statechart/build.ts",
 			"obligation": "MB-CHART"
 		},
@@ -292,6 +332,30 @@
 			"obligation": "MB-STEPS"
 		},
 		{
+			"path": "tests/astack/adr-cli.test.ts",
+			"obligation": "DL-CHANGE"
+		},
+		{
+			"path": "tests/astack/adr-record.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/adr.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/change-proof-cli.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/astack/change-proof.test.ts",
+			"obligation": "DL-CITE"
+		},
+		{
+			"path": "tests/astack/decision-log.test.ts",
+			"obligation": "DL-ENTRY"
+		},
+		{
 			"path": "tests/astack/laws-cli.test.ts",
 			"obligation": "LR-RUN"
 		},
@@ -302,6 +366,10 @@
 		{
 			"path": "tests/astack/model-registry.test.ts",
 			"obligation": "SG-conformance"
+		},
+		{
+			"path": "tests/astack/plan-check.test.ts",
+			"obligation": "DL-CITE"
 		},
 		{
 			"path": "tests/astack/registry.test.ts",
@@ -317,6 +385,10 @@
 		},
 		{
 			"path": "tests/dist/real.test.ts",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "tests/property/adr-amend-only.test.ts",
 			"obligation": "SG-preserve"
 		},
 		{
@@ -360,18 +432,18 @@
 		"context": "Astack delivery assurance",
 		"glossary": "CONTEXT.md",
 		"aggregate": {
-			"path": "scripts/lib/skill-ledger.ts",
-			"symbol": "LedgerEntry"
+			"path": "src/astack/decision-log.ts",
+			"symbol": "DecisionLog"
 		},
-		"terms": ["Skill eval ledger", "Skill word budget", "Law instance"],
+		"terms": ["Decision log", "Astack language", "Proof admission"],
 		"invariants": [
 			{
-				"name": "The guard verdicts stay as the model has them",
-				"modelRef": "BroadLossDenied"
+				"name": "An admitted change holds each required piece of evidence",
+				"modelRef": "AdmitSafe"
 			},
 			{
-				"name": "Only groups that the repo selects can run",
-				"modelRef": "OnlyConfiguredChecks"
+				"name": "A stop names its section",
+				"modelRef": "StopNamesSection"
 			}
 		],
 		"adrs": [
@@ -458,12 +530,46 @@
 			{
 				"file": "docs/adr/0046-skill-text-is-an-algebra-behind-an-eval.md",
 				"decision": "D8"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D1"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D2"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D3"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D4"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D5"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D6"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D7"
 			}
 		],
 		"controls": {
 			"matrix": ".astack/proof-coverage.json",
 			"criteria": [
 				"CP-manifest-held",
+				"DL-CHANGE",
+				"DL-CITE",
+				"DL-ENTRY",
+				"DL-EVIDENCE",
+				"DL-LANGUAGE",
+				"DL-TOTAL",
 				"EVAL-ADVICE",
 				"EVAL-AUDIT",
 				"EVAL-ENTRY",
@@ -492,113 +598,134 @@
 	},
 	"category": {
 		"carrier": {
-			"kind": "artifact",
-			"contract": "The hash of each skill and the ledger give one list of findings. The comparison reads no file and starts no process."
+			"kind": "pure"
 		},
 		"objects": [
 			{
-				"name": "SkillTrees",
+				"name": "AdrFile",
 				"link": {
-					"path": "scripts/lib/skill-ledger.ts",
-					"symbol": "SkillTrees"
+					"path": "src/astack/adr.ts",
+					"symbol": "AdrFile"
 				}
 			},
 			{
-				"name": "LedgerEntry",
+				"name": "DecisionLog",
 				"link": {
-					"path": "scripts/lib/skill-ledger.ts",
-					"symbol": "LedgerEntry"
+					"path": "src/astack/decision-log.ts",
+					"symbol": "DecisionLog"
+				}
+			},
+			{
+				"name": "LiveDecision",
+				"link": {
+					"path": "src/astack/decision-log.ts",
+					"symbol": "LiveDecision"
 				}
 			}
 		],
 		"arrows": [
 			{
-				"name": "changedSince",
-				"from": "SkillTrees",
-				"to": "LedgerEntry",
+				"name": "parseLog",
+				"from": "AdrFile",
+				"to": "DecisionLog",
 				"link": {
-					"path": "scripts/lib/skill-ledger.ts",
-					"symbol": "changedSince"
+					"path": "src/astack/decision-log.ts",
+					"symbol": "parseLog"
+				},
+				"effects": []
+			},
+			{
+				"name": "liveIn",
+				"from": "AdrFile",
+				"to": "LiveDecision",
+				"link": {
+					"path": "src/astack/decision-log.ts",
+					"symbol": "liveIn"
 				},
 				"effects": []
 			}
 		],
 		"composites": [],
-		"equality": "Two lists of findings are equal when they hold the same lines in the same order.",
+		"equality": "Two logs are equal when they hold the same entries, gone lines and problems in the same order.",
 		"laws": [],
-		"typedWitness": "scripts/check-skill-evals.ts"
+		"typedWitness": "src/astack/decision-log.ts"
 	},
 	"abstraction": {
-		"hides": "The hash of a skill tree, the order of the ledger and the shape of a result file.",
+		"hides": "The line grammar of an entry, the word lists of people language and the lookup of evidence.",
 		"callersKnow": [
-			"The last entry of a skill counts.",
-			"A mechanical entry is no eval.",
-			"The plain check changes no exit code."
+			"A live number governs, and a gone number names its successor.",
+			"The check reads words and cannot judge the truth of a claim.",
+			"A repo with no log keeps the prose rules."
 		],
-		"deletionTest": "Without the ledger nobody can see that a skill text changed after its last eval.",
+		"deletionTest": "Without the log an agent must read 45 prose files to find the rules of today.",
 		"alternatives": [
 			{
-				"name": "Run the evals in CI",
-				"rejectedBecause": "Each run costs money and needs a login."
+				"name": "Shorter prose files",
+				"rejectedBecause": "One rule stays spread over the files that amend it."
 			},
 			{
-				"name": "Block each PR now",
-				"rejectedBecause": "The owner wants advice now and a switch for later."
+				"name": "Delete the old files",
+				"rejectedBecause": "Model records and links cite them."
 			}
 		],
 		"relation": [
 			{
 				"concrete": {
-					"path": "src/astack/hook-profile.ts",
-					"symbol": "hookPolicy"
+					"path": "src/astack/change-proof/admission.ts",
+					"symbol": "adrMetadata"
 				},
-				"modelAction": "SelectHooks"
+				"modelAction": "ValidationFail"
 			}
 		],
 		"omitted": [
-			"The model has no state for skill text. The evals and the text tests examine it.",
-			"The ledger and the grader have no model state. Their controls examine them."
+			"The model takes a cited decision as valid or invalid. It has no state for the text of the log.",
+			"The tests examine the grammar, the language rule and the changes of the log."
 		]
 	},
 	"model": {
-		"module": "formal/SessionGuards.tla",
-		"config": "formal/SessionGuards.cfg",
+		"module": "formal/ProofAdmission.tla",
+		"config": "formal/ProofAdmission.cfg",
 		"dependencies": [],
 		"bounds": [
-			"Missing hooks or an object with no profile, strict, minimal or an invalid profile. Each of the four flags inherits, enables or disables its group.",
-			"Each combination of four path facts for one write and an optional commit with the write checks active.",
-			"Each set of changes from four change kinds in three places, and 16 git commands with their documented effects.",
-			"One repo at the path that the session makes, one record of that path, its settle window, and a repo of another process that appears after the window.",
-			"With workflow checks active, the gates at HEAD pass or fail under the base profile or an edited profile. One push or commit uses one of three targets with or without a hook skip."
+			"Three input kinds can change during the runs: a file, the index and the ratification history. Each nonempty subset is one case.",
+			"Each failure kind maps to one section of the proof contract.",
+			"Seven manifest observations: one, fallback, several, none, merged, held and beside. Only a run with --base can find none or merged.",
+			"The authority and base cases, the validation stages and the bounded positive, negative, restored and freshness results."
 		],
-		"fairness": [],
+		"fairness": ["WF_vars(Next)"],
 		"invariants": [
 			"TypeOK",
-			"OnlyConfiguredChecks",
-			"WriteChecksKept",
-			"ScratchSkipped",
-			"CommitSurfaceChecked",
-			"BroadLossDenied",
-			"DenialNeedsLoss",
-			"HookSkipNeedsGates",
-			"SessionRepoPasses"
+			"AdmitSafe",
+			"FailureIsTerminal",
+			"StrictDefault",
+			"LandingAuthoritySafe",
+			"ProcessAuthoritySafe",
+			"HistoryBound",
+			"RatifiedAuthority",
+			"BaseAncestry",
+			"ScopeFromMergeBase",
+			"HistoryAtManifest",
+			"MovedAuthorityStops",
+			"StaleStopNamesPaths",
+			"StopNamesSection",
+			"OneManifestPerChange"
 		],
-		"properties": []
+		"properties": ["EventuallyTerminal"]
 	},
 	"negative": {
-		"file": "formal/SessionGuards.tla",
-		"action": "SelectHooks",
-		"original": "strict == h.profile = \"strict\"",
-		"replacement": "strict == h.profile # \"minimal\"",
-		"defect": "A repo with no preset receives strict checks without selecting them.",
+		"file": "formal/ProofAdmission.tla",
+		"action": "RejectEvidence",
+		"original": "/\\ named' = IF firstFailure' = \"stale\" THEN changed ELSE {}",
+		"replacement": "/\\ named' = {}",
+		"defect": "Dropping the changed inputs from the stale stop hides which file changed during the runs, so the agent cannot repair the stop.",
 		"expect": {
 			"kind": "invariant",
-			"name": "OnlyConfiguredChecks"
+			"name": "StaleStopNamesPaths"
 		}
 	},
 	"limits": [
-		"The evals use small tasks and three runs for each cell. They show harm and cost, and no gain.",
-		"The ledger shows that an eval ran. It does not judge the eval.",
-		"The model covers the guard verdicts and not the skill text."
+		"The language rule finds words and operators, and it cannot tell if an entry is clear.",
+		"Two outside models and the author compared the entries with the prose. No tool proves that a meaning is the same.",
+		"The model covers the stages of admission and not the grammar of the log."
 	]
 }

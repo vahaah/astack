@@ -46,7 +46,7 @@ One or two sentences: what this repo is.
 
 ## Docs
 
-- Decisions: `docs/adr/README.md`.
+- Decisions: `docs/adr/DECISIONS.md`.
 - Glossary: `CONTEXT.md`.
 - Runbooks: `docs/runbooks/`.
 ```

@@ -13,7 +13,7 @@ Apply STE or other writing checks only when requested or configured.
 
 Read the relevant references.
 
-- For ADRs and reversals, see [ADR-FORMAT.md](../astack-domain-modeling/ADR-FORMAT.md).
+- For decisions (ADRs) and reversals, see [ADR-FORMAT.md](../astack-domain-modeling/ADR-FORMAT.md).
 - `AGENTS.md`, `CLAUDE.md` or another instruction file: `references/instruction-files.md`.
 - Any prose: `references/technical-writing.md`, then `references/unslop.md`.
 - PR bodies and commit messages: this file holds the rules, and `references/pr-and-commits.md` holds a worked example and the first-line rules.
@@ -33,7 +33,7 @@ Read the relevant references.
 | Agent instructions | `AGENTS.md`, imported by `CLAUDE.md` | Commands, hard rules with pointers and measured traps | Status, dates, plans and delivery history |
 | Glossary | Existing `CONTEXT.md` or `GLOSSARY.md`, otherwise `CONTEXT.md` | Bold domain terms with one or two definition sentences, `_Avoid_:` and optional `_Code_:` symbols | Ticket sections and implementation details |
 | Context map | `CONTEXT-MAP.md` for several contexts | Links to one glossary per context | Duplicate glossary definitions |
-| Decisions | `docs/adr/NNNN-<claim>.md`, indexed in `docs/adr/README.md` | One decision topic per file | Review logs, PR history and status |
+| Decisions | `docs/adr/DECISIONS.md` | One entry per decision, in astack language | Prose, review logs, PR history and status |
 | Runbooks | `docs/runbooks/<task>.md` | Steps to deploy, operate or recover one system | File names based on tickets or dates |
 | Reference | `docs/reference/<system>.md` | Subsystem facts | Instructions and opinion |
 | Plans | `docs/plans/<slug>.md`, written and checked by `/astack-plan` | Decisions, sessions, premises and open questions for current work | Status, checkboxes, dates and citations from code |
@@ -48,9 +48,9 @@ Update documents in the same PR as the behavior they describe:
 | Change | Document |
 |---|---|
 | Add or rename a domain term | Glossary |
-| Make a choice that passes the ADR test | New ADR |
-| Reverse or replace a decision | New ADR that supersedes it |
-| Leave an ADR's words stale or misleading | Note or Amended block in that ADR |
+| Make a choice that passes the ADR test | New log entry |
+| Reverse or replace a decision | New entry, `gone` line for the old one |
+| Leave an entry stale or misleading | Edit the entry |
 | Change an env var, deployment step or operations procedure | Runbook and env inventory |
 | Change a command or hard rule | `AGENTS.md` |
 | Change local setup | `README.md` |
@@ -61,9 +61,9 @@ If it also needs words, apply the three ADR tests of `ADR-FORMAT.md`.
 If it fails those tests, put the reason in the commit body.
 A code comment can state a constraint only when a keep clause covers it, such as a vendor or protocol requirement.
 
-## Record decisions in ADRs
+## Record decisions in the log
 
-`ADR-FORMAT.md` of `astack-domain-modeling` holds the three ADR tests, the one ADR template, the numbering and the lifecycle.
+`ADR-FORMAT.md` of `astack-domain-modeling` holds the three ADR tests, the entry and its changes.
 
 ## Keep instruction files lean
 

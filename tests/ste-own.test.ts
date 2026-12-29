@@ -254,6 +254,7 @@ describe("the own text of astack", () => {
 
 	test("[control:own-fence-list] the gate skips only the pinned code and data info strings, by the first word in any case", () => {
 		expect(CODE_AND_DATA_FENCES).toEqual([
+			"adr",
 			"bash",
 			"conf",
 			"console",

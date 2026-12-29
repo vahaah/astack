@@ -50,6 +50,17 @@ export function decisionSpan(
 	return text.slice(body, end < 0 ? undefined : body + end);
 }
 
+export function decisionIds(
+	text: string,
+): readonly { readonly id: string; readonly line: number }[] {
+	return adrProse(text)
+		.split("\n")
+		.flatMap((line, index) => {
+			const id = DECISION.exec(line)?.[1];
+			return id === undefined ? [] : [{ id, line: index + 1 }];
+		});
+}
+
 export const PROOF_TITLES = [
 	"Formal claim",
 	"Category composition",
@@ -79,7 +90,10 @@ export type AdrFile = { readonly path: string; readonly text: string };
 export type AdrFolder = {
 	readonly files: readonly AdrFile[];
 	readonly index: AdrFile | undefined;
+	readonly log: AdrFile | undefined;
 };
+
+export const LOG_NAME = "DECISIONS.md";
 
 export type AdrProblem = {
 	readonly file: string;
@@ -139,6 +153,7 @@ export function adrFolder(dir: string, files: readonly AdrFile[]): AdrFolder {
 	return {
 		files: files.filter((file) => adrNumber(file.path) !== undefined),
 		index: files.find((file) => file.path === `${dir}/README.md`),
+		log: files.find((file) => file.path === `${dir}/${LOG_NAME}`),
 	};
 }
 
@@ -275,8 +290,11 @@ function addedPasses(
 	line: number,
 	dated: Set<number>,
 	header: number,
+	frozen: boolean,
 ): boolean {
-	if (text.trim() === "" || dated.has(line)) return true;
+	if (text.trim() === "") return true;
+	if (frozen) return false;
+	if (dated.has(line)) return true;
 	if (line >= header) return false;
 	if (AMENDED_BY_LINE.test(text)) return true;
 	const status = STATUS_LINE.exec(text)?.[1];
@@ -301,6 +319,7 @@ export function amendProblems(
 ): readonly AdrProblem[] {
 	const heads = byNumber(head);
 	const problems: AdrProblem[] = [];
+	const log = base.log === undefined ? undefined : head.log;
 	for (const [number, [before]] of byNumber(base)) {
 		if (before === undefined) continue;
 		const status = adrStatus(before.text);
@@ -339,7 +358,8 @@ export function amendProblems(
 					break;
 				case "added":
 					last = op.head;
-					if (!addedPasses(op.text, op.head, dated, header)) lines.add(op.head);
+					if (!addedPasses(op.text, op.head, dated, header, log !== undefined))
+						lines.add(op.head);
 					break;
 				default: {
 					const unreachable: never = op;
@@ -350,7 +370,10 @@ export function amendProblems(
 			problems.push({
 				file: after.path,
 				line,
-				message: `ADR ${number} is ${label} at the base, so it changes only by a dated > Note or > Amended block, a status line or its Amended by: line`,
+				message:
+					log === undefined
+						? `ADR ${number} is ${label} at the base, so it changes only by a dated > Note or > Amended block, a status line or its Amended by: line`
+						: `ADR ${number} is history, because ${log.path} holds each decision. Change its entry there`,
 			});
 	}
 	return problems;

@@ -6,7 +6,7 @@ Report an unavailable requested capability. Never substitute another provider or
 
 ## Brief
 
-Give each worker a goal, scope, permitted effects, check and return format.
+Give each worker a goal, scope, permitted effects, check and return format, in [astack language](language.md).
 Tell a read-only reviewer to change nothing. Protect private data and unrelated work.
 When the repo uses [ChangeProof](change-proof.md), assign its steps and share the relevant [record](../../pr-review-hardening/references/proof-contract.md).
 A summary describes intent only. Keep the evidence with the result.

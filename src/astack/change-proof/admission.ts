@@ -1,4 +1,11 @@
-import { adrProse, adrStatus, decisionSpan, PROOF_TITLES } from "../adr.ts";
+import {
+	adrProse,
+	adrStatus,
+	decisionSpan,
+	LOG_NAME,
+	PROOF_TITLES,
+} from "../adr.ts";
+import { liveIn } from "../decision-log.ts";
 import type { DomainBlock } from "../domain/notation.ts";
 import {
 	type ContextsCard,
@@ -257,6 +264,10 @@ function adrMetadata(
 	decision: string,
 	expected: "Accepted" | "Proposed",
 ): Check {
+	if (expected === "Accepted" && file.endsWith(`/${LOG_NAME}`)) {
+		const live = liveIn({ path: file, text }, decision);
+		return live.ok ? PASS : fail(live.error);
+	}
 	const status = adrStatus(text);
 	if (!status.ok)
 		switch (status.error.kind) {

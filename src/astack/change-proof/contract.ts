@@ -306,7 +306,7 @@ const DOMAIN_KEYS = [
 export const SYMBOL = /^[A-Za-z_$][\w$]*$/;
 export const TLA_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const CRITERION = /^[A-Za-z][A-Za-z0-9._-]*$/;
-const DECISION = /^D[1-9]\d*$/;
+const DECISION = /^(?:\d{4}\.)?D[1-9]\d*$/;
 
 type Raw = Readonly<Record<string, unknown>>;
 
@@ -780,7 +780,7 @@ function readProof(fields: Fields): ChangeProof {
 						decision: row.text(
 							"decision",
 							DECISION,
-							"a decision ID such as D1",
+							"a decision ID such as D1 or 0047.D1",
 						),
 					};
 					if (row.value("ratification") === undefined) return reference;
@@ -805,7 +805,7 @@ function readProof(fields: Fields): ChangeProof {
 										decision: process.text(
 											"decision",
 											DECISION,
-											"a decision ID such as D1",
+											"a decision ID such as D1 or 0047.D1",
 										),
 									}),
 								),

@@ -1,0 +1,1183 @@
+[
+	{
+		"id": "fin-01",
+		"files": ["log.md"],
+		"sources": ["0001.D2", "0001.D3", "0003.D2"],
+		"situation": "An upstream plugin published a helpful fix on Friday, and you are preparing a Monday release on a clean branch. A teammate suggests writing a sync script under scripts/ to copy the patched file from the frozen upstream snapshot and adding a schema check in the dist build that reads the pinned Cursor manifest schemas under the same top-level upstream folder. You also plan to port two short paragraphs into an astack skill by hand. Which of these do you do?",
+		"options": [
+			"Copy the useful upstream change by hand as a normal astack change and ensure NOTICE keeps that upstream's MIT notice if the item retains a substantial part of its text.",
+			"Re-add a port recipe script so future upstream patches apply automatically without hand edits.",
+			"Reject the sync script under scripts/ because only files under tests/ may read the frozen upstream snapshots.",
+			"Move the Cursor manifest schemas out of the upstream folder because no script outside tests/ may touch any subfolder there.",
+			"Allow the dist build script to read the pinned Cursor manifest schemas because that folder is a dist input exempt from the test-only snapshot rule.",
+			"Omit NOTICE attribution because rewriting a skill in house style removes any MIT notice obligation even when substantial upstream wording remains."
+		],
+		"writer": [0, 2, 4],
+		"judges": [
+			["true", "false", "true", "false", "true", "false"],
+			["true", "false", "true", "false", "true", "false"]
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "fin-02",
+		"files": ["log.md"],
+		"sources": ["0002.D1", "0002.D2", "0003.D1", "0003.D3"],
+		"situation": "You finished auditing the private repository after five months of commits that contain client names, local paths, and session identifiers, and the tree builds cleanly on Bun. You want to publish the open-source repository under MIT, and your agent has push credentials configured on the machine. The owner has not created the public repository yet. You are preparing the tree for publication. Which of these are right?",
+		"options": [
+			"Keep the generated dist install builds out of the public tree so the first commit holds only hand-written source files.",
+			"Wait for the owner to create the public repository and push its first commit, using the MIT licence because the owner alone holds copyright in the astack code and text.",
+			"Have the agent create the public repository and push the first commit once neutrality checks pass.",
+			"Run git filter-repo over the private history to scrub client names and push the rewritten history so early commits stay visible.",
+			"Start the public repository from a brand-new first commit made from a scrubbed tree that holds both the source and its generated dist install builds, with synthetic fixtures only and root marketplace manifests pointing into dist/."
+		],
+		"writer": [1, 4],
+		"judges": [
+			["false", "true", "false", "false", "true"],
+			["false", "true", "false", "false", "true"]
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "fin-03",
+		"files": ["log.md"],
+		"sources": ["0004.D3", "0043.D2"],
+		"situation": "A product repo runs on Node 22 with a tracked package.json and has a hooks section in .astack/profile.json where someone accidentally typed a nonexistent preset name alongside ste: false and comments: true. In a second repo on the same machine, .astack/profile.json sets hooks.profile to minimal and sets comments to true, while leaving types unset. An agent edits a TypeScript file containing a kept comment with bad prose and a type suppression, and also runs a broad git reset on a dirty tree. Which of these are right?",
+		"options": [
+			"In the second repo, setting hooks.profile to minimal disables the destructive work-loss guard along with the quality groups.",
+			"In the first repo, the invalid hooks section falls back to strict runtime behavior so STE, type, comment, and workflow hooks all run.",
+			"In the second repo, workflow and comment checks run, the nested STE check inside kept comments is skipped, and the comment check still enforces its own suppression rule because types is disabled.",
+			"In the first repo, the invalid hooks section activates none of the workflow, STE, type, or comment groups, while validation reports the invalid field and work-loss and outbound guards still run.",
+			"In the second repo, enabling comments also automatically enables the nested STE check on kept comments even though ste is disabled.",
+			"In both repos, CLI and CI checks remain independent of the hook profile settings."
+		],
+		"writer": [2, 3, 5],
+		"judges": [
+			["false", "false", "true", "true", "false", "true"],
+			["false", "false", "true", "true", "false", "true"]
+		],
+		"answers": [2, 3, 5]
+	},
+	{
+		"id": "fin-04",
+		"files": ["log.md"],
+		"sources": ["0004.D4", "0013.D4"],
+		"situation": "During a Cursor session on a repository with comments, types, and STE hooks enabled, an edit to a TypeScript file triggers a comment denial and saves a deferred record. Before the turn stops, the user fixes the comment outside Cursor in another editor, disables the STE hook in the profile while leaving comments and types on, and deletes a second file that had an earlier deferred type record. A stale legacy string-only problems file also sits in the Cursor state folder. Which of these are right?",
+		"options": [
+			"If the comment handler itself were also disabled along with types, its deferred record would be deleted immediately at stop.",
+			"Because the nested STE check is now disabled, the comment check can pass on the fixed comment, hands off the baseline to the active type checker, and keeps the comment baseline record instead of resolving it.",
+			"Cursor delivers the legacy string-only problems file once as an unverified report so old findings are not lost.",
+			"Deleting the second file resolves its deferred type record rather than reporting an unreadable file error.",
+			"At stop, Cursor re-reads the current TypeScript file on disk, keeps the original first blocked before-content while refreshing, and writes no STE attempt or reply claim during refresh.",
+			"Edits made outside Cursor are ignored at stop because Cursor only trusts file contents captured inside afterFileEdit."
+		],
+		"writer": [1, 3, 4],
+		"judges": [
+			["false", "true", "false", "true", "true", "false"],
+			["false", "true", "false", "true", "true", "false"]
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "fin-05",
+		"files": ["log.md"],
+		"sources": ["0004.D5"],
+		"situation": "You edited a TypeScript file under src/astack/ and want to verify whether the built artifacts are up to date before opening a PR on a clean branch. Someone copied the old bundled CLI into dist/ so both the source bundle and the dist copies match each other byte for byte, and also placed a symbolic link to a README inside dist/agentskills/. You run the drift check script. Which of these are right?",
+		"options": [
+			"The drift check passes because the dist copies match the checked-in bundle on disk.",
+			"The drift check rewrites any stale dist files in place so the working tree matches after it exits.",
+			"The drift check accepts the symbolic link in dist/ as long as its target file holds the exact expected bytes and mode.",
+			"The drift check compares generated paths, bytes, and executable bits while leaving generated file bytes, modes, and modification times untouched.",
+			"The drift check compiles fresh source in memory and feeds those bytes into both bundle inputs before rendering expected builds, so it catches both the stale bundle and the symbolic link in dist/."
+		],
+		"writer": [3, 4],
+		"judges": [
+			["false", "false", "false", "true", "true"],
+			["false", "false", "false", "true", "true"]
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "fin-06",
+		"files": ["log.md"],
+		"sources": ["0009.D2", "0009.D5", "0038.D6"],
+		"situation": "You are updating two skills on a Tuesday afternoon and configuring review seats for a repo that uses Claude, Codex, and Gemini. One skill needs to consult the full-send skill's rules during execution, another wants to pin claude-opus-4-6 in its Markdown guidance so agents never drift, and the configured sol-loop reviewer seat is unavailable on this machine. For Gemini, you are picking the default seat value for a reviewer role. Which of these are right?",
+		"options": [
+			"Invoke full-send through the Skill tool when the current prompt already asked to ship the PR.",
+			"Report the missing sol-loop reviewer seat as a blocker instead of substituting another model in its place.",
+			"Use a family alias or seat value instead of a versioned model identifier, because validation fails on versioned model identifiers in plugin, rule, and template Markdown.",
+			"Read the user-only full-send skill by path using astack skill-path rather than invoking it through the Skill tool.",
+			"Assign plain gemini to the reviewer seat so plan mode routes it to the CLI Pro model, offering a specific gemini model only for a newer Pro generation listed after a passing login check."
+		],
+		"writer": [1, 2, 3, 4],
+		"judges": [
+			["false", "true", "true", "true", "true"],
+			["false", "true", "true", "true", "true"]
+		],
+		"answers": [1, 2, 3, 4]
+	},
+	{
+		"id": "fin-07",
+		"files": ["log.md"],
+		"sources": ["0009.D6"],
+		"situation": "You are finishing a pull request on a public GitHub repository with three open review threads and two passing CI workflows. The owner tells you to reply to a review comment explaining your refactoring choice, to post a second comment with the exact text 'Looks good, merging next' word for word, to update the PR description with a verification summary, and to amend the last commit message. You have the owner's GitHub handle in your shell history from earlier today. Which of these do you do?",
+		"options": [
+			"Put a GitHub note callout naming the model and the owner's GitHub login at the top of the refactored-choice reply, reading the login at run time from gh api user rather than storing it.",
+			"Add the attribution callout to the PR description because other contributors read it on GitHub.",
+			"Put the same attribution callout at the top of the verbatim 'Looks good, merging next' comment because an agent is posting it.",
+			"Cache the owner's GitHub login in the repository profile so future comments do not need a gh api user call.",
+			"Omit the attribution callout from the PR description and commit message, but include it on the verbatim 'Looks good, merging next' comment because it is a PR comment."
+		],
+		"writer": [0],
+		"judges": [
+			["false", "false", "false", "false", "false"],
+			["false", "false", "false", "false", "false"]
+		],
+		"answers": []
+	},
+	{
+		"id": "fin-08",
+		"files": ["log.md"],
+		"sources": ["0013.D2", "0046.D3", "0046.D8"],
+		"situation": "You are refactoring two skills in a single PR on a branch with 3 commits. You move 400 words from skill A into skill B while deleting 700 words of duplicated rules from skill A, so the total skill word count drops by 300 words, and you also shorten the longest line of AGENTS.md by 40 characters. You have not yet run the budget lowering command after deleting an obsolete skill in an earlier commit. All edits are judgment rewrites of guidance rather than broken links or stale facts. Which of these are right?",
+		"options": [
+			"Skill B's cap may NOT rise by 400 words here because a cap rise requires the total word count to fall by more than the rise, and 300 is less than 400.",
+			"Intermediate commits where a skill or AGENTS.md line count sits below its cap fail the word budget gate until you lower the caps.",
+			"Because these are judgment edits to skill text rather than stale facts, broken links, or cut duplicates, they require a frozen eval with a no-text arm and a ledger entry.",
+			"Running the budget lower command lowers each skill cap, the total cap, and the AGENTS.md line cap to their current counts, drops the cap of the removed skill, and never raises a cap.",
+			"Skill B's cap may rise by 400 words in this PR because text moved into it and the total skill word count dropped by 300 words."
+		],
+		"writer": [0, 2, 3],
+		"judges": [
+			["unclear", "false", "true", "true", "unclear"],
+			["true", "false", "true", "true", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-09",
+		"files": ["log.md"],
+		"sources": ["0042.D2", "0042.D3", "0042.D4", "0043.D1"],
+		"situation": "An agent is working inside Antigravity on a repository with strict hooks enabled and Node 22 on PATH. During the turn, four things happen: an edit call specifies Target text that appears twice in the file, a shell call triggers an advisory note from a hook on an allowed command, the agent invokes the native merge tool on an approved PR, and later a second PR create call is attempted from the same worktree to the same base branch. Which of these are right?",
+		"options": [
+			"The native merge call is denied automatically in Antigravity because Antigravity cannot detect an owner merge grant or full-stop run.",
+			"The advisory note on the allowed shell call is delivered to the agent as a tool warning.",
+			"If Node were older than 22 or the hook hit its time limit, Antigravity hooks would still deny the call fail-closed.",
+			"The edit call is denied because Target does not match the file exactly once, preventing guards from examining the edit.",
+			"The advisory note on the allowed shell call is dropped because Antigravity only delivers denials, session start text, and reply rewrites to the agent.",
+			"The native merge call is permitted by astack hooks because the merge guard is retired and the host enforces branch protection, while the second-PR guard still cannot read who prompted and directs the owner to another client."
+		],
+		"writer": [3, 4, 5],
+		"judges": [
+			["false", "false", "false", "true", "true", "true"],
+			["false", "false", "false", "true", "true", "true"]
+		],
+		"answers": [3, 4, 5]
+	},
+	{
+		"id": "fin-10",
+		"files": ["log.md"],
+		"sources": ["0043.D1", "0043.D3"],
+		"situation": "You are working in a product repository that has no .astack/profile.json and a hardening profile that intentionally omits the change-proof gate. The user asked you to stop at a ready PR and not merge it, while the repo's AGENTS.md mentions its own test runner and custom review checklist. Running doctor on this machine also finds an output-style plugin enabled, one optional shared rule absent, and a broken symlink for another shared rule. Which of these are right?",
+		"options": [
+			"Omitting the change-proof gate in this repo's hardening profile is allowed, and the repo can use its own tests, reviews, and tools.",
+			"Because there is no merge section in a profile, the agent may merge the PR using the native merge tool as soon as checks go green.",
+			"Doctor fails on both the absent shared rule and the broken rule link, and reports the missing change-proof gate as a failure.",
+			"Doctor reports the output-style plugin and the absent shared rule as notes, while the broken rule link still fails doctor.",
+			"The explicit user request to stop before merging still prevents merging, even though no merge hook enforces it."
+		],
+		"writer": [0, 3, 4],
+		"judges": [
+			["true", "false", "false", "true", "true"],
+			["true", "false", "false", "true", "true"]
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "fin-11",
+		"files": ["log.md"],
+		"sources": ["0008.D1", "0008.D2", "0008.D3"],
+		"situation": "A repository uses an integrated proposal workflow where an Accepted process ADR authorizes updating a top-level Landed header while the governing ADR remains Proposed. Your manifest selects the landed-header-value option for that governing ADR. In the candidate tree, the governing ADR updates only its single '- **Landed:**' scalar value from 'pending' to 'PR #42', keeping all other bytes identical to the integration commit and base. Meanwhile, a typo is fixed in the process ADR, and a background script edits the Landed value again while TLC is halfway through running. Which of these are right?",
+		"options": [
+			"If the governing ADR used the strict default route without selecting landed-header-value, changing only the Landed value would still pass because metadata headers are ignored.",
+			"The candidate fails because the process ADR must remain Accepted and completely byte-identical across integration, base, and candidate.",
+			"The separate current proof record can be the governing ADR itself as long as its four proof sections are nonempty.",
+			"If the Landed value contained a trailing backslash or an opening angle bracket, validation would reject the header even when the rest of the file matched.",
+			"Even if the process ADR were untouched, editing the Landed scalar value during model execution still causes a stale failure because freshness hashes complete raw inputs including that value."
+		],
+		"writer": [1, 3, 4],
+		"judges": [
+			["false", "true", "false", "true", "true"],
+			["false", "true", "false", "true", "true"]
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "fin-12",
+		"files": ["log.md"],
+		"sources": ["0012.D1", "0012.D2", "0012.D4"],
+		"situation": "While your PR branch is open, three unrelated commits merge into main, and one of them modifies a ratified governing ADR that your proof manifest cites with the landed-header-value option. Your manifest base points to the older main commit from when you branched. A colleague also added a git replace ref locally to test commit rewriting, and you run astack check proof with --base origin/main on Git supporting --no-lazy-fetch. Which of these are right?",
+		"options": [
+			"Base resolution and diff reads ignore git replace objects and grafts, so the local replace ref cannot spoof ancestry or hide changed paths.",
+			"Because the manifest base is an ancestor of the merge base of origin/main and HEAD, the diff and input snapshots read from that merge base while ratification history stays bound to the manifest base.",
+			"Without --base, the diff base becomes origin/HEAD automatically instead of the manifest base.",
+			"The proof stops immediately as stale solely because main moved ahead of the manifest base.",
+			"If main's commit changed only the selected Landed scalar value of the ratified governing ADR, the proof does not stop for moved authority; if main changed any protected text or the process ADR, it stops and tells you to move base and integratedAt."
+		],
+		"writer": [0, 1, 4],
+		"judges": [
+			["true", "true", "false", "false", "unclear"],
+			["true", "true", "false", "false", "unclear"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-13",
+		"files": ["log.md"],
+		"sources": ["0012.D3"],
+		"situation": "You are debugging CI proof runs executed by scripts/check-proof.ts across four GitHub Actions events on a repository whose default branch is main: a pull request targeting release-2, a release tag push, a newly created feature branch pushed right at the tip commit of origin/main, and a push to an older feature branch whose event payload lacks repository.default_branch. The workflow checks out full history and sets GITHUB_EVENT_NAME accurately. Which of these are right?",
+		"options": [
+			"The push to the older feature branch falls back to the manifest base when default_branch is missing from the event payload.",
+			"The pull request run passes origin/release-2 as the base.",
+			"The new branch pushed at the tip of main passes origin/main as the base, producing an empty diff.",
+			"A push to main passes no --base flag so the checker falls back to each manifest's recorded base.",
+			"Both the release tag push and the new branch pushed at the tip of main pass the first parent of HEAD as the base."
+		],
+		"writer": [1, 4],
+		"judges": [
+			["false", "true", "false", "false", "true"],
+			["false", "true", "false", "false", "true"]
+		],
+		"answers": [1, 4]
+	},
+	{
+		"id": "fin-14",
+		"files": ["log.md"],
+		"sources": ["0014.D1", "0014.D2", "0014.D3", "0041.D1"],
+		"situation": "A manifest has both a missing glossary term at the domain stage and an uncovered path under a fail-closed glob at the rung stage. After you fix both and re-run at R4 on Windows line endings (CR LF), the first TLC negative run times out after printing progress records, and after raising the timeout a second run hits a 25-state counterexample where 12 files changed on disk during the run. Which of these are right?",
+		"options": [
+			"If the first model run fails during a multi-model R4 run, the checker still runs the remaining selected models so every model failure prints in one pass.",
+			"When 12 candidate paths change during the runs, the stale stop names at most 10 changed paths plus a count of the rest, and also names the index or ratification history if either changed.",
+			"The TLC reader handles CR LF line endings, preserves stdout on timeout to report the distinct state count and time of the last complete progress record, and caps printed counterexample traces at 20 steps of 200 characters plus a count of the rest.",
+			"The first run exits immediately after the domain stop and hides the rung stop until the domain issue is fixed.",
+			"The first run prints both the domain stop and the rung stop before any model runs, with the first stdout line giving the verdict stage and stderr pointing to the contract sections via astack skill-path."
+		],
+		"writer": [1, 2, 4],
+		"judges": [
+			["false", "true", "true", "false", "unclear"],
+			["false", "true", "true", "false", "unclear"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-15",
+		"files": ["log.md"],
+		"sources": ["0015.D4", "0015.D6", "0015.D7", "0018.D5"],
+		"situation": "Your PR modifies a Markdown doc under a contractOnly glob, edits a plan whose domain block declares a prop law on a read-only capability, deletes a fail-closed glob from formal/models.json while adding a new file under that deleted glob, and lowers proof.minRung in .astack/profile.json from R3 at the diff base to R1 in the working tree. No model covers the new file and no unmodelled row names it. Which of these are right?",
+		"options": [
+			"The run stops at the rung stage because fail-closed globs from both the diff base and the working tree apply, so removing a fail-closed glob takes two separate changes.",
+			"Because formal/models.json changed, once the new file is covered or marked unmodelled, the registry diff itself elevates the rung to R4 and selects every model from both the diff base and the tree.",
+			"Without the fail-closed stop or registry edit, the read-only prop law gives R2 and the base profile floor R3 overrides the tree floor R1, because a PR cannot lower its own floor.",
+			"Without the fail-closed stop, the derived rung would be R1 because the working tree profile lowered proof.minRung to R1.",
+			"If the PR deleted formal/models.json completely while the diff base held it, the checker would silently fall back to legacy mode and run only the manifest model."
+		],
+		"writer": [0, 1, 2],
+		"judges": [
+			["true", "true", "true", "false", "false"],
+			["true", "true", "true", "false", "false"]
+		],
+		"answers": [0, 1, 2]
+	},
+	{
+		"id": "fin-16",
+		"files": ["log.md"],
+		"sources": ["0015.D3", "0015.D5", "0015.D6"],
+		"situation": "A change at R4 edits a file covered by two registry models, ModelA and ModelB, where ModelB is also the manifest's declared model. The manifest supplies an array of three negative controls for ModelB, while ModelB's registry entry has its own single negative control. The second negative control in the manifest array fails to violate its expected invariant. No model files changed since yesterday's green run. Which of these are right?",
+		"options": [
+			"Because yesterday's run already passed on the exact same model files, the checker reuses the cached positive verdict for ModelA.",
+			"ModelB runs first because the manifest model always runs before other selected models, and ModelB runs only one triple even though both the manifest and a changed path select it.",
+			"Registry entries also accept an array of negative controls just like manifests do.",
+			"The manifest's negative controls replace ModelB's registry negative control, are checked sequentially against fresh copies in list order with one positive and one restored run for ModelB, and stop at the second control's mismatch.",
+			"ModelA runs in parallel with ModelB and finishes reporting its triple even after ModelB's second negative control mismatches."
+		],
+		"writer": [1, 3],
+		"judges": [
+			["false", "true", "false", "true", "false"],
+			["false", "true", "false", "true", "false"]
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "fin-17",
+		"files": ["log.md"],
+		"sources": ["0016.D1", "0016.D2", "0016.D3", "0016.D4"],
+		"situation": "Your feature branch was cut from main when .astack/proof/old-change.json existed on main. You added .astack/proof/my-change.json for your work, then merged main after another PR landed .astack/proof/peer-change.json and deleted old-change.json. You forgot to delete old-change.json before merging main, so main's merge removed it for you, leaving my-change.json and peer-change.json in .astack/proof/. A legacy .astack/proof.json also sits untracked in the repo root. You run astack check proof first with no flags, then with --base origin/main. Which of these are right?",
+		"options": [
+			"Running with no --base and no path stops at schema because .astack/proof/ holds two manifests, asking you to pass --base or a manifest path.",
+			"If your branch had edited peer-change.json instead of adding my-change.json, --base origin/main would accept it because only one manifest changed in the diff.",
+			"Running with --base origin/main also stops at stale because peer-change.json was not deleted by your branch.",
+			"Running with --base origin/main picks .astack/proof/my-change.json because it is the one manifest added since the merge base, and peer-change.json brought in from main stays until the next change deletes it.",
+			"Even with --base origin/main, the run stops at stale because the legacy .astack/proof.json exists beside a folder manifest."
+		],
+		"writer": [0, 3, 4],
+		"judges": [
+			["true", "false", "false", "true", "true"],
+			["true", "false", "false", "true", "true"]
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "fin-18",
+		"files": ["log.md"],
+		"sources": ["0016.D5", "0016.D6", "0016.D8"],
+		"situation": "Your PR cites decision D2 of an ordinary Accepted ADR that has no Formal claim or Verification subsections under D2, though D2 contains a level-4 subsection explaining an edge case before D3 begins. You also cite a ratified proposal whose separate proof record defines a Verification section both inside D1's span and again under D2. Your manifest's scope table lists the base manifest path that your PR deleted, and after merging main that base manifest is no longer in your branch diff. Which of these are right?",
+		"options": [
+			"The ordinary Accepted ADR reference passes without any proof subsections as long as the span of D2 (including its level-4 subsection up to D3) has nonempty text.",
+			"For the ratified proof record, the checker reads each proof section from the cited decision's span first and falls back to all sections of that title in the record only when the span lacks it.",
+			"The ordinary Accepted ADR reference fails because every cited ADR must carry all four proof subsections.",
+			"The scope row naming the deleted manifest path causes an idle-scope failure once main deletes that base manifest from the diff.",
+			"A scope row naming .astack/proof/old.json is never idle, whereas a scope row naming legacy .astack/proof.json still fails as idle once deleted."
+		],
+		"writer": [0, 1],
+		"judges": [
+			["true", "true", "false", "false", "false"],
+			["true", "true", "false", "false", "false"]
+		],
+		"answers": [0, 1]
+	},
+	{
+		"id": "fin-19",
+		"files": ["log.md"],
+		"sources": ["0041.D2", "0041.D3", "0041.D4"],
+		"situation": "On a feature branch with three modified TypeScript files and one modified base manifest under .astack/proof/ that you edited by mistake, you run astack proof init new-feature. Later, after restoring that base manifest to match origin/HEAD, you re-run astack proof init new-feature and immediately run astack check proof on the generated skeleton. Which of these are right?",
+		"options": [
+			"The second proof init call writes the skeleton with derived values (base, changed paths, glossary, matrix, and one selected registry model if unambiguous) and deletes the unedited base manifest.",
+			"When check proof runs on the generated skeleton, downstream checks still run on every empty broken section so every downstream error prints alongside schema stops.",
+			"The generated skeleton fills judgment fields with placeholder strings so check proof passes until review.",
+			"The first proof init call stops and writes nothing because the base manifest differs from the base.",
+			"The first proof init call overwrites the edited base manifest with a fresh skeleton after printing a warning."
+		],
+		"writer": [0, 3],
+		"judges": [
+			["true", "false", "false", "true", "false"],
+			["true", "false", "false", "true", "false"]
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "fin-20",
+		"files": ["log.md"],
+		"sources": ["0017.D1", "0017.D2", "0017.D3", "0017.D4"],
+		"situation": "You are writing a legacy-style category manifest for a change using the result carrier with one composite arrow and a declared combine arrow that claims a monoid. The manifest lists the three category laws and the three monad laws using control: witnesses, lists only monoid-assoc (omitting monoid-id), omits functor laws because there is no map claim, and cites a model: witness for one older invariant from a product repo. You also call Result all([]) in a helper. Which of these are right?",
+		"options": [
+			"Omitting functor laws parses cleanly because a manifest only needs the laws it claims plus the laws its composites and carrier require.",
+			"The manifest is rejected at schema because model: law witnesses were removed immediately when control: witnesses were introduced.",
+			"Omitting monoid-id fails because a monoid claim requires witnesses for both monoid-id and monoid-assoc.",
+			"Result all([]) returns ok([]), and for a non-empty list with multiple errors, all returns the first error in input order.",
+			"The model: law witness is deprecated for new manifests but still accepted so product repos keep admitting until they migrate."
+		],
+		"writer": [0, 2, 3, 4],
+		"judges": [
+			["true", "false", "true", "true", "true"],
+			["true", "false", "true", "true", "true"]
+		],
+		"answers": [0, 2, 3, 4]
+	},
+	{
+		"id": "fin-21",
+		"files": ["log.md"],
+		"sources": [
+			"0018.D1",
+			"0018.D2",
+			"0018.D3",
+			"0018.D4",
+			"0018.D10",
+			"0018.D11"
+		],
+		"situation": "A repository has a contexts card in CONTEXT.md and a second domain fence accidentally added under ## Contexts in CONTEXT-MAP.md. You are writing a code plan whose Files table names src/billing/calc.ts and a proof manifest that includes both domain.plan pointing at that plan and a category section for extra safety. Another repo on your machine has no contexts card at all and adds a code plan with no domain block. Which of these are right?",
+		"options": [
+			"When domain.plan is used, check proof reads the plan only from HEAD and fails if the plan exists only at the manifest base.",
+			"A code plan's domain block may grow up to 30 lines when a feature touches multiple aggregates.",
+			"In the repo with no contexts card, check-plan imposes no domain block requirement on code plans.",
+			"Including both domain.plan and category in the proof manifest is rejected because a manifest holds one or the other and never both.",
+			"Having two contexts cards across CONTEXT-MAP.md and CONTEXT.md is an error rather than silently picking the first file."
+		],
+		"writer": [2, 3, 4],
+		"judges": [
+			["false", "false", "true", "true", "true"],
+			["false", "false", "true", "true", "true"]
+		],
+		"answers": [2, 3, 4]
+	},
+	{
+		"id": "fin-22",
+		"files": ["log.md"],
+		"sources": ["0018.D6", "0018.D7", "0018.D9"],
+		"situation": "In a monorepo with two packages that each have their own tsconfig.json, a code plan's domain block links step parseOrder to packages/a/src/parse.ts#parseOrder (an overloaded function) and step saveOrder to packages/b/src/save.ts#saveOrder. The repo's .astack/profile.json does not set domain.carrier, and a developer accidentally committed node_modules/.bin/tsc into git. A long-form agg line points to an aggregate file that exports fold but not decide. Which of these are right?",
+		"options": [
+			"The overloaded export parseOrder fails at its block line with a hint to link a concrete export, and the long-form agg line fails because it requires both decide and fold exports.",
+			"The witness writes a temporary tsconfig that uses extends to inherit the package tsconfig and keeps its cache folder after the run for faster rechecks.",
+			"The tsc witness refuses to run because git tracks tsc in the candidate tree.",
+			"Even with an untracked tsc, linking modules governed by two different tsconfig.json files stops the witness.",
+			"With domain.carrier omitted, the witness refuses to run until domain.carrier is explicitly set in .astack/profile.json."
+		],
+		"writer": [0, 2, 3],
+		"judges": [
+			["unclear", "false", "true", "true", "false"],
+			["unclear", "false", "true", "true", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-23",
+		"files": ["log.md"],
+		"sources": ["0030.D1", "0030.D2", "0030.D3", "0030.D5", "0030.D7"],
+		"situation": "You run astack check effects on a repo where src/io.ts uses import * as fs from 'node:fs' and a literal dynamic import('./helper.ts'), while src/pure-caller.ts imports src/io.ts by value, uses import type { Stats } from 'node:fs', and contains the string 'throw new Error()' inside a message. In this commit, only src/io.ts added a new Date.now() call while src/pure-caller.ts was untouched. Another module calls require(name). Which of these are right?",
+		"options": [
+			"Card and step rules use transitive classes through value imports (taking the union across import cycles), whereas the change rule compares only each module's own classes at diff base and HEAD.",
+			"The change rule flags all 56 untouched importers of src/io.ts as needing new plan entries because src/io.ts gained a clock effect.",
+			"import type and the string containing 'throw' produce no effect class or throw finding in src/pure-caller.ts.",
+			"check effects reports findings as advice and exits 0 unless given a bad flag, bad base ref, unreadable plan, or unparseable block (which exits 2).",
+			"src/io.ts gets both fs-read and fs-write from the namespace import of node:fs, and its literal dynamic import counts as a value import, while require(name) gives advice because its classes cannot be read."
+		],
+		"writer": [0, 2, 3, 4],
+		"judges": [
+			["true", "false", "true", "unclear", "true"],
+			["true", "false", "true", "true", "true"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-24",
+		"files": ["log.md"],
+		"sources": ["0030.D4", "0030.D6", "0030.D7"],
+		"situation": "A module listed under a pure line in the contexts card has no imports, uses 'as const', 'satisfies Config', and a bare 'as unknown' before a type guard, and has two direct value importers under src/ plus four test files under tests/ that import it. Your plan's abs line declares 'spreads 6' counting the test files, and an unrelated module uses an '@/utils' alias import. You run astack check proof with domain.plan set. Which of these are right?",
+		"options": [
+			"If the pure module contained a throw statement, check effects would still pass it as long as it had no Node imports.",
+			"The pure module passes the cast check because 'as const', 'satisfies', and bare 'as unknown' are allowed, as in the type hook.",
+			"The abs line has an advice finding because callers and spreads count only direct value importers under the code roots (2 here), excluding test files.",
+			"check proof prints check effects advice lines without changing its exit code or admission verdict, and suppresses totality report lines such as the alias import.",
+			"The pure module triggers cast findings for 'as const', 'satisfies', and bare 'as unknown'."
+		],
+		"writer": [1, 2, 3],
+		"judges": [
+			["false", "true", "true", "true", "false"],
+			["false", "true", "true", "true", "false"]
+		],
+		"answers": [1, 2, 3]
+	},
+	{
+		"id": "fin-25",
+		"files": ["log.md"],
+		"sources": ["0006.D3", "0044.D1", "0044.D2", "0044.D4", "0044.D7"],
+		"situation": "You add a TypeScript module exporting five declarations: a value VerdictMonoid with a combine function, a parser/printer codec that accepts extra whitespace when parsing that it does not emit when printing, a helper function isIdempotent, a type DateIso, and a class OrderManager with a non-exhaustive switch. None of them are registered in .astack/laws.json yet. You run astack check laws. Which of these are right?",
+		"options": [
+			"If you register the parser/printer codec, its structure is Iso because every parser/printer pair forms an isomorphism.",
+			"You must rename VerdictMonoid to VerdictCombiner because mathematical structure words are forbidden in production code names.",
+			"OrderManager and the non-exhaustive switch are flagged by astack check laws as vague naming and switch findings.",
+			"isIdempotent and DateIso are not flagged by the name scan, because predicates like isIdempotent and suffixes Iso, Lens, and Prism are skipped (though Iso can still be declared explicitly).",
+			"VerdictMonoid is flagged because a declared name ending in Monoid needs an entry or justified exemption in .astack/laws.json."
+		],
+		"writer": [3, 4],
+		"judges": [
+			["false", "false", "false", "true", "true"],
+			["false", "false", "false", "true", "true"]
+		],
+		"answers": [3, 4]
+	},
+	{
+		"id": "fin-26",
+		"files": ["log.md"],
+		"sources": ["0017.D1", "0044.D3", "0044.D5", "0044.D6"],
+		"situation": "A repository's .astack/profile.json does not set laws.enforce. You add a new law instance to .astack/laws.json whose test name matches two tests in the file, and a second law whose planted bug passes because the test only checks one hardcoded example. A model in formal/models.json also declares a conformance test and code mutation. You run astack check laws once with no flags and once with --block. Which of these are right?",
+		"options": [
+			"With no flags and no laws.enforce setting, findings print as stops and exit 1 by default unless --advice is passed.",
+			"Both the test name selecting two tests and the test passing with the planted bug produce findings, because check laws reads the runner report and requires each law to have its own single test that fails on the planted bug.",
+			"astack check laws runs the tests and planted bugs in a temporary copy, restores the code, runs the tests again, and also runs the conformance test with its code mutation from formal/models.json.",
+			"If a Go or Swift test filter selects zero tests and exits 0, astack check laws treats it as a pass because the runner exited 0.",
+			"You may fix the second law by having its planted bug edit the test file itself so the test fails during the broken step."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false"],
+			["false", "true", "true", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "fin-27",
+		"files": ["log.md"],
+		"sources": [
+			"0005.D3",
+			"0045.D1",
+			"0045.D2",
+			"0045.D3",
+			"0045.D4",
+			"0045.D5"
+		],
+		"situation": "You add a view file and step table for a TLA+ model, generate its Mermaid chart and JSON step table with astack statechart --write, and write a conformance test in TypeScript plus an optional Lean theorem registered in .astack/laws.json. On one CI runner without Lean installed, the conformance test replays every model transition forward on the code, and on a second runner with Lean installed, the Lean theorem compiles with exit 0 using sorry. Which of these are right?",
+		"options": [
+			"Passing both forward and reverse conformance checks proves bounded conformance over the finite states of the view, not full refinement over timing, I/O, or schedulers.",
+			"If the model has a TLC violation or the view names an unknown action, astack statechart still emits a partial Mermaid diagram with a warning comment.",
+			"Forward replay alone is insufficient because a conformance test must also check the reverse direction: every step of the code must match a model step or a named excluded row with a reason.",
+			"On the runner without Lean installed, check laws prints a skip line naming the theorem rather than ok, and the executable law test with its planted bug remains required.",
+			"Once the Lean theorem passes with standard axioms, you can delete the executable law test and planted bug for that row.",
+			"On the runner with Lean installed, the theorem fails because check laws inspects printed axioms and allows only propext, Classical.choice, and Quot.sound."
+		],
+		"writer": [0, 2, 3, 5],
+		"judges": [
+			["true", "false", "true", "true", "false", "true"],
+			["true", "false", "true", "true", "false", "true"]
+		],
+		"answers": [0, 2, 3, 5]
+	},
+	{
+		"id": "fin-28",
+		"files": ["log.md"],
+		"sources": ["0010.D1", "0010.D2"],
+		"situation": "You are working in /workspace/app with strict hooks enabled. During a single session, you write three TypeScript files with unsafe casts and extra comments: a standalone probe script at /tmp/probe.ts outside any repo, a file inside a linked git worktree at /tmp/wt-fix/src/a.ts whose .git is a file pointing to an external git directory, and a symlink at /tmp/link.ts pointing into /workspace/app/src/b.ts. Later you copy /tmp/probe.ts into the repo and run git commit. Which of these are right?",
+		"options": [
+			"Writing /tmp/probe.ts skips the write-time type, comment, and doc STE hooks because it is outside the project and no ancestor holds .git or .astack/profile.json.",
+			"Once /tmp/probe.ts is copied into the repo and staged for commit, the comment and type hooks examine its staged diff and STE still examines the commit message.",
+			"Writing /tmp/wt-fix/src/a.ts skips write-time quality hooks because any file inside the OS temp folder outside the project is a scratch file.",
+			"Writing /tmp/link.ts keeps write-time quality hooks because scratch detection follows symlinks before checking parent folders.",
+			"Writing /tmp/wt-fix/src/a.ts keeps write-time quality hooks because a file in a git worktree (even in the OS temp folder with an external git dir) is not a scratch file."
+		],
+		"writer": [0, 1, 3, 4],
+		"judges": [
+			["true", "true", "false", "true", "true"],
+			["true", "true", "false", "true", "true"]
+		],
+		"answers": [0, 1, 3, 4]
+	},
+	{
+		"id": "fin-29",
+		"files": ["log.md"],
+		"sources": ["0010.D3", "0028.D1", "0028.D2", "0028.D4"],
+		"situation": "In a Claude Code session with a valid session id, you run git init /tmp/new-probe (which does not exist yet) and git init /tmp/existing-dir (which already contains one README file). Before running any other Bash command, you edit a file in /tmp/new-probe with the Edit tool, then run a Bash command that runs git reset --hard inside /tmp/new-probe, and another Bash command that runs git checkout -- single-file.ts and git restore --staged . in the main workspace repo with uncommitted edits. Which of these are right?",
+		"options": [
+			"The pending record for /tmp/new-probe settles when the next Bash call runs (not during the Edit call), binds to the newly created repo, and allows git reset --hard there.",
+			"If the git init /tmp/new-probe command had failed to run or another process had moved an older repo into /tmp/new-probe before the next Bash call, the pending entry would still bind based on the path.",
+			"In the main workspace repo, git checkout -- single-file.ts and git restore --staged . both pass even on a dirty tree, whereas git checkout -- . or git reset --hard would be denied.",
+			"git clean -f on a clean tree with no untracked files in scope is still denied as an owner gate in the main workspace repo.",
+			"/tmp/existing-dir receives no session-repo record because a target counts only when it does not exist or is an empty folder at PreToolUse."
+		],
+		"writer": [0, 2, 4],
+		"judges": [
+			["true", "false", "true", "false", "true"],
+			["true", "false", "true", "false", "true"]
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "fin-30",
+		"files": ["log.md"],
+		"sources": ["0028.D3", "0028.D5", "0028.D7"],
+		"situation": "Earlier in this session, you created /tmp/demo with git init and bound its session-repo record. Now you make a new commit in /tmp/demo, and in a second bound session repo /tmp/subdemo that contains a gitlink submodule, you run git reset --hard. In a third bound session repo /tmp/archdemo with no submodules and no new commits since binding, you run git archive HEAD | tar -x in the repo folder, and also attempt git push --force origin main. Which of these are right?",
+		"options": [
+			"In /tmp/subdemo, git reset --hard loses the session-repo exemption because in a repo with a gitlink, checkout, read-tree, reset, restore, and switch get no exemption regardless of git config.",
+			"Adding a place variable such as GIT_DIR or a shell state step such as trap on the same command line removes the session-repo exemption for the whole line.",
+			"In /tmp/archdemo, bare git archive HEAD piped to in-folder tar -x keeps the exemption, whereas git push --force origin main still hits the owner gate because the exemption skips only the work-loss read.",
+			"In /tmp/demo, the new commit drops the session-repo exemption because the bound identity tracks HEAD commit, index mtime, and object count, so a later broad discard gets the owner gate.",
+			"In /tmp/archdemo, adding --prefix=out/ to git archive or -C otherdir to tar keeps the exemption because /tmp/archdemo is a bound session repo."
+		],
+		"writer": [0, 1, 2, 3],
+		"judges": [
+			["true", "true", "true", "true", "false"],
+			["true", "true", "true", "true", "false"]
+		],
+		"answers": [0, 1, 2, 3]
+	},
+	{
+		"id": "fin-31",
+		"files": ["log.md"],
+		"sources": ["0028.D8", "0029.D6"],
+		"situation": "You are inspecting local state under ~/.local/state/astack/ while also holding a bound session-repo record for /tmp/scratch-repo. You run four shell commands: (1) cat ~/.local/state/astack/gates/abc.json, (2) less ~/.local/state/astack/gates/abc.json, (3) find ~/.local/state/astack/gates -maxdepth 1 -type f, and (4) inside /tmp/scratch-repo, a script step node ../helper.js followed by a cat README.md with no redirect. You also check what happens when a command both has an unreadable dynamic word and names a static path inside the gates folder. Which of these are right?",
+		"options": [
+			"In command (4), running node ../helper.js inside the bound session repo drops its bound record because a write-capable step naming a path outside the repo touches it, whereas a plain read with no output redirect keeps a bound record.",
+			"When a step has both an unreadable dynamic word and a static path in a record folder, the static path wins as a proven owner gate rather than a parse-failure literal request.",
+			"Command (1) and command (3) pass because cat and a static find with no write actions are allowed reads without an output redirect.",
+			"Command (2) is denied because less is not on the read allowlist (its log flags can write).",
+			"Command (3) is denied because find is never treated as a read command even with static arguments and no write actions."
+		],
+		"writer": [0, 1, 2, 3],
+		"judges": [
+			["true", "true", "true", "true", "false"],
+			["true", "true", "true", "true", "false"]
+		],
+		"answers": [0, 1, 2, 3]
+	},
+	{
+		"id": "fin-32",
+		"files": ["log.md"],
+		"sources": ["0010.D3", "0029.D1", "0029.D2"],
+		"situation": "You are testing how the destructive guard parses five shell commands on a dirty repository: (1) echo 'git status' | sh, (2) printf '%s\\n' 'git status' | sh, (3) { sh; } < /tmp/script.sh, (4) sh 00< /tmp/script.sh, and (5) git commit -m 'ok' -- $.50 on a feature branch. None of the commands define shell functions or aliases except that a sixth command contains helper() { sh; }. Which of these are right?",
+		"options": [
+			"In command (5), $.50 is treated as a dynamic splitting word because unknown $ forms outside literal positions are dynamic, whereas $\"...\" is read as a double-quoted string.",
+			"Commands (3) and (4) have dynamic stdin—so sh is unreadable—because a stdin redirect on a group makes each step's stdin dynamic and numeric fd 00< is fd 0.",
+			"In the sixth command, the bare sh inside helper() { sh; } stays readable as long as the function is never called on that line.",
+			"Commands (1) and (2) have static readable stdin because they pipe a single whole stage of flagless, backslash-free echo or single-argument printf '%s\\n' into sh with no function or alias.",
+			"Command (4) treats 00< as an unknown non-stdin descriptor because fd comparison checks the literal string '0'."
+		],
+		"writer": [0, 1, 3],
+		"judges": [
+			["true", "true", "false", "true", "false"],
+			["true", "true", "false", "true", "false"]
+		],
+		"answers": [0, 1, 3]
+	},
+	{
+		"id": "fin-33",
+		"files": ["log.md"],
+		"sources": ["0010.D3", "0029.D3", "0029.D4", "0029.D5"],
+		"situation": "You ran astack gates run --base origin/main and got a green gate record when the hardening profile at the merge base matched HEAD. Before pushing, you edit the hardening profile in a new commit and run git push --no-verify. In three other shell calls on the same branch, you try: (a) git commit --no-verify using the earlier green gate record, (b) HUSKY=0; setopt no_beep; git commit -m 'x', and (c) GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/c git commit -m 'x'. Which of these are right?",
+		"options": [
+			"The git push --no-verify is denied because the gate record binds to the hardening profile blob at the merge base and HEAD now holds a different blob.",
+			"Call (c) passes because GIT_CONFIG_KEY_0 only triggers a hook skip when the key is core.hooksPath.",
+			"Call (a) is denied because a commit with a hook skip is always an owner gate; a gate record only authorizes a push, never a new commit.",
+			"Call (c) is denied as a hook skip because static GIT_CONFIG_KEY/VALUE pairs feed git config and include.path from any source is treated as a hook skip.",
+			"Call (b) passes because zsh setopt only exports earlier skip assignments when it explicitly names allexport."
+		],
+		"writer": [0, 2, 3],
+		"judges": [
+			["unclear", "false", "unclear", "unclear", "false"],
+			["unclear", "false", "unclear", "unclear", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-34",
+		"files": ["log.md"],
+		"sources": ["0029.D6"],
+		"situation": "An agent runs four commands in a repo whose state folder is ~/.local/state/astack: (1) cat <<'EOF' > notes.md mentioning the word 'gates' in the body, with no other commands on the line; (2) the same quoted heredoc followed by && cp notes.md \"$D\"; (3) DIR=/tmp/work; cp a.txt \"$DIR/a.txt\" with no functions, traps, or case blocks; and (4) astack check ste docs/a.md versus astack check proof --base origin/main from a parent folder of the state folder. Which of these are right?",
+		"options": [
+			"In command (4), astack check ste has no write operands, whereas astack check proof and astack check pr-head remain writers (because one fills a cache and the other runs git fetch).",
+			"Command (3) resolves DIR to its single unconditional top-level literal absolute path /tmp/work and checks it like a literal path, instead of treating \"$DIR\" as an unknown dynamic target.",
+			"Command (3) would still resolve DIR even if the command contained a case statement or used the zsh array name path.",
+			"Command (2) re-enables the bare name match because cp after the heredoc does more than display files or assign a static value.",
+			"Command (1) skips the bare record-folder name match inside the quoted heredoc because its sole reader is a bare cat writing to a file with no pipe, substitution, or other non-display step."
+		],
+		"writer": [0, 1, 3, 4],
+		"judges": [
+			["true", "true", "false", "true", "true"],
+			["true", "true", "false", "true", "true"]
+		],
+		"answers": [0, 1, 3, 4]
+	},
+	{
+		"id": "fin-35",
+		"files": ["log.md"],
+		"sources": ["0032.D1", "0032.D3", "0032.D4", "0032.D6", "0032.D9"],
+		"situation": "You are writing a new hook handler under src/astack/hook/handlers/ that needs to read .astack/profile.json, check the git root, read a repo file, and append to a state file under the state directory. A reviewer suggests importing readFileSync from node:fs for the repo file, caching profile reads at module scope to speed up consecutive hook invocations, and making Context.ports optional with a disk fallback for tests. Which of these are right?",
+		"options": [
+			"Reject importing node:fs or direct disk/git readers in the handler; repo files, git, and the profile must be read strictly through the required Context.ports.",
+			"Keeping a module-scope cache for readProfile is safe as long as keys are canonical folder paths.",
+			"Reject making Context.ports optional; keeping it required ensures no handler can silently bypass ports and lets the replay control delete the repo copy and replay recorded port answers.",
+			"State-folder stores (such as the STE event log, gate record, and session repos) must also move into Context.ports so handlers never touch disk directly.",
+			"Reject module-scope caching; processPorts builds one Ports value per hook call that caches readProfile and gitRoot per canonical folder for that single call so cache entries never leak across calls or tests."
+		],
+		"writer": [0, 2, 4],
+		"judges": [
+			["true", "false", "true", "false", "true"],
+			["true", "false", "true", "false", "true"]
+		],
+		"answers": [0, 2, 4]
+	},
+	{
+		"id": "fin-36",
+		"files": ["log.md"],
+		"sources": ["0033.D1", "0033.D2", "0033.D3", "0033.D4", "0033.D5"],
+		"situation": "In a repo with strict hooks and GitHub origin acme/widgets, an agent runs two chained shell commands: first, `cd docs && cat <<'EOF' > body.md` (with clean text) `&& gh pr create --repo ACME/WIDGETS --title 'Fix' --body-file body.md` where an old bad body.md sits on disk; second, `python3 -c 'open(\"body.md\",\"w\").write(\"x\")' && gh pr create --title 'Fix' --body-file body.md` where body.md on disk has a valid body. A third command chains `git add a.ts && git commit -m 'bad'` and gets denied by a hook. Which of these are right?",
+		"options": [
+			"In the second command, because the python step cannot be parsed, the body hook skips checking body.md on disk entirely.",
+			"In the third command, the denial prepends a step-count line naming only git steps while excluding cd from the count.",
+			"In the second command, the python step produces an unread body, so the hooks still judge the disk text, STE adds a 'could not read' note and logs an unread-body finding event without the path, and if the call denies that event is logged as masked.",
+			"In the first command, the body hooks judge the static heredoc text rather than the stale disk file, and --repo ACME/WIDGETS matches origin case-insensitively so the repo's full PR heading rules apply.",
+			"If the first command had linked the write with || instead of &&, the body hook would still treat the static heredoc as certain."
+		],
+		"writer": [2, 3],
+		"judges": [
+			["false", "false", "unclear", "true", "false"],
+			["false", "false", "unclear", "true", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-37",
+		"files": ["log.md"],
+		"sources": ["0034.D2", "0034.D3", "0034.D4", "0034.D5"],
+		"situation": "Your machine has a synced outbound deny list containing the hash of a client name, and you work in a public GitHub repo alongside a private repo on the same account. You run five calls: (1) gh issue close 9 -c 'mentions client' on the public repo, (2) gh pr comment 4 --repo org/private-app --body 'mentions client', (3) gh issue create --body \"$BODY\" on the public repo, (4) echo 'clean' | gh pr create --body-file - on the public repo, and (5) a clean gh api -X POST call after the deny list file gains a corrupt line. Which of these are right?",
+		"options": [
+			"Call (1) is denied because closing an issue with -c/--comment is a GitHub text write and the target repo is public.",
+			"Call (5) denies the gh api POST call because a corrupted deny-list file or handler error fails closed on every parsed GitHub text write.",
+			"Call (3) passes because a text hidden only behind a variable keeps its verdict, whereas call (4) is denied on a public or unknown target because piped stdin body cannot be read.",
+			"If the state deny list file did not exist at all, call (1) would still be denied by reading the companion directory directly.",
+			"Call (2) passes because --repo resolves the target to org/private-app and gh visibility reports private (only private or internal targets pass a listed name)."
+		],
+		"writer": [0, 1, 2, 4],
+		"judges": [
+			["true", "true", "false", "false", "true"],
+			["true", "true", "false", "false", "true"]
+		],
+		"answers": [0, 1, 4]
+	},
+	{
+		"id": "fin-38",
+		"files": ["log.md"],
+		"sources": ["0034.D6", "0034.D7", "0034.D8", "0034.D9"],
+		"situation": "During a single attended session in one worktree, you already opened PR #10 targeting main from branch feat-a (still open). Now you run gh pr create targeting main from branch feat-b whose body contains 'Part of #10'. You test four variations: (A) the last owner prompt said 'Should we open a second PR?', (B) the last owner prompt said 'Please open a separate PR for the follow-up', (C) the last owner prompt said 'Merge the second PR into one PR', and (D) no split prompt was given, but you change --base to feat-a. Which of these are right?",
+		"options": [
+			"Variation (D) clears the one-PR block even without a split instruction because feat-a is the head of an open PR (a stacked base).",
+			"Variation (B) clears the one-PR block because an opening verb ('open') precedes the PR word with 'separate' right before it, and there is no negation or question.",
+			"Variations (A) and (C) do NOT clear the block because questions, negations, 'one PR'/'into one', and non-opening verbs like merge give no split instruction.",
+			"In an unattended session, variation (B) still clears the block because the prompt text matches the split grammar.",
+			"Without a split instruction or stacked base, both the 'Part of #10' link to an open PR and the session record's other open head for the same worktree, repo, and base trigger a one-PR block."
+		],
+		"writer": [0, 1, 2, 4],
+		"judges": [
+			["true", "true", "true", "unclear", "true"],
+			["true", "true", "true", "unclear", "true"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-39",
+		"files": ["log.md"],
+		"sources": ["0020.D1", "0020.D2", "0020.D3", "0020.D4"],
+		"situation": "A multi-session plan has sessions S1, S2, and S3. S1's PR just merged into main, and a colleague already pushed the S2 branch containing S1's boundary commit, while main's plan file still marks S1 as now. During S2, decision row D3 moves into an accepted ADR under a titled '### D3 —' heading (while a fenced code block in another ADR contains '### D4. Example'). You run resume step 7 after git fetch, and later plan S3 as the last session. Which of these are right?",
+		"options": [
+			"Continue on the existing S2 branch without running a second boundary, because a session boundary rides as the first commit of the next session branch and never opens its own PR.",
+			"Open a dedicated plan-only PR to mark S1 done before working on S2 so main stays accurate immediately.",
+			"Delete row D3 from the decision table instead of graduating it so the table stays compact.",
+			"Row D3 graduates by shrinking to a 'Graduated to ADR ...' row whose titled long-dash heading resolves through the shared ADR reader, while the fenced '### D4.' heading does not resolve and re-living a graduated handle fails.",
+			"For S3 (the last session), its PR carries the close and deletes the plan instead of creating a boundary after it."
+		],
+		"writer": [0, 3, 4],
+		"judges": [
+			["true", "false", "false", "true", "true"],
+			["true", "false", "false", "true", "true"]
+		],
+		"answers": [0, 3, 4]
+	},
+	{
+		"id": "fin-40",
+		"files": ["log.md"],
+		"sources": ["0021.D1", "0021.D2", "0021.D4"],
+		"situation": "You run astack doctor on a machine with astack enabled in Codex and a GitHub repo whose profile lists 4 standing bases besides the default branch. In run 1, codex app-server replies to hooks/list with three astack hooks enabled and trusted, and one hook enabled with trustStatus managed; the default branch has classic protection with required status checks enforcement off, and the first standing base has a pull_request ruleset. In run 2, codex app-server times out after 10 seconds, while all four trusted_hash entries in config.toml match the pinned hashes. Which of these are right?",
+		"options": [
+			"In run 2, doctor prints ok for the Codex hooks because all four trusted_hash pins in config.toml match.",
+			"For base protection, doctor marks the first standing base as protected, prints a note (not ok and not FAIL) for the default branch's classic protection with required checks off, checks at most 3 bases total, and notes the remaining bases past the cap.",
+			"In run 2, doctor prints a WARN with the timeout cause, prints no ok line for the hooks, keeps Codex's lowest enforcement rung at 5, and would still FAIL if any trusted_hash were missing or mismatched.",
+			"In run 1, doctor fails on the managed hook because only hooks with trustStatus trusted pass.",
+			"If the second gh call fails, doctor keeps calling gh for the remaining bases so every branch gets a line."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "true", "true", "false", "false"],
+			["false", "true", "true", "false", "false"]
+		],
+		"answers": [1, 2]
+	},
+	{
+		"id": "fin-41",
+		"files": ["log.md"],
+		"sources": ["0022.D1", "0022.D2", "0022.D3", "0022.D5"],
+		"situation": "An STE artifact hook runs on a template file under templates/ containing a prompt-labelled code fence and a sentence saying 'All required checks pass in 3.4 ms.' On the same run, a blocking deny finding fires alongside a non-blocking non-quiet finding, and appending to events.jsonl fails because the folder is read-only. Separately, a Cursor stop refresh re-checks the file, and you later run astack doctor --json on logs spanning 10 days. Which of these are right?",
+		"options": [
+			"astack doctor sums only events from the last 7 days into ste-events notes (skipping broken lines) without adding a new top-level JSON field to --json.",
+			"When logging succeeds, the non-blocking non-quiet finding under the same handler's deny logs outcome masked, while the refresh run writes no event lines at all.",
+			"In the own-text STE gate, the prompt fence outside docs/ is checked as prose (while docs/ prose fences stay exempt), '3.4 ms' joins into one word, and 'required checks' treats checks as a noun.",
+			"If a second parallel handler hides an advice note from this handler, this handler rewrites its event outcome from advise to masked.",
+			"The log write failure does not change the hook's verdict, and no event line ever stores the sentence text, excerpt, comment, or file path."
+		],
+		"writer": [0, 1, 2, 4],
+		"judges": [
+			["true", "true", "true", "false", "true"],
+			["true", "true", "true", "false", "true"]
+		],
+		"answers": [0, 1, 2, 4]
+	},
+	{
+		"id": "fin-42",
+		"files": ["log.md"],
+		"sources": ["0023.D1", "0023.D2", "0023.D3"],
+		"situation": "You are adding a heavy test file that runs 40 fixture repos with custom branch topologies, plus a test that copies the entire repository tree and runs a nested bun test, and unit tests for scripts/check-companion.ts. A teammate suggests setting --timeout=20000 in package.json, sharing objects with git clone --shared, cleaning up the whole-tree copy inside afterAll, and adding an environment variable SKIP_PROFILE_SCAN=1 for the companion tests. Which of these do you do?",
+		"options": [
+			"Build one template repo atomically (writing into build then renaming to template), copy it per test, rewrite its git config paths, refresh its index, and use one git fast-import stream with a fixed past date for differing commits.",
+			"Use git clone --shared from the template so tests start faster without copying objects.",
+			"Keep the test suite at Bun's 5 s default with no global --timeout flag, and apply heavyTestTimeout (20 s) only to tests that run a TLC triple, scan or build the whole tree, or start a nested bun test.",
+			"Remove the whole-tree copy inside the test itself rather than in an afterAll hook, because hooks also run under the 5 s default.",
+			"Pass a stub scan runner as a parameter to checkCompanion in unit tests instead of adding an environment switch that a user could set."
+		],
+		"writer": [0, 2, 3, 4],
+		"judges": [
+			["true", "false", "true", "true", "true"],
+			["true", "false", "true", "true", "true"]
+		],
+		"answers": [0, 2, 3, 4]
+	},
+	{
+		"id": "fin-43",
+		"files": ["log.md"],
+		"sources": ["0024.D1", "0024.D2", "0024.D3", "0024.D4", "0038.D3"],
+		"situation": "You are supervising a programme with 6 ready units on the board, 5 waiting owner calls (two green PRs and three open questions), and an older trail file living in ~/.local/state/pstack/my-repo/. The owner types 'where are we' in one turn, and later you post a checkpoint reply. A script also invokes astack watch-pr --stack to monitor three stacked PRs, and a new session starts writing a fresh trail. Which of these are right?",
+		"options": [
+			"Orchestrate drains open PRs first, starts at most 5 sessions, abandons a unit after 2 retries, and never resumes an agent just to probe it.",
+			"astack watch-pr --stack exits 64 with an unknown option error without calling GitHub, because watch-pr watches only one PR and keeps schemaVersion 1 and mode single.",
+			"The checkpoint reply does not list all 5 waiting items inline; past 3 waiting items it gives their count and points to 'status' so the checkpoint stays within 6 lines.",
+			"The 'where are we' ask enters the read-only Status flow, changes nothing, starts no work, and lists all 5 waiting items one per line with link, call, pick, and risk.",
+			"The new session moves the existing trail from ~/.local/state/pstack/my-repo/ into ~/.local/state/agent-store/my-repo/ and deletes the old folder so one store holds everything.",
+			"Typing 'catch up' also runs the read-only Status report and changes nothing."
+		],
+		"writer": [0, 1, 2, 3],
+		"judges": [
+			["true", "true", "unclear", "true", "false", "false"],
+			["true", "true", "true", "true", "false", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-44",
+		"files": ["log.md"],
+		"sources": ["0025.D1", "0025.D2"],
+		"situation": "You are editing a plugin skill that reads a PR with gh pr view and updates a setup seed file (issue-tracker-github.md) copied into product repos. While executing another skill, astack check pr-head --pr 42 exits 1 with last line 'stop: HEAD does not hold PR_HEAD, so pull the PR branch first'. On a different branch with no --pr flag, gh pr view fails with a network error and astack check pr-head exits 1 with 'stop: gh pr view exited 1'. Which of these are right?",
+		"options": [
+			"For PR #42's head stop, pull the PR branch, run astack check pr-head again, and always push immediately afterward to keep origin synchronized.",
+			"In the plugin skill, include the fixed head-check line plus the failure line right after it stating that any gh pr view failure is an error rather than a missing PR, while leaving the setup seed with its manual head check because a product repo may lack astack.",
+			"A plugin text that only uses gh api (not gh pr view or gh pr status) still must include the gh pr view failure line.",
+			"Proceed as no PR only after exit 3 with a 'no_pr:' last line (which occurs only with no --pr and gh's no-PR diagnostic), and proceed on a PR only after exit 0 with an 'ok:' last line.",
+			"On the second branch, treat the exit 1 'stop: gh pr view exited 1' as meaning no PR exists and proceed to create a PR."
+		],
+		"writer": [1, 3],
+		"judges": [
+			["false", "true", "false", "true", "false"],
+			["false", "true", "false", "true", "false"]
+		],
+		"answers": [1, 3]
+	},
+	{
+		"id": "fin-45",
+		"files": ["log.md"],
+		"sources": ["0026.D1", "0026.D2", "0026.D3"],
+		"situation": "An edit adds five TypeScript/TSX lines: (1) `const x = obj.return / 2; // todo explain`, (2) `const y = as / 2; // note`, (3) `export default /[//]/.source;`, (4) in a .tsx file, `type F = new <Item>(x: Item) => Item;`, and (5) in another .tsx file, an unclosed template literal that makes the scanner fail. Both the comment hook and the type hook run on the edit. Which of these are right?",
+		"options": [
+			"In (3), no false comment is reported because 'default' takes an operand right after 'export', so `/[//]/` parses as a regex.",
+			"In (3), 'default' always takes an operand anywhere it appears, including as a method name `default<Item>(x: Item)`.",
+			"In (4), `<Item>` is not parsed as JSX because in TSX no JSX follows 'extends' or 'new'.",
+			"In (1) and (2), both slashes are read as division so both trailing comments are seen by both hooks, because a word right after '.' or '?.' ends a value even if it is a keyword and 'as' ends a value as a name.",
+			"In (5), the failed scan yields no comments and complete: false, causing unitsOf to return nothing so the comment hook allows the change rather than reporting partial comments."
+		],
+		"writer": [0, 2, 3, 4],
+		"judges": [
+			["true", "false", "true", "true", "true"],
+			["true", "false", "true", "true", "true"]
+		],
+		"answers": [0, 2, 3, 4]
+	},
+	{
+		"id": "fin-46",
+		"files": ["log.md"],
+		"sources": ["0021.D3", "0027.D1", "0027.D2", "0027.D3", "0027.D5"],
+		"situation": "A product repo still has a tracked .astack/pr-review-hardening/FALLBACK.md from an older release, a repo hardening profile that still contains comments.keep_patterns matching '// boundary-cast:', and a typescript.boundary_cast_marker of '// boundary-cast:' that no pattern in .astack/profile.json's commentKeep matches. Meanwhile, the companion profile for that repo also still sets the comments key, and a developer opens the repo in Claude Code without the astack plugin installed and invokes the review stub. Which of these are right?",
+		"options": [
+			"Running astack apply accepts the companion profile with comments set as long as its patterns match keepPatterns in the project config.",
+			"Without the astack plugin, the review stub runs no step of the hardening loop and prints the rendered install line (marketplace add plus plugin installs joined by &&) and a pointer to the marketplace README for other tools.",
+			"Without the plugin, the review stub runs the fallback checklist in FALLBACK.md so reviews still complete.",
+			"astack check hardening-profile passes the boundary_cast_marker because the leftover comments.keep_patterns in the hardening profile still matches it.",
+			"strayCopies flags the tracked FALLBACK.md as an unhandled stray copy until someone deletes it manually before apply."
+		],
+		"writer": [1],
+		"judges": [
+			["false", "true", "false", "false", "false"],
+			["false", "true", "false", "false", "false"]
+		],
+		"answers": [1]
+	},
+	{
+		"id": "fin-47",
+		"files": ["log.md"],
+		"sources": ["0031.D2", "0031.D3", "0031.D7", "0031.D8", "0031.D11"],
+		"situation": "On a feature branch compared against origin/main, you edit an Accepted ADR (dated 2026-11-10) in three places: you append a `> Note 2026-11-05:` block, you update its existing `## Domain and effects` section without crossing the next decision heading, and you add an `Amends:` header citing an earlier accepted ADR's second decision without updating that earlier ADR's `Amended by:` header. You also add a new ADR whose prop law control marker lives in `src/foo.test.ts`, and run `astack check adr` without `--base`, then with `--base origin/main`. Which of these are right?",
+		"options": [
+			"The new ADR's prop law accepts the control marker in the colocated src/foo.test.ts file (skipping docs, plans, and build output) and does not require a plan Files link or rung check.",
+			"Running astack apply on a repo with an unkept ADR citation comment fails apply immediately.",
+			"Editing the base Domain and effects section of the Accepted ADR is exempt from the amend-only rule as long as the edit does not cross a decision heading.",
+			"Without --base, check adr runs only the index and relation checks (catching the missing back-link in the amended ADR's Amended by: line) and reports that it skipped the amend-only and template rules.",
+			"With --base origin/main, the dated Note fails because its date 2026-11-05 is earlier than the ADR's Date: 2026-11-10."
+		],
+		"writer": [0, 2, 3, 4],
+		"judges": [
+			["unclear", "false", "true", "false", "unclear"],
+			["unclear", "false", "true", "unclear", "unclear"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-48",
+		"files": ["log.md"],
+		"sources": ["0035.D1", "0035.D2", "0035.D3"],
+		"situation": "Your branch feat/billing has a review record in the git common dir recording baseSha A, firstReviewedHead B, and heads [B (stop_clean, 4 launches), C (stop_converged, 2 launches)]. You commit fix D on top of C, making HEAD descend from B, and run astack review base --head HEAD. On a second branch feat/corrupt, the review record file contains invalid JSON, and you run both astack review base and astack review record. Which of these are right?",
+		"options": [
+			"If HEAD equaled B (empty delta), the delta run would launch no reviewer.",
+			"On feat/billing, astack review base exits 0 with a delta: line pointing to B (the last stop_clean head held by HEAD, verified with --no-replace-objects), ignoring C because C was stop_converged rather than stop_clean.",
+			"On feat/billing, recording D updates firstReviewedHead to D so future deltas start from D.",
+			"On feat/corrupt, astack review base exits 1, the hardening run falls back to a full run naming the error, and astack review record refuses to overwrite the unreadable file.",
+			"During that delta run on feat/billing, reviewers inspect git diff B..D, while the ledger, comment gate, and every profile gate still run."
+		],
+		"writer": [0, 1, 3, 4],
+		"judges": [
+			["true", "true", "false", "true", "true"],
+			["true", "true", "false", "true", "true"]
+		],
+		"answers": [0, 1, 3, 4]
+	},
+	{
+		"id": "fin-49",
+		"files": ["log.md"],
+		"sources": ["0005.D4", "0016.D7", "0035.D4", "0035.D5"],
+		"situation": "Your PR modifies .github/workflows/ci.yml and src/app.ts, without changing any tool version, runner, or action ref that CI sets up, and origin/main has not moved any CI file since the merge base. The PR also has not been pushed to GitHub yet, so there is no open PR. A second PR edits only .github/workflows/ci.yml plus two different proof manifests under .astack/proof/ without changing tool versions. You run astack check ci-pins --base origin/main on both branches. Which of these are right?",
+		"options": [
+			"In mode ci_mixed, every gate blocks (no gate is advisory), and the run cannot stop clean without a PR because a clean stop and merge require the CI read-back on the PR head.",
+			"On the second PR, because a second changed manifest makes the proof-record classification fail while tool versions stayed the same, ci-pins also gives ci_mixed (exit 3) rather than ci_proof.",
+			"In mode ci_mixed, a red gate is advisory as long as you prove the workflow edit caused it.",
+			"If the first PR also removed a CI step that runs a profile gate command, the hardening run would stop.",
+			"On the first PR, ci-pins exits 3 with a ci_mixed: last line."
+		],
+		"writer": [0, 1, 3, 4],
+		"judges": [
+			["true", "true", "false", "true", "true"],
+			["true", "true", "false", "true", "true"]
+		],
+		"answers": [0, 1, 3, 4]
+	},
+	{
+		"id": "fin-50",
+		"files": ["log.md"],
+		"sources": ["0035.D7", "0035.D8", "0035.D9"],
+		"situation": "A repo's hardening profile sets reviewers.select to applicable, lists [code-reviewer, comment-analyzer, pr-test-analyzer], adds an extra reviewer with `when: rung R3`, and sets converge to true. In PR #1, only Markdown files changed and the change-proof gate printed no rung line. In PR #2 (at R3), iteration 1 fixes a High reviewer finding and a Blocker reviewer finding; in iteration 2, the High finding recurs and a gate fails, and in iteration 3 the gate passes while the High finding stays open and the Blocker recurs once more. Which of these are right?",
+		"options": [
+			"In PR #2, because converge is true, an iteration after a fix commit reviews only the commits after the prior reviewed head along with the open, fixed, and deferred entry ids.",
+			"In PR #2, the recurring High reviewer finding becomes deferred after one fix attempt, whereas the recurring Blocker finding still ends in stop_recurring.",
+			"If PR #2 had only the open deferred High finding and a clean iteration otherwise, it would end in stop_converged and never merge; stop_clean requires zero open deferred entries.",
+			"Gate and comment findings have no severity and therefore can become deferred after one retry just like High findings.",
+			"In PR #1, the absence of a rung line with a Markdown-only diff defaults to R0, so select: applicable launches only comment-analyzer (and not the R3 extra reviewer)."
+		],
+		"writer": [0, 1, 2, 4],
+		"judges": [
+			["true", "true", "true", "false", "true"],
+			["true", "true", "true", "false", "true"]
+		],
+		"answers": [0, 1, 2, 4]
+	},
+	{
+		"id": "fin-51",
+		"files": ["log.md"],
+		"sources": [
+			"0036.D1",
+			"0036.D2",
+			"0036.D3",
+			"0036.D4",
+			"0036.D5",
+			"0043.D3"
+		],
+		"situation": "You are updating the mode skill and principles skill in a PR. You want to add a 25th principle reference file under skills/principles/references/, shorten a delegate's upfront read set, and handle a user request saying 'fix CI' on an open PR. A teammate suggests listing the 25th principle inside principles/SKILL.md instead of mode/SKILL.md, and putting an unconditional rule in worker.md requiring ChangeProof on every repo. Which of these are right?",
+		"options": [
+			"Route 'fix CI' to a standalone comments-triage skill and run /loop until every check passes.",
+			"Put an unconditional ChangeProof requirement in rule 1 of worker.md so every delegate proves every change regardless of repo settings.",
+			"Add the new principle bullet to mode/SKILL.md (not principles/SKILL.md), because the 24-principle index lives once in mode/SKILL.md and principles/SKILL.md lists no principle names itself.",
+			"Keep the delegate read set to mode/SKILL.md (at most 1,700 words) plus references/worker.md (at most 300 words, 2,000 combined), while no-arg routing reads only SKILL.md and a routed request reads SKILL.md plus references/routes.md.",
+			"Make every delegate read subagents.md and paths-and-wakeups.md upfront so they never miss a wakeup rule."
+		],
+		"writer": [2, 3],
+		"judges": [
+			["false", "false", "true", "unclear", "false"],
+			["false", "false", "true", "unclear", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-52",
+		"files": ["log.md"],
+		"sources": ["0037.D1", "0037.D3", "0037.D4", "0037.D5"],
+		"situation": "You are running a code plan through stages S3 to S6 on a programme with 3 unresolved open questions and 4 completed steps in session S1. A teammate's old script runs astack plan export and astack plan drift, and a product repo's .astack/profile.json still has plan.team set. After filing programme decision issues, you write their keys back into the plan and generate a hand-off comment with astack session handoff. Which of these are right?",
+		"options": [
+			"astack session handoff prints 4 lines (branch/PR, done steps, next step, resume command) with no 'Open.' question-count line.",
+			"In stages S3 to S6, S3 names the owning context, S4 drafts the domain block from check-plan --template=domain, S5 links each step to a Files cell <module>#<name>, and S6 adds a code-checked law for each invariant and write capability.",
+			"Calling astack plan export or astack plan drift exits 2 with usage text that names neither command, while astack plan keys stays to write filed tracker keys back into the plan.",
+			"The product repo's profile with plan.team fails profile parsing immediately because plan.team was removed from profile.ts alongside plan export.",
+			"astack session handoff appends a fifth 'Open. 3 unresolved questions' line so the next agent sees the count immediately."
+		],
+		"writer": [0, 1, 2],
+		"judges": [
+			["true", "true", "true", "false", "false"],
+			["true", "true", "true", "false", "false"]
+		],
+		"answers": [0, 1, 2]
+	},
+	{
+		"id": "fin-53",
+		"files": ["log.md"],
+		"sources": ["0038.D1", "0038.D2", "0038.D3"],
+		"situation": "The user types 'catch up' in a thread linked to two old PRs: PR #70 authored by the user (which they ask to drop) and PR #71 authored by a teammate (which also looks stale), plus PR #72 authored by the user that is still live and behind main. You have a host tool to settle the thread, and one close call on PR #70 fails with a GitHub API error. Meanwhile, a separate coding skill wants to fold an existing non-wrapper skill that had 2 uses in 30 days whose home already routes its work. Which of these are right?",
+		"options": [
+			"Drop runs astack check pr-head in a fresh worktree before closing PR #70 so it never closes a PR with unpushed commits.",
+			"To continue live PR #72, catch-up checks it out in a new worktree, runs astack check pr-head before acting, updates the pushed branch with a merge rather than a rebase or force-push, and never merges the PR.",
+			"Folding the non-wrapper skill with 2 uses in 30 days is forbidden because only zero-use skills or wrapper skills with at most 3 uses may fold.",
+			"The catch-up skill is user-only, drops PR #70 without a local checkout or pr-head check, and refuses to close, edit, or push to teammate PR #71 because an own item must have the gh api user login as author.",
+			"Because closing PR #70 failed, catch-up does not settle the thread—it settles the thread only via a host tool and only when every close and comment succeeded."
+		],
+		"writer": [1, 3, 4],
+		"judges": [
+			["false", "true", "false", "true", "true"],
+			["false", "true", "false", "true", "true"]
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "fin-54",
+		"files": ["log.md"],
+		"sources": ["0040.D1", "0040.D2", "0040.D3"],
+		"situation": "Eight days after an earlier all-projects reflect scan that returned 0 blocked calls, the owner writes in a CoCode thread: 'Please reflect across all projects and summarize.' You try running bun scripts/reflect.ts --all-projects, then try running bun scripts/reflect.ts (workspace only), and finally try running bun scripts/reflect.ts --show abc:12 inside an agent shell with CLAUDECODE=1. Which of these are right?",
+		"options": [
+			"The --all-projects scan is refused for two independent reasons: the owner message contains extra words beyond exact 'reflect across all projects', and the previous scan was less than 14 days ago (even though it found 0 calls).",
+			"The workspace-only scan also requires the exact owner words 'reflect across all projects' and obeys the same 14-day cooldown.",
+			"A valid --all-projects scan writes its scan date only after reading transcripts succeeds, so an empty scan with 0 calls leaves the date unset.",
+			"Because the earlier scan 8 days ago found 0 calls, it did not count toward the 14-day cooldown.",
+			"Running --show abc:12 inside a shell with CLAUDECODE=1 is refused because --show runs only for a person in a terminal without agent variables, and an agent never opens another project's transcript itself."
+		],
+		"writer": [0, 4],
+		"judges": [
+			["true", "false", "false", "false", "true"],
+			["true", "false", "false", "false", "true"]
+		],
+		"answers": [0, 4]
+	},
+	{
+		"id": "fin-55",
+		"files": ["log.md"],
+		"sources": ["0038.D4", "0046.D3", "0046.D4", "0046.D5", "0046.D6"],
+		"situation": "You run astack:council on a PR for 2 rounds. In round 2, a reviewer raises a speculative concern with no reproduction or failed check, and the fixes from round 1 increased the PR size noticeably. Meanwhile, you fixed a broken link in one skill and made an un-evaled judgment rewrite in another, then ran bun scripts/check-skill-evals.ts with no flags. You also noticed a repeated bug class in recent reverts and want to stop it permanently. Which of these are right?",
+		"options": [
+			"The broken link fix needs no eval (record the mechanical reason in the ledger), whereas the judgment rewrite needs a frozen eval with a no-text arm; running check-skill-evals.ts with no flags prints advice and exits 0 (and --block makes it exit 1).",
+			"To fix the recurring bug class from reverts, start by adding a skill text rule first and escalate to a test or type check only if the text rule fails.",
+			"Council automatically runs a 3rd round whenever a reviewer flags a style concern, and check-skill-evals.ts runs the paid eval automatically in CI.",
+			"A hardening profile's own iteration bounds are overridden by the 2-round cap of code-review, council, and sol-loop.",
+			"Council stops after 2 rounds unless the owner asks for more, treats the unproved speculative concern as a note rather than a blocker, and runs astack check review-growth after fix rounds (asking the owner if growth persists)."
+		],
+		"writer": [0, 4],
+		"judges": [
+			["true", "false", "false", "false", "unclear"],
+			["true", "false", "false", "false", "unclear"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-56",
+		"files": ["log.md"],
+		"sources": ["0008.D1", "0012.D4", "0014.D2"],
+		"situation": "Your open PR cites a ratified governing ADR with governingMetadata set to landed-header-value. Since you branched, main merged a commit that updated ONLY the governing ADR's Landed scalar value from 'step 1' to 'step 2' (leaving all protected slices and the Accepted process ADR byte-identical). During your R4 proof run with --base origin/main, an IDE formatter temporarily touches the governing ADR's Landed scalar value to 'step 3' while TLC is running, and changes nothing else. Which of these are right?",
+		"options": [
+			"The move on main that changed only the selected Landed value does not trigger a moved-authority stop.",
+			"If main had changed a single word in the governing ADR's Decision text or in the Accepted process ADR, the check would stop and instruct you to update base to the merge base and integratedAt to a commit holding the new text.",
+			"The mid-run edit to the Landed scalar value causes a stale stop naming the governing ADR path, because freshness hashes the complete raw input bytes including the selected Landed value.",
+			"The mid-run edit to the Landed scalar value passes freshness because the authority projection compares equal before and after the run.",
+			"The stale stop prints only the before and after snapshot digests without naming the governing ADR path."
+		],
+		"writer": [0, 1, 2],
+		"judges": [
+			["true", "unclear", "unclear", "false", "false"],
+			["true", "unclear", "unclear", "false", "false"]
+		],
+		"answers": null
+	},
+	{
+		"id": "fin-57",
+		"files": ["log.md"],
+		"sources": [
+			"0015.D4",
+			"0015.D7",
+			"0016.D2",
+			"0018.D5",
+			"0041.D1",
+			"0041.D2"
+		],
+		"situation": "Your PR adds one manifest under .astack/proof/ with --base origin/main. The diff edits a Markdown doc under a contractOnly glob and a code plan whose domain block has a prop law on a read-only capability. The profile at origin/main sets proof.minRung to R3 while your branch lowers it to R1. In your manifest, the domain section is valid, the abstraction section has a schema error (missing deletionTest), and the controls matrix omits a links row for one of the manifest's listed criteria. Which of these are right?",
+		"options": [
+			"Because the schema section failed, the checker exits immediately after printing only the abstraction schema stop and suppresses the controls stop.",
+			"The run prints all independent stops it can find in one pass—both the schema stop in abstraction and the controls stop—while skipping downstream checks that read the broken abstraction section.",
+			"Because the plan has a prop law and the branch lowered proof.minRung to R1, the derived rung is R2.",
+			"The first printed stop line gives the verdict stage (schema) and determines the exit code, with stops ordered schema, base, domain, category, controls, rung, then model.",
+			"The derived rung is R3 (the highest of R0 path, R2 read-only prop law, R3 base floor, and R1 tree floor), so no Java or TLC process starts."
+		],
+		"writer": [1, 3, 4],
+		"judges": [
+			["false", "true", "false", "true", "true"],
+			["false", "true", "false", "true", "true"]
+		],
+		"answers": [1, 3, 4]
+	},
+	{
+		"id": "fin-58",
+		"files": ["log.md"],
+		"sources": ["0028.D3", "0028.D8", "0029.D6", "0033.D4"],
+		"situation": "Earlier in this session you created /tmp/lab with git init and bound its session-repo record; it has no submodules and no new commits since binding, but it has an edited tracked file. Now you run one chained Bash command: `cd /tmp/lab && cat README.md && cp ../outside.txt local.txt && git reset --hard`. In a second separate command in /tmp/lab (assuming the record were still bound), you run `cd /tmp/lab && git diff --output=../out.patch && git reset --hard`. Which of these are right?",
+		"options": [
+			"Because the first command is a denied shell chain with 4 top-level commands (including cd), the denial prepends a line saying nothing in the command ran and naming all 4 steps.",
+			"In the first command, cp ../outside.txt local.txt still executed on disk before the git reset --hard denial stopped the chain.",
+			"In the second command, git diff --output=../out.patch drops the bound session-repo record because its --output flag names a path outside the repo.",
+			"In the first command, cat README.md does not touch the bound record, but cp ../outside.txt local.txt writes into the bound repo while naming a path outside it, dropping the bound record so git reset --hard is denied.",
+			"In the first command, cat README.md already dropped the bound record before cp ran because any non-git command inside a bound repo invalidates it."
+		],
+		"writer": [0, 3],
+		"judges": [
+			["true", "false", "false", "true", "false"],
+			["true", "false", "false", "true", "false"]
+		],
+		"answers": [0, 3]
+	},
+	{
+		"id": "fin-59",
+		"files": ["log.md"],
+		"sources": ["0021.D3", "0027.D5", "0035.D7", "0043.D3"],
+		"situation": "A repository's .astack/profile.json sets commentKeep to ['^// keep:'], and its hardening profile omits the change-proof gate, keeps a leftover comments.keep_patterns list matching '// boundary:', sets typescript.boundary_cast_marker to '// boundary:', sets reviewers.select to applicable, and lists [code-reviewer, pr-test-analyzer] (without comment-analyzer). You run astack check hardening-profile and prepare to harden a Markdown-only PR. Which of these are right?",
+		"options": [
+			"Omitting the change-proof gate fails check hardening-profile because every repo hardening profile must declare a change-proof gate.",
+			"check hardening-profile also fails on the leftover comments.keep_patterns key itself because comments is illegal in repo profiles.",
+			"For the Markdown-only PR, select: applicable launches both code-reviewer and pr-test-analyzer because R0 applies only when a change-proof gate explicitly prints rung: R0.",
+			"check hardening-profile fails on typescript.boundary_cast_marker because it checks the marker against commentKeep in .astack/profile.json, ignoring the leftover comments.keep_patterns in the hardening profile.",
+			"For the Markdown-only PR with no change-proof rung output, R0 with select: applicable launches no reviewers at all because comment-analyzer is not listed."
+		],
+		"writer": [3],
+		"judges": [
+			["false", "false", "false", "true", "false"],
+			["false", "false", "false", "true", "false"]
+		],
+		"answers": [3]
+	},
+	{
+		"id": "fin-60",
+		"files": ["log.md"],
+		"sources": [
+			"0017.D1",
+			"0030.D4",
+			"0044.D2",
+			"0044.D3",
+			"0044.D6",
+			"0045.D5"
+		],
+		"situation": "You add a module listed under a pure line in the contexts card that exports a lawful value MergeMonoid, a helper makeIdempotent, and a lens helper FieldLens. The module uses no Node imports, casts an unknown input via `value as unknown` before narrowing, and registers MergeMonoid in .astack/laws.json with an associativity test, an identity test, and an optional Lean proof that depends on `Classical.choice` and a custom axiom `merge_ax`. The repo has `laws.enforce: \"block\"` in .astack/profile.json and `lean` is on PATH. Which of these are right?",
+		"options": [
+			"astack check laws flags MergeMonoid for using `Classical.choice` because only axiom-free Lean proofs pass.",
+			"astack check laws exits 1 because `laws.enforce` is set to block and the Lean proof depends on custom axiom `merge_ax`, which is outside the three allowed axioms (propext, Classical.choice, Quot.sound).",
+			"astack check laws does not flag makeIdempotent or FieldLens for missing registrations because function names like makeIdempotent and Lens suffixes are skipped by the name scan.",
+			"astack check effects flags `value as unknown` in the pure module as an unsafe type cast.",
+			"If you remove `merge_ax` so the Lean proof uses only `Classical.choice`, you may remove the executable law tests and planted bugs because the Lean proof supersedes them."
+		],
+		"writer": [1, 2],
+		"judges": [
+			["false", "unclear", "true", "false", "false"],
+			["false", "true", "true", "false", "false"]
+		],
+		"answers": null
+	}
+]

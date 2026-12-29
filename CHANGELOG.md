@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The decisions of astack are now one file, `docs/adr/DECISIONS.md`. Each entry has a rule, a reason, the rejected choices and the test that holds it. Agents act on it as well as on the 45 old files, with 24% fewer tokens.
+- Agents write briefs, handoffs and decisions in astack language: each line is notation or one short sentence. In a chain of three agents, this form passed all hidden tests in 40 of 40 runs, and prose in 36.
+- `astack check adr` checks a decision log. It refuses people language, a missing reason and evidence that does not exist, and it counts the decisions that only a review holds.
 - astack now asks agents to think in Haskell in each language. `astack:types` covers TypeScript, Python, Rust, Go, Swift, Kotlin and Postgres with one core, and one question picks a structure.
 - A value whose laws run carries its structure in its name, such as `UsageMonoid`.
 - The skills are 2,900 words shorter and still 28. In our evals they do no harm, and they show no gain of correctness on small tasks. "reframe", "correct", "no prose" and "model this state machine" are new routes.
@@ -17,6 +20,7 @@
 
 ### Upgrade
 
+- A repo with prose ADRs and no `DECISIONS.md` keeps its rules. To move, ask astack to convert the ADRs to a decision log.
 - No new check blocks a PR. The existing gates stay as they are.
 - `astack:council` and `astack:sol-loop` had a default of 3 rounds. Ask for 3 when you want them.
 - Relink the shared rules, because `rules/coding.md` changed.

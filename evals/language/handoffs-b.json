@@ -1,0 +1,315 @@
+[
+	{
+		"id": "neon-h1",
+		"record": "Stopping mid-migration on billing ledger INT4->BIGINT (amount_cents to amount_micros, 14.8M total rows). Quick brain dump before I log off.\n\nDON'T TOUCH: legacy_invoices triggers (finance owns them, Maya said any diff there breaks nightly ERP export). Also keep pgbouncer.ini pool_size at 64, ops refused to bump it this week. Never run VACUUM FULL on ledger_entries, autovacuum handles bloat.\n\nOwner limits from Sam: zero write downtime during migration, max backfill batch size 2,500 rows, abort immediately if replica lag crosses 180 ms. Do NOT merge the cutover PR until Dana signs off on the reconciliation query in Slack #billing-eng.\n\nWhat failed earlier: ran `bun run backfill --batch 5000 --dry-run` against staging replica and it died with lock timeout after 3,000 ms because Postgres statement_timeout is 3s and ledger_entries_org_idx contention spiked hard at 5k rows. Dropping batch to 2,500 kept each chunk around 410 ms and lag stayed under 75 ms.\n\nCommands I already ran:\n- `bun run db:migrate --dry-run` -> passed in 1.4s (creates amount_micros nullable BIGINT + dual-write trigger).\n- `psql -c \"SELECT count(*) FROM ledger_entries WHERE amount_micros IS NULL\"` -> 4,120,884 rows still unbackfilled in staging (finished 10.68M so far).\n- `bun test packages/billing` -> 84 passed, 2 failed. Both failures are in refund.test.ts because roundHalfEven still divides by 100 instead of 1,000,000 after switching to micros.\n\nDecisions made & why:\n1. Went with a Postgres trigger for dual-write instead of app-layer dual-write in Node, because the Go settlement worker writes directly into ledger_entries and would miss Node hooks.\n2. Keeping the old amount_cents column populated for 14 days after cutover so we have a clean rollback path without re-running a reverse backfill.\n3. Switched staging reconciliation script to compare SUM(amount_micros) = SUM(amount_cents) * 10000 per org_id instead of global sum, since rounding drift hides in global totals.\n\nOpen points for whoever picks this up:\n- Fix roundHalfEven in packages/billing/money.ts and get those 2 refund.test.ts cases green.\n- Confirm with Sam whether we should backfill the archived 2022 partition (ledger_entries_2022); right now it sits on a read-only tablespace so the backfill script skips it with a warning.\n- Staging Redis cache still serves old integer amount_cents payloads until env var CACHE_VERSION flips from v3 to v4; don't flip it before the remaining 4.12M rows finish and Dana approves the reconciliation output.\n- Branch is `feat/ledger-micros`, last commit 8f3c19a has the trigger migration and 2,500 batch cap already committed.",
+		"questions": [
+			{
+				"question": "Why did the engineer choose a Postgres trigger for dual-writing `amount_micros` instead of implementing dual-write in the Node application layer?",
+				"options": [
+					"Because the Node service does not have write permissions to `ledger_entries`.",
+					"Because a Go settlement worker writes directly to `ledger_entries` and would bypass Node hooks.",
+					"Because Sam prohibited adding any new TypeScript code during the migration.",
+					"Because app-layer dual-write caused `statement_timeout` errors at 3,000 ms."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What caused `bun run backfill --batch 5000 --dry-run` to fail on staging?",
+				"options": [
+					"It hit a 3,000 ms lock timeout due to Postgres `statement_timeout` and `ledger_entries_org_idx` contention at 5,000 rows.",
+					"It exceeded the 180 ms replication lag abort threshold after 10 chunks.",
+					"It tried to write into the read-only `ledger_entries_2022` partition and threw a permission error.",
+					"PgBouncer ran out of connections because `pool_size` is capped at 64."
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which two tests are currently failing in `bun test packages/billing`, and why?",
+				"options": [
+					"Two tests in `reconcile.test.ts`, because global sum comparison hides rounding drift.",
+					"Two tests in `backfill.test.ts`, because the batch cap was lowered from 5,000 to 2,500.",
+					"Two tests in `refund.test.ts`, because `roundHalfEven` still divides by 100 instead of 1,000,000.",
+					"Two tests in `cache.test.ts`, because `CACHE_VERSION` is still set to `v3`."
+				],
+				"answer": 2
+			},
+			{
+				"question": "What must happen before the cutover PR can be merged?",
+				"options": [
+					"Maya must run `VACUUM FULL` on `ledger_entries`.",
+					"Ops must increase `pgbouncer.ini` `pool_size` above 64.",
+					"The old `amount_cents` column must be dropped in the same PR.",
+					"Dana must sign off on the reconciliation query in Slack `#billing-eng`."
+				],
+				"answer": 3
+			},
+			{
+				"question": "How many rows in staging still have `amount_micros IS NULL`?",
+				"options": [
+					"14,800,000 rows.",
+					"4,120,884 rows.",
+					"10,680,000 rows.",
+					"2,500 rows."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What replication lag limit did Sam set for aborting the backfill?",
+				"options": ["75 ms.", "410 ms.", "180 ms.", "3,000 ms."],
+				"answer": 2
+			},
+			{
+				"question": "Which of the following is explicitly on the do-not-touch list?",
+				"options": [
+					"The `legacy_invoices` triggers, `pgbouncer.ini` `pool_size` (64), and running `VACUUM FULL` on `ledger_entries`.",
+					"`packages/billing/money.ts` and `refund.test.ts`.",
+					"The `feat/ledger-micros` branch and commit `8f3c19a`.",
+					"The staging Redis `CACHE_VERSION` environment variable."
+				],
+				"answer": 0
+			},
+			{
+				"question": "How long will the old `amount_cents` column stay populated after cutover, and why?",
+				"options": [
+					"7 days, until the next weekly ERP export completes.",
+					"30 days, to match the billing cycle.",
+					"0 days; it is dropped immediately after `CACHE_VERSION` flips to `v4`.",
+					"14 days, to keep a clean rollback path without running a reverse backfill."
+				],
+				"answer": 3
+			},
+			{
+				"question": "What happens right now when the backfill script reaches the `ledger_entries_2022` partition?",
+				"options": [
+					"It aborts the whole run with an exit code 1.",
+					"It skips the partition with a warning because it sits on a read-only tablespace, and Sam still needs to confirm whether to backfill it.",
+					"It backfills it using smaller batches of 500 rows.",
+					"It moves the partition to the writable tablespace automatically."
+				],
+				"answer": 1
+			},
+			{
+				"question": "When should `CACHE_VERSION` in staging be flipped from `v3` to `v4`?",
+				"options": [
+					"Immediately before resuming the backfill so staging tests pass.",
+					"Right after fixing `roundHalfEven` in `packages/billing/money.ts`.",
+					"Only after the remaining 4.12M rows finish backfilling and Dana approves the reconciliation output.",
+					"14 days after cutover, when `amount_cents` is dropped."
+				],
+				"answer": 2
+			}
+		]
+	},
+	{
+		"id": "neon-h2",
+		"record": "Handing off push-worker outage investigation (duplicate Android pushes + silent iOS drops after moving from legacy FCM HTTP to FCM v1 and APNs HTTP/2 .p8 auth). Messy notes from the last 4 hours.\n\nHard limits from Priya (owner): do NOT revoke old APNs .p8 key K94X2M7Q1P until 72 hours after 100% rollout; canary stays capped at 15% of active devices; max 3 retry attempts per message with exponential backoff starting at 2s; server-side fix ONLY (no iOS/Android app store release allowed).\n\nDO NOT TOUCH:\n- workers/email-digest (imports the same queue crate, changing shared traits breaks its nightly batch).\n- migrations/0041_device_tokens.sql (already applied in prod, add 0042 if you need schema changes).\n- APNS_TOPIC stays `com.northstar.field` (bundle id is hardcoded in enterprise MDM profiles).\n\nCommands & outputs I captured:\n- `cargo test --workspace` -> 142 passed, 0 failed.\n- `cargo test --test apns_integration -- --ignored` -> 8 passed, 3 failed. Two failures because 410 Unregistered responses from APNs aren't deleting stale tokens from device_tokens; third failure because 429 TooManyRequests isn't parsing the Retry-After header and retries immediately.\n- `kubectl -n notify logs deploy/push-worker --since=15m | grep -c \"ERR_TOKEN_DUP\"` -> 318 occurrences in 15 min.\n- `curl -s http://127.0.0.1:9102/metrics | grep push_dlq_depth` -> 4912 messages sitting in DLQ.\n\nDecisions already implemented on branch `fix/push-v1-dedupe` (commit 3b91d04):\n1. Changed dedupe key from `(user_id, alert_id)` to `(device_token_sha256, alert_id)`. Root cause of iOS silent drops was multi-device users (iPad + iPhone) deduplicating on user_id so the second device got dropped.\n2. Pinned HTTP/2 client max concurrent streams to 80 instead of Apple's advertised 100, because hitting 95+ triggered sporadic GOAWAY frames and connection resets under burst load.\n3. Kept FCM v1 OAuth token cache TTL at 50 minutes (tokens expire at 60 min) to avoid clock-skew 401 bursts.\n\nOpen items / still broken:\n- Fix the 3 failing cases in `apns_integration` (delete token on 410 Unregistered, honor Retry-After on 429).\n- Product (Leo) still hasn't confirmed whether `chat` notifications count as `urgent` for Android data-only pushes: we only want `priority: \"high\"` on urgent messages so Android Doze/battery saver doesn't throttle the rest.\n- Before draining the 4,912 messages in push DLQ, add a `--rate-limit` flag to `scripts/replay_dlq.rs` (right now it blasts unthrottled and will trip APNs 429 again). Also verify ERR_TOKEN_DUP drops to 0 on the 15% canary before asking Priya to raise rollout.",
+		"questions": [
+			{
+				"question": "What caused multi-device iOS users to miss notifications before commit `3b91d04`?",
+				"options": [
+					"The old APNs `.p8` key `K94X2M7Q1P` had already been revoked.",
+					"The deduplication key was `(user_id, alert_id)` instead of `(device_token_sha256, alert_id)`, so the user's second device was dropped.",
+					"The APNs topic was changed away from `com.northstar.field`.",
+					"FCM v1 OAuth tokens were cached for 60 minutes instead of 50 minutes."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What three integration test failures still need to be fixed in `apns_integration`?",
+				"options": [
+					"Three `GOAWAY` stream reset failures caused by exceeding 100 concurrent streams.",
+					"Three OAuth 401 failures caused by clock skew at the 50-minute boundary.",
+					"Two failures where APNs `410 Unregistered` responses do not delete stale tokens, and one failure where `429 TooManyRequests` ignores `Retry-After` and retries immediately.",
+					"Three failures where Android data-only pushes omit `priority: \"high\"`."
+				],
+				"answer": 2
+			},
+			{
+				"question": "When is it permitted to revoke the old APNs `.p8` key `K94X2M7Q1P`?",
+				"options": [
+					"Immediately after the 15% canary shows zero `ERR_TOKEN_DUP` logs.",
+					"72 hours after rollout reaches 100%.",
+					"As soon as the 4,912 DLQ messages finish replaying.",
+					"Never; it must stay active indefinitely for enterprise MDM profiles."
+				],
+				"answer": 1
+			},
+			{
+				"question": "Why did the engineer pin the HTTP/2 client's max concurrent streams to 80 instead of Apple's advertised 100?",
+				"options": [
+					"Because hitting 95+ concurrent streams triggered sporadic `GOAWAY` frames and connection resets under burst load.",
+					"Because Priya capped worker concurrency at 80 streams per pod.",
+					"Because Apple's sandbox endpoint only supports 80 concurrent streams.",
+					"Because `workers/email-digest` reserves the remaining 20 streams."
+				],
+				"answer": 0
+			},
+			{
+				"question": "What must be added to `scripts/replay_dlq.rs` before draining the 4,912 messages in the DLQ?",
+				"options": [
+					"A `--dry-run` flag to inspect `device_token_sha256` hashes.",
+					"A `--canary 15` flag to limit replay to canary devices.",
+					"An `--apns-key` flag pointing to `K94X2M7Q1P`.",
+					"A `--rate-limit` flag, because right now it sends unthrottled and will trigger APNs 429 errors again."
+				],
+				"answer": 3
+			},
+			{
+				"question": "Which files or settings must NOT be modified during this fix?",
+				"options": [
+					"`workers/email-digest`, `migrations/0041_device_tokens.sql`, and `APNS_TOPIC` (`com.northstar.field`).",
+					"`scripts/replay_dlq.rs` and `apns_integration` tests.",
+					"The FCM v1 OAuth token cache TTL and the HTTP/2 stream limit.",
+					"Branch `fix/push-v1-dedupe` and the dedupe key format."
+				],
+				"answer": 0
+			},
+			{
+				"question": "What retry policy limit did Priya set for push deliveries?",
+				"options": [
+					"Max 5 retries with fixed 2s delay.",
+					"Max 3 retries with exponential backoff starting at 2s.",
+					"Max 15 retries until `Retry-After` expires.",
+					"No retries on 429; send straight to DLQ."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What open product question is waiting on Leo?",
+				"options": [
+					"Whether the canary cap can be raised from 15% to 50%.",
+					"Whether an iOS client release can be shipped next week.",
+					"Whether `chat` notifications count as `urgent` for setting `priority: \"high\"` on Android data-only pushes.",
+					"Whether stale tokens from 410 responses should be soft-deleted or hard-deleted."
+				],
+				"answer": 2
+			},
+			{
+				"question": "How many `ERR_TOKEN_DUP` log lines were seen in the last 15 minutes on `deploy/push-worker`, and what is the canary threshold?",
+				"options": [
+					"4,912 log lines; canary capped at 15%.",
+					"142 log lines; canary capped at 25%.",
+					"80 log lines; canary capped at 10%.",
+					"318 log lines; canary capped at 15% of active devices."
+				],
+				"answer": 3
+			},
+			{
+				"question": "What constraint applies if the next engineer needs a database schema change for device tokens?",
+				"options": [
+					"Edit `migrations/0041_device_tokens.sql` in place and re-run it.",
+					"Do not edit `migrations/0041_device_tokens.sql` because it is already applied in prod; add a new migration `0042` instead.",
+					"No schema changes are allowed until the 72-hour key window closes.",
+					"Put the schema change inside `workers/email-digest`."
+				],
+				"answer": 1
+			}
+		]
+	},
+	{
+		"id": "neon-h3",
+		"record": "Paused halfway through fixing docsearch-indexer OOM kills and CJK relevance drop after the tantivy 0.21 -> 0.22 upgrade. Notes are rough, sorry.\n\nOwner guardrails (Elena): worker pod RSS MUST stay under 1.6 GB; p99 query latency under 85 ms; do NOT roll back to tantivy 0.21 (0.22 patches CVE-2026-4412 panic on malformed LZ4 blocks); index schema MUST remain v7-compatible so we avoid a full re-index.\n\nDO NOT TOUCH:\n- `synonyms/legal_en.txt` (frozen for compliance audit until Jan 15).\n- `crates/query-dsl` public JSON field names (downstream mobile/web clients parse them strictly).\n- `helm/values-prod.yaml` replica count stays at 6.\n\nWhat failed and commands I ran:\n- `MALLOC_CONF=prof:true ./target/release/indexer --replay fixtures/20k.jsonl` -> peaked at 2.34 GB RSS and got OOM-killed on a 2 GB pod. Heap profile showed an unbounded DashMap segment cache that never evicted entries older than 10 min.\n- `python3 eval/ndcg.py --suite cjk-100` -> scored 0.684 vs 0.791 baseline. Root cause: upgrading lindera accidentally flipped tokenizer mode from `normal` to `unigram` in `crates/indexer-core/src/cjk.rs`.\n- `cargo bench --bench tokenize` -> throughput fell from 41.2 MB/s to 18.7 MB/s when jieba fallback ran on every CJK doc.\n- `cargo test -p indexer-core` -> 67 passed, 1 failed (`test_hyphenated_sku_split`).\n\nChanges already made on branch `fix/tantivy-22-oom` (unpushed, 2 local commits):\n1. Replaced the unbounded DashMap cache with a `moka` cache capped at 12,000 entries and 600 s TTL. Picked moka over an LRU behind a Mutex because Mutex-LRU dropped read concurrency 4x in load tests.\n2. Gated the jieba fallback so Japanese documents skip it whenever kana characters exceed 15% of CJK chars; `cargo bench --bench tokenize` bounced back to 39.8 MB/s.\n\nStill left to do:\n- Fix `test_hyphenated_sku_split`: SKUs with two hyphens like `AB-12-CD` are being split wrongly because the new tokenizer regex breaks between digits and letters. Single-hyphen SKUs (`AB-12`) already pass.\n- Flip lindera back from `unigram` to `normal` mode in `crates/indexer-core/src/cjk.rs` (I found the bug but haven't edited the file yet!) and re-run `python3 eval/ndcg.py --suite cjk-100` to verify we get back near 0.791.\n- Re-run the 20k replay (`./target/release/indexer --replay fixtures/20k.jsonl`) with the new moka cache to confirm peak RSS stays under 1.6 GB and p99 latency under 85 ms before pushing.",
+		"questions": [
+			{
+				"question": "Why is rolling back from `tantivy` 0.22 to 0.21 forbidden?",
+				"options": [
+					"Because `moka` cache only compiles against `tantivy` 0.22.",
+					"Because 0.22 patches the CVE-2026-4412 panic on malformed LZ4 blocks.",
+					"Because 0.21 cannot read schema `v7` indexes.",
+					"Because `lindera` normal mode requires `tantivy` 0.22."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What caused the 2.34 GB RSS OOM peak during the `fixtures/20k.jsonl` replay, and what replaced it?",
+				"options": [
+					"An unbounded `DashMap` segment cache that never evicted entries; replaced with a `moka` cache capped at 12,000 entries and 600 s TTL.",
+					"A Mutex-wrapped LRU cache leaking LZ4 buffers; replaced with `DashMap`.",
+					"The `jieba` dictionary loaded per thread; replaced with a global `Mutex`.",
+					"Schema `v7` segment merging; fixed by lowering replica count in `helm/values-prod.yaml`."
+				],
+				"answer": 0
+			},
+			{
+				"question": "Why did the engineer choose `moka` instead of an LRU cache behind a `Mutex`?",
+				"options": [
+					"Because `Mutex`-LRU does not support a 600 s TTL.",
+					"Because `moka` uses less than half the memory per entry.",
+					"Because `Mutex`-LRU dropped read concurrency 4x in load tests.",
+					"Because Elena forbade adding any mutexes to `indexer-core`."
+				],
+				"answer": 2
+			},
+			{
+				"question": "Why did `python3 eval/ndcg.py --suite cjk-100` drop from `0.791` to `0.684`, and has the fix been applied yet?",
+				"options": [
+					"Because `jieba` was gated at 15% kana; already reverted in commit 2.",
+					"Because `synonyms/legal_en.txt` was removed; awaiting compliance sign-off on Jan 15.",
+					"Because `test_hyphenated_sku_split` broke CJK query parsing; fix is partially committed.",
+					"Because `lindera` mode in `crates/indexer-core/src/cjk.rs` flipped from `normal` to `unigram`; the bug is identified but the file has NOT been edited yet."
+				],
+				"answer": 3
+			},
+			{
+				"question": "How did the engineer recover `cargo bench --bench tokenize` throughput from 18.7 MB/s back to 39.8 MB/s?",
+				"options": [
+					"By removing `jieba` completely for all languages.",
+					"By skipping the `jieba` fallback for Japanese documents whenever kana characters exceed 15% of CJK characters.",
+					"By switching `lindera` from `normal` mode to `unigram` mode.",
+					"By increasing the `moka` cache from 12,000 to 20,000 entries."
+				],
+				"answer": 1
+			},
+			{
+				"question": "What specific test is still failing in `cargo test -p indexer-core`, and what input exposes it?",
+				"options": [
+					"`test_hyphenated_sku_split`, failing on two-hyphen SKUs like `AB-12-CD` because the regex breaks between digits and letters.",
+					"`test_hyphenated_sku_split`, failing on single-hyphen SKUs like `AB-12`.",
+					"`test_lz4_malformed_block`, failing on CVE-2026-4412 fixtures.",
+					"`test_cjk_ndcg`, failing with score `0.684`."
+				],
+				"answer": 0
+			},
+			{
+				"question": "What performance and compatibility limits did Elena set?",
+				"options": [
+					"RSS under 2.0 GB, p99 latency under 100 ms, and schema `v8` migration allowed.",
+					"RSS under 1.6 GB, p99 query latency under 85 ms, and schema must stay `v7`-compatible with no full re-index.",
+					"RSS under 1.2 GB, throughput over 41.2 MB/s, and replica count raised to 8.",
+					"RSS under 1.6 GB and p99 latency under 40 ms, with rollback to 0.21 permitted if needed."
+				],
+				"answer": 1
+			},
+			{
+				"question": "Which files or interfaces must NOT be touched?",
+				"options": [
+					"`crates/indexer-core/src/cjk.rs` and `fixtures/20k.jsonl`.",
+					"`eval/ndcg.py` and `cargo bench --bench tokenize`.",
+					"`synonyms/legal_en.txt` (frozen until Jan 15), `crates/query-dsl` public JSON field names, and `helm/values-prod.yaml` replica count (6).",
+					"The `moka` cache TTL and the 15% kana threshold."
+				],
+				"answer": 2
+			},
+			{
+				"question": "What is the current git state of the engineer's work?",
+				"options": [
+					"Two local unpushed commits on branch `fix/tantivy-22-oom`.",
+					"One pushed commit on `main` awaiting review.",
+					"Uncommitted changes only, with no branch created yet.",
+					"A merged PR already deployed to 6 prod replicas."
+				],
+				"answer": 0
+			},
+			{
+				"question": "Which verification checks still need to be run before pushing `fix/tantivy-22-oom`?",
+				"options": [
+					"Only `cargo bench --bench tokenize`.",
+					"A full v7-to-v8 re-index on production replicas.",
+					"Update `synonyms/legal_en.txt` and bump `helm/values-prod.yaml` replicas.",
+					"Fix `test_hyphenated_sku_split`, flip `lindera` back to `normal` and re-run `eval/ndcg.py --suite cjk-100`, and re-run the `fixtures/20k.jsonl` replay to verify RSS < 1.6 GB and p99 < 85 ms."
+				],
+				"answer": 3
+			}
+		]
+	}
+]

@@ -1,5 +1,6 @@
 import { basename, dirname, resolve } from "node:path";
-import { decisionHeading } from "../adr.ts";
+import { decisionHeading, LOG_NAME } from "../adr.ts";
+import { liveIn } from "../decision-log.ts";
 import { replaceCodeSpans } from "../ste/mask.ts";
 import { planDomain } from "./domain.ts";
 import {
@@ -159,7 +160,7 @@ const SUBJECTIVE =
 	/\b(easy|easily|easier|clean|cleanly|cleaner|intuitive|intuitively|better|proper|properly|fast|faster|quick|quickly)\b/i;
 const BUCKET_TITLE =
 	/\b(misc|miscellaneous|follow-ups?|tidy-up|various|odds and ends)\b/i;
-const ADR_CITE = /\bADR (\d{4}) D(\d+)\b/g;
+const ADR_CITE = /\b(?:ADR (?=\d{4} D)|(?=\d{4}\.D))(\d{4})[ .]D(\d+)\b/g;
 const USER_ROUND = /^user R\d+$/;
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 const HEX_SHA = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
@@ -563,6 +564,13 @@ function adrResolves(
 	number: string,
 	decision: string,
 ): "ok" | "no-file" | "no-heading" {
+	const path = resolve(env.root, env.adrDir, LOG_NAME);
+	const log = env.readFile(path);
+	if (
+		log !== undefined &&
+		liveIn({ path, text: log }, `${number}.D${decision}`).ok
+	)
+		return "ok";
 	const text = readAdr(env, number);
 	if (text === undefined) return "no-file";
 	return decisionHeading(text, `D${decision}`) === undefined
