@@ -1,18 +1,14 @@
 {
 	"version": 1,
 	"change": "skill-discovery",
-	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
+	"base": "554d3a64ddb9eceab3ad6c29da8da7d6496b48ff",
 	"scope": [
-		{
-			"path": ".astack/laws.json",
-			"obligation": "LR-REGISTRY"
-		},
 		{
 			"path": ".astack/proof-coverage.json",
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/migrate-repo.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -20,27 +16,11 @@
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": "AGENTS.md",
-			"obligation": "SG-preserve"
-		},
-		{
 			"path": "CHANGELOG.md",
 			"obligation": "SG-preserve"
 		},
 		{
-			"path": "CONTEXT.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "NOTICE",
-			"obligation": "SG-generated"
-		},
-		{
 			"path": "README.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "biome.json",
 			"obligation": "SG-preserve"
 		},
 		{
@@ -48,155 +28,39 @@
 			"obligation": "SG-generated"
 		},
 		{
-			"path": "docs/adr/0005-every-change-carries-domain-and-formal-proof.md",
-			"obligation": "MB-CONFORM"
-		},
-		{
-			"path": "docs/adr/0006-internal-composition-records-follow-domain-effects.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0013-astack-keeps-a-part-only-on-measured-use.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0017-law-claims-run-on-code.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0038-astack-keeps-28-skills-and-catch-up-drops-or-updates-old-work.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0042-the-antigravity-hooks-deny-each-call-that-astack-cannot-read.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "docs/adr/0044-a-mathematical-name-needs-laws-that-run.md",
-			"obligation": "LR-RUN"
-		},
-		{
-			"path": "docs/adr/0045-tlc-gives-the-code-its-step-table.md",
-			"obligation": "MB-CONFORM"
-		},
-		{
-			"path": "docs/adr/0046-skill-text-is-an-algebra-behind-an-eval.md",
-			"obligation": "SG-preserve"
-		},
-		{
 			"path": "docs/adr/DECISIONS.md",
 			"obligation": "DL-TOTAL"
-		},
-		{
-			"path": "docs/adr/README.md",
-			"obligation": "DL-CHANGE"
 		},
 		{
 			"path": "docs/design.md",
 			"obligation": "SG-preserve"
 		},
 		{
-			"path": "docs/reference/decision-log.md",
-			"obligation": "DL-LANGUAGE"
-		},
-		{
-			"path": "docs/reference/law-controls.md",
-			"obligation": "LR-RUN"
-		},
-		{
 			"path": "docs/reference/mode-router.md",
 			"obligation": "MR-card-map"
-		},
-		{
-			"path": "docs/reference/model-bridge.md",
-			"obligation": "MB-CONFORM"
-		},
-		{
-			"path": "docs/reference/plan-boundary.md",
-			"obligation": "DL-CITE"
 		},
 		{
 			"path": "docs/reference/skill-evals.md",
 			"obligation": "EVAL-ENTRY"
 		},
 		{
-			"path": "docs/runbooks/formal-models.md",
-			"obligation": "MB-LEAN"
-		},
-		{
-			"path": "docs/runbooks/gardening.md",
-			"obligation": "EVAL-AUDIT"
-		},
-		{
-			"path": "docs/runbooks/private-companion.md",
-			"obligation": "SG-preserve"
-		},
-		{
 			"path": "evals/**",
 			"obligation": "EVAL-GRADER"
-		},
-		{
-			"path": "examples/formal/ReplicaJoin.lean",
-			"obligation": "MB-LEAN"
-		},
-		{
-			"path": "formal/SessionRepo.cfg",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "formal/SessionRepo.mmd",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "formal/SessionRepo.steps.json",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "formal/SessionRepo.tla",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "formal/SessionRepo.view.json",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "formal/models.json",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "marketplace/plugins/astack/NOTICE",
-			"obligation": "SG-generated"
-		},
-		{
-			"path": "marketplace/plugins/astack/bin/astack.js",
-			"obligation": "SG-generated"
 		},
 		{
 			"path": "marketplace/plugins/astack/skills/**",
 			"obligation": "SG-preserve"
 		},
 		{
-			"path": "package.json",
-			"obligation": "EVAL-ADVICE"
-		},
-		{
 			"path": "rules/astack.md",
 			"obligation": "MR-card-map"
-		},
-		{
-			"path": "rules/coding.md",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "scripts/check-skill-evals.ts",
-			"obligation": "EVAL-ADVICE"
 		},
 		{
 			"path": "scripts/lib/budget.json",
 			"obligation": "SG-preserve"
 		},
 		{
-			"path": "scripts/lib/flow-config.ts",
+			"path": "scripts/lib/check-base.ts",
 			"obligation": "SG-preserve"
 		},
 		{
@@ -204,203 +68,11 @@
 			"obligation": "EVAL-GRADER"
 		},
 		{
-			"path": "scripts/lib/skill-ledger.ts",
-			"obligation": "EVAL-LEDGER"
-		},
-		{
-			"path": "scripts/lib/ste-own.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "scripts/lib/upstreams.ts",
-			"obligation": "SG-generated"
-		},
-		{
 			"path": "scripts/skill-eval.ts",
 			"obligation": "EVAL-GRADER"
 		},
 		{
-			"path": "scripts/skill-load-report.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "src/astack/adr.ts",
-			"obligation": "DL-CHANGE"
-		},
-		{
-			"path": "src/astack/change-proof/admission.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "src/astack/change-proof/contract.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "src/astack/change-proof/registry.ts",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "src/astack/change-proof/runner.ts",
-			"obligation": "MB-GRAPH"
-		},
-		{
-			"path": "src/astack/cli/commands/check/adr.ts",
-			"obligation": "DL-CHANGE"
-		},
-		{
-			"path": "src/astack/cli/commands/check/index.ts",
-			"obligation": "LR-ENFORCE"
-		},
-		{
-			"path": "src/astack/cli/commands/check/laws.ts",
-			"obligation": "LR-ENFORCE"
-		},
-		{
-			"path": "src/astack/cli/commands/check/types.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "src/astack/cli/commands/index.ts",
-			"obligation": "MB-CHART"
-		},
-		{
-			"path": "src/astack/cli/commands/plan.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "src/astack/cli/commands/statechart.ts",
-			"obligation": "MB-CHART"
-		},
-		{
-			"path": "src/astack/decision-log.ts",
-			"obligation": "DL-ENTRY"
-		},
-		{
-			"path": "src/astack/hook/events.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
-			"path": "src/astack/laws/check.ts",
-			"obligation": "LR-REGISTRY"
-		},
-		{
-			"path": "src/astack/laws/lean.ts",
-			"obligation": "MB-LEAN"
-		},
-		{
-			"path": "src/astack/laws/names.ts",
-			"obligation": "LR-NAMES"
-		},
-		{
-			"path": "src/astack/laws/profile.ts",
-			"obligation": "LR-ENFORCE"
-		},
-		{
-			"path": "src/astack/laws/registry.ts",
-			"obligation": "LR-REGISTRY"
-		},
-		{
-			"path": "src/astack/laws/report.ts",
-			"obligation": "LR-RUN"
-		},
-		{
-			"path": "src/astack/laws/run.ts",
-			"obligation": "LR-RUN"
-		},
-		{
-			"path": "src/astack/laws/runners.ts",
-			"obligation": "LR-OUTCOME"
-		},
-		{
-			"path": "src/astack/laws/structures.ts",
-			"obligation": "LR-STRUCTURES"
-		},
-		{
-			"path": "src/astack/plan/check.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "src/astack/plan/parse.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "src/astack/statechart/build.ts",
-			"obligation": "MB-CHART"
-		},
-		{
-			"path": "src/astack/statechart/graph.ts",
-			"obligation": "MB-GRAPH"
-		},
-		{
-			"path": "src/astack/statechart/render.ts",
-			"obligation": "MB-CHART"
-		},
-		{
-			"path": "src/astack/statechart/view.ts",
-			"obligation": "MB-VIEW"
-		},
-		{
-			"path": "src/astack/statechart/write.ts",
-			"obligation": "MB-STEPS"
-		},
-		{
-			"path": "tests/adr-numbers.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/astack/adr-cli.test.ts",
-			"obligation": "DL-CHANGE"
-		},
-		{
-			"path": "tests/astack/adr-record.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/astack/adr.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/astack/change-proof-cli.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/astack/change-proof.test.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "tests/astack/decision-log.test.ts",
-			"obligation": "DL-ENTRY"
-		},
-		{
-			"path": "tests/astack/laws-cli.test.ts",
-			"obligation": "LR-RUN"
-		},
-		{
-			"path": "tests/astack/laws.test.ts",
-			"obligation": "LR-RUN"
-		},
-		{
-			"path": "tests/astack/model-registry.test.ts",
-			"obligation": "SG-conformance"
-		},
-		{
-			"path": "tests/astack/plan-check.test.ts",
-			"obligation": "DL-CITE"
-		},
-		{
-			"path": "tests/astack/registry.test.ts",
-			"obligation": "LR-ENFORCE"
-		},
-		{
-			"path": "tests/astack/session-repo-model.test.ts",
-			"obligation": "MB-CONFORM"
-		},
-		{
-			"path": "tests/astack/statechart.test.ts",
-			"obligation": "MB-STEPS"
-		},
-		{
-			"path": "tests/dist/real.test.ts",
+			"path": "tests/check-proof-script.test.ts",
 			"obligation": "SG-preserve"
 		},
 		{
@@ -408,44 +80,8 @@
 			"obligation": "MR-card-map"
 		},
 		{
-			"path": "tests/property/adr-amend-only.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/property/heading-idempotent.test.ts",
-			"obligation": "LR-HEADING"
-		},
-		{
-			"path": "tests/property/result-laws.test.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
-			"path": "tests/property/verdict-monoid.test.ts",
-			"obligation": "VM-MONOID"
-		},
-		{
 			"path": "tests/skill-grade.test.ts",
 			"obligation": "EVAL-GRADER"
-		},
-		{
-			"path": "tests/skill-ledger.test.ts",
-			"obligation": "EVAL-LEDGER"
-		},
-		{
-			"path": "tests/skill-load-report.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/statechart-fresh.test.ts",
-			"obligation": "MB-FRESH"
-		},
-		{
-			"path": "tests/ste-own.test.ts",
-			"obligation": "SG-preserve"
-		},
-		{
-			"path": "tests/upstreams.test.ts",
-			"obligation": "SG-generated"
 		}
 	],
 	"domain": {

@@ -76,3 +76,29 @@ Rules 2 and 3 pass. Two skills stay hard to find: `control-ui` opened in 28% of 
 One run of each situation gave 76.2% right answers with `base` and 79.4% with `final`, as the mean of both models. Rule 4 passes.
 The gap is small. `opus` won 6 situations and lost none. `haiku` won 21 and lost 14, and that is inside the noise of single runs.
 So two more runs of each situation follow, and this line was committed before them. If `final` is not higher over the 3 runs, it does not ship.
+
+Over the 3 runs, `final` is higher in each one, so it ships.
+
+| Right answers | `base` | `final` | Gain, 95% interval |
+|---|---|---|---|
+| `opus` | 94.2% | 96.3% | 2.1, from 0.3 to 4.2 |
+| `haiku` | 55.5% | 63.3% | 7.8, from 4.0 to 11.5 |
+| Mean | 74.8% | 79.8% | 4.9, from 2.9 to 7.0 |
+
+[Each run](../skills/results/2026-12-29-discovery-situations.jsonl) is here. The interval comes from 4,000 samples of the 206 situations.
+
+## Limits
+
+- The situations are closed questions. Agents answer many of them with no skill open, so the gain is smaller than on real requests.
+- All requests are about one small TypeScript repo. The writers and the readers of the requests are models.
+- Only Claude Code ran. The other clients get the same table, and no run measured them.
+- The rule card grows by 183 words and the descriptions by 34. Agents read both in each session.
+
+## Run
+
+```sh
+evals/discovery/fixture.sh <empty folder>
+bun evals/discovery/run.ts <that folder> <cache> <out.json> 3 haiku,opus base=<checkout> new=<checkout> -- evals/discovery/test.json
+```
+
+The agents use your login, and the runs cost money. CI never runs them.
