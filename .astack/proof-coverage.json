@@ -1428,7 +1428,7 @@
 		},
 		{
 			"criterion": "MB-VIEW",
-			"controls": ["sc-view-stops"]
+			"controls": ["sc-view-stops", "sc-no-collision"]
 		},
 		{
 			"criterion": "MB-FRESH",

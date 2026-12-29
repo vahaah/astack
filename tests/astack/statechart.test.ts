@@ -61,9 +61,9 @@ describe("the graph of a model run", () => {
 	test("[control:sc-graph] each state, start and labelled step of the dump is read", () => {
 		const { states, starts, steps } = graph();
 		expect([...states.values()].map((vars) => vars.get("job"))).toEqual([
-			"queued",
-			"sent",
-			"failed",
+			'"queued"',
+			'"sent"',
+			'"failed"',
 		]);
 		expect([...starts]).toEqual(["-12"]);
 		expect(steps).toHaveLength(4);
@@ -125,6 +125,28 @@ describe("the chart and the step table", () => {
 		if (!again.ok || !first.ok) throw new Error("no chart");
 		expect(mermaid(again.value)).toBe(mermaid(first.value));
 		expect(stepTable("Job", again.value)).toBe(stepTable("Job", first.value));
+	});
+
+	test("[control:sc-no-collision] two states that the chart would name alike stop the view, so no step disappears", () => {
+		const dot = (first: string, second: string) =>
+			[
+				`1 [label="/\\\\ a = ${first}\\n/\\\\ b = ${second}",style = filled]`,
+				'2 [label="/\\\\ a = \\"x\\"\\n/\\\\ b = \\"y, z\\""];',
+				'1 -> 2 [label="Appear",color="black"];',
+			].join("\n");
+		const read = (text: string) => {
+			const parsed = parseGraph(text);
+			const by = parseView('{ "by": ["a", "b"] }', "a.view.json");
+			if (!parsed.ok || !by.ok) throw new Error("no graph");
+			return project(parsed.value, by.value);
+		};
+		const quoted = (text: string) => `\\"${text}\\"`;
+		expect(read(dot(quoted("x, y"), quoted("z"))).ok).toBe(false);
+		expect(read(dot(quoted("0"), quoted("z"))).ok).toBe(true);
+		const mixed = dot("0", quoted("z"))
+			.replace(quoted("x"), quoted("0"))
+			.replace(quoted("y, z"), quoted("z"));
+		expect(read(mixed).ok).toBe(false);
 	});
 
 	test("[control:sc-view-stops] a view that names an unknown variable, state or action stops, so a renamed state cannot lose its words", () => {

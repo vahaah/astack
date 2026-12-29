@@ -41,10 +41,7 @@ function variables(label: string): Result<Variables, string> {
 	for (const part of body.replace(/^\/\\ /, "").split("\n/\\ ")) {
 		const at = part.indexOf(" = ");
 		if (at < 0) return err(`cannot read the state line ${part}`);
-		found.set(
-			part.slice(0, at),
-			part.slice(at + 3).replace(/^"([^"]*)"$/, "$1"),
-		);
+		found.set(part.slice(0, at), part.slice(at + 3));
 	}
 	return ok(found);
 }
@@ -82,10 +79,27 @@ export function stateKey(state: ViewState): string {
 	return state.join(", ");
 }
 
+function shown(value: string): string {
+	return value.replace(/^"([^"]*)"$/, "$1");
+}
+
 function distinct<T>(items: readonly T[]): readonly T[] {
 	return [...new Set(items.map((item) => JSON.stringify(item)))]
 		.sort()
 		.map((text): T => JSON.parse(text));
+}
+
+function collision(raw: readonly ViewState[]): string | undefined {
+	const names = new Map<string, string>();
+	for (const state of raw) {
+		const key = stateKey(state.map(shown));
+		const exact = JSON.stringify(state);
+		const other = names.get(key);
+		if (other !== undefined && other !== exact)
+			return `two states of the model have the one name ${key}: ${other} and ${exact}`;
+		names.set(key, exact);
+	}
+	return undefined;
 }
 
 function wordProblem(chart: Chart): string | undefined {
@@ -116,10 +130,12 @@ export function project(graph: Graph, view: View): Result<Chart, string> {
 		if (!values.ok) return values;
 		seen.set(id, values.value);
 	}
-	const at = (id: string): ViewState => seen.get(id) ?? [];
+	const twice = collision([...seen.values()]);
+	if (twice !== undefined) return err(twice);
+	const at = (id: string): ViewState => (seen.get(id) ?? []).map(shown);
 	const chart: Chart = {
 		view,
-		states: distinct([...seen.values()]),
+		states: distinct([...seen.keys()].map(at)),
 		starts: distinct([...graph.starts].map(at)),
 		steps: distinct(
 			graph.steps.map(

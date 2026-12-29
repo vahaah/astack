@@ -88,13 +88,32 @@ function modelSteps(): readonly Row[] {
 }
 
 const OUTSIDE: Readonly<Record<string, string>> = {
-	"pending, other -> none": "the settle window of the model hides this repo",
-	"none, made -> none": "the model gives each repo of the session a record",
-	"made, none -> made": "the model has no delete of a repo",
-	"other, none -> other": "no record of the model binds to another process",
-	"other, made -> other": "no record of the model binds to another process",
-	"other, other -> other": "no record of the model binds to another process",
+	"pending, other -> none, other":
+		"the settle window of the model hides this repo",
+	"none, made -> none, made":
+		"the model gives each repo of the session a record",
+	"made, none -> made, none": "the model has no delete of a repo",
+	"other, none -> other, none":
+		"no record of the model binds to another process",
+	"other, made -> other, made":
+		"no record of the model binds to another process",
+	"other, other -> other, other":
+		"no record of the model binds to another process",
 };
+
+function step(record: ModelRecord, repo: Repo): string {
+	return `${record}, ${repo} -> ${shell(record, repo)}, ${repo}`;
+}
+
+function shellSteps(): readonly string[] {
+	return modelSteps()
+		.filter(([, action]) => action === "Shell")
+		.map(([from, , to]) => `${from.join(", ")} -> ${to.join(", ")}`);
+}
+
+const CODE_STEPS = RECORDS.flatMap((record) =>
+	REPOS.map((repo) => step(record, repo)),
+);
 
 describe("settleRepos and the SessionRepo model take the same steps", () => {
 	test("[control:sr-abstraction] each record of the model has one concrete form, and the way back is the identity", () => {
@@ -102,27 +121,16 @@ describe("settleRepos and the SessionRepo model take the same steps", () => {
 			expect(abstract(concrete(record))).toBe(record);
 	});
 
-	test("[control:sr-forward] the code takes each Shell step of the model", () => {
-		const steps = modelSteps().filter(([, action]) => action === "Shell");
+	test("[control:sr-forward] the code takes each Shell step of the model, with the whole state after it", () => {
+		const steps = shellSteps();
 		expect(steps.length).toBeGreaterThan(0);
-		for (const [[record, repo], , [after]] of steps) {
-			const from = RECORDS.find((name) => name === record);
-			const at = REPOS.find((name) => name === repo);
-			if (from === undefined || at === undefined)
-				throw new Error(`the test does not know the state ${record}, ${repo}`);
-			expect([record, repo, shell(from, at)]).toEqual([record, repo, after]);
-		}
+		expect(steps.filter((one) => !CODE_STEPS.includes(one))).toEqual([]);
 	});
 
 	test("[control:sr-reverse] each step of the code is a step of the model or a named row outside it", () => {
-		const model = new Set(
-			modelSteps()
-				.filter(([, action]) => action === "Shell")
-				.map(([[record, repo], , [after]]) => `${record}, ${repo} -> ${after}`),
+		const model = new Set(shellSteps());
+		expect(CODE_STEPS.filter((one) => !model.has(one)).sort()).toEqual(
+			Object.keys(OUTSIDE).sort(),
 		);
-		const outside = RECORDS.flatMap((record) =>
-			REPOS.map((repo) => `${record}, ${repo} -> ${shell(record, repo)}`),
-		).filter((step) => !model.has(step));
-		expect(outside.sort()).toEqual(Object.keys(OUTSIDE).sort());
 	});
 });
