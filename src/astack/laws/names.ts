@@ -11,6 +11,9 @@ const NAMED =
 const DECLARATION = new RegExp(
 	`^\\s*(?:(?:export|default|declare|public|private|internal|open|final|abstract|static|async|data|sealed|pub(?:\\([^)]*\\))?)\\s+)*(?:const|let|var|val|type|interface|class|function|fun|def|struct|enum|trait|protocol|func|fn|object)\\s+([A-Za-z_]\\w*${NAMED})\\b`,
 );
+const PYTHON_VALUE = new RegExp(
+	`^([A-Za-z_]\\w*${NAMED})\\s*(?::[^=]+)?=(?!=)`,
+);
 const MENTION = new RegExp(`\\b[A-Za-z_]\\w*${NAMED}\\b`, "g");
 
 function spaced(text: string): string {
@@ -26,7 +29,9 @@ function declaredIn(file: SourceFile): readonly NameFinding[] {
 	return codeOf(file)
 		.split("\n")
 		.flatMap((text, index) => {
-			const name = DECLARATION.exec(text)?.[1];
+			const name =
+				DECLARATION.exec(text)?.[1] ??
+				(file.path.endsWith(".py") ? PYTHON_VALUE.exec(text)?.[1] : undefined);
 			return name === undefined
 				? []
 				: [{ path: file.path, line: index + 1, name }];

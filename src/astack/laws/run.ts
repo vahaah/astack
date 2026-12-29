@@ -87,6 +87,17 @@ function linkDependencies(root: string, copy: string, folder: string): void {
 	}
 }
 
+function copyLake(root: string, copy: string, folder: string): void {
+	const build = join(root, folder, "build");
+	if (existsSync(build))
+		cpSync(build, join(copy, folder, "build"), {
+			recursive: true,
+			mode: constants.COPYFILE_FICLONE,
+		});
+	if (existsSync(join(root, folder, "packages")))
+		linkEntry(root, copy, join(folder, "packages"));
+}
+
 function copyTree(root: string, copy: string): void {
 	const own = listed(root, "--cached", "--others", "--exclude-standard");
 	for (const path of new Set(own)) {
@@ -108,7 +119,9 @@ function copyTree(root: string, copy: string): void {
 	);
 	for (const path of ignored) {
 		const folder = path.replace(/\/$/, "");
-		if (DEPENDENCIES.has(basename(folder)) && !existsSync(join(copy, folder)))
+		if (existsSync(join(copy, folder))) continue;
+		if (basename(folder) === ".lake") copyLake(root, copy, folder);
+		else if (DEPENDENCIES.has(basename(folder)))
 			linkDependencies(root, copy, folder);
 	}
 }
@@ -238,7 +251,7 @@ function runLean(copy: string, { file, theorem }: LeanProof): LeanOutcome {
 	const lake = lakeFolder(copy, file);
 	const run = runProcess(
 		lake === undefined ? "lean" : "lake",
-		lake === undefined ? [probe] : ["env", "lean", probe],
+		lake === undefined ? [probe] : ["lean", probe],
 		{
 			cwd: lake ?? copy,
 			stdin: "ignore",

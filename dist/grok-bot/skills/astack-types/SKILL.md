@@ -62,14 +62,14 @@ Ask what the caller does with the value. The answer is the structure.
 | drives a state machine | `Coalgebra` |
 
 - No law, no name. A structure name needs a property test for each equation. Read `references/laws.md`.
-- The domain noun stays: `UsageMonoid`, `RetryCoalgebra`. A function keeps its verb: `addUsage`.
+- The domain noun stays: `UsageMonoid`, `RetryCoalgebra`. A single function keeps its verb: `normalizeEmail`.
 - `Manager`, `Helper` and `Processor` name no structure and no domain fact. Find the noun or the law.
 - A request can name a structure that the data cannot satisfy. Change the data until the law holds, and say so.
 
 ## Bounds
 
 - A small change stays small. A rename, a new field or plain CRUD needs no structure, law or new file.
-- An instance is two or three named functions. Add no FP library, higher-kinded encoding, type-class dictionary, `Option` class or custom `pipe`.
+- An instance is one plain exported value, `export const UsageMonoid = { mempty, append }`. Add no FP library, higher-kinded encoding, type-class dictionary, `Option` class or custom `pipe`.
 - Write a generic after 3 call sites with different types, and Result helpers after 3 chains.
 - Use Effect only in a repo that has it, with [effect.md](references/effect.md).
 

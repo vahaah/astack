@@ -1,5 +1,5 @@
 {
-	"total": 79415,
+	"total": 79462,
 	"skills": {
 		"arena": 1213,
 		"catch-up": 868,
@@ -25,7 +25,7 @@
 		"setup": 3872,
 		"sol-loop": 1309,
 		"tdd": 581,
-		"types": 3148,
+		"types": 3195,
 		"why": 1145,
 		"write-docs": 4106,
 		"write-ticket": 3265

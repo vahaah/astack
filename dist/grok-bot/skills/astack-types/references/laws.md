@@ -8,9 +8,10 @@
 1. Pick the weakest structure that gives the caller what it needs.
 2. Write one property test for each equation, against the real function. Generate the values that break it: ties, zero, empty, duplicates, fractions, and text in another form.
 3. Add one example with a literal result. A wrong function can still be lawful.
-4. Add the instance to `.astack/laws.json` when the repo uses astack. Give each law its own test and a `break` of the code that violates that law.
+4. Export one value with the name of the instance, and test through it. A registry row with no such value gives the caller nothing.
+5. Add the instance to `.astack/laws.json` when the repo uses astack. Give each law its own test and a `break` of the code that violates that law.
    The test file names each operation, so it examines the real function.
-5. When a law fails, change the data first. A sum of floats is not associative, so keep integer minor units. An average is not a monoid, so keep the sum and the count. "Latest wins" is not commutative until a tie has a rule.
+6. When a law fails, change the data first. A sum of floats is not associative, so keep integer minor units. An average is not a monoid, so keep the sum and the count. "Latest wins" is not commutative until a tie has a rule.
 
 ```json
 {
@@ -19,7 +20,7 @@
     "name": "UsageMonoid",
     "structure": "Monoid",
     "module": "src/usage.ts",
-    "operations": { "<>": "addUsage", "mempty": "emptyUsage" },
+    "operations": { "<>": "UsageMonoid.append", "mempty": "UsageMonoid.mempty" },
     "laws": {
       "assoc": { "test": "tests/usage.test.ts", "name": "usage is associative", "break": { "from": "a.calls + b.calls", "to": "a.calls - b.calls" } },
       "idLeft": { "test": "tests/usage.test.ts", "name": "empty is the left identity", "break": { "from": "a.calls + b.calls", "to": "a.calls && a.calls + b.calls" } },
@@ -33,9 +34,12 @@
 ## One law in five languages
 
 ```ts
-fc.assert(fc.property(usage, usage, usage, (a, b, c) => {
-  expect(addUsage(addUsage(a, b), c)).toEqual(addUsage(a, addUsage(b, c)));
-}));
+const { append, mempty } = UsageMonoid;
+test("usage is associative", () => {
+  fc.assert(fc.property(usage, usage, usage, (a, b, c) => {
+    expect(append(append(a, b), c)).toEqual(append(a, append(b, c)));
+  }));
+});
 ```
 
 ```python

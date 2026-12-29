@@ -53,6 +53,17 @@ A text that fails goes back to `old`, or a smaller change runs again as a new ex
 When `none` does as well as `new` in every case, the report says so, and the owner decides which skills to cut.
 Three runs show large effects only. A gap inside the spread is no finding.
 
+## Second experiment, 2026-12-29
+
+This section was committed before its first run.
+
+The first experiment passed the keep rule, and [its runs](results/2026-12-29-first.json) are here. It also showed a defect of the new text.
+In `register`, 5 of 6 agents passed `astack check laws --block`, but 4 of those 5 exported no value with the name `QuotaMonoid`. The example of the skill had taught that form.
+
+The text now asks for one exported value, and the example uses it. The arm `new` runs again in full, with the same cases, models, runs, graders and keep rule.
+The arms `old` and `none` did not change, so their runs of the first experiment count.
+The text is dropped for the first candidate when it fails the rule.
+
 ## Run
 
 ```sh
