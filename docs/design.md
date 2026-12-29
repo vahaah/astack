@@ -153,7 +153,8 @@ The POSIX sh launcher `bin/astack` finds a runtime in a fixed order. It tries `$
 ## 4. /astack:mode and the rule card
 
 Mode helps the agent find a playbook. The request and repo rules determine which steps apply.
-The card in `rules/astack.md` lists common requests. A task with no matching playbook uses the native tools directly.
+The card in `rules/astack.md` maps each kind of work to the skill that holds its rules (0049.D1). The agent opens that skill before the first edit.
+A plain question or a one-line edit opens none. A task with no matching skill or playbook uses the native tools directly.
 A ticket key alone starts no interview. A planning request alone starts no implementation or delegation.
 For status, inspect the current state and start no work. A request for review only permits no edits or merge.
 For a merge, read the repo instructions and explicit policy on the PR base branch. Use the host merge tool.

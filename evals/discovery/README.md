@@ -1,13 +1,13 @@
 # Does an agent open the right skill by itself?
 
 An agent that has the right skill open acts right in 99% of [the situations](../skills/README.md). With no skill open, it is 51%.
-In the task runs of that suite, agents opened `types` in 31 of 96 runs, `tdd` and `code-review` in one each, and no other changed skill.
+In 96 task runs of that suite, agents opened `types` 31 times, and `tdd` and `code-review` one time each. They opened no other changed skill.
 So the text is good and agents do not read it. This suite measures that step only.
 
 ## Design, 2026-12-29, fixed before the first scored run
 
 `fixture.sh` builds one small order service on an open branch.
-Writers read the body of 18 skills and wrote 5 or 6 ordinary requests for each group of work, and 16 requests that need no skill.
+Writers read the body of 18 skills and wrote 4 ordinary requests for each. They wrote 16 more for four of the skills, and 16 that need no skill.
 No request names a skill. Two readers then got the requests in a different order with no names, and each marked for every request:
 
 - `must`: the skills that change what a good agent does;
@@ -61,7 +61,7 @@ No version opened a skill on a plain request.
 
 ## Result on the unseen requests, 2026-12-29
 
-43 requests that need a skill and 10 plain ones, with 3 runs each. [Each run](results/2026-12-29-requests.jsonl) is here.
+43 requests that need a skill and 10 plain ones, with 3 runs each. [Each run](../skills/results/2026-12-29-discovery.jsonl) is here.
 
 | | `base` opus | `final` opus | `base` haiku | `final` haiku |
 |---|---|---|---|---|

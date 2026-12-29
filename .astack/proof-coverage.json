@@ -1347,6 +1347,10 @@
 			"controls": ["mr-routes-add"]
 		},
 		{
+			"criterion": "MR-card-map",
+			"controls": ["mr-card-map"]
+		},
+		{
 			"criterion": "MR-state",
 			"controls": ["mr-state-rule"]
 		},

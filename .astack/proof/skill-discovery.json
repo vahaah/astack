@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"change": "migrate-repo",
+	"change": "skill-discovery",
 	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
 	"scope": [
 		{
@@ -12,11 +12,11 @@
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": ".astack/proof/migrate-repo.json",
+			"path": ".astack/proof/release-0.7.0.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/skill-discovery.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -104,6 +104,10 @@
 			"obligation": "LR-RUN"
 		},
 		{
+			"path": "docs/reference/mode-router.md",
+			"obligation": "MR-card-map"
+		},
+		{
 			"path": "docs/reference/model-bridge.md",
 			"obligation": "MB-CONFORM"
 		},
@@ -177,7 +181,7 @@
 		},
 		{
 			"path": "rules/astack.md",
-			"obligation": "SG-preserve"
+			"obligation": "MR-card-map"
 		},
 		{
 			"path": "rules/coding.md",
@@ -400,6 +404,10 @@
 			"obligation": "SG-preserve"
 		},
 		{
+			"path": "tests/mode-router.test.ts",
+			"obligation": "MR-card-map"
+		},
+		{
 			"path": "tests/property/adr-amend-only.test.ts",
 			"obligation": "SG-preserve"
 		},
@@ -574,6 +582,10 @@
 			{
 				"file": "docs/adr/DECISIONS.md",
 				"decision": "0047.D8"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0049.D1"
 			}
 		],
 		"controls": {
@@ -605,6 +617,7 @@
 				"MB-LEAN",
 				"MB-STEPS",
 				"MB-VIEW",
+				"MR-card-map",
 				"SG-conformance",
 				"SG-generated",
 				"SG-preserve",
@@ -740,6 +753,7 @@
 		}
 	},
 	"limits": [
+		"The discovery eval starts paid agents, so CI checks only that each skill has a row and a description that says when to read it.",
 		"The language rule finds words and operators, and it cannot tell if an entry is clear.",
 		"Two outside models and the author compared the entries with the prose. No tool proves that a meaning is the same.",
 		"The model covers the stages of admission and not the grammar of the log."

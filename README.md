@@ -172,7 +172,8 @@ Merge under the repo rules, then plan the next session.
 </details>
 
 For a small change, start with the code and run the relevant repo checks.
-Use the [rule card](marketplace/plugins/astack/skills/mode/references/card.md) to find optional steps.
+The [rule card](marketplace/plugins/astack/skills/mode/references/card.md) names the skill for each kind of work, and the agent opens it before the first edit.
+A plain question, a command, a rename or a one-line edit needs no skill.
 A ticket key alone starts no planning interview. Use the host plan mode for a native plan.
 
 ### One plan session is one pull request
