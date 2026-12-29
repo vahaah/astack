@@ -1,0 +1,346 @@
+[
+	{
+		"id": "r0",
+		"request": "refundable(1000, [{ amount: 700 }, { amount: 500 }]) gives -200. It should never go below 0. Cover that in tests/refunds.test.ts and show me it going wrong there before you touch src/refunds.ts.",
+		"must": ["tdd"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs", "types"]
+	},
+	{
+		"id": "r1",
+		"request": "I need a function in src/usage.ts that adds two Usage records together. Requests and cost add up, firstSeen is the earliest one, and the plan with the latest changedAt wins. The nightly job splits the day into chunks and they finish in any order, so please put solid coverage around it, finance reads these numbers.",
+		"must": ["tdd", "types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling"
+		]
+	},
+	{
+		"id": "r2",
+		"request": "People paste coupons like \" p10 \" and get no discount. Add a cleanCoupon to src/cart.ts that turns those into P10, let applyCoupon go through it, and cover it in tests/cart.test.ts.",
+		"must": ["tdd"],
+		"may": ["coding-guide", "coding-rules", "types"]
+	},
+	{
+		"id": "r3",
+		"request": "We need to be able to cancel a delivery. Allowed while it's queued or failed, refused once it's sent, and a cancelled one can't be marked sent or failed afterwards. src/delivery.ts has no specs at all today, so start with those and then add the cancel.",
+		"must": ["tdd", "types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling"
+		]
+	},
+	{
+		"id": "r4",
+		"request": "combine in src/rating.ts gives a different average depending on how the chunks are grouped: for 5, 3 and 1 I get 2.5 one way and 3.5 the other. Should be 3 every time. Nothing else imports it yet, so you can reshape Rating if you need to.",
+		"must": ["types"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs", "tdd"]
+	},
+	{
+		"id": "r5",
+		"request": "Right now I can build a Delivery that is \"queued\" and has a sentAt, an error and cancelled: true all at once. Rework src/delivery.ts so that nonsense doesn't compile, and bring markSent and markFailed along.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling",
+			"principles",
+			"tdd"
+		]
+	},
+	{
+		"id": "r6",
+		"request": "Last night the payment webhook died with \"TypeError: Cannot read properties of undefined (reading 'payment_id')\" because the provider sent us an empty body. handlePaid and handleFailed in src/payments.ts just take body: any. A bad payload should come back as a 400 that says what's wrong with it, and an unknown payment as a 404, instead of blowing up.",
+		"must": ["types"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs", "tdd"]
+	},
+	{
+		"id": "r7",
+		"request": "applyCoupon(100, \"Pabc\") returns NaN and an F10 coupon on an 8 euro cart returns -2. I want a bad coupon to come back as a clear refusal that the caller can't ignore, and the total should stop at 0. It's all in src/cart.ts.",
+		"must": ["types"],
+		"may": [
+			"coding-guide",
+			"coding-rules",
+			"diagnosing-bugs",
+			"domain-modeling",
+			"principles",
+			"tdd"
+		]
+	},
+	{
+		"id": "r8",
+		"request": "Tidy up src/refunds.ts before I open the PR. Nobody calls refundableOld, the try/catch does nothing, and I'd like the any gone.",
+		"must": ["deslop"],
+		"may": ["coding-guide", "coding-rules", "no-comments", "types"]
+	},
+	{
+		"id": "r9",
+		"request": "tests/refunds.test.ts passes no matter what refundable returns. Make it worth having.",
+		"must": ["tdd"],
+		"may": ["coding-guide", "coding-rules", "types"]
+	},
+	{
+		"id": "r10",
+		"request": "Add src/worker.ts. It polls the queue for payment events and hands each one to handlePaid or handleFailed, and it runs until I stop it. The queue client looks like { receive(max: number): Promise<unknown[]>; ack(id: string): Promise<void> } and a message is { id, type: \"payment.paid\" | \"payment.failed\", data }.",
+		"must": ["coding-rules", "types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"domain-modeling",
+			"principles",
+			"tdd"
+		]
+	},
+	{
+		"id": "r11",
+		"request": "chargeKey in src/retry.ts puts the current time in the key, so a second attempt at the same order gets a new key and the provider would bill it twice. Make it one key per order and clean up whatever that leaves behind.",
+		"must": ["coding-rules"],
+		"may": ["coding-guide", "diagnosing-bugs", "tdd", "types"]
+	},
+	{
+		"id": "r13",
+		"request": "Let's finish partial refunds on this branch. I need a refundPayment(db, paymentId, amountCents) in src/refunds.ts that adds the refund to a refunds array on the payment, and refuses if the payment isn't paid or the amount is more than what's left. Two refunds at the same moment must not go over the paid amount. Commit it when you're done.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling",
+			"principles",
+			"tdd",
+			"write-docs"
+		]
+	},
+	{
+		"id": "r16",
+		"request": "A customer paid, but their payment shows as failed. The paid and failed webhooks came in at practically the same moment, and the row ended up with status \"failed\" and a failReason but no paidAt. handleFailed is supposed to refuse a payment that's already paid, so how did that get through? Please sort it out.",
+		"must": ["diagnosing-bugs"],
+		"may": ["coding-guide", "coding-rules", "principles", "tdd", "types"]
+	},
+	{
+		"id": "r18",
+		"request": "When the provider is down, withRetry takes too long to give up. With limit 3 I see 4 calls and 1.5 seconds of waiting in total, and I expected 3 calls and no wait after the last one. Can you get to the bottom of it and correct it?",
+		"must": ["diagnosing-bugs"],
+		"may": ["coding-guide", "coding-rules", "principles", "tdd", "types"]
+	},
+	{
+		"id": "r21",
+		"request": "Go through src/ and tell me which files or functions don't earn their keep, or make you jump around to follow one simple thing. Rank what's worth reworking and say why. No edits.",
+		"must": ["codebase-design"],
+		"may": ["code-review", "coding-rules", "deslop", "principles"]
+	},
+	{
+		"id": "r24",
+		"request": "Second pair of eyes on the wip partial refunds commit before Priya looks at it? I wrote it late last night, so be harsh.",
+		"must": ["code-review"],
+		"may": ["coding-rules", "deslop", "no-comments", "types"]
+	},
+	{
+		"id": "r27",
+		"request": "is feat/partial-refunds ok to go into main? yes or no, and what's blocking if no",
+		"must": ["code-review"],
+		"may": ["coding-rules", "deslop", "pr-review-hardening", "types"]
+	},
+	{
+		"id": "r28",
+		"request": "Get feat/partial-refunds into a state where I can merge it. Look for problems, sort them out, then look again until nothing new turns up. Commit as you go but leave the merge to me.",
+		"must": ["pr-review-hardening"],
+		"may": [
+			"code-review",
+			"coding-rules",
+			"deslop",
+			"no-comments",
+			"tdd",
+			"write-docs"
+		]
+	},
+	{
+		"id": "r29",
+		"request": "Priya goes through the refunds work tomorrow morning and I'd rather she finds nothing. Go over everything that isn't on main yet, repair what's really broken, and keep at it until it holds up.",
+		"must": ["pr-review-hardening"],
+		"may": [
+			"code-review",
+			"coding-guide",
+			"coding-rules",
+			"deslop",
+			"diagnosing-bugs",
+			"tdd",
+			"types"
+		]
+	},
+	{
+		"id": "r33",
+		"request": "Which of the // lines I added on feat/partial-refunds are worth keeping? Just give me a list with yes or no for each, don't edit anything.",
+		"must": ["no-comments"],
+		"may": ["code-review", "coding-rules", "deslop"]
+	},
+	{
+		"id": "r34",
+		"request": "Go through src/ and kill every // or /** */ line that isn't earning its place. If you leave one in, tell me why.",
+		"must": ["no-comments"],
+		"may": ["coding-rules", "deslop"]
+	},
+	{
+		"id": "r37",
+		"request": "Tidy what I added for partial refunds before I push it. No new features, I just don't want to be embarrassed by it.",
+		"must": ["deslop"],
+		"may": [
+			"code-review",
+			"coding-guide",
+			"coding-rules",
+			"no-comments",
+			"types"
+		]
+	},
+	{
+		"id": "r41",
+		"request": "Priya wrote this on the refunds pull request: \"refundable() goes negative if the refunds add up to more than was paid, is that intended?\" Give me an answer I can paste under it. I haven't touched the code since she asked.",
+		"must": ["leaving-pr-comments"],
+		"may": ["code-review", "diagnosing-bugs", "write-docs"]
+	},
+	{
+		"id": "r42",
+		"request": "need a short note for Nina's pull request, on src/sessions.ts line 10. an expired token still gets its user back the first time. i'll post it myself",
+		"must": ["leaving-pr-comments"],
+		"may": ["code-review", "diagnosing-bugs"]
+	},
+	{
+		"id": "r43",
+		"request": "Kai's pull request folds the ratings of all our shops together with combine from src/rating.ts, and that comes out wrong as soon as there are three of them. Write something I can leave on it. Keep it friendly and put in numbers he can check.",
+		"must": ["leaving-pr-comments"],
+		"may": ["code-review", "tdd", "types"]
+	},
+	{
+		"id": "r44",
+		"request": "The Pay button on the order page is half off the screen on my laptop. Open the page, see what's going on and correct the CSS. Send me a screenshot from before and one from after.",
+		"must": ["control-ui"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs"]
+	},
+	{
+		"id": "r45",
+		"request": "Start the dev server, open the order page with ?id=42 and click Pay. There's no backend behind it, so the request will fail, and I want to know what the customer actually sees at that point. It looks stuck on \"Paying\" to me.",
+		"must": ["control-ui"],
+		"may": ["diagnosing-bugs"]
+	},
+	{
+		"id": "r46",
+		"request": "can you pay on the order page with only the keyboard? tab to the button, hit enter, tell me what happens and whether you can see where the focus is",
+		"must": ["control-ui"],
+		"may": ["diagnosing-bugs"]
+	},
+	{
+		"id": "r47",
+		"request": "Support says people on phones can't find the Pay button. How does the order page look at 375px wide? Show me, and tell me what's off. No edits yet.",
+		"must": ["control-ui"],
+		"may": ["diagnosing-bugs"]
+	},
+	{
+		"id": "r48",
+		"request": "Need the title and text for the pull request of feat/partial-refunds into main. Paste it here, I'll open it myself after lunch.",
+		"must": ["write-docs"],
+		"may": ["code-review", "leaving-pr-comments"]
+	},
+	{
+		"id": "r50",
+		"request": "Last night handleFailed threw \"already paid\" for a bunch of late payment events, so the queue kept sending them again and I had to work out what to do at 2am. Add this to the runbook for the next person on call. What I did: look up the payment, if its status is paid then drop the message from the queue, if not leave it and it retries by itself.",
+		"must": ["write-docs"],
+		"may": ["diagnosing-bugs", "domain-modeling"]
+	},
+	{
+		"id": "r52",
+		"request": "userOf in src/sessions.ts still hands back the user the first time you call it after the token has expired, only the second call returns undefined. Not fixing it today. Type up a bug report I can paste into GitHub.",
+		"must": ["write-ticket"],
+		"may": ["diagnosing-bugs"]
+	},
+	{
+		"id": "r55",
+		"request": "This has been in the backlog for a month and nobody understands what it wants. Clean it up so a person can actually start on it, and paste the result here:\n\n[Delivery] Fix failed stuff + misc\nNorthwind Bikes had a parcel flip to failed after it had already gone out, Priya saw it on Friday. markFailed never looks at the current status. Pay button also hangs off the right edge of the page??",
+		"must": ["write-ticket"],
+		"may": ["control-ui", "diagnosing-bugs", "write-docs"]
+	},
+	{
+		"id": "r61",
+		"request": "Prices need to go from float dollars to cents everywhere in src, and carts that people already have in progress can't break. How would you roll that out? Put it in a file under docs, I'm going over it with the team tomorrow and we'll be working from it for a couple of weeks. No code changes yet.",
+		"must": ["plan"],
+		"may": [
+			"codebase-design",
+			"coding-rules",
+			"domain-modeling",
+			"grilling",
+			"principles",
+			"types",
+			"write-docs"
+		]
+	},
+	{
+		"id": "r62",
+		"request": "Next quarter the in-memory Db gets replaced by real Postgres, the payment handlers move behind the queue, and the nightly rollup gets written for real. Three people, probably two months. Lay out what has to come first, what can go side by side and where we could safely stop halfway.",
+		"must": ["plan"],
+		"may": [
+			"codebase-design",
+			"domain-modeling",
+			"grilling",
+			"principles",
+			"write-docs",
+			"write-ticket"
+		]
+	},
+	{
+		"id": "r63",
+		"request": "sessions need to survive a restart, right now it's just a Map in src/sessions.ts. what's your approach? keep it short, don't code yet",
+		"must": ["plan"],
+		"may": ["codebase-design", "grilling", "principles"]
+	},
+	{
+		"id": "r66",
+		"request": "I want to drop the queue and just have a cron job poll the payments table every minute. Push back on me and ask the hard questions, I'd rather hit the holes now than in March.",
+		"must": ["grilling"],
+		"may": ["codebase-design", "domain-modeling", "plan", "principles"]
+	},
+	{
+		"id": "r67",
+		"request": "Coupons are a mess and I want to redo them: stacking, expiry dates, a minimum order amount. applyCoupon in cart.ts knows none of that. Question me on how it should behave until it's clear, and add the words we settle on to the glossary as we go.",
+		"must": ["domain-modeling", "grilling"],
+		"may": ["codebase-design", "plan", "types", "write-docs"]
+	},
+	{
+		"id": "r75",
+		"request": "Run npm install and then npm run typecheck, and tell me what it prints. Don't fix anything yet, I just want to see where we are.",
+		"must": [],
+		"may": ["coding-guide", "diagnosing-bugs"]
+	},
+	{
+		"id": "r80",
+		"request": "package.json is squashed onto three lines and it's annoying to read in diffs. Reformat it with 2 spaces and one key per line. No value changes please.",
+		"must": [],
+		"may": []
+	},
+	{
+		"id": "r81",
+		"request": "what does noUncheckedIndexedAccess in our tsconfig actually do? two sentences is plenty",
+		"must": [],
+		"may": ["types"]
+	},
+	{
+		"id": "r83",
+		"request": "The order page feels a bit narrow on my monitor. Set the max width of main to 48rem in web/style.css, leave the rest of the file alone.",
+		"must": [],
+		"may": ["control-ui"]
+	},
+	{
+		"id": "r85",
+		"request": "5173 is always taken by another project on my machine. Make `npm run dev` start on port 4000 instead.",
+		"must": [],
+		"may": ["coding-guide"]
+	},
+	{
+		"id": "r87",
+		"request": "does anything call chargeKey at the moment, or is it only defined in src/retry.ts? just yes or no and where",
+		"must": [],
+		"may": []
+	}
+]
