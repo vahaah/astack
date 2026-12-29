@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build a project domain model. Use when you discuss terminology, change CONTEXT.md, or record or change a decision (ADR).
+description: Read before you name a domain term, change CONTEXT.md, or record, change or reverse a decision (ADR).
 ---
 
 # Domain modeling

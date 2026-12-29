@@ -1,6 +1,6 @@
 ---
 name: "astack-write-docs"
-description: "Write and place documents, PR bodies and commit messages. Use for documentation changes, ADRs and change descriptions."
+description: "Read before you write prose for the repo or a PR: a README, a runbook, AGENTS.md, an ADR, a PR body or a commit message."
 license: "MIT"
 metadata:
   astack-version: "0.7.0"

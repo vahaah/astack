@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plan requested work, resume an existing astack plan or organize a programme.
+description: Read when the user wants a plan or an approach before the code, or goes on with a plan.
 argument-hint: "<what to plan> | <slug, plan path or ticket key> [--tier quick|standard|programme] [--afk]"
 ---
 

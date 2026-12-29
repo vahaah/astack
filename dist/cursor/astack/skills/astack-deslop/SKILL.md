@@ -1,6 +1,6 @@
 ---
 name: "astack-deslop"
-description: "Clean up a branch diff while preserving the requested behavior and local conventions."
+description: "Read before you clean up or simplify the diff of a branch."
 ---
 
 # Deslop

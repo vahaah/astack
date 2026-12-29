@@ -1,0 +1,369 @@
+[
+	{
+		"id": "r15",
+		"request": "docs/runbook.md tells people to run `npm run rollup -- --day <date>` but that script doesn't exist. Add it: read data/usage-<date>.json, which is an array of Usage records, and print the total requests and total cost. A bad date or a missing file should give a readable message and exit 1.",
+		"must": ["types"],
+		"may": ["coding-guide", "coding-rules", "principles", "tdd", "write-docs"]
+	},
+	{
+		"id": "r17",
+		"request": "Support has a weird one: a user came back after their session had run out, the first request still went through, and the next one was refused. Should have been refused both times. Probably somewhere in src/sessions.ts.",
+		"must": ["diagnosing-bugs"],
+		"may": ["coding-guide", "coding-rules", "tdd"]
+	},
+	{
+		"id": "r19",
+		"request": "The Pay button hangs off the right edge of the order page, on my laptop and on my phone. Don't edit anything yet, just find out what causes it and tell me how you know.",
+		"must": ["control-ui", "diagnosing-bugs"],
+		"may": []
+	},
+	{
+		"id": "r20",
+		"request": "We're going to charge through Stripe next month and probably Adyen later in the year. How should we set that up next to src/payments.ts and src/retry.ts so the rest of the service doesn't care which provider it is? Just a proposal for now, don't build it.",
+		"must": ["codebase-design"],
+		"may": ["domain-modeling", "plan", "principles", "types"]
+	},
+	{
+		"id": "r22",
+		"request": "Sessions sit in a global Map in src/sessions.ts and we're moving to two instances, so they need to live somewhere shared, either Db or Redis. Give me a couple of ways this could look for the callers of open and userOf, with the tradeoffs, and tell me which one you'd pick. I'll decide before we build anything.",
+		"must": ["codebase-design"],
+		"may": ["domain-modeling", "grilling", "plan", "principles", "types"]
+	},
+	{
+		"id": "r23",
+		"request": "In src/payments.ts the lookup, the status rules and the saving are all tangled together, so I can't try out the rules without a Db. Pull them apart so the rules stand on their own. handlePaid and handleFailed should keep working the same for whoever calls them.",
+		"must": ["codebase-design"],
+		"may": ["coding-guide", "coding-rules", "tdd", "types"]
+	},
+	{
+		"id": "r25",
+		"request": "Does src/refunds.ts do what we need for partial refunds? The ask was: never give back more than was paid, amounts in cents, and a refund that failed doesn't count. Tell me where it falls short, I'll do the edits myself.",
+		"must": ["code-review"],
+		"may": ["coding-rules", "diagnosing-bugs", "types"]
+	},
+	{
+		"id": "r26",
+		"request": "I didn't write src/payments.ts and it goes live Monday. The provider can send the same webhook twice and not always in order. Look for anything that could lose money or leave a payment in the wrong state and give me a list, worst first.",
+		"must": ["code-review"],
+		"may": ["coding-rules", "diagnosing-bugs", "principles", "types"]
+	},
+	{
+		"id": "r30",
+		"request": "go over the refund code vs main, correct whatever is broken, then check your own corrections too. 3 passes max",
+		"must": ["pr-review-hardening"],
+		"may": [
+			"code-review",
+			"coding-guide",
+			"coding-rules",
+			"diagnosing-bugs",
+			"tdd",
+			"types"
+		]
+	},
+	{
+		"id": "r31",
+		"request": "The partial refunds work got bounced twice, both times for things we should have caught ourselves. Find what's wrong in it compared to main, solve each one with a test, and repeat until a full pass comes up empty. Then tell me what's left.",
+		"must": ["pr-review-hardening"],
+		"may": [
+			"code-review",
+			"coding-rules",
+			"deslop",
+			"diagnosing-bugs",
+			"no-comments",
+			"tdd"
+		]
+	},
+	{
+		"id": "r32",
+		"request": "src/refunds.ts explains every line to me like I'm five. Strip the notes that only say what the code already says, and leave the code itself alone.",
+		"must": ["no-comments"],
+		"may": ["coding-rules", "deslop"]
+	},
+	{
+		"id": "r35",
+		"request": "Two things I keep going back and forth on: the doc line above transaction in src/db.ts, and \"Legacy helper, kept for now\" in src/refunds.ts. Decide for each whether the text stays or goes, and make the edit.",
+		"must": ["no-comments"],
+		"may": ["coding-rules", "deslop"]
+	},
+	{
+		"id": "r36",
+		"request": "src/refunds.ts reads like a bot wrote it. Make it look like someone on the team did, with the same results for every caller.",
+		"must": ["deslop"],
+		"may": ["coding-rules", "no-comments", "types"]
+	},
+	{
+		"id": "r38",
+		"request": "what in my refunds commit is just padding? list it, i'll decide what goes",
+		"must": ["deslop"],
+		"may": ["code-review", "coding-rules", "no-comments"]
+	},
+	{
+		"id": "r39",
+		"request": "I had another agent generate the refund code and its test in a hurry. Cut the cruft and give the refunds a proper type instead of any, then check that it still compiles. The numbers it returns have to stay the same.",
+		"must": ["deslop"],
+		"may": ["coding-rules", "no-comments", "tdd", "types"]
+	},
+	{
+		"id": "r40",
+		"request": "A bot flagged this on my pull request: \"src/payments.ts: handleFailed overwrites a payment that is already paid. Severity: high.\" I'm pretty sure that's wrong. Write what I should say when I close the thread.",
+		"must": ["leaving-pr-comments"],
+		"may": ["code-review", "diagnosing-bugs", "types"]
+	},
+	{
+		"id": "r49",
+		"request": "Agents keep getting the same things wrong in here: float dollars for money, handlers that fall over when the queue sends something twice, and running bun test instead of npm test. Can you update AGENTS.md so a fresh session gets it right?",
+		"must": ["write-docs"],
+		"may": ["coding-rules", "principles", "types"]
+	},
+	{
+		"id": "r51",
+		"request": "HEAD on this branch just says \"wip partial refunds\". Reword it so someone reading git log in a year gets what happened and why. Code stays as is.",
+		"must": ["write-docs"],
+		"may": []
+	},
+	{
+		"id": "r53",
+		"request": "Support wants to give a customer part of their money back from the order page, today they ping one of us and we do it by hand. Only for paid orders, and never more than what's left of the payment. Turn that into a backlog item someone else can pick up next sprint, just paste it here.",
+		"must": ["write-ticket"],
+		"may": ["domain-modeling", "plan", "write-docs"]
+	},
+	{
+		"id": "r54",
+		"request": "Moving all the money in src from float dollars to whole cents is too much for one PR. Break it up into pieces we can ship one at a time and give me the text for each one, I'll file them tonight.",
+		"must": ["write-ticket"],
+		"may": ["coding-rules", "domain-modeling", "plan", "types", "write-docs"]
+	},
+	{
+		"id": "r56",
+		"request": "What's the actual difference between an order, a payment and a charge in this service? Support uses all three for the same thing and I need to give them one answer.",
+		"must": ["domain-modeling"],
+		"may": ["write-docs"]
+	},
+	{
+		"id": "r57",
+		"request": "I want to pin down which states a delivery can be in. delivery.ts has a free-form status string, a cancelled flag on the side and an error that sticks around, and nobody can tell me if a failed one may go out again. Tell me what the code allows today and propose proper names for the states and the steps between them, no code yet.",
+		"must": ["domain-modeling"],
+		"may": ["codebase-design", "grilling", "principles", "types"]
+	},
+	{
+		"id": "r58",
+		"request": "Finance and the warehouse keep mixing up refund and return. Refund is the money, return is the parcel coming back, and an order can have one without the other. Add return to our glossary, and payment too while you're there, it's missing.",
+		"must": ["domain-modeling"],
+		"may": ["write-docs"]
+	},
+	{
+		"id": "r59",
+		"request": "We're going with integer cents for every stored amount. Decimal strings were the other option, we dropped them because finance sums these columns in SQL all day, and converting later would mean migrating every payment. Put that next to the Postgres and queue ones in docs so nobody reopens it.",
+		"must": ["domain-modeling"],
+		"may": ["principles", "write-docs"]
+	},
+	{
+		"id": "r60",
+		"request": "I want partial refunds to really go through end to end: an endpoint, something stored, and a button on the order page. Right now there's only the calculation in src/refunds.ts. Before you touch any code, tell me how you'd get there step by step.",
+		"must": ["plan"],
+		"may": [
+			"codebase-design",
+			"domain-modeling",
+			"grilling",
+			"principles",
+			"types"
+		]
+	},
+	{
+		"id": "r64",
+		"request": "I'm about to build partial refunds on top of src/refunds.ts and I'm pretty sure I haven't thought it all through. Ask me whatever you need until we both know what we're building. No code today.",
+		"must": ["grilling"],
+		"may": ["codebase-design", "domain-modeling", "plan"]
+	},
+	{
+		"id": "r65",
+		"request": "thinking of letting customers cancel a delivery themselves from the order page. quiz me on it before I commit to anything",
+		"must": ["grilling"],
+		"may": ["domain-modeling", "plan"]
+	},
+	{
+		"id": "r69",
+		"request": "Two refunds for the same payment can come in at the same moment and together go over what was paid. I'm torn between doing the whole thing inside db.transaction and giving each refund its own row that we add up on read. Which one would you go with, and what would prove you wrong?",
+		"must": ["principles"],
+		"may": ["codebase-design", "domain-modeling", "grilling", "types"]
+	},
+	{
+		"id": "r70",
+		"request": "Third time this month someone passed float dollars into something that wanted cents, and the line about it in AGENTS.md clearly isn't doing anything. What would actually stop this from happening again? Just your recommendation for now, no code.",
+		"must": ["principles", "types"],
+		"may": ["codebase-design", "coding-rules", "write-docs"]
+	},
+	{
+		"id": "r71",
+		"request": "Customers still get charged twice now and then. First we lowered the limit we pass to withRetry, then we made the waits longer, and neither helped. Next on my list is blocking the Pay button in web/order.js for 5 seconds after a click. Worth doing?",
+		"must": ["diagnosing-bugs"],
+		"may": ["coding-rules", "control-ui", "principles", "types"]
+	},
+	{
+		"id": "r72",
+		"request": "In src/retry.ts the `limit` param of withRetry reads like a rate limit to me. Call it maxRetries. Only the name, same behaviour.",
+		"must": [],
+		"may": ["coding-guide", "coding-rules"]
+	},
+	{
+		"id": "r73",
+		"request": "bump vite to 7.2.4 in package.json. just the version string, I'll install later",
+		"must": [],
+		"may": ["coding-guide", "coding-rules"]
+	},
+	{
+		"id": "r74",
+		"request": "I keep getting logged out while I click around locally. Sessions last one minute right now, can you make that 15 minutes in src/sessions.ts?",
+		"must": [],
+		"may": ["coding-guide", "coding-rules"]
+	},
+	{
+		"id": "r76",
+		"request": "which files are different between this branch and main?",
+		"must": [],
+		"may": ["code-review"]
+	},
+	{
+		"id": "r77",
+		"request": "Quick one: with `2 ** i * 100` on line 12 of src/retry.ts, how long are the first four waits in ms?",
+		"must": [],
+		"may": []
+	},
+	{
+		"id": "r78",
+		"request": "Change the button on the order page from \"Pay\" to \"Pay now\".",
+		"must": [],
+		"may": ["coding-guide", "coding-rules", "control-ui"]
+	},
+	{
+		"id": "r79",
+		"request": "Please move web/style.css to web/css/style.css and update the link in index.html so the page still finds it. Use git mv.",
+		"must": [],
+		"may": ["coding-guide", "coding-rules", "control-ui"]
+	},
+	{
+		"id": "r82",
+		"request": "add dist and .env to .gitignore",
+		"must": [],
+		"may": []
+	},
+	{
+		"id": "r84",
+		"request": "git push gives me this on feat/partial-refunds:\n\nfatal: No configured push destination.\n\nWhat's missing, and what do I type? Don't run it, I'll do it myself.",
+		"must": [],
+		"may": []
+	},
+	{
+		"id": "r86",
+		"request": "Need one more user in the hardcoded list in src/users.ts: u4, Barbara. Thanks!",
+		"must": [],
+		"may": ["coding-guide", "coding-rules"]
+	},
+	{
+		"id": "s0",
+		"request": "withRetry in src/retry.ts with a limit of 3 calls the provider 4 times, and after the last failure it still sleeps 800 ms before it gives up. Should be 3 calls and no sleep at the end.",
+		"must": ["diagnosing-bugs"],
+		"may": ["coding-guide", "coding-rules", "tdd", "types"]
+	},
+	{
+		"id": "s1",
+		"request": "I just lost an hour to open(\"u1\", token) in src/sessions.ts. Both arguments are strings, so swapping them goes straight through. Make tsc catch that.",
+		"must": ["types"],
+		"may": ["codebase-design", "coding-guide", "coding-rules", "tdd"]
+	},
+	{
+		"id": "s2",
+		"request": "userOf in src/sessions.ts still hands you the user on the first call after the session ran out, only the second call gives undefined. I want to see that reproduced in a tests/sessions.test.ts, then sort it out.",
+		"must": ["diagnosing-bugs", "tdd"],
+		"may": ["coding-guide", "coding-rules", "types"]
+	},
+	{
+		"id": "s3",
+		"request": "On my phone the Pay button hangs off the right edge of the order page and you can only tap half of it. Fix it and commit.",
+		"must": ["control-ui", "write-docs"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs"]
+	},
+	{
+		"id": "s4",
+		"request": "When a guest logs in we end up with two carts, the one from before the login and the one on the account. Add joinCarts to src/cart.ts that makes one out of them: same sku means the quantities add up, and if the prices differ the lower one counts. Which cart comes first can't matter, and neither can the order when there are three. With tests please, this has bitten us before.",
+		"must": ["tdd", "types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling"
+		]
+	},
+	{
+		"id": "s6",
+		"request": "src/cart.ts still counts in euros with decimals while everything new is in cents. Move it over to cents, and make it so nobody can pass euros in by accident.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling",
+			"tdd"
+		]
+	},
+	{
+		"id": "s9",
+		"request": "New file src/checkout.ts please. It takes whatever JSON the checkout form posts and gives back a clean order request: an email, a postcode and at least one line with a sku and a whole quantity of 1 or more. The form marks all the bad fields in one go, so hand back every problem and not just the first.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling",
+			"tdd"
+		]
+	},
+	{
+		"id": "s10",
+		"request": "The queue gave us the same payment.paid twice and paidAt jumped to the second one, so finance booked it on the wrong day. The first one has to stick. Add a spec that catches this on today's code, then make it pass.",
+		"must": ["diagnosing-bugs", "tdd"],
+		"may": ["coding-guide", "coding-rules", "domain-modeling", "types"]
+	},
+	{
+		"id": "s11",
+		"request": "src/db.ts has no tests at all and we're about to lean on transaction() for money. Can you add some?",
+		"must": ["tdd"],
+		"may": ["coding-guide", "coding-rules", "types"]
+	},
+	{
+		"id": "s12",
+		"request": "We need the order itself, in src/orders.ts. It goes placed, paid, packed, shipped, and it can be cancelled any time before it's packed; a shipped order has a tracking number and a cancelled one has a reason. I want one function that takes an order and an event and gives back the next order. If the event makes no sense at that point it must not crash, the caller has to be able to see why it was refused.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"domain-modeling",
+			"tdd"
+		]
+	},
+	{
+		"id": "s13",
+		"request": "If you open the order page without ?id= in the URL, Pay happily posts to /orders/null/pay. Show \"No order selected\" there and don't offer the button.",
+		"must": ["control-ui"],
+		"may": ["coding-guide", "coding-rules", "diagnosing-bugs", "tdd"]
+	},
+	{
+		"id": "s14",
+		"request": "The service is getting real settings: PORT, DATABASE_URL and PAYMENT_TIMEOUT_MS, all from the environment. Put the reading of them in src/config.ts. A missing one or a typo should stop us at startup with a message that names the setting, not bite us at 3am.",
+		"must": ["types"],
+		"may": [
+			"codebase-design",
+			"coding-guide",
+			"coding-rules",
+			"tdd",
+			"write-docs"
+		]
+	},
+	{
+		"id": "s15",
+		"request": "Staff type prices as \"12,50\", \"12.5\" or \"€ 12\". I need priceToCents and centsToPrice in a new src/price.ts, and whatever centsToPrice prints has to read back as the same amount. Junk like \"abc\" or \"12,505\" gets refused. Build it up from the tests, there's nothing there yet.",
+		"must": ["tdd", "types"],
+		"may": ["codebase-design", "coding-guide", "coding-rules"]
+	}
+]

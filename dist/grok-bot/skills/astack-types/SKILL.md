@@ -1,6 +1,6 @@
 ---
 name: "astack-types"
-description: "Write or review types, errors, effects and property tests in TypeScript, Python, Rust, Go or Swift. Use it for a state machine, a parser, a merge or rollup, a codec or a retry."
+description: "Read before you write or change a type, a status, a parser, a webhook body, a merge or a retry. Covers TypeScript, Python, Rust, Go and Swift."
 metadata:
   astack-version: "0.7.0"
 ---

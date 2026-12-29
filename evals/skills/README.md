@@ -81,6 +81,7 @@ The final text passes the keep rule. No median falls by more than 1 point, and t
 - Each `rename` run in both experiments lost 1 point for the `tsconfig.json` of the task folder. All arms lost it equally. The grader now ignores that file, and the stored results stay as the run wrote them.
 - The `review` grader now also asks for the cause at the line. The 24 stored `review` runs get the same scores from it.
 - The two experiments cost 34 USD at list price.
+- A later review found four defects of the grader. The fixed grader ran again on the 224 stored works of all runs and pilots. Two scores changed by 1 point, one with `old` and one with `new`. No conclusion changes, and the stored results stay as the runs wrote them.
 
 The branch was rewritten once after the runs, before its first push. It renamed the criterion IDs of three record files, and it changed no skill, rule, task or grader.
 The commits in the result files are the rewritten ones.

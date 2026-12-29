@@ -1,6 +1,6 @@
 ---
 name: "astack-grilling"
-description: "Interview the user about open choices in a plan, decision or idea."
+description: "Read when the user wants questions, objections or a challenge to an idea before a decision."
 ---
 
 # Grilling

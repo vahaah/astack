@@ -39,7 +39,9 @@ function ownerWords(row: string): readonly string[] {
 }
 
 function heldByCard(cardText: string, routesText: string): readonly string[] {
-	const cardItems = tableRows(cardText, "Routes").map(ownerWords);
+	const cardItems = tableRows(cardText, "Open the skill before the work").map(
+		ownerWords,
+	);
 	return tableRows(routesText, "Route table")
 		.filter((row) => {
 			const items = ownerWords(row);
@@ -51,6 +53,24 @@ function heldByCard(cardText: string, routesText: string): readonly string[] {
 			);
 		})
 		.map((row) => (row.split("|")[1] ?? "").trim());
+}
+
+const NO_ROW = ["coding-guide"];
+
+function unmappedSkills(
+	cardText: string,
+	skills: ReadonlyMap<string, string>,
+): readonly string[] {
+	return [...skills]
+		.filter(([, text]) => !text.includes("\ndisable-model-invocation: true\n"))
+		.flatMap(([name, text]) => [
+			...(NO_ROW.includes(name) || cardText.includes(`\`astack:${name}\``)
+				? []
+				: [`${name}: no row in the card`]),
+			...(/\ndescription: '?Read (?:before|when|first|for) /.test(text)
+				? []
+				: [`${name}: the description does not say when to read it`]),
+		]);
 }
 
 function fallbackModePlaybooks(routesText: string): readonly string[] {
@@ -644,7 +664,7 @@ const RULE_HOMES: readonly RuleHome[] = [
 		home: "marketplace/plugins/astack/skills/codebase-design/references/design-red-flags.md",
 	},
 	{
-		phrase: 'Use it for \\"architect this\\" or \\"design this\\" before code.',
+		phrase: 'Also for "architect this" and "design this".',
 		home: "marketplace/plugins/astack/skills/codebase-design/SKILL.md",
 	},
 	{
@@ -800,10 +820,33 @@ describe("mode router routes and rule homes", () => {
 		expect(fallbackModePlaybooks(routes)).toEqual([]);
 		expect(rowFor(routes, "what waits on me")).toContain("where are we");
 		const withPlan = routes.replace(
-			"| Owner words | Route | How it runs |\n|---|---|---|\n",
-			"| Owner words | Route | How it runs |\n|---|---|---|\n| `/plan` | Plan mode | Repeat of the card |\n",
+			"| Owner words | Route |\n|---|---|\n",
+			"| Owner words | Route |\n|---|---|\n| `/plan` | Plan mode |\n",
 		);
 		expect(heldByCard(card, withPlan)).toEqual(["`/plan`"]);
+	});
+
+	test("[control:mr-card-map] the card maps work to each skill that an agent may open, and each description says when to read it", () => {
+		const folder = "marketplace/plugins/astack/skills";
+		const skills = new Map(
+			readdirSync(join(ROOT, folder))
+				.filter((name) => existsSync(join(ROOT, folder, name, "SKILL.md")))
+				.map((name) => [name, read(`${folder}/${name}/SKILL.md`)]),
+		);
+		const card = read(`${MODE}/references/card.md`);
+		expect(unmappedSkills(card, skills)).toEqual([]);
+		expect(
+			unmappedSkills(card.replaceAll("`astack:types`", ""), skills),
+		).toEqual(["types: no row in the card"]);
+		expect(
+			unmappedSkills(
+				card,
+				new Map([
+					["tdd", "---\nname: tdd\ndescription: Develop test first.\n---\n"],
+					["arena", "---\nname: arena\ndisable-model-invocation: true\n---\n"],
+				]),
+			),
+		).toEqual(["tdd: the description does not say when to read it"]);
 	});
 
 	test("[control:mr-no-lost-rule] each sentence of a deleted file or row keeps a home phrase or a cut reason", () => {

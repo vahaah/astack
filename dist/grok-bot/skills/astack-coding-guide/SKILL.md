@@ -1,6 +1,6 @@
 ---
 name: "astack-coding-guide"
-description: "Use the existing repo workflow to implement and verify a scoped change."
+description: "Read for the steps from a request to a verified change when the repo gives none."
 metadata:
   astack-version: "0.7.0"
 ---

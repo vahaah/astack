@@ -387,6 +387,16 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why triage reference and babysit overlapped heavily
   over fold babysit into triage, breaks babysit.md anchor and drive mode
   by control:mr-no-lost-rule, scripts/dist/targets/codex.ts#FRAGMENT_LIMIT
+0049.D1 openSkill :: Work -> [Skill]   -- card table, references/card.md
+    open before (first edit <|> answer)
+    openSkill {plainQuestion, command, rename, oneLineEdit} = []
+    An open skill gives rules and adds no workflow, as 0043.D3 says.
+    invocable skill \\ {coding-guide} => row in card
+    description skill = "Read before|when|first|for" <> visible work
+    changed {card table, description} => rerun evals/discovery; rightSkill < 80% => old text stays
+  why right skill open: 99% right acts, none open: 51%; old text opened 18%
+  over descriptions alone | card table alone | hook that forces skill
+  by control:mr-card-map, evals/discovery/README.md
 0038.D1 count skills == 28
     fold nonWrapper => uses <= 2 in 30 days outside astack repo && home already routes work   -- wrapper: 0013.D1
     Home gains missing rules and keeps route words.
@@ -942,7 +952,8 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   by control:proof-base-replace, control:ci-proof-record-replace, src/astack/change-proof/candidate.ts#historyGit
 0012.D3 ciRun => passes base   -- scripts/check-proof.ts
     base | pullRequest = origin/<GITHUB_BASE_REF>
-      | push (tag || defaultBranch || branch held by origin/<default>) = HEAD^
+      | push defaultBranch = 0049.D2
+      | push (tag || branch held by origin/<default>) = HEAD^
       | push otherBranch = origin/<default>
       | local && origin/HEAD holds clean HEAD = HEAD^
       | local = origin/HEAD
@@ -957,6 +968,12 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why run with no base and older manifest base puts paths of other merged PRs in scope
   over no base on push runs
   by control:proof-push-base, control:proof-push-payload, control:proof-local-base, control:proof-local-untracked, control:proof-local-fallback
+0049.D2 base (push defaultBranch) = payload.before <|> HEAD^   -- scripts/lib/check-base.ts
+    payload.before counts <=> 40 hex digits && `ancestorOrEqual` HEAD^
+    A stack that lands in one push is one diff, so its top manifest covers the whole stack.
+  why six PRs landed in one push, check read only last commit, and main went red
+  over 1 manifest per layer, each merge then waits for new CI
+  by control:proof-push-before, scripts/lib/check-base.ts#baseRef
 0012.D4 authority mergeBase /= authority manifestBase => stop domain
     authority = whole text {governingAdr, processAdr}, ratified reference only
     A move of an ordinary ADR reference gives no such stop.

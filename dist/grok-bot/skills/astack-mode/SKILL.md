@@ -18,10 +18,8 @@ Start with the goal and the requested limits. Use `references/routes.md` for spe
 Read a referenced file relative to this skill. Use `astack skill-path astack:<name>` if available.
 With no matching playbook, do the task directly.
 
-- For a status request, follow the Status part of `references/resume.md`. For a pause, use `playbooks/pause-safely.md`.
 - For a bug, reproduce it and trace the cause with `playbooks/bug-fix.md`. For other code, see `playbooks/feature.md` or `playbooks/refactoring.md`.
-- For an explicit planning request, use the host plan or `astack-plan` as requested. A ticket alone starts no planning session.
-- For PR work, see `references/create-pr.md`, `references/refresh.md`, `playbooks/babysit.md` and `playbooks/shipping.md`.
+- A ticket alone starts no planning session.
 - For review only, give findings. Make no edits, publish no comments and never merge.
 - For delegates that the user or repo requests, use `references/subagents.md` and `references/worker.md`. Otherwise work directly.
 
@@ -44,7 +42,6 @@ Continue the next step in scope. When the goal is unclear, ask only for the deci
 
 | State | Next step |
 |---|---|
-| The user wants a status report | Describe completed work, pending checks and open decisions |
 | The open PR is green and clean | Read what the merge starts in Shipping. Report it as ready to merge and name each publish or deploy job, or say that there is none |
 | The task includes landing a PR | Apply Shipping to the actual base and current head |
 | The user wants an existing plan session | Read `references/resume.md` and the selected plan |

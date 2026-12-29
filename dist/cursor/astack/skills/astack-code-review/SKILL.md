@@ -1,6 +1,6 @@
 ---
 name: "astack-code-review"
-description: "Review a branch, PR or local changes for defects, repo conventions and requested behavior."
+description: "Read before you review or look over a branch, a PR, a diff or a file, or say that it can merge."
 ---
 
 # Code review

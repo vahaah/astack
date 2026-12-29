@@ -1,6 +1,6 @@
 ---
 name: "astack-coding-rules"
-description: "Apply repo conventions to scope, behavior, types, testing and maintainability during coding or review."
+description: "Read before you write a worker, a loop, a timeout or an outside call, or change several functions. Gives the limits for scope, errors, comments and tests."
 ---
 
 # Coding rules

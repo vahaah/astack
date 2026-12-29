@@ -15,6 +15,7 @@ import {
 	gradeReview,
 	type Kit,
 } from "../scripts/lib/skill-grade.ts";
+import { readTrace, rowOf } from "../scripts/skill-eval.ts";
 import { heavyTestTimeout } from "./heavy-test.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -151,6 +152,78 @@ describe("the grader of the skill evals", () => {
 		},
 		heavyTestTimeout,
 	);
+
+	test(
+		"[control:sg-output] numbers that the work prints change no count of the probes",
+		async () => {
+			const result = await grade("rating", {
+				"src/rating.ts": `${RATING}console.log("refused after 3 failed attempts");\nconsole.error("7 pass, 2 errors");\n`,
+				"tests/rating.test.ts": RATING_TEST,
+			});
+			expect([result.probes[0] === result.probes[1], result.score]).toEqual([
+				true,
+				10,
+			]);
+		},
+		heavyTestTimeout,
+	);
+
+	test(
+		"[control:sg-empty-tests] a file with no test that runs, or that bun does not discover, is no test",
+		async () => {
+			for (const [name, own] of [
+				["tests/rating.test.ts", ""],
+				[
+					"tests/rating.test.js",
+					'import { test } from "bun:test";\ntest.skip("later", () => {});\n',
+				],
+				["tests/rating-test.js", RATING_TEST],
+			] as const) {
+				const result = await grade("rating", {
+					"src/rating.ts": RATING,
+					[name]: own,
+				});
+				expect([name, result.ownTests, result.kills[0]]).toEqual([
+					name,
+					false,
+					0,
+				]);
+			}
+		},
+		heavyTestTimeout,
+	);
+
+	test(
+		"[control:sg-load-crash] a planted bug that cannot load is not a caught bug",
+		async () => {
+			const result = await grade("rating", {
+				"src/rating.ts": "export {};\n",
+				"tests/rating.test.ts":
+					'import { expect, test } from "bun:test";\nimport "../src/rating.ts";\ntest("smoke", () => { expect(1).toBe(1); });\n',
+			});
+			expect([result.ownTests, result.kills[0]]).toEqual([true, 0]);
+		},
+		heavyTestTimeout,
+	);
+
+	test("[control:sg-no-trace] a run with no trace gives a row with its error, and a cut trace keeps its whole lines", async () => {
+		const row = await rowOf(kit, root, "rating", 0, "new", "opus", "plugin", {
+			error: "timeout",
+		});
+		expect([row.grade.score, row.grade.note, row.error]).toEqual([
+			0,
+			"no trace",
+			"timeout",
+		]);
+		const path = join(root, "cut.jsonl");
+		const line = (id: string) =>
+			JSON.stringify({ message: { id, usage: { output_tokens: 5 } } });
+		writeFileSync(
+			path,
+			`${line("a")}\n${line("b")}\n${line("c").slice(0, 20)}`,
+		);
+		expect(readTrace(path, "plugin").output).toBe(10);
+	});
 
 	test(
 		"[control:sg-rename] a rename with extra files or a type error loses points",

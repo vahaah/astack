@@ -1,6 +1,6 @@
 ---
 name: "astack-tdd"
-description: "Develop a change test first, with a failing example, a small fix and a passing check. Use law tests for a merge, a parser, a normalizer or a state machine."
+description: "Read before you add behavior, fix a defect or write a test. Gives the failing test first, and the law to test for a merge, a parser, a normalizer or a state machine."
 ---
 
 # Test-Driven Development

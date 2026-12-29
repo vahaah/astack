@@ -9,31 +9,39 @@ import { err, ok, type Result } from "../../src/astack/result.ts";
 const NO_DEFAULT_BRANCH =
 	"A push proof needs repository.default_branch in the GITHUB_EVENT_PATH payload.";
 
-function defaultBranch(path: string | undefined): Result<string, string> {
-	if (path === undefined || path === "") return err(NO_DEFAULT_BRANCH);
-	let payload: unknown;
+function eventPayload(path: string | undefined): unknown {
+	if (path === undefined || path === "") return undefined;
 	try {
-		payload = JSON.parse(readFileSync(path, "utf8"));
+		return JSON.parse(readFileSync(path, "utf8"));
 	} catch {
-		return err(NO_DEFAULT_BRANCH);
+		return undefined;
 	}
-	if (
-		typeof payload !== "object" ||
-		payload === null ||
-		!("repository" in payload)
-	)
-		return err(NO_DEFAULT_BRANCH);
-	const { repository } = payload;
-	if (
-		typeof repository !== "object" ||
-		repository === null ||
-		!("default_branch" in repository)
-	)
-		return err(NO_DEFAULT_BRANCH);
-	const branch = repository.default_branch;
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+	return typeof value === "object" && value !== null
+		? Reflect.get(value, key)
+		: undefined;
+}
+
+function defaultBranch(payload: unknown): Result<string, string> {
+	const branch = fieldOf(fieldOf(payload, "repository"), "default_branch");
 	return typeof branch === "string" && branch !== ""
 		? ok(branch)
 		: err(NO_DEFAULT_BRANCH);
+}
+
+function pushStart(root: string, payload: unknown): string | undefined {
+	const before = fieldOf(payload, "before");
+	if (typeof before !== "string" || !/^[0-9a-f]{40}$/.test(before))
+		return undefined;
+	const held = historyGit(root, [
+		"merge-base",
+		"--is-ancestor",
+		before,
+		"HEAD^",
+	]).ok;
+	return held ? before : undefined;
 }
 
 function localBase(root: string): string | undefined {
@@ -78,12 +86,18 @@ export function baseRef(
 		case "push": {
 			const ref = env.GITHUB_REF ?? "";
 			if (ref.startsWith("refs/tags/")) return ok("HEAD^");
-			const branch = defaultBranch(env.GITHUB_EVENT_PATH);
+			const payload = eventPayload(env.GITHUB_EVENT_PATH);
+			const branch = defaultBranch(payload);
 			if (!branch.ok) return branch;
 			const tip = `origin/${branch.value}`;
-			const heldByDefault =
-				ref === `refs/heads/${branch.value}` ||
-				historyGit(root, ["merge-base", "--is-ancestor", "HEAD", tip]).ok;
+			if (ref === `refs/heads/${branch.value}`)
+				return ok(pushStart(root, payload) ?? "HEAD^");
+			const heldByDefault = historyGit(root, [
+				"merge-base",
+				"--is-ancestor",
+				"HEAD",
+				tip,
+			]).ok;
 			return ok(heldByDefault ? "HEAD^" : tip);
 		}
 		default:

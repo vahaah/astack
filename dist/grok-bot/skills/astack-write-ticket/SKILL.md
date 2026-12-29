@@ -1,6 +1,6 @@
 ---
 name: "astack-write-ticket"
-description: "Draft, refine or split an issue using the existing tracker workflow and repo templates."
+description: "Read before you write, refine or split an issue or a ticket."
 metadata:
   astack-version: "0.7.0"
 ---

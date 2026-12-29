@@ -154,6 +154,7 @@
 		"tests/statechart-fresh.test.ts",
 		"tests/skill-ledger.test.ts",
 		"tests/skill-grade.test.ts",
+		"tests/discovery-agent.test.ts",
 		"tests/astack/decision-log.test.ts"
 	],
 	"links": [
@@ -247,7 +248,7 @@
 		},
 		{
 			"criterion": "CP-14",
-			"controls": ["proof-push-base", "proof-push-payload"]
+			"controls": ["proof-push-base", "proof-push-before", "proof-push-payload"]
 		},
 		{
 			"criterion": "CP-16",
@@ -1347,6 +1348,10 @@
 			"controls": ["mr-routes-add"]
 		},
 		{
+			"criterion": "MR-card-map",
+			"controls": ["mr-card-map"]
+		},
+		{
 			"criterion": "MR-state",
 			"controls": ["mr-state-rule"]
 		},
@@ -1490,8 +1495,16 @@
 				"sg-rename",
 				"sg-review",
 				"sg-review-lines",
-				"sg-no-module"
+				"sg-no-module",
+				"sg-output",
+				"sg-empty-tests",
+				"sg-load-crash",
+				"sg-no-trace"
 			]
+		},
+		{
+			"criterion": "EVAL-DISCOVERY",
+			"controls": ["de-opened", "de-late", "de-config", "de-cache", "de-path"]
 		},
 		{
 			"criterion": "DL-ENTRY",

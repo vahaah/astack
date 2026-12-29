@@ -1,6 +1,6 @@
 ---
 name: "astack-principles"
-description: "Find guidance on an engineering decision, its costs and the evidence to check it."
+description: "Read when you must choose between two designs and the repo rules do not settle it."
 license: "MIT"
 metadata:
   astack-version: "0.7.0"

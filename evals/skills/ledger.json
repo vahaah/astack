@@ -10,161 +10,294 @@
 		"skill": "arena",
 		"tree": "acf74b3a2d8ec742",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "catch-up",
 		"tree": "db2cae74e11ece85",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "code-review",
 		"tree": "5f558035dca67eee",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "codebase-design",
 		"tree": "1fb6597dc30aef4e",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "coding-guide",
 		"tree": "08f999e3c77bae90",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "coding-rules",
 		"tree": "1ea53c7df51ff91f",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "control-ui",
 		"tree": "1b883c25678c768c",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "council",
 		"tree": "8ebc6b848cbda9f1",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "deslop",
 		"tree": "ade4847b83c015de",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "diagnosing-bugs",
 		"tree": "80a972b47c0489c7",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "domain-modeling",
 		"tree": "4304c7e21a114c93",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "full-stop",
 		"tree": "280490dcb6a8efa6",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "mode",
 		"tree": "ea2261a11e9c6b4d",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "plan",
 		"tree": "10a669d64baf8769",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "pr-review-hardening",
 		"tree": "0782e502e92134c2",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "principles",
 		"tree": "cc366f9f1ccf10c9",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "setup",
 		"tree": "884422e0a6d8d62a",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "sol-loop",
 		"tree": "154ee341d159c619",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "tdd",
 		"tree": "605e2f926cc01462",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "types",
 		"tree": "ad3a75cd5e64f34a",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "why",
 		"tree": "8f47015a4380609c",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "write-docs",
 		"tree": "941f49bc030ac317",
 		"date": "2026-12-29",
-		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
 	},
 	{
 		"skill": "write-ticket",
 		"tree": "d9d185f8082d1e3a",
 		"date": "2026-12-29",
+		"evidence": "evals/skills/results/2026-12-29-situations.jsonl",
+		"verdict": "promote"
+	},
+	{
+		"skill": "code-review",
+		"tree": "7162a9b4fca051e8",
+		"date": "2026-12-29",
 		"verdict": "promote",
-		"evidence": "evals/skills/results/2026-12-29-situations.jsonl"
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "codebase-design",
+		"tree": "2d1cd438c55f9433",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "coding-guide",
+		"tree": "2adfdf806b1eb78e",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "coding-rules",
+		"tree": "1bbf6f19e118408a",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "control-ui",
+		"tree": "ab881c7b4469f8ad",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "deslop",
+		"tree": "7df39d716e569173",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "diagnosing-bugs",
+		"tree": "96cc458024236b11",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "domain-modeling",
+		"tree": "6511938ef63dcd85",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "grilling",
+		"tree": "1672c7712a6dfd37",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "leaving-pr-comments",
+		"tree": "b28c8162837de40f",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "mode",
+		"tree": "cada10f1ee005144",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "no-comments",
+		"tree": "0297b5733e047931",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "plan",
+		"tree": "88d6f3bb78f7cfa7",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "pr-review-hardening",
+		"tree": "e958f3fcc468150d",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "principles",
+		"tree": "e10f41eae70d42ac",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "tdd",
+		"tree": "f9759d5bdd93d0c8",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "types",
+		"tree": "f5502cd344824190",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "write-docs",
+		"tree": "104955b643a417f2",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
+	},
+	{
+		"skill": "write-ticket",
+		"tree": "c232b1b11c307742",
+		"date": "2026-12-29",
+		"verdict": "promote",
+		"evidence": "evals/skills/results/2026-12-29-discovery.jsonl"
 	}
 ]

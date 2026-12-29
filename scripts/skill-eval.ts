@@ -16,6 +16,7 @@ import {
 	gradeCode,
 	gradeReview,
 	type Kit,
+	NO_GRADE,
 } from "./lib/skill-grade.ts";
 
 const CASES = join(REPO_ROOT, "evals/skills");
@@ -207,12 +208,20 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readTrace(path: string, plugin: string): Trace {
+function eventIn(line: string): unknown {
+	try {
+		return JSON.parse(line);
+	} catch {
+		return undefined;
+	}
+}
+
+export function readTrace(path: string, plugin: string): Trace {
 	const opened = new Set<string>();
 	const usage = new Map<string, readonly [number, number]>();
 	for (const line of readFileSync(path, "utf8").split("\n")) {
 		if (line.trim() === "") continue;
-		const event: unknown = JSON.parse(line);
+		const event = eventIn(line);
 		const message = isRecord(event) ? event.message : undefined;
 		if (!isRecord(message)) continue;
 		const { id, usage: used, content } = message;
@@ -255,6 +264,50 @@ function collect(kept: string, to: string): void {
 				recursive: true,
 				filter: (path) => !/__pycache__|\.hypothesis|\.pytest_cache/.test(path),
 			});
+}
+
+export function gradeOf(kit: Kit, kase: string, work: string): Promise<Grade> {
+	const folder = join(CASES, kase);
+	return existsSync(join(folder, "hidden"))
+		? gradeCode(kit, kase, folder, work)
+		: Promise.resolve(gradeReview(folder, work));
+}
+
+export async function rowOf(
+	kit: Kit,
+	root: string,
+	kase: string,
+	index: number,
+	arm: string,
+	model: string,
+	plugin: string,
+	one: EvalRun,
+): Promise<RunRow> {
+	const work = join(root, "work", arm, kase, String(index));
+	const trace =
+		one.tracePath !== undefined && existsSync(one.tracePath)
+			? one.tracePath
+			: undefined;
+	if (trace !== undefined) collect(resolve(trace, "../.."), work);
+	const read =
+		trace === undefined
+			? { opened: [], input: 0, output: 0 }
+			: readTrace(trace, plugin);
+	return {
+		case: kase,
+		arm,
+		model,
+		grade:
+			trace === undefined
+				? { ...NO_GRADE, note: "no trace" }
+				: await gradeOf(kit, kase, work),
+		opened: read.opened,
+		inputTokens: read.input,
+		outputTokens: read.output,
+		costUsd: one.costUsd ?? 0,
+		seconds: one.durationSeconds ?? 0,
+		error: one.error ?? null,
+	};
 }
 
 async function evalArm(
@@ -308,27 +361,18 @@ async function evalArm(
 	const rows: RunRow[] = [];
 	for (const kase of result.cases)
 		for (const [index, one] of (kase.arms.with ?? []).entries()) {
-			const work = join(root, "work", arm.name, kase.name, String(index));
-			const trace = one.tracePath;
-			if (trace === undefined || !existsSync(trace))
-				fail(`${arm.name} ${kase.name} ${index} has no trace: ${one.error}`);
-			collect(resolve(trace, "../.."), work);
-			const read = readTrace(trace, plugin);
-			const folder = join(CASES, kase.name);
-			rows.push({
-				case: kase.name,
-				arm: arm.name,
-				model: options.model,
-				grade: existsSync(join(folder, "hidden"))
-					? await gradeCode(kit, kase.name, folder, work)
-					: gradeReview(folder, work),
-				opened: read.opened,
-				inputTokens: read.input,
-				outputTokens: read.output,
-				costUsd: one.costUsd ?? 0,
-				seconds: one.durationSeconds ?? 0,
-				error: one.error ?? null,
-			});
+			rows.push(
+				await rowOf(
+					kit,
+					root,
+					kase.name,
+					index,
+					arm.name,
+					options.model,
+					plugin,
+					one,
+				),
+			);
 		}
 	return rows;
 }
