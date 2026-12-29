@@ -18,6 +18,34 @@ export type LawFinding = {
 
 export type ReadText = (path: string) => string | undefined;
 
+export type TestRun = {
+	readonly outcome: Outcome;
+	readonly selected: string | undefined;
+};
+
+export function sharedTestFindings(
+	runs: readonly (readonly [Obligation, TestRun])[],
+): readonly LawFinding[] {
+	const owners = new Map<string, string>();
+	return runs.flatMap(([{ instance, law, test }, { outcome, selected }]) => {
+		if (test.name === undefined || selected === undefined) return [];
+		if (outcome !== "green" && outcome !== "red") return [];
+		const key = JSON.stringify([instance, test.file, selected]);
+		const owner = owners.get(key);
+		if (owner === undefined) {
+			owners.set(key, law);
+			return [];
+		}
+		return [
+			{
+				path: test.file,
+				rule: "shared",
+				message: `${instance} ${law}: its name selects the test of ${owner}, and each law needs its own test`,
+			},
+		];
+	});
+}
+
 export function obligationsOf(laws: Laws): readonly Obligation[] {
 	return laws.instances.flatMap(({ name, rows }) =>
 		rows.map(({ law, lean, test, broken }) => ({

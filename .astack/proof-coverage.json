@@ -956,7 +956,8 @@
 				"laws-broken-code",
 				"laws-links",
 				"laws-forged-log",
-				"laws-workspace"
+				"laws-workspace",
+				"laws-shared-test"
 			]
 		},
 		{

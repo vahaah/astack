@@ -558,6 +558,10 @@
 			{
 				"file": "docs/adr/DECISIONS.md",
 				"decision": "0047.D7"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0047.D8"
 			}
 		],
 		"controls": {

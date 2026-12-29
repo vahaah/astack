@@ -1682,22 +1682,21 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why dates, cameras and vendors own those words
   by control:laws-names, control:laws-names-domain, control:laws-names-quiet, src/astack/laws/names.ts#claims, src/astack/laws/report.ts#sources, control:laws-registry, control:laws-registry-stops
 0044.D3 holds law = green test code >>= red test (bug code) >>= green test code
-    1 law <-> 1 test <-> 1 bug violating law; 2 laws in 1 instance, same test => exit 2
+    1 law <-> 1 test <-> 1 bug violating law; 2 laws in 1 instance, same selector => exit 2
+    2 laws in 1 instance, different names select same test => finding
     Row = {test, name, break}, optional {runner, lean}
     break = `{file, from, to}`, default file = module
     file == test file || `from` == `to` => exit 2
     count `from` in file /= 1 => finding
     not green realCode || not red bugCode => finding
     name selects 0 || 2 tests => finding
-    name | {bun, vitest, swift} = literal part | {pytest, cargo, go} = exact full name
     bug stops build || load || runner report /= exitCode => crash, not red
-    runner = by file extension; vitest => set `runner`
-    temporary copy = nonignored files <> links {node_modules, .venv, venv}; repo tree unchanged
     A wrong operation can still be lawful, so content rules keep example tests.
     A pass covers only the generated cases.
+    0047.D8 gives the runner of each language.
   why comment marker passed as law; go test and swift test exit 0 with 0 tests
   over marker check | generic mutation tool
-  by control:laws-vacuous, control:laws-outcome, control:laws-hold, control:laws-registry-stops, src/astack/laws/check.ts#breakProblem
+  by control:laws-vacuous, control:laws-outcome, control:laws-hold, control:laws-registry-stops, control:laws-shared-test, control:laws-target, src/astack/laws/check.ts#breakProblem
 0044.D4 equations = src/astack/laws/structures.ts
     count structures == 17, all {signature, equations, use}
     `astack check laws --structures` prints them.
@@ -1795,6 +1794,17 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     No rule forces a table for an older model whose code does not change.
   why 12 older models work today; table on touch, not in bulk
   by review
+0047.D8 lawRunner = by file extension; vitest => set `runner`
+    name | {bun, vitest, swift} = literal part | {pytest, cargo, go} = exact full name
+    cwd | {cargo, go, swift, vitest} = nearest package folder above test file
+      | otherwise = repo root
+    package folder holds {cargo: Cargo.toml, go: go.mod, swift: Package.swift, vitest: node_modules/.bin/vitest}
+    cargo target | tests/<name>.rs = `--test <name>` | src/bin/<name>.rs = `--bin <name>` | otherwise = all
+    runs in temporary copy = nonignored files <> links {node_modules, .venv, venv}
+    The repo tree stays unchanged.
+  why workspace of two crates gave 6 false findings, nested vitest stopped whole check
+  over run each test at repo root
+  by control:laws-target, control:laws-command, src/astack/laws/runners.ts#packageOf
 ```
 
 ## Guards
