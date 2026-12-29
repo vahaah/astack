@@ -274,6 +274,7 @@ describe("the laws registry", () => {
 		]);
 		expect(instance?.rows[0]).toEqual({
 			law: "assoc",
+			lean: undefined,
 			test: { runner: "bun", file: ROW.test, name: ROW.name },
 			broken: { file: "src/usage.ts", from: "a + b", to: "a - b" },
 		});

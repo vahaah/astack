@@ -18,6 +18,7 @@ import { runnerFor } from "./runners.ts";
 export type LawsReport = {
 	readonly instances: number;
 	readonly laws: number;
+	readonly skipped: readonly string[];
 	readonly findings: readonly LawFinding[];
 };
 
@@ -68,6 +69,7 @@ function modelObligations(root: string): Result<readonly Obligation[], string> {
 						{
 							instance: name,
 							law: "conforms",
+							lean: undefined,
 							test: {
 								runner: runnerFor(conformance.test) ?? "bun",
 								file: conformance.test,
@@ -109,8 +111,9 @@ export function lawsReport(root: string): Result<LawsReport, ReportStop> {
 		findings: [
 			...nameFindings(files.value, laws),
 			...registryFindings(laws, (path) => readOptional(join(root, path))),
-			...run.value,
+			...run.value.findings,
 		],
+		skipped: run.value.skipped,
 	});
 }
 
@@ -123,6 +126,7 @@ export function reportLines(
 	label: "advice" | "stop",
 ): readonly string[] {
 	return [
+		...report.skipped.map((line) => `skip: ${line}`),
 		...report.findings.map(
 			({ path, rule, message }) => `${label}: ${path}: ${rule}: ${message}`,
 		),

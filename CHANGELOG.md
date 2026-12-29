@@ -6,6 +6,8 @@
 - It runs bun, vitest, pytest, cargo, go and swift tests, and it works in a copy, so your files stay as they are.
 - `astack check laws --structures` prints 17 structures, such as Monoid, Semilattice, Retract and Coalgebra, with their equations.
 - The findings are advice. To block on them, set `laws.enforce` to `block` in `.astack/profile.json`.
+- `astack statechart <Model>` draws a TLA+ model as a Mermaid chart in your words. `--write` also stores each step as JSON, so a test in any language can compare the real code with the model.
+- A law can name a Lean 4 theorem as a second witness. The check reads its axioms, because Lean exits 0 for `sorry`. Without Lean, it prints a skip line.
 - The code mutation that a model in `formal/models.json` declares now runs. No command ran it before.
 
 ## 0.7.0

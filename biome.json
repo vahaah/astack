@@ -13,7 +13,8 @@
 			"!!upstream",
 			"!marketplace/plugins/astack/bin/astack.js",
 			"!!dist",
-			"!!tests/fixtures"
+			"!!tests/fixtures",
+			"!formal/*.steps.json"
 		]
 	}
 }

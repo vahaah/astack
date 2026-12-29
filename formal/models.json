@@ -521,6 +521,49 @@
 			}
 		},
 		{
+			"name": "SessionRepo",
+			"model": {
+				"module": "formal/SessionRepo.tla",
+				"config": "formal/SessionRepo.cfg",
+				"dependencies": [],
+				"bounds": [
+					"One path that is free at the start, one session and one other process.",
+					"The session makes at most one repo, and the other process puts its repo there after the settle window."
+				],
+				"fairness": [],
+				"invariants": ["TypeOK", "NeverBoundToOther"],
+				"properties": []
+			},
+			"negative": {
+				"file": "formal/SessionRepo.tla",
+				"action": "Appear",
+				"original": "/\\ ~window",
+				"replacement": "/\\ TRUE",
+				"defect": "A record that settles with no time limit binds to the repo of another process, so a broad discard of the session can delete that work.",
+				"expect": {
+					"kind": "invariant",
+					"name": "NeverBoundToOther"
+				}
+			},
+			"records": ["docs/adr/0045-tlc-gives-the-code-its-step-table.md"],
+			"covers": ["src/astack/session-repos.ts", "src/astack/statechart/**"],
+			"text": [
+				"formal/SessionRepo.view.json",
+				"formal/SessionRepo.steps.json",
+				"formal/SessionRepo.mmd"
+			],
+			"conformance": {
+				"test": "tests/astack/session-repo-model.test.ts",
+				"mutation": {
+					"file": "src/astack/session-repos.ts",
+					"symbol": "settleRepos",
+					"original": "madeAfter(repo.free, probe)",
+					"replacement": "true",
+					"defect": "The session binds its record to a repo that is older than its own command, so a broad discard can delete the work of another process."
+				}
+			}
+		},
+		{
 			"name": "SourceScan",
 			"model": {
 				"module": "formal/SourceScan.tla",

@@ -23,11 +23,14 @@ import {
 	breakProblem,
 	brokenFinding,
 	type LawFinding,
-	type LawRun,
+	leanFinding,
 	type Obligation,
 	realFinding,
 	sharedTestFindings,
+	type TestRun,
 } from "./check.ts";
+import { type LeanOutcome, leanOutcome, leanSource } from "./lean.ts";
+import type { LeanProof } from "./registry.ts";
 import {
 	commandFor,
 	type LawTest,
@@ -43,6 +46,11 @@ const TIMEOUT_MS = 300_000;
 const OUTPUT_CAP = 64 * 1024 * 1024;
 
 export type LawStop = { readonly message: string };
+
+export type LawRun = {
+	readonly findings: readonly LawFinding[];
+	readonly skipped: readonly string[];
+};
 
 function listed(root: string, ...args: readonly string[]): readonly string[] {
 	const run = runGit(root, ["ls-files", "-z", ...args]);
@@ -83,6 +91,17 @@ function linkDependencies(root: string, copy: string, folder: string): void {
 	}
 }
 
+function copyLake(root: string, copy: string, folder: string): void {
+	const build = join(root, folder, "build");
+	if (existsSync(build))
+		cpSync(build, join(copy, folder, "build"), {
+			recursive: true,
+			mode: constants.COPYFILE_FICLONE,
+		});
+	if (existsSync(join(root, folder, "packages")))
+		linkEntry(root, copy, join(folder, "packages"));
+}
+
 function copyTree(root: string, copy: string): void {
 	const own = listed(root, "--cached", "--others", "--exclude-standard");
 	for (const path of new Set(own)) {
@@ -104,7 +123,9 @@ function copyTree(root: string, copy: string): void {
 	);
 	for (const path of ignored) {
 		const folder = path.replace(/\/$/, "");
-		if (DEPENDENCIES.has(basename(folder)) && !existsSync(join(copy, folder)))
+		if (existsSync(join(copy, folder))) continue;
+		if (basename(folder) === ".lake") copyLake(root, copy, folder);
+		else if (DEPENDENCIES.has(basename(folder)))
 			linkDependencies(root, copy, folder);
 	}
 }
@@ -124,7 +145,7 @@ function testEnv(copy: string): Env {
 	};
 }
 
-function runTest(copy: string, test: LawTest): Result<LawRun, LawStop> {
+function runTest(copy: string, test: LawTest): Result<TestRun, LawStop> {
 	const reports = mkdtempSync(join(tmpdir(), "astack-law-report-"));
 	const report = join(reports, "report");
 	const home = packageOf(test, (path) => existsSync(join(copy, path)));
@@ -167,7 +188,7 @@ type Judge = (
 
 type RealRun = {
 	readonly findings: readonly LawFinding[];
-	readonly runs: readonly (readonly [Obligation, LawRun])[];
+	readonly runs: readonly (readonly [Obligation, TestRun])[];
 };
 
 function runReal(
@@ -175,8 +196,8 @@ function runReal(
 	obligations: readonly Obligation[],
 	judge: Judge,
 ): Result<RealRun, LawStop> {
-	const seen = new Map<string, LawRun>();
-	const runs: [Obligation, LawRun][] = [];
+	const seen = new Map<string, TestRun>();
+	const runs: [Obligation, TestRun][] = [];
 	const findings: LawFinding[] = [];
 	for (const obligation of obligations) {
 		const key = testKey(obligation.test);
@@ -208,16 +229,85 @@ function runBroken(
 	return run.ok ? ok(brokenFinding(obligation, run.value.outcome)) : run;
 }
 
+function lakeFolder(copy: string, file: string): string | undefined {
+	for (let at = dirname(file); ; at = dirname(at)) {
+		if (
+			["lakefile.toml", "lakefile.lean"].some((name) =>
+				existsSync(join(copy, at, name)),
+			)
+		)
+			return join(copy, at);
+		if (at === "." || at === dirname(at)) return undefined;
+	}
+}
+
+function hasLean(copy: string): boolean {
+	const probe = runProcess("lean", ["--version"], {
+		cwd: copy,
+		stdin: "ignore",
+		timeoutMs: TIMEOUT_MS,
+	});
+	return probe.ok && probe.value.status === 0;
+}
+
+function textIn(copy: string, path: string): string | undefined {
+	const file = readRepoFile(copy, path);
+	return file.kind === "text" ? file.text : undefined;
+}
+
+function runLean(copy: string, { file, theorem }: LeanProof): LeanOutcome {
+	const text = textIn(copy, file);
+	if (text === undefined) return leanOutcome(theorem, null, "");
+	const probe = join(
+		copy,
+		file.replace(/\.lean$/, `_axioms_${process.pid}.lean`),
+	);
+	writeFileSync(probe, leanSource(text, theorem), { flag: "wx" });
+	const lake = lakeFolder(copy, file);
+	const run = runProcess(
+		lake === undefined ? "lean" : "lake",
+		lake === undefined ? [probe] : ["lean", probe],
+		{
+			cwd: lake ?? copy,
+			stdin: "ignore",
+			timeoutMs: TIMEOUT_MS,
+			maxBuffer: OUTPUT_CAP,
+		},
+	);
+	rmSync(probe);
+	return run.ok
+		? leanOutcome(theorem, run.value.status, run.value.stdout.toString("utf8"))
+		: leanOutcome(theorem, null, "");
+}
+
+function runProofs(copy: string, obligations: readonly Obligation[]): LawRun {
+	const proofs = obligations.flatMap((row) =>
+		row.lean === undefined ? [] : [{ row, lean: row.lean }],
+	);
+	if (proofs.length === 0) return { findings: [], skipped: [] };
+	if (!hasLean(copy))
+		return {
+			findings: [],
+			skipped: proofs.map(
+				({ row, lean }) =>
+					`${lean.file}: lean is not on PATH, so nothing checked ${lean.theorem} of ${row.instance} ${row.law}`,
+			),
+		};
+	return {
+		findings: proofs.flatMap(({ row, lean }) => {
+			return leanFinding(row, lean, runLean(copy, lean)) ?? [];
+		}),
+		skipped: [],
+	};
+}
+
 export function runLaws(
 	root: string,
 	obligations: readonly Obligation[],
-): Result<readonly LawFinding[], LawStop> {
-	if (obligations.length === 0) return ok([]);
+): Result<LawRun, LawStop> {
+	if (obligations.length === 0) return ok({ findings: [], skipped: [] });
 	const copy = realpathSync(mkdtempSync(join(tmpdir(), "astack-laws-")));
-	const read = (path: string): string | undefined => {
-		const file = readRepoFile(copy, path);
-		return file.kind === "text" ? file.text : undefined;
-	};
+	const read = (path: string): string | undefined => textIn(copy, path);
 	try {
 		copyTree(root, copy);
 		const first = runReal(copy, obligations, realFinding);
@@ -244,7 +334,12 @@ export function runLaws(
 						message: `${obligation.instance} ${obligation.law}: its test passes once and then fails on the same code`,
 					};
 		});
-		return last.ok ? ok([...findings, ...last.value.findings]) : last;
+		if (!last.ok) return last;
+		const proofs = runProofs(copy, obligations);
+		return ok({
+			findings: [...findings, ...last.value.findings, ...proofs.findings],
+			skipped: proofs.skipped,
+		});
 	} finally {
 		rmSync(copy, { recursive: true, force: true });
 	}

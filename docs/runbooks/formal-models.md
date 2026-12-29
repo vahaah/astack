@@ -98,6 +98,28 @@ It runs no model and cannot satisfy the proof gate.
 A handoff also needs actual commands, outcomes, the current input digest, and unfinished obligations.
 The record does not disclose or establish private reasoning.
 
+## Draw a model and test the code with it
+
+1. Write `formal/<Model>.view.json`. Its `by` names the variables of one chart state, and `states` and `actions` give the words of a user.
+2. Run `astack statechart <Model> --write`. It stores the chart and the step table beside the module.
+3. In a test, give each model state one concrete value of the code, and map it back. The way back must be the identity.
+4. Drive the real transition function with each step that the model gives to the code. That is the forward question.
+5. Drive it with each other pair of state and event. Each result is a model step or a row with a reason. That is the reverse question.
+6. Give the registry entry a `conformance` field with a code mutation. `astack check laws` runs it.
+
+[The SessionRepo test](../../tests/astack/session-repo-model.test.ts) is a full example.
+Run `astack statechart <Model> --check` in CI, so a model edit cannot leave an old table.
+Keep the generated `formal/*.steps.json` files out of your code formatter.
+
+## Prove a law in Lean
+
+Lean is optional. A row of `.astack/laws.json` can name one with `"lean": {"file": "formal/ReplicaJoin.lean", "theorem": "join_assoc"}`.
+[The Lean example](../../examples/formal/ReplicaJoin.lean) proves three laws of a merge of two replicas.
+Use a proof for pure mathematics that a generator covers badly. A merge of nested or ordered data is an example.
+Use TLA+ for an order of events, a retry, a lock or a crash.
+The proof reads its own definitions, so keep the property test on the real function.
+In CI, install the Lean version of the repo. A run without Lean checks no proof and says so.
+
 ## Check implementation correspondence
 
 Run the repo's normal tests, static checks, and document checks.

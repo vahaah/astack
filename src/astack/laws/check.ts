@@ -1,9 +1,11 @@
-import type { Instance, LawRow, Laws } from "./registry.ts";
+import type { LeanOutcome } from "./lean.ts";
+import type { Instance, LawRow, Laws, LeanProof } from "./registry.ts";
 import type { LawTest, Outcome } from "./runners.ts";
 
 export type RowName = { readonly instance: string; readonly law: string };
 
 export type Obligation = RowName & {
+	readonly lean: LeanProof | undefined;
 	readonly test: LawTest;
 	readonly broken: LawRow["broken"];
 };
@@ -16,13 +18,13 @@ export type LawFinding = {
 
 export type ReadText = (path: string) => string | undefined;
 
-export type LawRun = {
+export type TestRun = {
 	readonly outcome: Outcome;
 	readonly selected: string | undefined;
 };
 
 export function sharedTestFindings(
-	runs: readonly (readonly [Obligation, LawRun])[],
+	runs: readonly (readonly [Obligation, TestRun])[],
 ): readonly LawFinding[] {
 	const owners = new Map<string, string>();
 	return runs.flatMap(([{ instance, law, test }, { outcome, selected }]) => {
@@ -46,9 +48,10 @@ export function sharedTestFindings(
 
 export function obligationsOf(laws: Laws): readonly Obligation[] {
 	return laws.instances.flatMap(({ name, rows }) =>
-		rows.map(({ law, test, broken }) => ({
+		rows.map(({ law, lean, test, broken }) => ({
 			instance: name,
 			law,
+			lean,
 			test,
 			broken,
 		})),
@@ -182,4 +185,32 @@ export function brokenFinding(
 				rule: outcome === "green" ? "vacuous" : outcome,
 				message: `${instance} ${law}: ${NOT_RED[outcome]}`,
 			};
+}
+
+export function leanFinding(
+	{ instance, law }: RowName,
+	{ file, theorem }: LeanProof,
+	outcome: LeanOutcome,
+): LawFinding | undefined {
+	const at = (message: string): LawFinding => ({
+		path: file,
+		rule: "lean",
+		message: `${instance} ${law}: ${message}`,
+	});
+	switch (outcome.kind) {
+		case "proved":
+			return undefined;
+		case "open":
+			return at(
+				`the proof of ${theorem} rests on ${outcome.axioms.join(", ")}, which Lean does not check`,
+			);
+		case "failed":
+			return at(`Lean does not accept the file of ${theorem}`);
+		case "unknown":
+			return at(`the file has no theorem ${theorem}`);
+		default: {
+			const unreachable: never = outcome;
+			return unreachable;
+		}
+	}
 }

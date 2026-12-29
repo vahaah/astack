@@ -1,0 +1,16 @@
+{
+	"by": ["record", "repo"],
+	"states": {
+		"none, none": "No repo, and no record",
+		"none, other": "Only a repo of another process",
+		"pending, none": "The session asked for a repo, and none is there yet",
+		"pending, made": "The session made the repo, and the next command binds it",
+		"made, made": "The record is bound to the repo of the session",
+		"made, other": "Another process replaced the repo of the session"
+	},
+	"actions": {
+		"MakeRepo": "The session runs git init, clone or worktree add",
+		"Shell": "The next command of the session settles the record",
+		"Appear": "Another process puts a repo at the same path"
+	}
+}

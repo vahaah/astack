@@ -22,8 +22,11 @@ export type Break = {
 	readonly to: string;
 };
 
+export type LeanProof = { readonly file: string; readonly theorem: string };
+
 export type LawRow = {
 	readonly law: string;
+	readonly lean: LeanProof | undefined;
 	readonly test: LawTest;
 	readonly broken: Break;
 };
@@ -44,6 +47,8 @@ export type Laws = {
 	readonly instances: readonly Instance[];
 	readonly exempt: readonly Exemption[];
 };
+
+const CODE_SYMBOL = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 
 function readRunner(row: Fields, file: string): Runner {
 	const named = row.value("runner");
@@ -76,12 +81,17 @@ function readRow(row: Fields, law: string, module: string): LawRow {
 		);
 	return {
 		law,
+		lean:
+			row.value("lean") === undefined
+				? undefined
+				: row.object("lean", ["file", "theorem"], (fields) => ({
+						file: fields.path("file", ".lean"),
+						theorem: fields.text("theorem", CODE_SYMBOL, "a Lean name"),
+					})),
 		test: { runner: readRunner(row, file), file, name: row.text("name") },
 		broken,
 	};
 }
-
-const CODE_SYMBOL = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 
 function readOperations(
 	instance: Fields,
@@ -110,6 +120,7 @@ function readRows(
 					"name",
 					"runner",
 					"break",
+					"lean",
 				]),
 				law,
 				module,

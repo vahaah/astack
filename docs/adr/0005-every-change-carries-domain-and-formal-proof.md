@@ -4,7 +4,7 @@ Status: Accepted
 Date: 2026-11-03
 Ticket: none
 Supersedes: none
-Amended by: 0008 D3, 0012, 0015, 0016, 0031 D2, 0035 D4 and 0043
+Amended by: 0008 D3, 0012, 0015, 0016, 0031 D2, 0035 D4, 0043 and 0045
 
 ## Context
 
@@ -53,6 +53,8 @@ Editorial docs need an explicit preservation relation for their selected contrac
 > Amended 2026-11-22: D3 said "The checker verifies a pinned TLC jar and runs current model inputs in owned temporary copies." That duty now applies at R4. [ADR 0015](0015-change-proof-follows-risk.md) D3 and D5 run one triple for each selected model, the manifest model first. Below R4 the checker starts no Java process and needs no jar.
 
 > Amended 2026-11-22: The four proof sections of D3 moved to [the admission proof record](../../formal/ProofAdmission.md). They said that `admitChangeProof` admits only with fresh positive, negative and restored runs and current inputs. An ordinary reference to D3 needs no proof section.
+
+> Amended 2026-12-29: D3 said "Model checking does not establish implementation correspondence." That stays true of a TLC run alone. A model can now give its step table to a test, and the test drives the real code through each step in both directions. A pass is bounded conformance and no refinement. [ADR 0045](0045-tlc-gives-the-code-its-step-table.md) D1 to D3 hold this decision.
 
 ### D4. Adoption preserves review and CI authority
 
