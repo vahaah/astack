@@ -77,6 +77,22 @@ const RUNS: Readonly<Record<Runner, readonly Row[]>> = {
 		["red", 1, "", junit(FAILED)],
 		["empty", 4, "", junit()],
 		["crash", 2, "", junit()],
+		[
+			"crash",
+			4,
+			"",
+			junit(
+				'<testcase name="tests.test_a"><error message="collection failure">x</error></testcase>',
+			),
+		],
+		[
+			"crash",
+			1,
+			"",
+			junit(
+				'<testcase name="idem"><error message="failed on setup" /></testcase>',
+			),
+		],
 	],
 	go: [
 		["green", 0, go(["run", "idem"], ["pass", "idem"], ["pass"])],
@@ -96,6 +112,12 @@ const RUNS: Readonly<Record<Runner, readonly Row[]>> = {
 		["green", 0, "test result: ok. 1 passed; 0 failed; 0 ignored;\n"],
 		["red", 101, "test result: FAILED. 0 passed; 1 failed; 0 ignored;\n"],
 		["empty", 0, "test result: ok. 0 passed; 0 failed; 0 ignored;\n"],
+		["many", 0, "test result: ok. 2 passed; 0 failed; 0 ignored;\n"],
+		[
+			"many",
+			101,
+			"test result: ok. 1 passed; 0 failed;\ntest result: FAILED. 0 passed; 1 failed;\n",
+		],
 		["crash", 101, "error: could not compile `usage`\n"],
 	],
 };
@@ -276,6 +298,10 @@ describe("a structure name in code needs an instance", () => {
 		{ path: "src/c.go", text: "type RetryCoalgebra struct{}\n" },
 		{ path: "src/d.swift", text: "public struct CartMonoid {}\n" },
 		{ path: "src/e.rs", text: "pub struct PathFunctor;\n" },
+		{
+			path: "src/h.py",
+			text: "UsageMonoid2 = 1\nCostMonoid = {}\nPeakMonoid: dict = {}\nif CostMonoid == {}:\n    pass\n",
+		},
 		{ path: "src/f.kt", text: "data class LedgerMonoid(val sum: Long)\n" },
 		{ path: "src/g.ts", text: "export const JobTotalOrder = 1;\n" },
 	];
@@ -286,6 +312,8 @@ describe("a structure name in code needs an instance", () => {
 			{ path: "src/c.go", line: 1, name: "RetryCoalgebra" },
 			{ path: "src/d.swift", line: 1, name: "CartMonoid" },
 			{ path: "src/e.rs", line: 1, name: "PathFunctor" },
+			{ path: "src/h.py", line: 2, name: "CostMonoid" },
+			{ path: "src/h.py", line: 3, name: "PeakMonoid" },
 			{ path: "src/f.kt", line: 1, name: "LedgerMonoid" },
 			{ path: "src/g.ts", line: 1, name: "JobTotalOrder" },
 		]);
