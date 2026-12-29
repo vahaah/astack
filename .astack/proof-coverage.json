@@ -1504,7 +1504,7 @@
 		},
 		{
 			"criterion": "EVAL-DISCOVERY",
-			"controls": ["de-opened", "de-late", "de-config", "de-cache"]
+			"controls": ["de-opened", "de-late", "de-config", "de-cache", "de-path"]
 		},
 		{
 			"criterion": "DL-ENTRY",

@@ -8,8 +8,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { runAgent, type Version } from "../evals/discovery/agent.ts";
+import { join, relative } from "node:path";
+import { runAgent, type Version, versionOf } from "../evals/discovery/agent.ts";
 
 const root = mkdtempSync(join(tmpdir(), "astack-discovery-"));
 const saved = { ...process.env };
@@ -137,6 +137,15 @@ describe("the runner of the discovery eval", () => {
 		const run = play([]);
 		await expect(run).rejects.toThrow("ANTHROPIC_API_KEY");
 		process.env.ANTHROPIC_API_KEY = "test";
+	});
+
+	test("[control:de-path] a relative checkout gives the agent the full path of its plugin", () => {
+		const checkout = join(import.meta.dir, "..");
+		const { plugin, digest } = versionOf(
+			`new=${relative(process.cwd(), checkout) || "."}`,
+		);
+		expect(plugin).toBe(join(checkout, "marketplace/plugins/astack"));
+		expect(digest).toBe(versionOf(`new=${checkout}`).digest);
 	});
 
 	test("[control:de-cache] a change of the repo starts the agent again, and the same repo does not", async () => {

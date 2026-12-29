@@ -10,7 +10,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { cleanEnv } from "../../scripts/lib/exec.ts";
 
 export type Seen = {
@@ -245,7 +245,8 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export function versionOf(spec: string): Version {
-	const [arm = "", folder = ""] = spec.split("=");
+	const [arm = "", checkout = ""] = spec.split("=");
+	const folder = resolve(checkout);
 	const plugin = join(folder, "marketplace/plugins/astack");
 	const hash = createHash("sha256");
 	for (const path of [
