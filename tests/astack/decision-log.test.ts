@@ -122,6 +122,26 @@ describe("the decision log", () => {
 		expect(parseLog("## Proof\n\n0001.D1 a = b\n").problems[0]?.line).toBe(3);
 	});
 
+	test("[control:dl-open-fence] a fence with no end keeps its last entry and gives a problem at its first line", () => {
+		const parsed = parseLog(log(ENTRY).replace(/```\n$/, ""));
+		expect(parsed.live.map(({ id }) => id)).toEqual(["0001.D1"]);
+		expect(parsed.problems).toEqual([
+			{ line: 5, message: "this fence has no end. Close it with ```" },
+		]);
+		const other = parseLog(`${log(ENTRY)}\n\`\`\`md\ntext\n`);
+		expect(other.problems.map(({ line }) => line)).toEqual([12]);
+	});
+
+	test.each([",", ", ,"])(
+		"[control:dl-empty-evidence] a by line that holds only %j is no evidence",
+		(refs) => {
+			const parsed = parseLog(log([...ENTRY.slice(0, 3), `  by ${refs}`]));
+			expect(parsed.problems).toEqual([
+				{ line: 6, message: "0001.D1 has no by line" },
+			]);
+		},
+	);
+
 	test("[control:dl-language] a claim in people language fails, and the same claim in astack language passes", () => {
 		expect(messages(log(ENTRY))).toEqual([]);
 		const claim = (text: string) =>

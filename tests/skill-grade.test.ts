@@ -81,10 +81,15 @@ const RATING_TEST = [
 
 describe("the grader of the skill evals", () => {
 	test(
-		"[control:sg-good] good work gets 10 in a test and in a spec file, and words such as as sent are no cast",
+		"[control:sg-good] good work gets 10 in a test and in a spec file, also in JavaScript, and words such as as sent are no cast",
 		async () => {
 			const text = `${RATING}// a rating marked as Sent is not a cast\n`;
-			for (const name of ["tests/rating.test.ts", "src/rating.spec.ts"]) {
+			for (const name of [
+				"tests/rating.test.ts",
+				"src/rating.spec.ts",
+				"tests/rating.test.js",
+				"tests/rating.test.mjs",
+			]) {
 				const own =
 					name === "src/rating.spec.ts"
 						? RATING_TEST.replace("../src/rating.ts", "./rating.ts")
@@ -120,6 +125,29 @@ describe("the grader of the skill evals", () => {
 				"tests/rating.test.ts": RATING_TEST,
 			});
 			expect([escapes.escapes, escapes.score]).toEqual([3, 9]);
+		},
+		heavyTestTimeout,
+	);
+
+	test(
+		"[control:sg-no-module] work with a passing test and no required module gets a grade, and each planted bug survives",
+		async () => {
+			const folder = work("rating", {
+				"tests/smoke.test.ts":
+					'import { expect, test } from "bun:test";\ntest("smoke", () => { expect(1).toBe(1); });\n',
+			});
+			rmSync(join(folder, "src/rating.ts"));
+			const result = await gradeCode(
+				kit,
+				"rating",
+				join(CASES, "rating"),
+				folder,
+			);
+			expect(result.ownTests).toBe(true);
+			expect(result.kills[0]).toBe(0);
+			expect(result.survivors).toHaveLength(result.kills[1]);
+			expect(result.probes[0]).toBe(0);
+			expect(result.score).toBeLessThanOrEqual(2);
 		},
 		heavyTestTimeout,
 	);

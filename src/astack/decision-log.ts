@@ -101,7 +101,7 @@ export function parseLog(text: string): DecisionLog {
 	const problem = (line: number, message: string) =>
 		problems.push({ line, message });
 	let context = "";
-	let fence: string | undefined;
+	let fence: { readonly info: string; readonly line: number } | undefined;
 	let draft: Draft | undefined;
 	let last: Part | undefined;
 	const close = () => {
@@ -113,8 +113,9 @@ export function parseLog(text: string): DecisionLog {
 		const why = parts.get("why");
 		const by = parts.get("by");
 		if (why === undefined) problem(claim.line, `${id} has no why line`);
-		if (by === undefined) problem(claim.line, `${id} has no by line`);
-		const refs = split(textOf(by), ",").flatMap((ref) => {
+		const cited = split(textOf(by), ",");
+		if (cited.length === 0) problem(claim.line, `${id} has no by line`);
+		const refs = cited.flatMap((ref) => {
 			const found = evidence(ref);
 			if (found === undefined)
 				problem(
@@ -141,7 +142,7 @@ export function parseLog(text: string): DecisionLog {
 			const heading = /^## +(\S.*)$/.exec(row)?.[1];
 			if (heading !== undefined) context = heading;
 			const open = /^```(\S*)$/.exec(row)?.[1];
-			if (open !== undefined) fence = open;
+			if (open !== undefined) fence = { info: open, line };
 			else if (ENTRY.test(row) || GONE.test(row))
 				problem(line, "a decision goes in an adr fence");
 			return;
@@ -151,7 +152,7 @@ export function parseLog(text: string): DecisionLog {
 			fence = undefined;
 			return;
 		}
-		if (fence !== "adr" || row === "") return;
+		if (fence.info !== "adr" || row === "") return;
 		const [, dead, to] = GONE.exec(row) ?? [];
 		if (dead !== undefined && to !== undefined) {
 			close();
@@ -182,6 +183,9 @@ export function parseLog(text: string): DecisionLog {
 				"this line is no entry. Write NNNN.Dn <claim>, then indented why, over and by lines, or gone NNNN.Dn -> <ids or none>",
 			);
 	});
+	close();
+	if (fence !== undefined)
+		problem(fence.line, "this fence has no end. Close it with ```");
 	return { live, gone, problems };
 }
 
@@ -505,7 +509,7 @@ export function logCount({ live, gone }: DecisionLog): string {
 		by.some(({ kind }) => kind === "control" || kind === "model"),
 	).length;
 	const review = live.filter(({ by }) =>
-		by.every(({ kind }) => kind === "review"),
+		by.some(({ kind }) => kind === "review"),
 	).length;
 	return `decisions: ${live.length} live, ${gone.length} gone; ${run} with a control or a model, ${live.length - run - review} with a source only, ${review} by review`;
 }

@@ -1489,12 +1489,13 @@
 				"sg-bad",
 				"sg-rename",
 				"sg-review",
-				"sg-review-lines"
+				"sg-review-lines",
+				"sg-no-module"
 			]
 		},
 		{
 			"criterion": "DL-ENTRY",
-			"controls": ["dl-parse", "dl-shape"]
+			"controls": ["dl-parse", "dl-shape", "dl-open-fence", "dl-empty-evidence"]
 		},
 		{
 			"criterion": "DL-LANGUAGE",
