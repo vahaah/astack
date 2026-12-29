@@ -142,7 +142,10 @@
 		"tests/skill-consolidation.test.ts",
 		"tests/astack/antigravity-hook.test.ts",
 		"tests/astack/hook-profile.test.ts",
-		"tests/astack/init.test.ts"
+		"tests/astack/init.test.ts",
+		"tests/astack/laws.test.ts",
+		"tests/astack/laws-cli.test.ts",
+		"tests/property/heading-idempotent.test.ts"
 	],
 	"links": [
 		{
@@ -904,6 +907,44 @@
 		{
 			"criterion": "VM-MONOID",
 			"controls": ["verdict-monoid"]
+		},
+		{
+			"criterion": "LR-OUTCOME",
+			"controls": ["laws-outcome", "laws-command"]
+		},
+		{
+			"criterion": "LR-REGISTRY",
+			"controls": [
+				"laws-registry",
+				"laws-registry-stops",
+				"laws-registry-shape",
+				"laws-operation"
+			]
+		},
+		{
+			"criterion": "LR-STRUCTURES",
+			"controls": ["laws-structures"]
+		},
+		{
+			"criterion": "LR-RUN",
+			"controls": ["laws-hold", "laws-vacuous", "laws-broken-code"]
+		},
+		{
+			"criterion": "LR-NAMES",
+			"controls": [
+				"laws-names",
+				"laws-names-quiet",
+				"laws-names-domain",
+				"laws-undeclared"
+			]
+		},
+		{
+			"criterion": "LR-ENFORCE",
+			"controls": ["laws-usage"]
+		},
+		{
+			"criterion": "LR-HEADING",
+			"controls": ["heading-idempotent"]
 		},
 		{
 			"criterion": "LAW-CLAIMED",

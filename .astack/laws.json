@@ -1,0 +1,120 @@
+{
+	"version": 1,
+	"instances": [
+		{
+			"name": "VerdictMonoid",
+			"structure": "Monoid",
+			"module": "src/astack/hook/events.ts",
+			"operations": {
+				"<>": "VerdictMonoid.append",
+				"mempty": "VerdictMonoid.mempty"
+			},
+			"laws": {
+				"assoc": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-monoid]",
+					"break": {
+						"from": "${message(a)}${SEPARATOR}${message(b)}",
+						"to": "(${message(a)}${SEPARATOR}${message(b)})"
+					}
+				},
+				"idLeft": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-monoid]",
+					"break": {
+						"from": "\tallow: 0,",
+						"to": "\tallow: 1.5,"
+					}
+				},
+				"idRight": {
+					"test": "tests/property/verdict-monoid.test.ts",
+					"name": "[control:verdict-monoid]",
+					"break": {
+						"from": "mempty: ALLOW,",
+						"to": "mempty: note(\"\"),"
+					}
+				}
+			}
+		},
+		{
+			"name": "ResultMonad",
+			"structure": "Monad",
+			"module": "src/astack/result.ts",
+			"operations": {
+				"pure": "ok",
+				">>=": "andThen"
+			},
+			"laws": {
+				"bindLeft": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-monad-laws]",
+					"break": {
+						"from": "return result.ok ? next(result.value) : result;",
+						"to": "return result.ok ? next(result.value) && result : result;"
+					}
+				},
+				"bindRight": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-monad-laws]",
+					"break": {
+						"from": "return { ok: true, value };",
+						"to": "return { ok: true, value: [value] };"
+					}
+				},
+				"bindAssoc": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-monad-laws]",
+					"break": {
+						"from": "next: (value: T) => Result<U, E>,\n): Result<U, E> {",
+						"to": "next: (value: T) => Result<U, E>,\n): Result<U, E> {\n\tnext = ((run) => (value: T) => run(value).ok ? run(value) : err(\"lost\"))(next);"
+					}
+				}
+			}
+		},
+		{
+			"name": "ResultFunctor",
+			"structure": "Functor",
+			"module": "src/astack/result.ts",
+			"operations": {
+				"fmap": "map"
+			},
+			"laws": {
+				"mapId": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-functor-laws]",
+					"break": {
+						"from": "ok(transform(result.value)) : result;",
+						"to": "ok([transform(result.value)]) : result;"
+					}
+				},
+				"mapCompose": {
+					"test": "tests/property/result-laws.test.ts",
+					"name": "[control:result-functor-laws]",
+					"break": {
+						"from": "ok(transform(result.value)) : result;",
+						"to": "ok(transform(transform(result.value))) : result;"
+					}
+				}
+			}
+		},
+		{
+			"name": "HeadingIdempotent",
+			"structure": "Idempotent",
+			"module": "src/astack/headings.ts",
+			"operations": {
+				"n": "normalizeHeading"
+			},
+			"laws": {
+				"idem": {
+					"test": "tests/property/heading-idempotent.test.ts",
+					"name": "[control:heading-idempotent]",
+					"break": {
+						"from": ".replace(/[^a-z0-9]+/g, \" \")\n\t\t.trim();",
+						"to": ".replace(/[^a-z0-9]+/g, \" \")\n\t\t.slice(1);"
+					}
+				}
+			}
+		}
+	],
+	"exempt": []
+}

@@ -70,6 +70,7 @@ describe("the command registry", () => {
 			"check-hardening-profile",
 			"check-effects",
 			"check-adr",
+			"check-laws",
 		]);
 	});
 
@@ -170,7 +171,7 @@ describe("the command registry", () => {
 		const badCheck = capture();
 		expect(main(["check", "spelling"], badCheck.io)).toBe(2);
 		expect(badCheck.err()).toBe(
-			"astack check: give one of comments, types, ticket, pr, plan, ste, migrations, stack-config, ci-pins, pr-head, review-growth, spec-drift, proof, hardening-profile, effects, adr\n",
+			"astack check: give one of comments, types, ticket, pr, plan, ste, migrations, stack-config, ci-pins, pr-head, review-growth, spec-drift, proof, hardening-profile, effects, adr, laws\n",
 		);
 	});
 

@@ -148,8 +148,10 @@ export function combine(a: Verdict, b: Verdict): Verdict {
 	}
 }
 
+export const VerdictMonoid = { mempty: ALLOW, append: combine };
+
 export function combineAll(verdicts: readonly Verdict[]): Verdict {
-	return verdicts.reduce(combine, ALLOW);
+	return verdicts.reduce(VerdictMonoid.append, VerdictMonoid.mempty);
 }
 
 export function isKind<K extends EventKind>(

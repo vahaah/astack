@@ -4,6 +4,7 @@ import { command as ciPins } from "./ci-pins.ts";
 import { command as comments } from "./comments.ts";
 import { command as effects } from "./effects.ts";
 import { command as hardeningProfile } from "./hardening-profile.ts";
+import { command as laws } from "./laws.ts";
 import { command as migrations } from "./migrations.ts";
 import { command as plan } from "./plan.ts";
 import { command as pr } from "./pr.ts";
@@ -33,4 +34,5 @@ export const CHECKS: readonly Command<number | Promise<number>>[] = [
 	hardeningProfile,
 	effects,
 	adr,
+	laws,
 ];

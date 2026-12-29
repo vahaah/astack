@@ -283,8 +283,15 @@ export function upstreamLicense(name: UpstreamName): string {
 export function upstreamOrigin(name: UpstreamName): string {
 	const { repo, path, commit, adoptions = [] }: Upstream = UPSTREAMS[name];
 	const place = path === "." ? "" : `, path ${path}`;
-	const adopted = adoptions
-		.map((item) => `, adopted ${item.path} from commit ${item.commit}`)
+	const paths = [...new Set(adoptions.map((item) => item.path))];
+	const adopted = paths
+		.map((adoptedPath) => {
+			const commits = adoptions
+				.filter((item) => item.path === adoptedPath)
+				.map((item) => item.commit);
+			const noun = commits.length === 1 ? "commit" : "commits";
+			return `, adopted ${adoptedPath} from ${noun} ${commits.join(" and ")}`;
+		})
 		.join("");
 	return `${repo}${place}, commit ${commit}${adopted}`;
 }

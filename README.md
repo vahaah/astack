@@ -20,7 +20,7 @@ Start with the [Quickstart](#quickstart).
 - 5 subagents: 2 read-only reviewers for TypeScript and PostgreSQL, and 3 helpers that the skills start.
 - 5 rules files: the rule card, the coding and comment rules, and the TypeScript and PostgreSQL packs.
 - Hooks for Claude Code, Codex, Cursor, Grok Build and Antigravity. Their 12 handlers protect work, check outbound text and run the checks that your repo selects.
-- The `astack` CLI for plan sessions and 16 checks. These include the [change proof](#change-proof) for repos that require a contract and a model check.
+- The `astack` CLI for plan sessions and 17 checks. These include the [change proof](#change-proof) for repos that require a contract and a model check.
 
 ## Contents
 
@@ -424,6 +424,7 @@ Then run `astack doctor`. It reports the installed copies and each Codex hook th
 | `astack check hardening-profile` | Check `.claude/pr-review-hardening.profile.md` with the rules that apply uses. Each problem prints with its repair and exits 1. A missing profile or fenced block exits 2. `astack doctor` runs the same rules |
 | `astack check effects [--plan <file>] [--base <ref>] [--json]` | Compare the effect classes of each module with the `pure` lines and caps of the contexts card and with a plan domain block. Each finding is advice, and the check exits 0 |
 | `astack check adr [--base <ref>]` | Check the Status lines, index rows and relations of the ADR folder. With `--base`, an ADR past Proposed changes only by a dated block, a status move or its `Amended by:` line, and a new ADR follows the template. Problems exit 1 |
+| `astack check laws [--block]` | Run each law test of `.astack/laws.json` on the real code, then with a planted bug that it must catch. Also run the code mutation of each model in `formal/models.json`. Each finding is advice, and `--block` makes it exit 1. `--structures` prints the signature and the equations of each structure |
 | `astack proof init <change> [--base <ref>] [--model <name>] [--plan <file>]` | Write the manifest skeleton of one change and delete each unedited manifest of its base. It leaves each judgment field empty, so the proof still stops |
 | `astack check proof [--base <ref>] [--summary]` | Admit a change only with a domain contract, composition records and the model runs of its proof rung. It prints every stop that it can find before the first model run. A cited ADR is Accepted, or Proposed with an integrated-proposal ratification. `--summary` runs nothing and prints `UNVERIFIED`. Needs Java 17 or later |
 | `astack check comments\|types [--staged\|--base <ref>]` | Fail when an added comment is in a class that no keep rule covers, or when an unsafe type-pattern count rises in a file |

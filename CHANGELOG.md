@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `astack check laws` runs each law test on your code, then plants a bug that the test must catch. It reports a test that passes with the bug, a name that selects no test, and a structure name with no laws.
+- It runs bun, vitest, pytest, cargo, go and swift tests, and it works in a copy, so your files stay as they are.
+- `astack check laws --structures` prints 17 structures, such as Monoid, Semilattice, Retract and Coalgebra, with their equations.
+- The findings are advice. To block on them, set `laws.enforce` to `block` in `.astack/profile.json`.
+- The code mutation that a model in `formal/models.json` declares now runs. No command ran it before.
+
 ## 0.7.0
 
 - Use the native merge tool. Agents follow `AGENTS.md`, the merge settings on the PR base branch and host protection. The merge hook and grant store are gone.
