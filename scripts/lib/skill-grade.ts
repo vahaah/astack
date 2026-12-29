@@ -41,7 +41,7 @@ type Planted = {
 };
 
 const TEST =
-	/[._-](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
+	/[._](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
 const SOURCE = /\.(?:[cm]?[jt]sx?|py)$/;
 const PYTHON_ESCAPE = /# type: ignore|\bcast\(/g;
 const SCAFFOLD = new Set([".gitignore", "package.json", "tsconfig.json"]);
@@ -115,14 +115,48 @@ function runTests(kit: Kit, folder: string, paths: readonly string[]) {
 	);
 }
 
-function counted(text: string, shape: RegExp): number {
-	return Number(shape.exec(text)?.[1] ?? 0);
+type Counts = { readonly passed: number; readonly failed: number };
+
+function countsOf(ran: { stdout: string; stderr: string }): Counts {
+	const last = (text: string, shape: RegExp): number =>
+		Number([...text.matchAll(shape)].at(-1)?.[1] ?? 0);
+	const python = ran.stdout.trimEnd().split("\n").at(-1) ?? "";
+	return / in [\d.]+s/.test(python)
+		? {
+				passed: last(python, /(\d+) passed/g),
+				failed: last(python, /(\d+) failed/g) + last(python, /(\d+) error/g),
+			}
+		: {
+				passed: last(ran.stderr, /^ *(\d+) pass$/gm),
+				failed:
+					last(ran.stderr, /^ *(\d+) fail$/gm) +
+					last(ran.stderr, /^ *(\d+) errors?$/gm),
+			};
 }
 
 function plantedSource(planted: Planted, code: string): string {
 	return planted.file.endsWith(".py")
 		? `from ${planted.import} import *\nimport ${planted.import} as I\n${code}`
 		: `import * as I from "${planted.import}";\nexport * from "${planted.import}";\n${planted.prelude ?? ""}\n${code}\n`;
+}
+
+async function loads(kit: Kit, folder: string, file: string): Promise<boolean> {
+	const python = file.endsWith(".py");
+	const ran = await run(
+		python
+			? [
+					join(kit.pytest, "../python"),
+					"-c",
+					`import ${file.slice(0, -3).replaceAll("/", ".")}`,
+				]
+			: ["bun", "-e", `await import("./${file}")`],
+		{
+			cwd: folder,
+			timeoutSeconds: SECONDS,
+			env: cleanEnv({ PYTHONPATH: "." }),
+		},
+	);
+	return ran.exitCode === 0;
 }
 
 async function survivorsOf(
@@ -136,8 +170,10 @@ async function survivorsOf(
 		const folder = project(kit, work);
 		renameSync(join(folder, planted.file), join(folder, planted.impl));
 		writeFileSync(join(folder, planted.file), plantedSource(planted, code));
-		const ran = await runTests(kit, folder, tests);
-		if (ran.exitCode === 0) survivors.push(name);
+		const caught =
+			(await loads(kit, folder, planted.file)) &&
+			(await runTests(kit, folder, tests)).exitCode !== 0;
+		if (!caught) survivors.push(name);
 		rmSync(folder, { recursive: true, force: true });
 	}
 	return survivors;
@@ -229,7 +265,7 @@ function proves({ proof }: Claim): boolean {
 	);
 }
 
-const NO_GRADE: Grade = {
+export const NO_GRADE: Grade = {
 	score: 0,
 	probes: [0, 0],
 	kills: [0, 0],
@@ -284,15 +320,14 @@ export async function gradeCode(
 					timeoutSeconds: SECONDS,
 				})
 			).exitCode === 0;
-		const ownTests =
-			tests.length > 0 && (await runTests(kit, dir, tests)).exitCode === 0;
+		const ownRun =
+			tests.length > 0 ? await runTests(kit, dir, tests) : undefined;
+		const ownTests = ownRun?.exitCode === 0 && countsOf(ownRun).passed > 0;
 		cpSync(join(folder, "hidden"), join(dir, "hidden"), { recursive: true });
 		const probe = await runTests(kit, dir, [
 			python ? "hidden/probe_test.py" : "hidden/probe.test.ts",
 		]);
-		const text = `${probe.stdout}\n${probe.stderr}`;
-		const passed = counted(text, /(\d+) pass/);
-		const failed = counted(text, /(\d+) fail/) + counted(text, /(\d+) error/);
+		const { passed, failed } = countsOf(probe);
 		const total = passed + failed;
 		const share = total === 0 ? 0 : passed / total;
 		const seed = join(folder, "seed");
