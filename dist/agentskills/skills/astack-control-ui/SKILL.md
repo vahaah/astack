@@ -3,7 +3,7 @@ name: "astack-control-ui"
 description: "Read before you open, click through, screenshot or debug a web page, an app, an emulator, a CLI or a terminal UI."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 

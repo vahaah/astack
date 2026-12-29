@@ -3,7 +3,7 @@ name: "astack-full-send"
 description: "Deliver a requested change through the repo workflow, including a merge when permitted."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

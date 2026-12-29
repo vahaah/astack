@@ -3,7 +3,7 @@ name: "astack-council"
 description: "Collect requested review perspectives, verify findings and resolve issues within scope."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

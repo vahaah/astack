@@ -3,7 +3,7 @@ name: "astack-arena"
 description: "Compare candidate solutions on request. Also use for \"swarm this\", parallel coverage, races and gauntlets."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Arena

@@ -3,7 +3,7 @@ name: "astack-tdd"
 description: "Read before you add behavior, fix a defect or write a test. Gives the failing test first, and the law to test for a merge, a parser, a normalizer or a state machine."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 

@@ -3,7 +3,7 @@ name: "astack-deslop"
 description: "Read before you clean up or simplify the diff of a branch."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 

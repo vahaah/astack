@@ -3,7 +3,7 @@ name: "astack-diagnosing-bugs"
 description: "Read first for a wrong value, an error, a crash, a red or flaky test, or a slow path."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 

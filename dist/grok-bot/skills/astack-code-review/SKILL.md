@@ -2,7 +2,7 @@
 name: "astack-code-review"
 description: "Read before you review or look over a branch, a PR, a diff or a file, or say that it can merge."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Code review

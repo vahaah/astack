@@ -2,7 +2,7 @@
 name: "astack-domain-modeling"
 description: "Read before you name a domain term, change CONTEXT.md, or record, change or reverse a decision (ADR)."
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
 ---
 
 # Domain modeling

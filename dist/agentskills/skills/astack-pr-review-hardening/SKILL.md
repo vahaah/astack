@@ -3,7 +3,7 @@ name: "astack-pr-review-hardening"
 description: "Read when a branch or PR must be reviewed and fixed until nothing new turns up."
 license: "MIT"
 metadata:
-  astack-version: "0.7.0"
+  astack-version: "0.8.0"
   source: "astack"
 ---
 
