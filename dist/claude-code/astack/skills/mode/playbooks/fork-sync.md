@@ -1,8 +1,6 @@
 # Fork sync
 
-You own what the fork takes from its upstream repo.
 The owner decides what the fork leaves out.
-Show each exclusion before you integrate.
 
 Use this playbook when the owner asks to sync a fork with its upstream repo.
 "update from main" is a different route, `references/refresh.md`.

@@ -596,7 +596,9 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   by control:dl-parse, control:dl-shape, control:dl-language, control:dl-mixed, control:dl-total
 0047.D2 id = NNNN.Dn, unique, stable
     new change => NNNN = highest number + 1, then D1, D2
-    old prose file NNNN exists => no new Dn under NNNN
+    old prose file NNNN, highest heading Dm => Dn, n > m = split rules
+    n < m, no heading Dn => fail
+    old prose file NNNN, no such heading => log holds >= 1 id NNNN.Dn, live | gone
     No id of the base leaves the log, and a gone id never returns.
     `gone <id> -> none` | `gone <id> -> <liveId>, <liveId>`
     retire successor => retarget incoming gone lines
@@ -610,7 +612,7 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     No dated blocks exist.
   why long-lived plans, PRs and manifests cite stable numbers
   over dated edits in place
-  by control:dl-change, control:dl-total, src/astack/decision-log.ts#totalProblems
+  by control:dl-change, control:dl-total, control:dl-no-heading, control:dl-split, src/astack/decision-log.ts#totalProblems
 0047.D3 by entry = [review] | nonempty list (control | model | source)
     forms = `control:<id>` | `model:<Name>.<Property>` | `<path>` | `<path>#<symbol>` | `review`
     control => `[control:<id>]` marker in test file
@@ -625,6 +627,9 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
 0047.D4 prose ADR file = frozen history
     log at base => not (new prose ADR) && not (edit old file) && not (delete old file) && not (delete log)
     A dated block, a status move or an `Amended by:` line fails too.
+    An old file needs no status line, H1 form, index row or back link.
+    2 old files, same number => fail
+    git ignores untracked log => fail
     exceptions = parts in base file {proofSections, `Domain and effects`, `Invariant audit`}, also new `Invariant audit`
     proofSections = {`Formal claim`, `Category composition`, `Implementation correspondence`, `Verification`}
     status base == Proposed => edit passes, delete passes
@@ -632,7 +637,7 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     move repo prose -> log => ownerAsks
   why model records and links cite old files; product repos move when owner asks
   over delete old files now
-  by control:dl-cli, control:dl-change, src/astack/adr.ts#amendProblems
+  by control:dl-cli, control:dl-change, control:adr-history, control:dl-ignored, src/astack/adr.ts#amendProblems
 0047.D5 manifest cites log id => id live
     manifest ref = {file: docs/adr/DECISIONS.md, decision: `NNNN.Dn`}
     gone id || unknown id => stop, stage domain
@@ -642,6 +647,16 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     So the plan check also passes a gone id with a prose heading. Never cite one.
   why gone decision governs nothing
   by control:dl-admission, control:dl-plan
+0048.D1 migrate repo = mode playbooks/migrate-repo.md, no new skill   -- 0038.D1
+    steps = [look, contexts card, decision log, 1 lawful value, state machine on code change]
+    1 step = 1 PR
+    The owner picks the steps, and no step adds a gate that blocks.
+    few short ADRs => no log
+    agents read log <=> score log >= score old files, blind exam >= 20 situations
+    score lower => old files stay, difference ADR code => dated note in old file
+  why trial, 6 short ADRs: log 94.4, files 97.9, only 6% fewer tokens, 17 stale facts found
+  over new skill, costs context each turn | convert each repo, trust green check
+  by marketplace/plugins/astack/skills/mode/playbooks/migrate-repo.md
 ```
 
 ## Kernel
@@ -1525,10 +1540,10 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     `Dn` in {`Amends:`, `Amended by:`} => heading exists in named ADR
     `Amended by:` line <= 1, in header
     The rule reads no clause inside a decision.
-    runs on all prose ADR files, DECISIONS.md irrelevant
+    DECISIONS.md in tree => rule skipped, old files = history (0047.D4)
   why 0008 never named 0005, and 0010 had no `Amended by:` line for 0011 and 0028
   over clause resolver
-  by control:adr-relations, control:adr-tree
+  by control:adr-relations, control:adr-history
 0031.D4 ADR file <-> 1 row docs/adr/README.md
     ADR file = `NNNN-*.md`; DECISIONS.md => no row
     row = [`[NNNN](<file>)`, title, status]
@@ -1540,9 +1555,9 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     A row in another form counts as no row.
     folder = plan profile key `adr`, default docs/adr
     `check adr` and `tests/adr-numbers.test.ts` both call `treeProblems`.
-    runs on all prose ADR files, DECISIONS.md irrelevant
+    DECISIONS.md in tree => only unique number stays, old files = history (0047.D4)
   why test and check adr share one rule source
-  by control:adr-index, control:adr-tree
+  by control:adr-index, control:adr-tree, control:adr-history
 0031.D5 no DECISIONS.md at base => templateRule adr   -- needs `--base`
     | new = full   -- number absent at base
     | edited `## Domain and effects` = domainPart rules

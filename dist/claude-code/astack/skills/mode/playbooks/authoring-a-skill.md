@@ -8,7 +8,7 @@ For "no prose", run the steps on the whole repo. For one skill, run them on that
 1. Inventory. List each file with its bytes. Sort each claim: it restates code or config, a check can enforce it, or it needs judgment.
 2. Enforce. Write the check for an enforceable claim, and watch it fail on a real violation. Then delete the claim. Keep an operational or security rule as text until its check exists.
 3. Delete each restatement, and each line that a strong model follows with no text.
-4. Compress what stays. Use the notation that the model already knows, such as `parse :: Unknown -> Either E A`. One signature or one equation replaces a paragraph. Keep one home for each rule and point to it.
+4. Compress what stays, as `references/language.md` says. Never cut a fact that changes an action. Keep one home for each rule and point to it.
 5. Prove it. Run [the eval](eval.md) on each skill whose judgment text changed. A stale fact, a broken link or a cut duplicate needs no eval. Record that reason.
 6. Ship or drop. After an eval, follow its verdict.
 7. Validate names, links and frontmatter. For a plugin, run `claude plugin validate <plugin dir> --strict`.

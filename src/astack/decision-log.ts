@@ -334,6 +334,10 @@ function contextProblem(
 			];
 }
 
+function orderOf(id: string): number {
+	return Number(id.slice(id.indexOf("D") + 1));
+}
+
 function totalProblems(
 	file: AdrFile,
 	log: DecisionLog,
@@ -378,14 +382,26 @@ function totalProblems(
 					line,
 					`${id} of ${old.path} is not in ${file.path}. Add it, or a gone line`,
 				);
+		const own = log.live.filter(({ id }) => id.startsWith(`${number}.`));
+		if (
+			ids.length === 0 &&
+			own.length === 0 &&
+			!log.gone.some(({ id }) => id.startsWith(`${number}.`))
+		)
+			problem(
+				old.path,
+				1,
+				`${old.path} has no decision in ${file.path}. Add ${number}.D1, or a gone line`,
+			);
 		const status = adrStatus(old.text);
 		const over =
 			status.ok && status.value.lifecycle.kind === "Superseded"
 				? status.value.text
 				: undefined;
 		const known = new Set(ids.map(({ id }) => id));
-		for (const one of log.live.filter(({ id }) => id.startsWith(`${number}.`)))
-			if (!known.has(one.id))
+		const highest = Math.max(0, ...ids.map(({ id }) => orderOf(id)));
+		for (const one of own)
+			if (!known.has(one.id) && orderOf(one.id) < highest)
 				problem(
 					file.path,
 					one.line,

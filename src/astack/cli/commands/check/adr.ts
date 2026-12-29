@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import {
+	type AdrFile,
 	type AdrProblem,
 	amendProblems,
 	type TemplateFacts,
@@ -138,6 +139,22 @@ function logFacts(root: string, facts: TemplateFacts): LogFacts {
 	};
 }
 
+function ignoredLog(root: string, log: AdrFile | undefined): AdrProblem[] {
+	if (log === undefined) return [];
+	const { path } = log;
+	const tracked = runGit(root, ["ls-files", "--error-unmatch", "--", path]).ok;
+	return tracked || !runGit(root, ["check-ignore", "-q", "--", path]).ok
+		? []
+		: [
+				{
+					file: path,
+					line: 1,
+					message:
+						"git ignores this decision log, so no PR can hold it. Add it with git add -f",
+				},
+			];
+}
+
 function count(problems: readonly AdrProblem[], files: number): string {
 	return `adr: ${problems.length} ${problems.length === 1 ? "problem" : "problems"} in ${files} ADR ${files === 1 ? "file" : "files"}`;
 }
@@ -156,6 +173,7 @@ function run(args: readonly string[], io: Io): number {
 		problems.map((one) => `${one.file}:${one.line}: ${one.message}\n`).join("");
 	const tree = [
 		...treeProblems(head),
+		...ignoredLog(root, head.log),
 		...(head.log === undefined
 			? []
 			: logProblems(head, logFacts(root, templateFacts(root)))),

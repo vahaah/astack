@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"change": "skill-rules",
+	"change": "migrate-repo",
 	"base": "3e82cf2c246bad00097adc4570a3f7253e9ba754",
 	"scope": [
 		{
@@ -12,11 +12,11 @@
 			"obligation": "LR-RUN"
 		},
 		{
-			"path": ".astack/proof/release-0.7.0.json",
+			"path": ".astack/proof/migrate-repo.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
-			"path": ".astack/proof/skill-rules.json",
+			"path": ".astack/proof/release-0.7.0.json",
 			"obligation": "CP-manifest-held"
 		},
 		{
@@ -338,6 +338,10 @@
 		{
 			"path": "src/astack/statechart/write.ts",
 			"obligation": "MB-STEPS"
+		},
+		{
+			"path": "tests/adr-numbers.test.ts",
+			"obligation": "SG-preserve"
 		},
 		{
 			"path": "tests/astack/adr-cli.test.ts",

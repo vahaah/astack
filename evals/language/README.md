@@ -142,4 +142,21 @@ An agent can save tokens when it reads only the sections of its contexts. [This 
 
 The choice cost 12 points, with a 95% interval from 4.3 to 19.6. In 11 of the 12 new failures, the agent had not chosen a section that it needed. So agents read the whole log.
 
+## Trial of a migration
+
+Fresh agents followed a draft of the playbook `migrate-repo.md` on a copy of another repo. It has 6 short ADRs, and no later file changes an earlier one.
+One agent wrote 24 hard situations from the old files and the code. The agents that wrote the log did not see them. The readers and the runs are the same as above.
+
+| Text | Score | `haiku` | `sonnet` | Tokens |
+|---|---|---|---|---|
+| The 6 old files | 97.9 | 95.8 | 100 | 12,587 |
+| The log of the first draft | 93.8 | 91.7 | 95.8 | 9,603 |
+| The log of the next draft | 94.4 | 88.9 | 100 | 11,870 |
+| No text | 45.1 | 9.7 | 80.6 | 0 |
+
+- A log does not pay for a few short ADRs. It has no better score and saves 6% of the tokens. The playbook now skips it there.
+- The first log lost what a proof does not show, such as a model with no clock. The next draft names this.
+- The author read the failed situations before the next draft, and the agents that followed it did not.
+- This is one repo with one exam. The situations stay out of this repo, because they describe that one.
+
 `bun evals/language/exam.ts` runs an exam on any folder that holds the text as `log.md`.

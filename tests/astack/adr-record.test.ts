@@ -102,6 +102,28 @@ function withFile(folder: AdrFolder, file: AdrFile): AdrFolder {
 }
 
 describe("the index and relation rules of an ADR folder", () => {
+	test("[control:adr-history] with a decision log, the old files are history, and only a number that two files hold is a problem", () => {
+		const loose: AdrFile = {
+			path: `docs/adr/0009-loose.md`,
+			text: "# Loose title\n\n## Decision\n\nBody.\n",
+		};
+		const twin: AdrFile = { ...loose, path: `docs/adr/0009-twin.md` };
+		const prose = { ...FOLDER, files: [...FOLDER.files, loose] };
+		expect(treeProblems(prose).length).toBeGreaterThan(0);
+		const log: AdrFile = {
+			path: "docs/adr/DECISIONS.md",
+			text: "# Decisions\n",
+		};
+		expect(treeProblems({ ...prose, log })).toEqual([]);
+		expect(
+			treeProblems({ ...prose, files: [...prose.files, twin], log }).map(
+				({ message }) => message,
+			),
+		).toEqual([
+			"ADR 0009 has two files, docs/adr/0009-loose.md and docs/adr/0009-twin.md",
+		]);
+	});
+
 	test("the fixture folder has no problem", () => {
 		expect(treeProblems(FOLDER)).toEqual([]);
 	});
