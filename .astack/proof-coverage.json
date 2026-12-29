@@ -1494,7 +1494,7 @@
 		},
 		{
 			"criterion": "DL-ENTRY",
-			"controls": ["dl-parse", "dl-shape"]
+			"controls": ["dl-parse", "dl-shape", "dl-open-fence", "dl-empty-evidence"]
 		},
 		{
 			"criterion": "DL-LANGUAGE",

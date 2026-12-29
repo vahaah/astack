@@ -5,7 +5,7 @@ The [format](../../marketplace/plugins/astack/skills/domain-modeling/ADR-FORMAT.
 
 ## Acceptance criteria
 
-- [criterion:DL-ENTRY] An entry gives its number, context, claim, reason, rejected choices and evidence. An entry with no reason or no evidence, a repeated part and a line of another form each give a problem at their line.
+- [criterion:DL-ENTRY] An entry gives its number, context, claim, reason, rejected choices and evidence. An entry with no reason or no evidence, a repeated part and a line of another form each give a problem at their line. A `by` line with no reference is no evidence. A fence with no end keeps its last entry and gives a problem.
 - [criterion:DL-LANGUAGE] Each claim line is notation or an STE sentence that ends with a period. Notation with an article, a form of "be", a modal verb or another word of people language fails. A sentence of more than 20 words or with an STE deny finding fails. An entry with no line of notation fails, and so does a part that passes its word cap.
 - [criterion:DL-EVIDENCE] Each cited control, model property, path and symbol exists. `review` stands alone, and the count shows how many decisions only a review holds.
 - [criterion:DL-TOTAL] Each decision heading of an old ADR file is live or gone in the log, one time. A decision of a superseded file is gone, and a gone line names only live successors.

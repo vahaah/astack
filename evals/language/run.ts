@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -64,20 +65,28 @@ function ask(
 	prompt: string,
 	effort = "medium",
 ): Promise<Reply> {
-	const known = asked.get(id);
+	const key = `${id.replaceAll("/", "_")}-${digest(model, effort, prompt)}`;
+	const known = asked.get(key);
 	if (known !== undefined) return known;
-	const reply = askOnce(id, model, prompt, effort);
-	asked.set(id, reply);
+	const reply = askOnce(key, model, prompt, effort);
+	asked.set(key, reply);
 	return reply;
 }
 
+function digest(...parts: readonly string[]): string {
+	return createHash("sha256")
+		.update(JSON.stringify(parts))
+		.digest("hex")
+		.slice(0, 16);
+}
+
 async function askOnce(
-	id: string,
+	key: string,
 	model: Model,
 	prompt: string,
 	effort: string,
 ): Promise<Reply> {
-	const file = join(cache, `${id.replaceAll("/", "_")}.json`);
+	const file = join(cache, `${key}.json`);
 	try {
 		return JSON.parse(readFileSync(file, "utf8")) as Reply;
 	} catch {}
@@ -121,7 +130,7 @@ async function askOnce(
 				return reply;
 			} catch (error) {
 				if (attempt >= 2)
-					throw new Error(`${id}: ${error} ${out.slice(0, 200)}`);
+					throw new Error(`${key}: ${error} ${out.slice(0, 200)}`);
 			}
 		}
 	});
