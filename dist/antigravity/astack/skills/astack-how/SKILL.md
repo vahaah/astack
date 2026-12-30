@@ -3,7 +3,7 @@ name: "astack-how"
 description: "Trace how code works, who owns it and where a change belongs."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

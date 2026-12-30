@@ -3,7 +3,7 @@ name: "astack-coding-guide"
 description: "Read for the steps from a request to a verified change when the repo gives none."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

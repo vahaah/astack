@@ -3,7 +3,7 @@ name: "astack-catch-up"
 description: "Use for \"catch up\" or \"catch me up\" on old work. Review its status and recommend what to keep, update or drop."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
 ---
 
 # Catch up

@@ -3,7 +3,7 @@ name: "astack-arena"
 description: "Compare candidate solutions on request. Also use for \"swarm this\", parallel coverage, races and gauntlets."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
   disable-model-invocation: "true"
 ---

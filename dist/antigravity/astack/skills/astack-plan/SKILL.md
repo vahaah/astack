@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Read when the user wants a plan or an approach before the code, or goes on with a plan."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

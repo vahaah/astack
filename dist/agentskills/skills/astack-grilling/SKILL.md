@@ -3,7 +3,7 @@ name: "astack-grilling"
 description: "Read when the user wants questions, objections or a challenge to an idea before a decision."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

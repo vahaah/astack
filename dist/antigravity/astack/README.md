@@ -52,4 +52,4 @@ With no Node or Bun, with a Node older than 22, or after the time limit of 10 se
 - Advice that does not block is not visible, because Antigravity drops it.
 - astack reads each text for a running command alone. A command that is split over two texts gets no check.
 
-Version: 0.8.0.
+Version: 0.9.0.

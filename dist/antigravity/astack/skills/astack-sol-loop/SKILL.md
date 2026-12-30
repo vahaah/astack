@@ -3,7 +3,7 @@ name: "astack-sol-loop"
 description: "Iterate on verified findings with one reviewer, a bounded number of rounds and a stable scope."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
   disable-model-invocation: "true"
 ---
