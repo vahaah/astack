@@ -3,7 +3,7 @@ name: "astack-plan"
 description: "Read when the user wants a plan or an approach before the code, or goes on with a plan."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 
@@ -21,7 +21,7 @@ A planning request alone authorizes no implementation, publication or merge.
 ## Plans in astack
 
 Use this procedure for an explicit astack plan or a repo that uses this format.
-When `astack` is off PATH, use `bunx github:vahaah/astack#v0.8.0`.
+When `astack` is off PATH, use `bunx github:vahaah/astack#v0.9.0`.
 If the CLI is unavailable, use `references/fallbacks.md`. Disclose any required check you could not run.
 For a named plan, inspect the plan directory and `astack check-plan --brief`.
 Follow `references/upkeep.md` to resume, pause, close, handle divergence or advance a session.

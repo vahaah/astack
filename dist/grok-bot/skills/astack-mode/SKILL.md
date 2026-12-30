@@ -3,7 +3,7 @@ name: "astack-mode"
 description: "Find the relevant astack playbook for a request or resume current work."
 disable-model-invocation: true
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
 ---
 
 # astack mode

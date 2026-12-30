@@ -2,7 +2,7 @@
 name: "astack-codebase-design"
 description: "Read before you design an interface, split, join or move modules, or make code easier to test. Also for \"architect this\" and \"design this\"."
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
 ---
 
 # Codebase Design

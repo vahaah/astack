@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - `astack check flakes` lists the GitHub Actions checks that failed and then passed on the same code, in a rerun or between a pull request and its merge. It names the test file and line when the runner gives them, and it marks a check that did this twice. The babysit playbook then asks for an issue or a fix before the next build.
 - `astack doctor` no longer calls a branch protected when its only rule requires status checks and names none.
+- A project config can set `lint.publicName`. The name scan then lets the public repo name that project. Each other project name stays denied.
 
 ## 0.8.0
 

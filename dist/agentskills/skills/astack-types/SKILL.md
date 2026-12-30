@@ -3,7 +3,7 @@ name: "astack-types"
 description: "Read before you write or change a type, a status, a parser, a webhook body, a merge or a retry. Covers TypeScript, Python, Rust, Go and Swift."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

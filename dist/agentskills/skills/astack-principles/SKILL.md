@@ -3,7 +3,7 @@ name: "astack-principles"
 description: "Read when you must choose between two designs and the repo rules do not settle it."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

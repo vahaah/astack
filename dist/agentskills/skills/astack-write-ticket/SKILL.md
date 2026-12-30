@@ -3,7 +3,7 @@ name: "astack-write-ticket"
 description: "Read before you write, refine or split an issue or a ticket."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

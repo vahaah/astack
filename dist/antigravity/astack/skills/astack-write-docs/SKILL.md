@@ -3,7 +3,7 @@ name: "astack-write-docs"
 description: "Read before you write prose for the repo or a PR: a README, a runbook, AGENTS.md, an ADR, a PR body or a commit message."
 license: "MIT"
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
   source: "astack"
 ---
 

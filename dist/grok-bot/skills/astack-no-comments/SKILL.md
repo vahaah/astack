@@ -2,7 +2,7 @@
 name: "astack-no-comments"
 description: "Read before you remove or judge code comments. Gives the list of comments that stay."
 metadata:
-  astack-version: "0.8.0"
+  astack-version: "0.9.0"
 ---
 
 # No comments
