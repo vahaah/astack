@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `astack check flakes` lists the GitHub Actions checks that failed and then passed on the same code, in a rerun or between a pull request and its merge. It names the test file and line when the runner gives them, and it marks a check that did this twice. The babysit playbook then asks for an issue or a fix before the next build.
+- `astack doctor` no longer calls a branch protected when its only rule requires status checks and names none.
+
 ## 0.8.0
 
 - Agents now open the right skill by themselves. The rule card has one table from the kind of work to the skill, and each skill description says when to read it. On requests that nobody tuned for, Opus opened the right skill in 95% of the runs, from 33%, and Haiku in 79%, from 2%. No simple request opened a skill. In situations that the skills decide, right answers rose from 74.8% to 79.8%.
