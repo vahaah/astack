@@ -745,7 +745,7 @@ export type GhRead = (args: readonly string[]) => unknown;
 
 export const BASE_READ_CAP = 3;
 
-type BaseVerdict = "blocks" | "classic" | "open";
+type BaseVerdict = "blocks" | "names-no-check" | "classic" | "open";
 
 export type BaseReport = {
 	readonly repo: string;
@@ -757,7 +757,8 @@ export type BaseReport = {
 	readonly failure: string | undefined;
 };
 
-const BLOCKING_RULES = ["pull_request", "update", "required_status_checks"];
+const PUSH_RULES = ["pull_request", "update"];
+const CHECKS_RULE = "required_status_checks";
 
 function fieldOf(value: unknown, ...path: readonly string[]): unknown {
 	let current = value;
@@ -769,23 +770,31 @@ function fieldOf(value: unknown, ...path: readonly string[]): unknown {
 	return current;
 }
 
+function namesACheck(rule: unknown): boolean {
+	const named = fieldOf(rule, "parameters", CHECKS_RULE);
+	return Array.isArray(named) && named.length > 0;
+}
+
 function baseVerdict(branch: unknown, rules: unknown): BaseVerdict {
-	const blockingRule =
-		Array.isArray(rules) &&
-		rules.some((rule) =>
-			BLOCKING_RULES.includes(String(fieldOf(rule, "type"))),
-		);
-	if (blockingRule) return "blocks";
-	if (fieldOf(branch, "protected") !== true) return "open";
+	const list: readonly unknown[] = Array.isArray(rules) ? rules : [];
+	const checkRules = list.filter(
+		(rule) => fieldOf(rule, "type") === CHECKS_RULE,
+	);
+	const isProtected = fieldOf(branch, "protected") === true;
 	const enforcement = fieldOf(
 		branch,
 		"protection",
-		"required_status_checks",
+		CHECKS_RULE,
 		"enforcement_level",
 	);
-	return typeof enforcement === "string" && enforcement !== "off"
-		? "blocks"
-		: "classic";
+	if (
+		list.some((rule) => PUSH_RULES.includes(String(fieldOf(rule, "type")))) ||
+		checkRules.some(namesACheck) ||
+		(isProtected && typeof enforcement === "string" && enforcement !== "off")
+	)
+		return "blocks";
+	if (checkRules.length > 0) return "names-no-check";
+	return isProtected ? "classic" : "open";
 }
 
 export function readBases(
@@ -831,6 +840,12 @@ function baseFindings(report: BaseReport): Finding[] {
 						area,
 						"ok",
 						`${base} has protection that blocks an unreviewed push`,
+					);
+				case "names-no-check":
+					return finding(
+						area,
+						"note",
+						`${base} has a ruleset that requires status checks and names none, so this ruleset stops no push and no merge with a red check. Name the required checks in it.`,
 					);
 				case "classic":
 					return finding(

@@ -1,0 +1,359 @@
+{
+	"version": 1,
+	"change": "flake-list",
+	"base": "40ccf753ea192e6d028995de32ffb797ccfed792",
+	"scope": [
+		{
+			"path": ".astack/proof/**",
+			"obligation": "CP-manifest-held"
+		},
+		{
+			"path": ".astack/proof-coverage.json",
+			"obligation": "FL-SAME-CODE"
+		},
+		{
+			"path": "CHANGELOG.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "CONTEXT.md",
+			"obligation": "DR-card"
+		},
+		{
+			"path": "README.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "dist/**",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "docs/adr/DECISIONS.md",
+			"obligation": "DL-TOTAL"
+		},
+		{
+			"path": "docs/reference/doctor.md",
+			"obligation": "DT-BASE"
+		},
+		{
+			"path": "docs/reference/flake-list.md",
+			"obligation": "FL-SAME-CODE"
+		},
+		{
+			"path": "marketplace/plugins/astack/bin/astack.js",
+			"obligation": "SG-generated"
+		},
+		{
+			"path": "marketplace/plugins/astack/skills/mode/playbooks/babysit.md",
+			"obligation": "SG-preserve"
+		},
+		{
+			"path": "src/astack/cli/commands/check/flakes.ts",
+			"obligation": "FL-UNREAD"
+		},
+		{
+			"path": "src/astack/cli/commands/check/index.ts",
+			"obligation": "FL-UNREAD"
+		},
+		{
+			"path": "src/astack/doctor.ts",
+			"obligation": "DT-BASE",
+			"modelRefs": ["Report"]
+		},
+		{
+			"path": "src/astack/cli/commands/check/proof.ts",
+			"obligation": "CP-all-stops"
+		},
+		{
+			"path": "src/astack/flakes.ts",
+			"obligation": "FL-CAUSE"
+		},
+		{
+			"path": "src/astack/one-line.ts",
+			"obligation": "FL-CAUSE"
+		},
+		{
+			"path": "tests/astack/doctor.test.ts",
+			"obligation": "DT-BASE"
+		},
+		{
+			"path": "tests/astack/flakes.test.ts",
+			"obligation": "FL-AGAIN"
+		},
+		{
+			"path": "tests/astack/registry.test.ts",
+			"obligation": "SG-preserve"
+		}
+	],
+	"domain": {
+		"context": "Astack delivery assurance",
+		"glossary": "CONTEXT.md",
+		"aggregate": {
+			"path": "src/astack/doctor.ts",
+			"symbol": "Snapshot"
+		},
+		"terms": ["Codex hook trust", "Session guard", "ChangeProof"],
+		"invariants": [
+			{
+				"name": "An ok line for the Codex hooks means that Codex runs each astack hook",
+				"modelRef": "OkMeansCodexTrusts"
+			},
+			{
+				"name": "An ok line for the Codex hooks needs a hooks/list reply",
+				"modelRef": "OkNeedsReply"
+			},
+			{
+				"name": "With a reply, doctor says ok exactly when the hook is on and trusted or managed",
+				"modelRef": "ListedReportIsExact"
+			}
+		],
+		"adrs": [
+			{
+				"file": "docs/adr/0021-doctor-reports-the-trust-that-codex-enforces.md",
+				"decision": "D1"
+			},
+			{
+				"file": "docs/adr/0021-doctor-reports-the-trust-that-codex-enforces.md",
+				"decision": "D2"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0051.D1"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0051.D2"
+			},
+			{
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0051.D3"
+			}
+		],
+		"controls": {
+			"matrix": ".astack/proof-coverage.json",
+			"criteria": [
+				"CP-all-stops",
+				"CP-manifest-held",
+				"DL-TOTAL",
+				"DR-card",
+				"DT-BASE",
+				"DT-FALLBACK",
+				"DT-READ-FAIL",
+				"DT-TRUST",
+				"FL-AGAIN",
+				"FL-CAUSE",
+				"FL-SAME-CODE",
+				"FL-UNREAD",
+				"SG-generated",
+				"SG-preserve"
+			]
+		}
+	},
+	"category": {
+		"carrier": {
+			"kind": "artifact",
+			"contract": "The command gathers one Snapshot from the config files, codex app-server and gh, and maps it to one list of findings. An ok line for the Codex hooks needs a hooks/list reply that marks each astack hook on and trusted or managed."
+		},
+		"objects": [
+			{
+				"name": "Io",
+				"link": {
+					"path": "src/astack/cli/io.ts",
+					"symbol": "Io"
+				}
+			},
+			{
+				"name": "CodexHooksRead",
+				"link": {
+					"path": "src/astack/codex-hooks.ts",
+					"symbol": "CodexHooksRead"
+				}
+			},
+			{
+				"name": "Snapshot",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "Snapshot"
+				}
+			},
+			{
+				"name": "Findings",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "Finding"
+				}
+			}
+		],
+		"arrows": [
+			{
+				"name": "readCodexHooks",
+				"from": "Io",
+				"to": "CodexHooksRead",
+				"link": {
+					"path": "src/astack/codex-hooks.ts",
+					"symbol": "readCodexHooks"
+				},
+				"effects": ["spawn", "env", "clock"]
+			},
+			{
+				"name": "gather",
+				"from": "Io",
+				"to": "Snapshot",
+				"link": {
+					"path": "src/astack/cli/commands/doctor.ts",
+					"symbol": "gather"
+				},
+				"effects": ["fs-read", "spawn", "env"]
+			},
+			{
+				"name": "diagnose",
+				"from": "Snapshot",
+				"to": "Findings",
+				"link": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "diagnose"
+				},
+				"effects": []
+			}
+		],
+		"composites": [],
+		"equality": "Two reads are equal when their kind and their hook list or cause are equal. Two finding lists are equal when their area, level and text are equal in order.",
+		"laws": [
+			{
+				"law": "id-left",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "id-right",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "assoc",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "functor-id",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "functor-comp",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "monad-left",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "monad-right",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			},
+			{
+				"law": "monad-assoc",
+				"status": "not_applicable",
+				"reason": "The command runs gather and then diagnose from one run function, and the record declares no composite arrow. This change adds no composition operator, map, functor or monad."
+			}
+		],
+		"typedWitness": "src/astack/cli/commands/doctor.ts"
+	},
+	"abstraction": {
+		"hides": "The pages and attempts of the GitHub Actions API, the limit of 8 calls at once, the summary job rule and the parse of each annotation. In doctor, the shape of a ruleset reply.",
+		"callersKnow": [
+			"A row means that one job failed and the same job passed the failed step on the same code. It is a signal and no proof.",
+			"Exit 0 means that each read worked, also with rows. Exit 1 means that the list misses runs.",
+			"The command never reruns, hides or blocks a check.",
+			"A base whose ruleset names no check gives a note and no ok line.",
+			"An ok line for the Codex hooks still needs a hooks/list reply."
+		],
+		"deletionTest": "Without flakesOf and its reader, each agent compares two runs by hand, sees one flake at a time and reruns it. Without namesACheck, doctor calls a base protected when no check blocks a merge.",
+		"alternatives": [
+			{
+				"name": "Quarantine each flaky test",
+				"rejectedBecause": "Two of the measured flakes were real races of the product, and a quarantine hides them."
+			},
+			{
+				"name": "Add a merge queue",
+				"rejectedBecause": "It would clearly catch 3 of 78 measured red streaks of main."
+			},
+			{
+				"name": "Read the test name from each log",
+				"rejectedBecause": "Each runner prints its own format, and the annotation already names the file and line."
+			}
+		],
+		"relation": [
+			{
+				"concrete": {
+					"path": "src/astack/codex-hooks.ts",
+					"symbol": "readCodexHooks"
+				},
+				"modelAction": "Read"
+			},
+			{
+				"concrete": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "codexFindings"
+				},
+				"modelAction": "Report"
+			},
+			{
+				"concrete": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "listedFindings"
+				},
+				"modelAction": "Report"
+			},
+			{
+				"concrete": {
+					"path": "src/astack/doctor.ts",
+					"symbol": "pinnedFindings"
+				},
+				"modelAction": "Report"
+			}
+		],
+		"omitted": [
+			"The flake list and the base note have no model state. Their tests examine them.",
+			"The model has one hook. The code applies the same rule to each of the 4 astack hooks, and the tests examine that rule.",
+			"The model takes the status that Codex reports as a true observation of the trust that Codex enforces."
+		]
+	},
+	"model": {
+		"module": "formal/DoctorTrust.tla",
+		"config": "formal/DoctorTrust.cfg",
+		"dependencies": [],
+		"bounds": [
+			"One hook, 3 releases with a new content hash each, and a managed flag that the start state picks.",
+			"Each order of the release, trust, toggle, read and report steps, with a read that can fail."
+		],
+		"fairness": [],
+		"invariants": [
+			"TypeOK",
+			"OkMeansCodexTrusts",
+			"OkNeedsReply",
+			"ListedReportIsExact"
+		],
+		"properties": []
+	},
+	"negative": {
+		"file": "formal/DoctorTrust.tla",
+		"action": "Report",
+		"original": "enabled /\\ CodexStatus \\in {\"trusted\", \"managed\"}",
+		"replacement": "trustedHash = HookHash",
+		"defect": "A doctor that reads only the trusted hook hash prints ok after a release, when Codex marks the hook modified and skips it.",
+		"expect": {
+			"kind": "invariant",
+			"name": "OkMeansCodexTrusts"
+		}
+	},
+	"limits": [
+		"The model covers one hook and 3 releases. It does not cover the flake list or the base note.",
+		"A row can come from a slow runner, a lost network or a check that reads the event.",
+		"The tests replay synthetic replies. No test calls GitHub.",
+		"No eval ran for the changed babysit step. Review examines its words."
+	]
+}

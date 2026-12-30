@@ -100,6 +100,7 @@ import {
 } from "../../../domain/witness.ts";
 import { stepLinks, typeCheck } from "../../../domain/witness-run.ts";
 import { repoRoot } from "../../../git.ts";
+import { oneLine } from "../../../one-line.ts";
 import { readPlanBlock } from "../../../plan/domain.ts";
 import { GLOSSARY_MAPS } from "../../../plan/files.ts";
 import { loadProfile, PROFILE_PATH, proofFloor } from "../../../profile.ts";
@@ -137,15 +138,6 @@ function options(args: readonly string[]): Result<Options, string> {
 		else manifest = arg;
 	}
 	return ok({ manifest, base, summary });
-}
-
-const LINE_BREAKING = /[\p{Cc}\u2028\u2029]/gu;
-
-function oneLine(text: string): string {
-	return text.replace(
-		LINE_BREAKING,
-		(char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
-	);
 }
 
 function stopAll(io: Io, stops: readonly Rejection[]): number {

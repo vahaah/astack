@@ -1216,6 +1216,10 @@ describe("base protection", () => {
 			},
 		},
 	});
+	const checksRule = (checks: readonly { context: string }[]) => ({
+		type: "required_status_checks",
+		parameters: { required_status_checks: checks },
+	});
 	const area = "base protection owner/repo";
 	const linesFor = (report: BaseReport) =>
 		diagnose(snapshot({ bases: report }))
@@ -1259,6 +1263,42 @@ describe("base protection", () => {
 			branch(false, "off"),
 			[{ type: "pull_request" }],
 			"ok main has protection that blocks an unreviewed push",
+		],
+		[
+			"a required_status_checks rule that names a check",
+			branch(true, "off"),
+			[checksRule([{ context: "check" }])],
+			"ok main has protection that blocks an unreviewed push",
+		],
+		[
+			"an update ruleset rule",
+			branch(false, "off"),
+			[{ type: "update" }],
+			"ok main has protection that blocks an unreviewed push",
+		],
+		[
+			"one rule that names no check beside one that names a check",
+			branch(false, "off"),
+			[checksRule([]), checksRule([{ context: "check" }])],
+			"ok main has protection that blocks an unreviewed push",
+		],
+		[
+			"a rule that names no check beside classic required checks",
+			branch(true, "everyone"),
+			[checksRule([])],
+			"ok main has protection that blocks an unreviewed push",
+		],
+		[
+			"an enforcement value on a branch with no protection",
+			branch(false, "everyone"),
+			[],
+			"note main has no branch protection and no ruleset rule that blocks a push, so a pushed edit of .claude/pr-review-hardening.profile.md needs no review. Add a ruleset with a pull_request rule on main.",
+		],
+		[
+			"[control:dt-base-no-check] a required_status_checks rule that names no check",
+			branch(true, "off"),
+			[{ type: "deletion" }, checksRule([])],
+			"note main has a ruleset that requires status checks and names none, so this ruleset stops no push and no merge with a red check. Name the required checks in it.",
 		],
 	])(
 		"%s gives one line and no FAIL",

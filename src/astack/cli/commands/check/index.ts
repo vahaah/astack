@@ -3,6 +3,7 @@ import { command as adr } from "./adr.ts";
 import { command as ciPins } from "./ci-pins.ts";
 import { command as comments } from "./comments.ts";
 import { command as effects } from "./effects.ts";
+import { command as flakes } from "./flakes.ts";
 import { command as hardeningProfile } from "./hardening-profile.ts";
 import { command as laws } from "./laws.ts";
 import { command as migrations } from "./migrations.ts";
@@ -35,4 +36,5 @@ export const CHECKS: readonly Command<number | Promise<number>>[] = [
 	effects,
 	adr,
 	laws,
+	flakes,
 ];

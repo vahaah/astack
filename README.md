@@ -20,7 +20,7 @@ Start with the [Quickstart](#quickstart).
 - 5 subagents: 2 read-only reviewers for TypeScript and PostgreSQL, and 3 helpers that the skills start.
 - 5 rules files: the rule card, the coding and comment rules, and the TypeScript and PostgreSQL packs.
 - Hooks for Claude Code, Codex, Cursor, Grok Build and Antigravity. Their 12 handlers protect work, check outbound text and run the checks that your repo selects.
-- The `astack` CLI for plan sessions and 17 checks. These include the [change proof](#change-proof) for repos that require a contract and a model check.
+- The `astack` CLI for plan sessions and 18 checks. These include the [change proof](#change-proof) for repos that require a contract and a model check.
 
 ## Contents
 
@@ -490,6 +490,7 @@ Then run `astack doctor`. It reports the installed copies and each Codex hook th
 | `astack check effects [--plan <file>] [--base <ref>] [--json]` | Compare the effect classes of each module with the `pure` lines and caps of the contexts card and with a plan domain block. Each finding is advice, and the check exits 0 |
 | `astack check adr [--base <ref>]` | Check the decision log `DECISIONS.md`: its notation, its word caps, the evidence of each entry and the count of decisions that only a review holds. With `--base`, no number leaves the log and no new prose ADR passes. A repo with no log keeps the rules of its prose ADR files. Problems exit 1 |
 | `astack check laws [--block]` | Run each law test of `.astack/laws.json` on the real code, then with a planted bug that it must catch. Also run the code mutation of each model in `formal/models.json`. Each finding is advice, and `--block` makes it exit 1. `--structures` prints the signature and the equations of each structure |
+| `astack check flakes [--repo <owner/name>] [--runs <n>]` | List the GitHub Actions checks that failed and then passed on the same code, in a rerun or between a pull request and its merge. It reads the last 300 runs. `again` marks a check that did this in 2 runs or more. The list is a signal, and it never reruns or blocks a check |
 | `astack statechart <Model> [--steps \| --write \| --check]` | Draw one TLA+ model as a Mermaid statechart in the words of a user, and store each step as JSON. A test in any language drives the real code with that table. `--check` exits 1 when the stored files differ from the model |
 | `astack proof init <change> [--base <ref>] [--model <name>] [--plan <file>]` | Write the manifest skeleton of one change and delete each unedited manifest of its base. It leaves each judgment field empty, so the proof still stops |
 | `astack check proof [--base <ref>] [--summary]` | Admit a change only with a domain contract, composition records and the model runs of its proof rung. It prints every stop that it can find before the first model run. A cited ADR is Accepted, or Proposed with an integrated-proposal ratification. `--summary` runs nothing and prints `UNVERIFIED`. Needs Java 17 or later |

@@ -27,7 +27,8 @@
 		"docs/reference/antigravity-hooks.md",
 		"docs/reference/model-bridge.md",
 		"docs/reference/skill-evals.md",
-		"docs/reference/decision-log.md"
+		"docs/reference/decision-log.md",
+		"docs/reference/flake-list.md"
 	],
 	"tests": [
 		"tests/astack/change-proof-cli.test.ts",
@@ -155,7 +156,8 @@
 		"tests/skill-ledger.test.ts",
 		"tests/skill-grade.test.ts",
 		"tests/discovery-agent.test.ts",
-		"tests/astack/decision-log.test.ts"
+		"tests/astack/decision-log.test.ts",
+		"tests/astack/flakes.test.ts"
 	],
 	"links": [
 		{
@@ -646,7 +648,8 @@
 				"dt-base-open",
 				"dt-base-classic",
 				"dt-base-cap",
-				"dt-base-gh-fail"
+				"dt-base-gh-fail",
+				"dt-base-no-check"
 			]
 		},
 		{
@@ -1535,6 +1538,22 @@
 		{
 			"criterion": "DL-CITE",
 			"controls": ["dl-admission", "dl-plan"]
+		},
+		{
+			"criterion": "FL-SAME-CODE",
+			"controls": ["fl-rerun", "fl-push"]
+		},
+		{
+			"criterion": "FL-CAUSE",
+			"controls": ["fl-cause", "fl-untrusted"]
+		},
+		{
+			"criterion": "FL-AGAIN",
+			"controls": ["fl-rerun", "fl-order"]
+		},
+		{
+			"criterion": "FL-UNREAD",
+			"controls": ["fl-unread", "fl-command"]
 		}
 	]
 }

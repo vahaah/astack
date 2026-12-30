@@ -2881,6 +2881,25 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why drifted profile stopped hardening run at load, and nothing named problem before
   over second rule list in CLI, two lists drift apart
   by control:hp-proof-gate, control:hp-missing, control:hp-merge-key
+0051.D1 flakeList :: [Run] -> [Flake]   -- `astack check flakes`, last 300 runs
+    flake = check failed && passed, same code
+    sameCode | green rerun, same run | push run defaultBranch, pull_request run, equal tree
+    row => sameJob passed failedStep, sameCode; allowedFailure => no row
+    timeLimit = failure; cancel = no failure
+    row = testFile:line <|> job > failedStep
+    again <=> runs flake >= 2
+    summaryJob => no row; start summaryJob >= end earlierRedJobs
+    exit | list read = 0, rows too | gh read fails = 1 | wrong argument = 2
+    The command never reruns, hides or blocks a check.
+    0 uses by 2027-01-30 => delete command, under 0013.
+  why 167 of 4207 PR runs failed, then passed on same commit, and no agent saw repeats
+  over quarantine, hides real races of product | merge queue, catches 3 of 78 red streaks of main | standing agent, no failure names missing role
+  by control:fl-rerun, control:fl-push, control:fl-cause, control:fl-order, control:fl-unread, control:fl-command
+0051.D2 babysit flake | first = 1 fresh build
+    | again, same cause in both logs = fix PR || issue, then build
+    no permission {fix, issue} => ask owner
+  why second rerun of known flake hides it from its owner
+  by marketplace/plugins/astack/skills/mode/playbooks/babysit.md
 0024.D4 watchPr :: WatchArgs -> TerminalVerdict   -- 1 pr per run
     no `--pr` => current branch PR
     flag `elem` {--stack, --queued-stack, --stack-prs, --sweep-interval} => exit 64, "Unknown option", readerCalls == 0
@@ -3109,8 +3128,10 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why Codex also compares content hash, so pin match proves no trust
   over hooks/list in temporary CODEX_HOME, cannot see owner trust
   by control:dt-fallback-pinned, control:dt-read-hang, model:DoctorTrust.OkNeedsReply
-0021.D4 base | rulesetRule `elem` {pull_request, update, required_status_checks} = protected
+0051.D3 base | rulesetRule `elem` {pull_request, update} = protected
+    | rulesetRule required_status_checks, namedChecks /= [] = protected
     | classic protection && requiredChecks enforcement present, /= off = protected
+    | rulesetRule required_status_checks, namedChecks == [] = NOTE, own text, no ok line
     | classic protection = NOTE   -- only admin sees required review
     | otherwise = NOTE names base
     protected => ok line
@@ -3118,9 +3139,9 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     bases = first 3 distinct [defaultBranch, merge.standingBases]; base past cap => NOTE names base
     first gh failure => 1 NOTE, reads end, read bases keep lines; gh calls <= 7, 4 s per call
     no git repo || `origin` not GitHub => no read
-  why pushed edit of review profile needs review only when base rule blocks unreviewed push
+  why ruleset with 0 named checks blocks nothing, and doctor called 1 such base protected
   over protection endpoint, needs admin rights | push guard for profile edit, branch protection controls it
-  by control:dt-base-open, control:dt-base-cap, control:dt-base-gh-fail
+  by control:dt-base-open, control:dt-base-no-check, control:dt-base-cap, control:dt-base-gh-fail
 0022.D3 Doctor sums `events.jsonl` of all session folders for the last 7 days.
     first note = event total <> log count <> broken line count
     then 1 note per (rule, surface, outcome) <> count, largest count first
@@ -3196,6 +3217,7 @@ gone 0011.D5 -> 0043.D1, 0047.D6
 gone 0011.D6 -> 0043.D1, 0047.D7
 gone 0011.D7 -> 0043.D1
 gone 0013.D4 -> none
+gone 0021.D4 -> 0051.D3
 gone 0038.D7 -> 0043.D3
 gone 0039.D1 -> 0043.D1
 gone 0039.D2 -> 0043.D1
