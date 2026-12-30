@@ -2330,6 +2330,7 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   by src/astack/deny-list.ts#HashMatcher, scripts/deny.ts#nameHash, src/astack/hook/handlers/outbound.ts#HashMatcher
 0050.D1 deniedNames = companionList <> {p.name | p <- projectConfigs, not p.lint.publicName}
     `lint.publicName` absent = False
+    readTargetDeny :: [ProjectConfig] -> TargetDeny; loadHashLists :: TargetDeny -> HashLists
     `publicName: true` frees only the name of its own project.
     scans = {tree, apply, pre-push}
     companionList holds name => denied, also given `publicName: true`

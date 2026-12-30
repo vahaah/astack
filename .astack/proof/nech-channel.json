@@ -32,10 +32,10 @@
 		"context": "Astack delivery assurance",
 		"glossary": "CONTEXT.md",
 		"aggregate": {
-			"path": "src/astack/change-proof/rung.ts",
-			"symbol": "Ladder"
+			"path": "scripts/lib/target-lint.ts",
+			"symbol": "TargetDeny"
 		},
-		"terms": ["ChangeProof", "Proof rung", "Model registry", "Change manifest"],
+		"terms": ["ChangeProof", "Change manifest"],
 		"invariants": [
 			{
 				"name": "A model run starts only at R4",
@@ -48,16 +48,12 @@
 		],
 		"adrs": [
 			{
-				"file": "docs/adr/0015-change-proof-follows-risk.md",
-				"decision": "D1"
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0002.D1"
 			},
 			{
-				"file": "docs/adr/0015-change-proof-follows-risk.md",
-				"decision": "D4"
-			},
-			{
-				"file": "docs/adr/0016-each-change-carries-its-own-proof-manifest.md",
-				"decision": "D4"
+				"file": "docs/adr/DECISIONS.md",
+				"decision": "0034.D1"
 			},
 			{
 				"file": "docs/adr/DECISIONS.md",
@@ -71,47 +67,65 @@
 	},
 	"category": {
 		"carrier": {
-			"kind": "pure"
+			"kind": "artifact",
+			"contract": "The scan reads the project configs and the private list of the owner, and maps them to one set of denied name hashes. A project with a public name adds no hash of its own."
 		},
 		"objects": [
 			{
-				"name": "LadderInput",
+				"name": "ProjectConfig",
 				"link": {
-					"path": "src/astack/change-proof/rung.ts",
-					"symbol": "LadderInput"
+					"path": "scripts/lib/projects.ts",
+					"symbol": "ProjectConfig"
 				}
 			},
 			{
-				"name": "Ladder",
+				"name": "TargetDeny",
 				"link": {
-					"path": "src/astack/change-proof/rung.ts",
-					"symbol": "Ladder"
+					"path": "scripts/lib/target-lint.ts",
+					"symbol": "TargetDeny"
+				}
+			},
+			{
+				"name": "HashLists",
+				"link": {
+					"path": "scripts/lib/target-lint.ts",
+					"symbol": "HashLists"
 				}
 			}
 		],
 		"arrows": [
 			{
-				"name": "deriveLadder",
-				"from": "LadderInput",
-				"to": "Ladder",
+				"name": "readTargetDeny",
+				"from": "ProjectConfig",
+				"to": "TargetDeny",
 				"link": {
-					"path": "src/astack/change-proof/rung.ts",
-					"symbol": "deriveLadder"
+					"path": "scripts/lib/target-lint.ts",
+					"symbol": "readTargetDeny"
 				},
-				"effects": []
+				"effects": ["fs-read"]
+			},
+			{
+				"name": "loadHashLists",
+				"from": "TargetDeny",
+				"to": "HashLists",
+				"link": {
+					"path": "scripts/lib/target-lint.ts",
+					"symbol": "loadHashLists"
+				},
+				"effects": ["fs-read"]
 			}
 		],
 		"composites": [],
-		"equality": "Two ladders are equal when their rung, their cause and their runs are equal, with each run compared by name, model contract and negative control.",
+		"equality": "Two hash lists are equal when their sets of hashes and their warnings are equal.",
 		"laws": [],
-		"typedWitness": "src/astack/cli/commands/check/proof.ts"
+		"typedWitness": "scripts/lib/target-lint.ts"
 	},
 	"abstraction": {
-		"hides": "The glob match of each changed path, the registry and profile reads at the diff base and in the tree, and the law rung of a plan block.",
+		"hides": "The hash of each name, the words that a name joins, and the source of each denied name.",
 		"callersKnow": [
-			"A docs-only diff that no model names gets R0 and starts no Java process.",
-			"Only R4 runs TLC. The manifest model runs first, then each model that a path or a tla law selects.",
-			"The proof.minRung floor only raises the rung."
+			"A project config denies its own name in each other tree, unless it sets lint.publicName.",
+			"The private list of the owner wins over that field.",
+			"A finding prints a hash prefix and never the name."
 		],
 		"deletionTest": "Without the field, the scan denies the name of each project config, so AGENTS.md cannot name the Nech project, or the owner must delete its config.",
 		"alternatives": [
@@ -174,8 +188,8 @@
 		}
 	},
 	"limits": [
-		"The rung of this change is R1, so no TLC run checks it. The finite model and its claims stay as the last R4 run left them.",
-		"The scan reads the companion of the owner. CI has only the example companion, so a CI run proves no private name absent.",
-		"The model does not read the words of AGENTS.md. Review examines them."
+		"This change has rung R1, so no TLC run checks it.",
+		"CI reads only the example companion. So a CI run cannot show that the tree holds no private name.",
+		"Review examines the words of AGENTS.md, and no model reads them."
 	]
 }
