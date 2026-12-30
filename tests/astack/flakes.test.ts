@@ -30,6 +30,8 @@ function run(
 		tree?: string | null;
 		day?: string;
 		branch?: string;
+		file?: string;
+		calls?: readonly string[];
 	} = {},
 ): unknown {
 	return {
@@ -43,6 +45,8 @@ function run(
 		created_at: `${fields.day ?? "2026-12-20"}T10:00:00Z`,
 		html_url: url(id),
 		repository: { full_name: REPO },
+		path: fields.file ?? ".github/workflows/ci.yml",
+		referenced_workflows: (fields.calls ?? []).map((path) => ({ path })),
 	};
 }
 
@@ -54,6 +58,7 @@ function job(
 		from?: string;
 		to?: string;
 		step?: string;
+		cut?: string;
 		passed?: readonly string[];
 		workflow?: string;
 	} = {},
@@ -71,6 +76,9 @@ function job(
 			...(fields.step === undefined
 				? []
 				: [{ name: fields.step, conclusion: "failure" }]),
+			...(fields.cut === undefined
+				? []
+				: [{ name: fields.cut, conclusion: "cancelled" }]),
 		],
 	};
 }
@@ -94,8 +102,8 @@ const green = (names: Readonly<Record<string, string>>) => ({
 const runsPath = `repos/${REPO}/actions/runs?per_page=100&page=1`;
 const jobsPath = (id: number, attempt = 1, page = 1) =>
 	`repos/${REPO}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=50&page=${page}`;
-const notesPath = (id: number) =>
-	`repos/${REPO}/check-runs/${id}/annotations?per_page=50`;
+const notesPath = (id: number, page = 1) =>
+	`repos/${REPO}/check-runs/${id}/annotations?per_page=50&page=${page}`;
 
 async function listed(replies: Replies, runs = 100) {
 	const calls: string[] = [];
@@ -268,12 +276,6 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 	test.each([
 		["the same name in the same workflow", "unit", passed("unit"), true],
 		[
-			"a call through another workflow",
-			"release / unit",
-			passed("unit", "Test", "Pull"),
-			true,
-		],
-		[
 			"another job of the called workflow",
 			"web / build",
 			passed("api / build"),
@@ -298,6 +300,53 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 			[other],
 		);
 		expect(found).toEqual(isListed ? [`once step ${name} > Test`] : []);
+	});
+
+	const release = (calls: readonly string[]) =>
+		run(1, {
+			event: "push",
+			conclusion: "failure",
+			tree: "same",
+			file: ".github/workflows/release.yml",
+			calls,
+		});
+	test.each([
+		[
+			"the workflow that the push run calls",
+			release([`${REPO}/.github/workflows/ci.yml@0123abc`]),
+			["once step release / unit > Test"],
+		],
+		[
+			"a workflow that the push run does not call",
+			release([`${REPO}/.github/workflows/other.yml@0123abc`]),
+			[],
+		],
+		[
+			"a workflow with the same path in another repo",
+			release(["acme/tools/.github/workflows/ci.yml@v1"]),
+			[],
+		],
+	])("compares a prefixed job name with %s", async (_name, first, expected) => {
+		const { found } = await pushed(
+			[job(10, "release / unit", "failure", { step: "Test" })],
+			[passed("unit", "Test", "Pull")],
+			[first, run(2, { tree: "same" })],
+		);
+		expect(found).toEqual(expected);
+	});
+
+	test.each([
+		["passed the step that the time limit cut", "Test", 1],
+		["skipped the step that the time limit cut", "Lint", 0],
+	])("compares a late job with one that %s", async (_name, step, count) => {
+		const result = await listed({
+			[runsPath]: { workflow_runs: [push, run(2, { tree: "same" })] },
+			[jobsPath(1)]: { jobs: [job(10, "unit", "timed_out", { cut: "Test" })] },
+			[jobsPath(2)]: { jobs: [passed("unit", step)] },
+			[notesPath(10)]: [],
+		});
+		expect(result.errors).toBe("");
+		expect(rows(result.lines)).toHaveLength(count);
 	});
 
 	test("leaves out a job that only the push runs, and a summary job", async () => {
@@ -433,6 +482,16 @@ describe("[control:fl-cause] the cause of a row", () => {
 			);
 		},
 	);
+
+	test("reads each page of the annotations", async () => {
+		const notice = { ...failureAt("a.ts", 1), annotation_level: "notice" };
+		expect(
+			await once([job(10, "unit", "failure", { step: "Test" })], {
+				[notesPath(10)]: Array.from({ length: 50 }, () => notice),
+				[notesPath(10, 2)]: [failureAt("tests/late.test.ts", 8)],
+			}),
+		).toEqual(["once test tests/late.test.ts:8"]);
+	});
 
 	test("leaves out each summary job of a chain", async () => {
 		const gate = (id: number, name: string, from: string, to: string) =>

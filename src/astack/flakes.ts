@@ -11,6 +11,7 @@ export type Run = {
 	readonly at: string;
 	readonly url: string;
 	readonly repo: string;
+	readonly files: readonly string[];
 };
 
 export type Job = {
@@ -21,6 +22,7 @@ export type Job = {
 	readonly completedAt: string;
 	readonly workflow: string;
 	readonly failedStep: string | undefined;
+	readonly redStep: string | undefined;
 	readonly passedSteps: readonly string[];
 };
 
@@ -86,11 +88,21 @@ function rowsOf<T>(
 		: err(`the reply holds a row of ${what} that astack cannot read`);
 }
 
+function workflowFiles(row: unknown, repo: string): readonly string[] {
+	const called = (listOf(row, "referenced_workflows") ?? []).map((file) =>
+		textOf(file, "path"),
+	);
+	return [`${repo}/${textOf(row, "path")}`, ...called].map(
+		(path) => path.split("@")[0] ?? path,
+	);
+}
+
 export function parseRuns(reply: unknown): Result<readonly Run[], string> {
 	return rowsOf(listOf(reply, "workflow_runs"), "workflow runs", (row) => {
 		const id = fieldOf(row, "id");
 		const attempt = fieldOf(row, "run_attempt");
 		if (typeof id !== "number" || typeof attempt !== "number") return undefined;
+		const repo = textOf(row, "repository", "full_name");
 		return {
 			id,
 			attempt,
@@ -100,7 +112,8 @@ export function parseRuns(reply: unknown): Result<readonly Run[], string> {
 			tree: textOf(row, "head_commit", "tree_id") || undefined,
 			at: textOf(row, "created_at"),
 			url: textOf(row, "html_url"),
-			repo: textOf(row, "repository", "full_name"),
+			repo,
+			files: workflowFiles(row, repo),
 		};
 	});
 }
@@ -122,6 +135,7 @@ export function parseJobs(reply: unknown): Result<readonly Job[], string> {
 			completedAt: textOf(row, "completed_at"),
 			workflow: textOf(row, "workflow_name"),
 			failedStep: named("failure")[0] || undefined,
+			redStep: (named("failure")[0] ?? named("cancelled")[0]) || undefined,
 			passedSteps: named("success"),
 		};
 	});
@@ -167,24 +181,29 @@ export function redJobs(jobs: readonly Job[]): readonly Job[] {
 	});
 }
 
-function isSameJob(left: Job, right: Job): boolean {
+export function shareWorkflow(left: Run, right: Run): boolean {
+	return left.files.some((file) => right.files.includes(file));
+}
+
+function isSameJob(left: Job, right: Job, sharesFile: boolean): boolean {
 	return left.name === right.name
 		? left.workflow === right.workflow
-		: left.name.endsWith(` / ${right.name}`) ||
-				right.name.endsWith(` / ${left.name}`);
+		: sharesFile &&
+				(left.name.endsWith(` / ${right.name}`) ||
+					right.name.endsWith(` / ${left.name}`));
 }
 
 export function alsoPassed(
 	red: readonly Job[],
 	others: readonly Job[],
+	sharesFile: boolean,
 ): readonly Job[] {
 	return red.filter((job) =>
 		others.some(
 			(other) =>
 				other.conclusion === "success" &&
-				isSameJob(job, other) &&
-				(job.failedStep === undefined ||
-					other.passedSteps.includes(job.failedStep)),
+				isSameJob(job, other, sharesFile) &&
+				(job.redStep === undefined || other.passedSteps.includes(job.redStep)),
 		),
 	);
 }

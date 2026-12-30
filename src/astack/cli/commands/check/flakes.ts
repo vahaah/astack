@@ -11,6 +11,7 @@ import {
 	redJobs,
 	type Sighting,
 	type Suspect,
+	shareWorkflow,
 	sightingsOf,
 	suspectsOf,
 } from "../../../flakes.ts";
@@ -22,7 +23,7 @@ import { type Io, usageError } from "../../io.ts";
 
 const NAME = "astack check flakes";
 const RUNS_PAGE = 100;
-const JOBS_PAGE = 50;
+const ROWS_PAGE = 50;
 const DEFAULT_RUNS = 300;
 const MOST_RUNS = 1000;
 const CALLS_AT_ONCE = 8;
@@ -113,24 +114,34 @@ async function readRuns(
 	return ok([...byId.values()].slice(0, runs));
 }
 
-async function readJobs(
+async function readPages<T>(
+	get: GhGet,
+	path: string,
+	parse: (reply: unknown) => Result<readonly T[], string>,
+): Promise<Result<readonly T[], string>> {
+	const rows: T[] = [];
+	for (let page = 1; ; page++) {
+		const read = andThen(
+			await get(`${path}?per_page=${ROWS_PAGE}&page=${page}`),
+			parse,
+		);
+		if (!read.ok) return read;
+		rows.push(...read.value);
+		if (read.value.length < ROWS_PAGE) return ok(rows);
+	}
+}
+
+function readJobs(
 	get: GhGet,
 	repo: string,
 	runId: number,
 	attempt: number,
 ): Promise<Result<readonly Job[], string>> {
-	const jobs: Job[] = [];
-	for (let page = 1; ; page++) {
-		const read = andThen(
-			await get(
-				`repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${JOBS_PAGE}&page=${page}`,
-			),
-			parseJobs,
-		);
-		if (!read.ok) return read;
-		jobs.push(...read.value);
-		if (read.value.length < JOBS_PAGE) return ok(jobs);
-	}
+	return readPages(
+		get,
+		`repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs`,
+		parseJobs,
+	);
 }
 
 async function readCauses(
@@ -142,13 +153,17 @@ async function readCauses(
 ): Promise<Result<readonly Sighting[], string>> {
 	const read = await Promise.all(
 		jobs.map(async (job): Promise<Result<readonly Sighting[], string>> => {
-			const reply = await get(
-				`repos/${repo}/check-runs/${job.id}/annotations?per_page=50`,
+			const notes = await readPages(
+				get,
+				`repos/${repo}/check-runs/${job.id}/annotations`,
+				(reply): Result<readonly unknown[], string> =>
+					Array.isArray(reply)
+						? ok(reply)
+						: err(`job ${job.id}: the reply holds no list of annotations`),
 			);
-			if (!reply.ok) return reply;
-			return Array.isArray(reply.value)
-				? ok(sightingsOf(run, attempt, causesOf(job, reply.value)))
-				: err(`job ${job.id}: the reply holds no list of annotations`);
+			return notes.ok
+				? ok(sightingsOf(run, attempt, causesOf(job, notes.value)))
+				: notes;
 		}),
 	);
 	const sightings = all(read);
@@ -182,7 +197,7 @@ async function examine(
 								repo,
 								run,
 								index + 1,
-								alsoPassed(redJobs(jobs), last),
+								alsoPassed(redJobs(jobs), last, true),
 							),
 						),
 				),
@@ -199,15 +214,14 @@ async function examine(
 					),
 				),
 			);
-			return pulls.ok
-				? readCauses(
-						get,
-						repo,
-						run,
-						run.attempt,
-						alsoPassed(redJobs(own.value), pulls.value.flat()),
-					)
-				: pulls;
+			if (!pulls.ok) return pulls;
+			const red = redJobs(own.value);
+			const passed = new Set(
+				suspect.pulls.flatMap((pull, index) =>
+					alsoPassed(red, pulls.value[index] ?? [], shareWorkflow(run, pull)),
+				),
+			);
+			return readCauses(get, repo, run, run.attempt, [...passed]);
 		}
 		default: {
 			const never: never = suspect;
