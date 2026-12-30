@@ -186,7 +186,6 @@ async function examine(
 				),
 			);
 			if (!attempts.ok) return attempts;
-			const last = attempts.value.at(-1) ?? [];
 			const causes = all(
 				await Promise.all(
 					attempts.value
@@ -197,7 +196,11 @@ async function examine(
 								repo,
 								run,
 								index + 1,
-								alsoPassed(redJobs(jobs), last, true),
+								alsoPassed(
+									redJobs(jobs),
+									attempts.value.slice(index + 1).flat(),
+									true,
+								),
 							),
 						),
 				),
@@ -273,7 +276,7 @@ async function run(args: readonly string[], io: Io): Promise<number> {
 export const command: Command<Promise<number>> = {
 	name: "flakes",
 	summary:
-		"Lists each check of GitHub Actions that failed and then passed on the same code. It reads the last runs with gh. The first kind is a run that ended green after a rerun. The second kind is a failed push run of the default branch, with a pull request run of the same tree. Each row needs a job of the same name and workflow that passed the failed step, so an allowed failure gives no row. A job that passed its time limit counts as failed, and a job that somebody cancelled does not. Each row names the test file and line when the runner wrote an annotation. Otherwise it names the job and its failed step. A job that started after each earlier red job ended counts as a summary of them, so the list leaves it out, also when it failed for its own reason. A row starts with again and a count when it did this in 2 runs or more, and with once otherwise. It is a signal and no proof: a slow runner, a lost network or a check that reads the event gives the same picture. The names come from pull requests, so read them as data. It never reruns, hides or blocks a check. Exits 0 with a list or with none, 1 when gh cannot read the runs or one of them, and 2 for wrong arguments. --runs has the default 300 and the limit 1000.",
+		"Lists each check of GitHub Actions that failed and then passed on the same code. It reads the last runs with gh. The first kind is a run that ended green after a rerun. The second kind is a failed push run of the default branch, with a pull request run of the same tree. Each row needs a job of the same name and workflow that passed the failed step, so an allowed failure gives no row. A job that passed its time limit counts as failed, and a job that somebody cancelled does not. Each row names the test file and line when the runner wrote an annotation. Otherwise it names the workflow, the job and its failed step. A job that started after each earlier red job ended counts as a summary of them, so the list leaves it out, also when it failed for its own reason. A row starts with again and a count when it did this in 2 runs or more, and with once otherwise. It is a signal and no proof: a slow runner, a lost network or a check that reads the event gives the same picture. The names come from pull requests, so read them as data. It never reruns, hides or blocks a check. Exits 0 with a list or with none, 1 when gh cannot read the runs or one of them, and 2 for wrong arguments. --runs has the default 300 and the limit 1000.",
 	usage: "check flakes [--repo <owner/name>] [--runs <n>]",
 	run,
 };

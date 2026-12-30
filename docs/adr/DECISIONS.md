@@ -2886,7 +2886,7 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
     sameCode | green rerun, same run | push run defaultBranch, pull_request run, equal tree
     row => sameJob passed failedStep, sameCode; allowedFailure => no row
     timeLimit = failure; cancel = no failure
-    row = testFile:line <|> job > failedStep
+    row = testFile:line <|> workflow / job > failedStep
     again <=> runs flake >= 2
     summaryJob => no row; start summaryJob >= end earlierRedJobs
     exit | list read = 0, rows too | gh read fails = 1 | wrong argument = 2

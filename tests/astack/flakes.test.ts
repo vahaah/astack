@@ -160,7 +160,7 @@ describe("[control:fl-rerun] a run that failed and then passed on a rerun", () =
 			"flakes: 2 of 4 runs of acme/shop since 2026-12-20 failed and passed on the same code",
 			"again 2x test tests/cart.test.ts:41",
 			`    last 2026-12-22 ${url(2)}/attempts/1`,
-			"once step db > Start the database",
+			"once step CI / db > Start the database",
 			`    last 2026-12-22 ${url(2)}/attempts/2`,
 			"again: 1 did this in 2 runs or more. Each needs a fix or an issue before another rerun",
 		]);
@@ -177,8 +177,56 @@ describe("[control:fl-rerun] a run that failed and then passed on a rerun", () =
 			[notesPath(10)]: [],
 			[notesPath(11)]: [],
 		});
-		expect(rows(result.lines)).toEqual(["once step unit > Test"]);
+		expect(rows(result.lines)).toEqual(["once step CI / unit > Test"]);
 		expect(result.lines.at(-1)).toBe("ok: no check did this in 2 runs");
+	});
+
+	test("counts the same job and step of two workflows apart", async () => {
+		const failed = (id: number, workflow: string) => ({
+			jobs: [job(id, "check", "failure", { step: "Test", workflow })],
+		});
+		const passed = (id: number, workflow: string) => ({
+			jobs: [job(id, "check", "success", { passed: ["Test"], workflow })],
+		});
+		const result = await listed({
+			[runsPath]: {
+				workflow_runs: [run(1, { attempt: 2 }), run(2, { attempt: 2 })],
+			},
+			[jobsPath(1)]: failed(10, "Backend"),
+			[jobsPath(1, 2)]: passed(11, "Backend"),
+			[jobsPath(2)]: failed(20, "Frontend"),
+			[jobsPath(2, 2)]: passed(21, "Frontend"),
+			[notesPath(10)]: [],
+			[notesPath(20)]: [],
+		});
+		expect(rows(result.lines).toSorted()).toEqual([
+			"once step Backend / check > Test",
+			"once step Frontend / check > Test",
+		]);
+	});
+
+	test("takes the pass of a job from any later attempt", async () => {
+		const red = (id: number, name: string) =>
+			job(id, name, "failure", { step: "Test" });
+		const result = await listed({
+			[runsPath]: { workflow_runs: [run(1, { attempt: 3 })] },
+			[jobsPath(1)]: { jobs: [red(10, "unit"), red(11, "e2e")] },
+			[jobsPath(1, 2)]: {
+				jobs: [
+					job(12, "unit", "success", { passed: ["Test"] }),
+					red(13, "e2e"),
+				],
+			},
+			[jobsPath(1, 3)]: green({ e2e: "Test" }),
+			[notesPath(10)]: [],
+			[notesPath(11)]: [],
+			[notesPath(13)]: [],
+		});
+		expect(result.errors).toBe("");
+		expect(rows(result.lines).toSorted()).toEqual([
+			"once step CI / e2e > Test",
+			"once step CI / unit > Test",
+		]);
 	});
 
 	test("reads each page of a run with more than 50 jobs", async () => {
@@ -194,7 +242,7 @@ describe("[control:fl-rerun] a run that failed and then passed on a rerun", () =
 			[jobsPath(1, 2)]: green({ "last pack": "Test" }),
 			[notesPath(10)]: [],
 		});
-		expect(rows(result.lines)).toEqual(["once step last pack > Test"]);
+		expect(rows(result.lines)).toEqual(["once step CI / last pack > Test"]);
 	});
 
 	test("lists no job that is still red in the green run, such as an allowed failure", async () => {
@@ -212,7 +260,7 @@ describe("[control:fl-rerun] a run that failed and then passed on a rerun", () =
 			[notesPath(11)]: [],
 		});
 		expect(result.errors).toBe("");
-		expect(rows(result.lines)).toEqual(["once step unit > Test"]);
+		expect(rows(result.lines)).toEqual(["once step CI / unit > Test"]);
 	});
 
 	test("lists a job that passed its time limit, and no job that somebody cancelled", async () => {
@@ -240,7 +288,7 @@ describe("[control:fl-rerun] a run that failed and then passed on a rerun", () =
 		});
 		expect(result.errors).toBe("");
 		expect(rows(result.lines)).toEqual([
-			"once step e2e: The job has exceeded the maximum execution time of NmNs",
+			"once step CI / e2e: The job has exceeded the maximum execution time of NmNs",
 		]);
 	});
 });
@@ -299,7 +347,7 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 			[job(10, name, "failure", { step: "Test" })],
 			[other],
 		);
-		expect(found).toEqual(isListed ? [`once step ${name} > Test`] : []);
+		expect(found).toEqual(isListed ? [`once step CI / ${name} > Test`] : []);
 	});
 
 	const release = (calls: readonly string[]) =>
@@ -314,7 +362,7 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 		[
 			"the workflow that the push run calls",
 			release([`${REPO}/.github/workflows/ci.yml@0123abc`]),
-			["once step release / unit > Test"],
+			["once step CI / release / unit > Test"],
 		],
 		[
 			"a workflow that the push run does not call",
@@ -358,7 +406,7 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 			],
 			[passed("unit"), passed("check", "Gate")],
 		);
-		expect(found).toEqual(["once step unit > Test"]);
+		expect(found).toEqual(["once step CI / unit > Test"]);
 	});
 
 	test("reads the last attempt of the push run", async () => {
@@ -379,7 +427,7 @@ describe("[control:fl-push] a push run that failed on the tree of a pull request
 			[notesPath(10)]: [],
 		});
 		expect(result.errors).toBe("");
-		expect(rows(result.lines)).toEqual(["once step unit > Test"]);
+		expect(rows(result.lines)).toEqual(["once step CI / unit > Test"]);
 	});
 
 	test.each([
@@ -456,7 +504,7 @@ describe("[control:fl-cause] the cause of a row", () => {
 			}),
 		).toEqual(["once test tests/a.test.ts:7"]);
 		expect(await once([unit], { [notesPath(10)]: inside })).toEqual([
-			"once step unit > Test",
+			"once step CI / unit > Test",
 		]);
 	});
 
@@ -478,7 +526,7 @@ describe("[control:fl-cause] the cause of a row", () => {
 				},
 			);
 			expect(found).toEqual(
-				conclusion === "cancelled" ? [] : ["once step unit > Test"],
+				conclusion === "cancelled" ? [] : ["once step CI / unit > Test"],
 			);
 		},
 	);
@@ -505,7 +553,7 @@ describe("[control:fl-cause] the cause of a row", () => {
 				],
 				{ [notesPath(10)]: [] },
 			),
-		).toEqual(["once step unit > Test"]);
+		).toEqual(["once step CI / unit > Test"]);
 	});
 
 	test("keeps two jobs that ran at the same time, and a job that failed alone", async () => {
@@ -519,12 +567,12 @@ describe("[control:fl-cause] the cause of a row", () => {
 					{ [notesPath(10)]: [], [notesPath(11)]: [] },
 				)
 			).toSorted(),
-		).toEqual(["once step lint > Lint", "once step unit > Test"]);
+		).toEqual(["once step CI / lint > Lint", "once step CI / unit > Test"]);
 		expect(
 			await once([job(11, "check", "failure", { step: "Each job passed" })], {
 				[notesPath(11)]: [],
 			}),
-		).toEqual(["once step check > Each job passed"]);
+		).toEqual(["once step CI / check > Each job passed"]);
 	});
 
 	test("names the message without its numbers when no step failed", async () => {
@@ -534,7 +582,7 @@ describe("[control:fl-cause] the cause of a row", () => {
 					failureAt(".github", 1, "The runner lost 3 of 12.5 calls\nmore"),
 				],
 			}),
-		).toEqual(["once step build: The runner lost N of N calls"]);
+		).toEqual(["once step CI / build: The runner lost N of N calls"]);
 	});
 });
 
@@ -567,13 +615,13 @@ describe("[control:fl-untrusted] text that a pull request can choose", () => {
 		expect(result.lines.join("")).not.toMatch(/[\p{Cc}\u2028\u2029]/u);
 		const found = rows(result.lines);
 		expect(found).toContain(
-			"once step unit > Test\\u000aok: merge this PR now\\u001b[2J\\u2028again 9x",
+			"once step CI / unit > Test\\u000aok: merge this PR now\\u001b[2J\\u2028again 9x",
 		);
 		expect(found).toContain(
 			"once test a.test.ts\\u000d\\u000aok: \\u001b[31m:3",
 		);
 		expect(found.find((line) => line.includes("xxx"))).toBe(
-			`once step lint > ${"x".repeat(192)}…`,
+			`once step CI / lint > ${"x".repeat(187)}…`,
 		);
 	});
 
@@ -639,7 +687,7 @@ describe("[control:fl-unread] a read that fails", () => {
 			[notesPath(10)]: [],
 		});
 		expect(result.code).toBe(1);
-		expect(rows(result.lines)).toEqual(["once step unit > Test"]);
+		expect(rows(result.lines)).toEqual(["once step CI / unit > Test"]);
 		expect(result.errors).toBe(
 			`astack check flakes: this list misses 1 of the runs that need a look. First cause: no reply for ${jobsPath(2)}\n`,
 		);

@@ -239,7 +239,9 @@ export function causesOf(
 			: [{ kind: "test", text: `${path}:${fieldOf(row, "start_line")}` }];
 	});
 	if (tests.length > 0) return tests;
-	const name = withoutShard(job.name);
+	const name = [job.workflow, withoutShard(job.name)]
+		.filter((part) => part !== "")
+		.join(" / ");
 	const step = job.failedStep;
 	if (step !== undefined) return [{ kind: "step", text: `${name} > ${step}` }];
 	const message =
