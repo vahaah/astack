@@ -65,6 +65,7 @@ export type ProjectLint = {
 	adrCitation: boolean;
 	conflictMarkers: boolean;
 	neverNameList?: string;
+	publicName?: boolean;
 	denySubstrings: string[];
 	denySubstringsExempt?: string[];
 };
@@ -522,7 +523,11 @@ function validateLint(errors: string[], lint: unknown): void {
 			conflictMarkers: "boolean",
 			denySubstrings: "strings",
 		},
-		{ neverNameList: "string", denySubstringsExempt: "strings" },
+		{
+			neverNameList: "string",
+			publicName: "boolean",
+			denySubstringsExempt: "strings",
+		},
 	);
 	if (!isStringArray(lint.denySubstringsExempt)) return;
 	lint.denySubstringsExempt.forEach((entry, index) => {

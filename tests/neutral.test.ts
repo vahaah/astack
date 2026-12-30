@@ -746,6 +746,46 @@ describe("lintTarget", () => {
 	});
 });
 
+describe("a project with a public name", () => {
+	const globex = project("globex-labs");
+	const named = (publicName: unknown) =>
+		validateProjectConfig(
+			{ ...globex, lint: { ...globex.lint, publicName } },
+			"globex-labs",
+		);
+	const publicGlobex = named(true);
+	const lint = (
+		other: typeof globex,
+		hashes: ReadonlySet<string> = new Set(),
+	) =>
+		lintTarget(project("acme"), [file("see Globex Labs and Initech")], {
+			projects: [project("acme"), other, project("initech")],
+			hashes,
+		}).then(({ findings }) => findings.map(formatFinding));
+	const globexHash = "rules/x.md:1: denied-name: hash f716b484";
+	const initechHash = `rules/x.md:1: denied-name: hash ${sha256("initech").slice(0, 8)}`;
+
+	test("frees only its own name", async () => {
+		expect((await lint(globex)).toSorted()).toEqual(
+			[globexHash, initechHash].toSorted(),
+		);
+		expect(await lint(publicGlobex)).toEqual([initechHash]);
+	});
+
+	test("stays denied when the field is false, and a text value is refused", async () => {
+		expect((await lint(named(false))).toSorted()).toEqual(
+			[globexHash, initechHash].toSorted(),
+		);
+		expect(() => named("yes")).toThrow("lint.publicName");
+	});
+
+	test("stays denied while the companion list holds the name", async () => {
+		expect(
+			(await lint(publicGlobex, new Set([sha256("globexlabs")]))).toSorted(),
+		).toEqual([globexHash, initechHash].toSorted());
+	});
+});
+
 describe("withoutOwnName", () => {
 	test("lets a repo name itself in each form but not other projects", () => {
 		expect(
