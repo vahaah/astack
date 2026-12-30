@@ -63,7 +63,11 @@ export async function readTargetDeny(
 }
 
 function denylistFor(projects: readonly ProjectConfig[]): Set<string> {
-	return new Set(projects.map((project) => nameHash(project.name)));
+	return new Set(
+		projects
+			.filter((project) => project.lint.publicName !== true)
+			.map((project) => nameHash(project.name)),
+	);
 }
 
 export async function loadHashLists(

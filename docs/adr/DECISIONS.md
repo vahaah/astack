@@ -2328,6 +2328,16 @@ The [decision format](../../marketplace/plugins/astack/skills/domain-modeling/AD
   why CLI bundle builds only from src/astack and also runs on node
   over copy of matcher in src/astack, two hash rules drift
   by src/astack/deny-list.ts#HashMatcher, scripts/deny.ts#nameHash, src/astack/hook/handlers/outbound.ts#HashMatcher
+0050.D1 deniedNames = companionList <> {p.name | p <- projectConfigs, not p.lint.publicName}
+    `lint.publicName` absent = False
+    readTargetDeny :: [ProjectConfig] -> TargetDeny; loadHashLists :: TargetDeny -> HashLists
+    `publicName: true` frees only the name of its own project.
+    scans = {tree, apply, pre-push}
+    companionList holds name => denied, also given `publicName: true`
+    Only the owner sets this field, because a pushed name stays public.
+  why owner publishes some project names, and each config keeps its profile and gates
+  over delete project config, loses profile and gates | allow list in public repo, publishes each allowed name
+  by tests/neutral.test.ts, scripts/lib/target-lint.ts#denylistFor
 0034.D2 denyCopy = <state>/deny/names.sha256
     <state> = ASTACK_STATE_DIR <|> XDG_STATE_HOME/astack <|> ~/.local/state/astack
     The `outbound` guard is on by default, and no `hooks` key turns it off.
